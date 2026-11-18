@@ -1,0 +1,47 @@
+﻿PRUEBA DE ENTORNO · APP DE GÁLIBOS (free-rail-gauging)
+=====================================================
+
+Comprueba que un equipo sin derechos de administrador puede ejecutar la
+arquitectura prevista: node.exe como servidor local, la interfaz en el
+navegador, los diálogos de Windows para abrir y guardar, el portapapeles y
+la conexión con GitHub para las actualizaciones.
+
+Hay dos variantes. Prueba primero el instalador y, si falla, el zip.
+Las versiones nuevas se instalan encima de las anteriores.
+
+A) INSTALADOR (GalibosPrueba-Setup-<versión>.exe)
+   1. Ejecútalo. No pregunta nada: instala en
+      %LOCALAPPDATA%\Programs\GalibosPrueba y crea accesos directos en el
+      menú Inicio y en el Escritorio.
+   2. Si aparece el aviso azul "Windows protegió su PC", pulsa
+      "Más información" y "Ejecutar de todas formas". Anota si te dejó.
+   3. Al terminar, deja marcada "Abrir la prueba ahora".
+   Para desinstalar: Configuración > Aplicaciones > "Gálibos (prueba de
+   entorno)". No pide administrador.
+
+B) ZIP PORTABLE (GalibosPrueba-portable-<versión>.zip)
+   1. Descomprímelo en cualquier carpeta de tu usuario (por ejemplo,
+      Documentos).
+   2. Haz doble clic en iniciar.cmd.
+   Para quitarlo, borra la carpeta.
+
+QUÉ PASA AL ARRANCAR
+   Se abre una ventana minimizada en la barra de tareas: es el servidor.
+   El navegador predeterminado abre la página de pruebas. Si no se abre,
+   restaura esa ventana y copia la dirección que aparece en ella.
+   Cerrar la ventana del servidor detiene la prueba. Si cierras el
+   navegador, el servidor se detiene solo al cabo de unos minutos.
+
+EN LA PÁGINA
+   Haz las pruebas en orden, responde a las preguntas y pulsa
+   "Copiar informe". Pega el informe en la conversación.
+
+CONTENIDO
+   node\node.exe     Node.js oficial (nodejs.org), sin modificar y con su
+                     firma digital. Licencia en node\LICENSE.
+   zenity\zenity.exe Zenity (github.com/ncruces/zenity), compilado desde su
+                     código fuente. Muestra los diálogos de Windows para
+                     abrir y guardar. Licencia MIT en zenity\LICENSE.
+   app\              servidor.mjs e index.html de la prueba.
+   La prueba guarda su registro en %LOCALAPPDATA%\GalibosPrueba.
+   Solo lee y escribe ficheros .galprueba que elijas tú en los diálogos.

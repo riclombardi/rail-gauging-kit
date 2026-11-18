@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gálibos · prueba de entorno 0.3</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
+    --acento: #1f5fa8; --ok: #1d7a46; --ok-fondo: #e3f4ea; --mal: #b3261e; --mal-fondo: #fbe5e3;
+    --pend: #6b7480; --pend-fondo: #eceff2; --aviso: #8a5a00; --aviso-fondo: #fff2d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #15191d; --tarjeta: #1e2328; --texto: #e6e9ec; --suave: #9aa4ae; --borde: #333a41;
+      --acento: #6aa5ec; --ok: #6fd39a; --ok-fondo: #183324; --mal: #f2928a; --mal-fondo: #3a1d1b;
+      --pend: #9aa4ae; --pend-fondo: #2a3036; --aviso: #f0c46b; --aviso-fondo: #3a2e14;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .intro { color: var(--suave); margin: 0 0 20px; }
+  section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px;
+            padding: 14px 16px; margin-bottom: 12px; }
+  .cabecera { display: flex; align-items: center; gap: 10px; }
+  h2 { font-size: 16px; margin: 0; flex: 1; }
+  .estado { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px;
+            background: var(--pend-fondo); color: var(--pend); white-space: nowrap; }
+  .estado.ok { background: var(--ok-fondo); color: var(--ok); }
+  .estado.mal { background: var(--mal-fondo); color: var(--mal); }
+  .estado.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+  p.ayuda { color: var(--suave); margin: 6px 0 10px; font-size: 14px; }
+  .detalle { font-family: Consolas, ui-monospace, monospace; font-size: 13px; white-space: pre-wrap;
+             word-break: break-word; margin: 8px 0 0; color: var(--suave); }
+  .detalle:empty { display: none; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--acento);
+           background: var(--acento); color: #fff; cursor: pointer; margin: 4px 6px 4px 0; }
+  button.sec { background: transparent; color: var(--acento); }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; min-height: 70px; font-family: Consolas, ui-monospace, monospace;
+             background: var(--fondo); color: var(--texto); border: 1px solid var(--borde);
+             border-radius: 6px; padding: 6px; }
+  fieldset { border: 0; padding: 0; margin: 8px 0; }
+  legend { font-size: 14px; margin-bottom: 4px; }
+  label { display: inline-block; margin: 2px 14px 2px 0; font-size: 14px; }
+  .metodos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .metodo { border: 1px solid var(--borde); border-radius: 6px; padding: 10px; }
+  .metodo h3 { font-size: 14px; margin: 0 0 6px; }
+  .metodo .detalle { font-size: 12px; }
+  #informe { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px;
+             padding: 10px; min-height: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba de entorno · app de gálibos</h1>
+  <p class="intro">Comprueba que este equipo puede ejecutar la arquitectura prevista. Haz las pruebas en orden y,
+    al terminar, pulsa <b>Copiar informe</b> y pégalo en la conversación.</p>
+
+  <section id="p-servidor">
+    <div class="cabecera"><h2>1. Servidor local (node.exe)</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Automática. Si ves esta página, el servidor está funcionando.</p>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-powershell">
+    <div class="cabecera"><h2>2. PowerShell</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Automática. Hace falta para abrir los diálogos de Windows. Debe estar en modo <i>FullLanguage</i>.</p>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-dialogos">
+    <div class="cabecera"><h2>3. Diálogos de Windows para guardar y abrir</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Hay cuatro métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
+      <b>Abrir…</b> y elige ese mismo fichero. Prueba al menos una vez a guardar en OneDrive.
+      Si en 2 minutos no ves el diálogo, la página lo marca como invisible.</p>
+    <div class="metodos" id="metodos"></div>
+  </section>
+
+  <section id="p-portapapeles">
+    <div class="cabecera"><h2>4. Portapapeles</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Copia un texto y pégalo (Ctrl+V) en el recuadro. Si tienes AutoCAD abierto, prueba también
+      a pegarlo en su <b>línea de comandos</b>: debería dibujar un rectángulo de 10 × 5.</p>
+    <button data-accion="copiar">Copiar al portapapeles</button>
+    <textarea id="pegado" placeholder="Pega aquí con Ctrl+V"></textarea>
+    <fieldset>
+      <legend>AutoCAD (opcional)</legend>
+      <label><input type="radio" name="autocad" value="dibujó el rectángulo"> Dibujó el rectángulo</label>
+      <label><input type="radio" name="autocad" value="no funcionó"> No funcionó</label>
+      <label><input type="radio" name="autocad" value="no probado"> No lo he probado</label>
+    </fieldset>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-internet">
+    <div class="cabecera"><h2>5. Conexión con GitHub (para actualizaciones)</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Consulta la última versión publicada de un proyecto público, desde el navegador y desde el servidor.</p>
+    <button data-accion="internet">Comprobar conexión</button>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-instalacion">
+    <div class="cabecera"><h2>6. Instalación</h2><span class="estado">pendiente</span></div>
+    <fieldset>
+      <legend>¿Cómo la has instalado?</legend>
+      <label><input type="radio" name="metodo" value="instalador .exe"> Con el instalador</label>
+      <label><input type="radio" name="metodo" value="zip portable"> Con el zip portable</label>
+    </fieldset>
+    <fieldset>
+      <legend>¿Apareció el aviso azul de Windows (SmartScreen)?</legend>
+      <label><input type="radio" name="smartscreen" value="no"> No</label>
+      <label><input type="radio" name="smartscreen" value="sí, pude continuar"> Sí, y pude continuar</label>
+      <label><input type="radio" name="smartscreen" value="sí, bloqueado"> Sí, y no me dejó continuar</label>
+    </fieldset>
+    <fieldset>
+      <legend>¿Avisó el antivirus o alguna otra herramienta de seguridad?</legend>
+      <label><input type="radio" name="antivirus" value="no"> No</label>
+      <label><input type="radio" name="antivirus" value="sí"> Sí</label>
+    </fieldset>
+    <fieldset>
+      <legend>¿Este equipo tiene derechos de administrador?</legend>
+      <label><input type="radio" name="admin" value="no"> No</label>
+      <label><input type="radio" name="admin" value="sí"> Sí</label>
+      <label><input type="radio" name="admin" value="no lo sé"> No lo sé</label>
+    </fieldset>
+    <textarea id="notas" placeholder="Notas: mensajes de error, comportamientos raros…"></textarea>
+  </section>
+
+  <section>
+    <div class="cabecera"><h2>Informe</h2></div>
+    <p class="ayuda">Resumen de todas las pruebas, listo para pegar en la conversación.</p>
+    <button data-accion="informe">Copiar informe</button>
+    <button class="sec" data-accion="apagar">Cerrar el servidor</button>
+    <div id="informe" class="detalle"></div>
+  </section>
+</main>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('t') ?? '';
+const TEXTO_PORTAPAPELES = '_.PLINE\n0,0\n10,0\n10,5\n0,5\n_C\n';
+const resultados = {};
+
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, {
+    method: cuerpo === undefined ? 'GET' : 'POST',
+    headers: { 'x-token': TOKEN, 'content-type': 'application/json' },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  const datos = await r.json();
+  if (!r.ok) throw new Error(datos.error ?? `HTTP ${r.status}`);
+  return datos;
+}
+
+function marcar(id, estado, texto, detalle) {
+  const s = document.getElementById(id);
+  const chip = s.querySelector('.estado');
+  chip.className = 'estado ' + estado;
+  chip.textContent = texto;
+  if (detalle !== undefined) s.querySelector('.detalle').textContent = detalle;
+  resultados[id] = { estado: texto, detalle: detalle ?? resultados[id]?.detalle ?? '' };
+}
+
+async function probarServidor() {
+  try {
+    const i = await api('/api/info');
+    marcar('p-servidor', 'ok', 'correcto',
+      `Node ${i.node}\nEjecutable: ${i.ejecutable}\nApp: ${i.carpetaApp}\nDatos: ${i.carpetaDatos}\n` +
+      `Sistema: ${i.sistema}\nZenity: ${i.zenity ?? 'no encontrado'}\nOneDrive: ${i.oneDrive ?? 'no detectado'}\n` +
+      `Proxy en variables de entorno: ${i.proxyEnVariables ? 'sí' : 'no'}\nNavegador: ${navigator.userAgent}`);
+  } catch (e) {
+    marcar('p-servidor', 'mal', 'fallo', e.message);
+  }
+}
+
+async function probarPowershell() {
+  marcar('p-powershell', '', 'comprobando…');
+  try {
+    const r = await api('/api/powershell');
+    if (r.modo === 'FullLanguage') marcar('p-powershell', 'ok', 'correcto', `Modo: ${r.modo}`);
+    else marcar('p-powershell', 'mal', 'restringido', `Modo: ${r.modo ?? '—'}\n${r.error ?? ''}`);
+  } catch (e) {
+    marcar('p-powershell', 'mal', 'fallo', e.message);
+  }
+}
+
+function contenidoPrueba() {
+  return JSON.stringify({ prueba: 'gálibos', marca: crypto.randomUUID(), fecha: new Date().toISOString(),
+                          texto: TEXTO_ACENTOS }, null, 2);
+}
+const TEXTO_ACENTOS = 'Acentos y eñes: áéíóú ñ Ñ ü';
+const OPCIONES_NAVEGADOR = { types: [{ description: 'Proyecto de prueba',
+                                       accept: { 'application/json': ['.galprueba'] } }] };
+const METODOS = [
+  ['Z1', 'Zenity', 'Diálogo moderno de Windows mediante Zenity. Es el candidato para la app.'],
+  ['Z2', 'Zenity oculto', 'Igual que Z1, pero lanzado como proceso oculto.'],
+  ['A', 'PowerShell (referencia)', 'El método que funcionó en la 0.2.0, aunque se veía borroso.'],
+  ['C', 'Diálogo del navegador', 'Nítido, pero no da la ruta del fichero al servidor.'],
+];
+const dialogos = Object.fromEntries(METODOS.map(([m]) => [m, []]));
+
+function pintarMetodos() {
+  const opcion = (m, valor, texto) =>
+    `<label><input type="radio" name="vista-${m}" value="${valor}"> ${texto}</label>`;
+  document.getElementById('metodos').innerHTML = METODOS.map(([m, nombre, ayuda]) => `
+    <div class="metodo" data-metodo="${m}">
+      <h3>${m} · ${nombre}</h3>
+      <p class="ayuda">${ayuda}</p>
+      <button data-accion="guardar">Guardar…</button><button data-accion="abrir">Abrir…</button>
+      <fieldset><legend>¿Cómo se vio el diálogo?</legend>
+        ${opcion(m, 'delante y nítido', 'Delante y nítido')}
+        ${opcion(m, 'delante y borroso', 'Delante, pero borroso')}
+        ${opcion(m, 'detrás', 'Detrás o parpadeando')}
+        ${opcion(m, 'no apareció', 'No apareció')}</fieldset>
+      <div class="detalle"></div>
+    </div>`).join('');
+}
+
+function anotar(metodo, linea) {
+  dialogos[metodo].push(linea);
+  document.querySelector(`.metodo[data-metodo="${metodo}"] .detalle`).textContent = dialogos[metodo].join('\n');
+  const todas = Object.values(dialogos).flat();
+  const algunoBien = Object.values(dialogos).some((l) => l.some((x) => x.startsWith('OK')));
+  const fallos = todas.some((x) => x.startsWith('MAL'));
+  marcar('p-dialogos', algunoBien ? (fallos ? 'aviso' : 'ok') : 'mal',
+         algunoBien ? (fallos ? 'algún método falla' : 'correcto') : 'fallo');
+  resultados['p-dialogos'].detalle = Object.entries(dialogos)
+    .map(([m, l]) => `Método ${m}:\n` + (l.length ? l.map((x) => '  ' + x).join('\n') : '  no probado'))
+    .join('\n');
+}
+
+/** Pide al servidor un diálogo de PowerShell (métodos A y B). Devuelve la ruta, o null si se canceló. */
+async function dialogoServidor(tipo, metodo) {
+  const d = await api('/api/dialogo', { tipo, metodo });
+  if (d.error) throw new Error(d.error);
+  return d.ruta ? d : null;
+}
+
+async function guardarCon(metodo) {
+  const contenido = contenidoPrueba();
+  if (metodo === 'C') {
+    const h = await showSaveFilePicker({ ...OPCIONES_NAVEGADOR, suggestedName: 'prueba-C.galprueba' });
+    const w = await h.createWritable(); await w.write(contenido); await w.close();
+    const leido = await (await h.getFile()).text();
+    return `${leido === contenido ? 'OK ' : 'MAL'}  guardar  ${h.name} (el navegador no da la ruta)`;
+  }
+  const d = await dialogoServidor('guardar', metodo);
+  if (!d) return null;
+  const w = await api('/api/escribir', { ruta: d.ruta, contenido });
+  return `${w.verificado ? 'OK ' : 'MAL'}  guardar  ${d.rutaAbreviada}` + (w.intentos > 1 ? ` (${w.intentos} intentos)` : '');
+}
+
+async function abrirCon(metodo) {
+  let contenido, nombre;
+  if (metodo === 'C') {
+    const [h] = await showOpenFilePicker(OPCIONES_NAVEGADOR);
+    contenido = await (await h.getFile()).text(); nombre = h.name;
+  } else {
+    const d = await dialogoServidor('abrir', metodo);
+    if (!d) return null;
+    contenido = (await api('/api/leer', { ruta: d.ruta })).contenido; nombre = d.rutaAbreviada;
+  }
+  const ok = JSON.parse(contenido).texto === TEXTO_ACENTOS;
+  return `${ok ? 'OK ' : 'MAL'}  abrir    ${nombre}${ok ? '' : ' (acentos alterados)'}`;
+}
+
+async function usarDialogo(boton, tipo) {
+  const metodo = boton.closest('.metodo').dataset.metodo;
+  const botones = document.querySelectorAll('.metodo button');
+  botones.forEach((b) => (b.disabled = true));
+  marcar('p-dialogos', 'aviso', `esperando diálogo ${metodo}…`);
+  try {
+    const linea = await (tipo === 'guardar' ? guardarCon(metodo) : abrirCon(metodo));
+    anotar(metodo, linea ?? `--   ${tipo}: cancelado`);
+  } catch (e) {
+    if (e.name === 'AbortError') anotar(metodo, `--   ${tipo}: cancelado`);
+    else anotar(metodo, `MAL  ${tipo}: ${e.message}`);
+  } finally {
+    botones.forEach((b) => (b.disabled = false));
+  }
+}
+const guardar = (b) => usarDialogo(b, 'guardar');
+const abrir = (b) => usarDialogo(b, 'abrir');
+
+async function copiar() {
+  try {
+    await navigator.clipboard.writeText(TEXTO_PORTAPAPELES);
+    marcar('p-portapapeles', 'aviso', 'copiado, falta pegar', 'Texto copiado. Pégalo en el recuadro.');
+  } catch (e) {
+    marcar('p-portapapeles', 'mal', 'fallo', 'No se pudo escribir en el portapapeles: ' + e.message);
+  }
+}
+
+function comprobarPegado() {
+  const pegado = document.getElementById('pegado').value.replace(/\r\n/g, '\n');
+  if (!pegado) return;
+  const igual = pegado.trim() === TEXTO_PORTAPAPELES.trim();
+  marcar('p-portapapeles', igual ? 'ok' : 'mal', igual ? 'correcto' : 'texto distinto',
+    igual ? 'El texto pegado coincide con el copiado.' : 'Pegado:\n' + pegado);
+}
+
+async function internet(boton) {
+  boton.disabled = true;
+  marcar('p-internet', '', 'comprobando…', '');
+  let navegador;
+  try {
+    const t = performance.now();
+    const r = await fetch('https://api.github.com/repos/nodejs/node/releases/latest',
+                          { signal: AbortSignal.timeout(8000) });
+    const d = await r.json();
+    navegador = r.ok ? `correcto (${d.tag_name}, ${Math.round(performance.now() - t)} ms)` : `HTTP ${r.status}`;
+  } catch (e) {
+    navegador = 'fallo: ' + e.message;
+  }
+  let servidor;
+  try {
+    const r = await api('/api/internet');
+    servidor = r.ok ? `correcto (${r.version}, ${r.ms} ms)` : `fallo: ${r.error ?? 'HTTP ' + r.estado}`;
+  } catch (e) {
+    servidor = 'fallo: ' + e.message;
+  }
+  const okN = navegador.startsWith('correcto'), okS = servidor.startsWith('correcto');
+  marcar('p-internet', okN && okS ? 'ok' : okN || okS ? 'aviso' : 'mal',
+    okN && okS ? 'correcto' : okN || okS ? 'parcial' : 'sin conexión',
+    `Desde el navegador: ${navegador}\nDesde el servidor (Node): ${servidor}`);
+  boton.disabled = false;
+}
+
+function respuesta(nombre) {
+  return document.querySelector(`input[name="${nombre}"]:checked`)?.value ?? 'sin responder';
+}
+
+function construirInforme() {
+  const titulos = {
+    'p-servidor': '1. Servidor', 'p-powershell': '2. PowerShell', 'p-dialogos': '3. Diálogos',
+    'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub',
+  };
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.3', ''];
+  for (const [id, titulo] of Object.entries(titulos)) {
+    const r = resultados[id];
+    lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);
+    if (r?.detalle) lineas.push(r.detalle.split('\n').map((l) => '    ' + l).join('\n'));
+  }
+  lineas.push('', ...METODOS.map(([m, nombre]) => `Diálogo ${m} (${nombre}): ${respuesta('vista-' + m)}`),
+    `AutoCAD: ${respuesta('autocad')}`, `Instalación: ${respuesta('metodo')}`,
+    `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,
+    `Derechos de administrador: ${respuesta('admin')}`);
+  const notas = document.getElementById('notas').value.trim();
+  if (notas) lineas.push('', 'Notas:', notas);
+  return lineas.join('\n');
+}
+
+async function informe() {
+  const texto = construirInforme();
+  document.getElementById('informe').textContent = texto;
+  try {
+    await navigator.clipboard.writeText(texto);
+    document.getElementById('informe').textContent = '✔ Copiado al portapapeles\n\n' + texto;
+  } catch {
+    document.getElementById('informe').textContent = 'No se pudo copiar: selecciona el texto y cópialo a mano.\n\n' + texto;
+  }
+}
+
+async function apagar() {
+  try { await api('/api/apagar', {}); } catch { /* ya cerrado */ }
+  document.body.innerHTML = '<main><h1>Servidor cerrado</h1><p class="intro">Ya puedes cerrar esta pestaña.</p></main>';
+}
+
+const acciones = { guardar, abrir, copiar, internet, informe, apagar };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-accion]');
+  if (b) acciones[b.dataset.accion](b);
+});
+document.getElementById('pegado').addEventListener('input', comprobarPegado);
+document.addEventListener('change', (e) => {
+  if (e.target.name === 'metodo' || e.target.name === 'smartscreen') {
+    const bloqueado = respuesta('smartscreen') === 'sí, bloqueado';
+    marcar('p-instalacion', bloqueado ? 'mal' : 'ok', bloqueado ? 'bloqueada' : 'completada');
+  }
+});
+
+pintarMetodos();
+setInterval(() => api('/api/latido', {}).catch(() => {}), 20000);
+probarServidor();
+probarPowershell();
+</script>
+</body>
+</html>

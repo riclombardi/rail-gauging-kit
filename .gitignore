@@ -1,0 +1,24 @@
+# Dependencias y compilaciones
+node_modules/
+dist/
+coverage/
+
+# Kit de prueba de entorno: descargas y resultados de construir.sh
+prueba-entorno/.cache/
+prueba-entorno/build/
+prueba-entorno/salida/
+
+# Binarios: nunca en el repositorio
+*.exe
+*.zip
+*.dll
+
+# Proyectos de usuario y ficheros de prueba
+*.galprueba
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.log
