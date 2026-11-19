@@ -37,7 +37,8 @@ export type Criterio = CriterioLista | CriterioIntervalos;
 /**
  * Final de un tramo, un número entero. El tramo empieza donde acaba el anterior (en el mínimo del
  * criterio el primero) y llega hasta `hasta`, que pertenece a este tramo si `incluido` y al siguiente si
- * no. Solo el último puede quedar abierto (`hasta` null) y abarcar todo lo que queda por encima.
+ * no. El último tramo es siempre abierto (`hasta` null): abarca todo lo que queda por encima. Un
+ * parámetro que depende de un criterio de intervalos tiene al menos dos tramos.
  */
 export interface LimiteTramo {
   hasta: number | null;

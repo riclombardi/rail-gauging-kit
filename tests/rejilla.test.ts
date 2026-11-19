@@ -45,7 +45,7 @@ describe('celdas combinadas', () => {
     expect(d.criterioTramos).toBe('V');
     expect(d.tramos).toEqual([
       { desde: 0, desdeIncluido: true, hasta: 80, incluido: true },
-      { desde: 80, desdeIncluido: false, hasta: 350, incluido: true },
+      { desde: 80, desdeIncluido: false, hasta: null, incluido: true },
     ]);
     expect(cajas(standard(), 'T_D')).toEqual([[0, 0, 2, 2, 0.005], [0, 2, 1, 4, 0.02], [1, 2, 1, 4, 0.015]]);
     expect(d.depende).toEqual(new Set(['tipo_via', 'V']));

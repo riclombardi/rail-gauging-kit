@@ -48,6 +48,7 @@ export type CodigoProblema =
   | 'tramo_no_creciente'
   | 'tramo_no_entero'
   | 'tramo_abierto_no_final'
+  | 'ultimo_tramo_cerrado'
   | 'numero_de_tramos'
   | 'valor_no_valido';
 
@@ -84,20 +85,22 @@ function enPaso(donde: Ubicacion, paso: Paso): Ubicacion {
   return { ...donde, camino: [...donde.camino, paso] };
 }
 
-/** Los tramos de una tramificación son contiguos y crecientes desde el mínimo; solo el último puede quedar abierto. */
+/** Los tramos de una tramificación son enteros, contiguos y crecientes desde el mínimo, y el último es abierto. */
 function problemasTramificacion(t: Tramificacion, donde: Ubicacion, ctx: Contexto): Problema[] {
   const encontrado = ctx.criterios.get(t.criterio);
   if (!encontrado) return [{ codigo: 'criterio_desconocido', donde, detalle: t.criterio }];
   const { criterio } = encontrado;
   if (criterio.tipo !== 'intervalos') return [{ codigo: 'criterio_de_otro_tipo', donde, detalle: t.criterio }];
   if (t.tramos.length === 0) return [{ codigo: 'sin_tramos', donde, detalle: t.criterio }];
-  return t.tramos.flatMap((limite, k): Problema[] => {
+  const ultimo = t.tramos.length - 1;
+  const cerrado: Problema[] = t.tramos[ultimo]!.hasta === null ? [] : [{ codigo: 'ultimo_tramo_cerrado', donde: enPaso(donde, { criterio: t.criterio, tramo: ultimo }) }];
+  return [...cerrado, ...t.tramos.flatMap((limite, k): Problema[] => {
     const enTramo = enPaso(donde, { criterio: t.criterio, tramo: k });
     if (limite.hasta === null) return k === t.tramos.length - 1 ? [] : [{ codigo: 'tramo_abierto_no_final', donde: enTramo }];
     if (Number.isFinite(limite.hasta) && !Number.isInteger(limite.hasta)) return [{ codigo: 'tramo_no_entero', donde: enTramo, detalle: String(limite.hasta) }];
     const creciente = Number.isFinite(limite.hasta) && limite.hasta > desdeDe(t.tramos, k, criterio.minimo);
     return creciente ? [] : [{ codigo: 'tramo_no_creciente', donde: enTramo, detalle: String(limite.hasta) }];
-  });
+  })];
 }
 
 function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Contexto): Problema[] {

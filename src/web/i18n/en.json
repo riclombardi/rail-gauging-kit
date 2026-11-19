@@ -43,7 +43,6 @@
     "unirTramo": "Merge this range with the previous one",
     "incluido": "The upper limit belongs to this range (≤). Click to move it to the next one (<).",
     "noIncluido": "The upper limit belongs to the next range (<). Click to keep it in this one (≤).",
-    "abierto": "∞",
     "finalTramo": "Upper limit of range {n}",
     "dependeDe": "The parameter depends on {criterio}. Click to remove the dependency.",
     "noDependeDe": "The parameter does not depend on {criterio}. Click to add the dependency.",
@@ -55,7 +54,8 @@
       "tipo_via": "Track",
       "lado": "Side",
       "V": "Speed"
-    }
+    },
+    "tramoFinal": "The last range always extends to infinity."
   },
   "menu": {
     "separar": "Split by {criterio}",
@@ -87,9 +87,10 @@
     "sin_rama_siguiente": "There is no cell to the right to merge it with.",
     "tramo_inexistente": "That range does not exist.",
     "tramo_unico": "The first range has no previous range to merge with.",
-    "hasta_no_valido": "The upper limit must be above the start of the range and below the upper limit of the next one; only the last range can be left open.",
+    "hasta_no_valido": "The upper limit must be above the start of the range and below the upper limit of the next one.",
     "hasta_no_entero": "The upper limit of a range must be a whole number.",
-    "tramo_demasiado_corto": "The range is too short to split into two whole-number ranges."
+    "tramo_demasiado_corto": "The range is too short to split into two whole-number ranges.",
+    "tramo_final_abierto": "The last range always extends to infinity: its upper limit cannot be changed."
   },
   "problemas": {
     "titulo": "Problems in the collection",
@@ -120,7 +121,8 @@
     "tramo_no_entero": "The upper limit of the range ({detalle}) is not a whole number.",
     "tramo_abierto_no_final": "Only the last range can be left open.",
     "numero_de_tramos": "The number of values does not match the number of ranges ({detalle}).",
-    "valor_no_valido": "There is a value that is not a number."
+    "valor_no_valido": "There is a value that is not a number.",
+    "ultimo_tramo_cerrado": "The last range must extend to infinity."
   },
   "parametrosVia": {
     "descripcion": {

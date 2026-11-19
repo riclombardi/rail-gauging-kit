@@ -34,6 +34,7 @@ export type CodigoEdicion =
   | 'tramo_inexistente'
   | 'tramo_unico'
   | 'hasta_no_valido'
+  | 'tramo_final_abierto'
   | 'hasta_no_entero'
   | 'tramo_demasiado_corto';
 
@@ -46,8 +47,20 @@ export class ErrorEdicion extends Error {
   }
 }
 
-/** Salto de un tramo nuevo cuando se divide el último tramo abierto. */
+/** Salto de un tramo nuevo cuando se divide el último tramo, que es abierto. */
 const SALTO_TRAMO_ABIERTO = 50;
+
+/**
+ * Corte de los dos tramos con los que empieza un parámetro al depender de un criterio de intervalos:
+ * del mínimo a 80 y de 80 en adelante. Es solo una propuesta para editar, no un valor normativo; si el
+ * mínimo del criterio no queda por debajo, el corte se pone 50 por encima del mínimo.
+ */
+const CORTE_INICIAL = 80;
+
+function tramosIniciales(minimo: number): LimiteTramo[] {
+  const corte = CORTE_INICIAL > minimo ? CORTE_INICIAL : minimo + SALTO_TRAMO_ABIERTO;
+  return [{ hasta: corte, incluido: true }, { hasta: null, incluido: true }];
+}
 
 const copia = <T>(x: T): T => structuredClone(x);
 
@@ -140,8 +153,8 @@ function envolver(n: Nodo, criterio: Criterio, tramos: readonly LimiteTramo[]): 
 /**
  * Hace que el parámetro dependa del criterio, con el mismo valor en todas sus celdas: en un criterio de
  * lista, una rama por valor; en uno de intervalos, los tramos que ya tuviera el parámetro o, si no tenía,
- * un único tramo abierto desde el mínimo. El nodo nuevo se coloca en el lugar que le toca según el orden
- * de los criterios de la colección.
+ * dos tramos (del mínimo a 80 y de 80 en adelante). El nodo nuevo se coloca en el lugar que le toca según
+ * el orden de los criterios de la colección.
  */
 export function activarDependencia(c: ColeccionParametrosVia, id: string, criterioId: string): ColeccionParametrosVia {
   const { criterio, orden } = criterioDe(c, criterioId);
@@ -149,7 +162,7 @@ export function activarDependencia(c: ColeccionParametrosVia, id: string, criter
   return conParametro(c, id, (p) => {
     if (dependeDe(p.arbol, criterioId)) throw new ErrorEdicion('ya_depende', criterioId);
     const existente = p.tramificaciones.find((t) => t.criterio === criterioId);
-    const tramos = existente?.tramos ?? [{ hasta: null, incluido: true }];
+    const tramos = existente?.tramos ?? (criterio.tipo === 'intervalos' ? tramosIniciales(criterio.minimo) : []);
     const insertar = (n: Nodo): Nodo => {
       if (esHoja(n) || (posicion.get(n.criterio) ?? Infinity) > orden) return envolver(n, criterio, tramos);
       if (esNodoLista(n)) return { ...n, ramas: n.ramas.map((r) => ({ ...r, arbol: insertar(r.arbol) })) };
@@ -202,11 +215,11 @@ export function quitarDependencia(c: ColeccionParametrosVia, id: string, criteri
 /**
  * Quita las dependencias que han dejado de distinguir algo, para que los botones de dependencia sigan
  * siendo coherentes con las celdas: un nodo de lista con una sola rama (que cubre todos sus valores) se
- * sustituye por su subárbol, y un criterio de intervalos cuyo único tramo queda abierto desde el mínimo
- * se quita con sus tramos. Un único tramo cerrado se conserva, porque sigue limitando el rango.
+ * sustituye por su subárbol, y un criterio de intervalos con un único tramo (que, al ser el último, es
+ * abierto desde el mínimo) se quita con sus tramos.
  */
 function simplificar(p: Parametro): Parametro {
-  const sinDistinguir = new Set(p.tramificaciones.filter((t) => t.tramos.length === 1 && t.tramos[0]!.hasta === null).map((t) => t.criterio));
+  const sinDistinguir = new Set(p.tramificaciones.filter((t) => t.tramos.length === 1).map((t) => t.criterio));
   const arbol = transformar(p.arbol, (n) => {
     if (esNodoLista(n) && n.ramas.length === 1) return n.ramas[0]!.arbol;
     if (esNodoIntervalos(n) && sinDistinguir.has(n.criterio)) return n.tramos[0]!;
@@ -315,7 +328,7 @@ export function dividirTramo(c: ColeccionParametrosVia, id: string, criterioId: 
 
 /**
  * Une el tramo `k` con el anterior. El tramo unido acaba donde acababa el `k` y conserva el valor del
- * anterior. Si queda un único tramo abierto, la dependencia desaparece (`simplificar`).
+ * anterior. Si queda un único tramo, la dependencia desaparece (`simplificar`).
  */
 export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, criterioId: string, k: number): ColeccionParametrosVia {
   return conParametro(c, id, (p) => {
@@ -329,24 +342,21 @@ export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, crit
 
 /**
  * Cambia el final del tramo `k`; el inicio del siguiente lo sigue solo. Debe ser un entero por encima
- * del inicio del tramo y por debajo del final del siguiente. Solo el último puede quedar abierto (null).
+ * del inicio del tramo y, si el siguiente tiene final, por debajo de él. El último tramo es siempre
+ * abierto y su final no se cambia.
  */
-export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: string, k: number, hasta: number | null): ColeccionParametrosVia {
+export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: string, k: number, hasta: number): ColeccionParametrosVia {
   const minimo = minimoDe(c, criterioId);
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
     if (!tramos[k]) throw new ErrorEdicion('tramo_inexistente');
-    const ultimo = k === tramos.length - 1;
-    if (hasta === null) {
-      if (!ultimo) throw new ErrorEdicion('hasta_no_valido', 'abierto');
-    } else {
-      const desde = desdeDe(tramos, k, minimo);
-      const siguiente = tramos[k + 1]?.hasta;
-      if (Number.isFinite(hasta) && !Number.isInteger(hasta)) throw new ErrorEdicion('hasta_no_entero');
-      if (!Number.isFinite(hasta) || hasta <= desde) throw new ErrorEdicion('hasta_no_valido', `>${desde}`);
-      if (siguiente !== undefined && siguiente !== null && hasta >= siguiente) throw new ErrorEdicion('hasta_no_valido', `<${siguiente}`);
-    }
-    return simplificar(conTramos(p, criterioId, tramos.map((t, i) => (i === k ? { ...t, hasta } : t)), (s) => s));
+    if (k === tramos.length - 1) throw new ErrorEdicion('tramo_final_abierto');
+    const desde = desdeDe(tramos, k, minimo);
+    const siguiente = tramos[k + 1]?.hasta;
+    if (Number.isFinite(hasta) && !Number.isInteger(hasta)) throw new ErrorEdicion('hasta_no_entero');
+    if (!Number.isFinite(hasta) || hasta <= desde) throw new ErrorEdicion('hasta_no_valido', `>${desde}`);
+    if (siguiente !== undefined && siguiente !== null && hasta >= siguiente) throw new ErrorEdicion('hasta_no_valido', `<${siguiente}`);
+    return conTramos(p, criterioId, tramos.map((t, i) => (i === k ? { ...t, hasta } : t)), (s) => s);
   });
 }
 

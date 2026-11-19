@@ -83,8 +83,8 @@ describe('tramos de velocidad, únicos para cada parámetro', () => {
     expect(consulta.resolver('T_D', { V: 80 })).toMatchObject({ valor: 2 });
   });
 
-  it('fuera de los tramos declarados no hay valor', () => {
-    expect(td(351)).toEqual({ ok: false, error: { codigo: 'fuera_de_rango', criterio: 'V', valor: 351 } });
+  it('por debajo del mínimo no hay valor; por encima, el último tramo lo abarca todo', () => {
+    expect(td(1000)).toMatchObject({ ok: true });
     expect(td(-1)).toEqual({ ok: false, error: { codigo: 'fuera_de_rango', criterio: 'V', valor: -1 } });
   });
 
@@ -102,7 +102,7 @@ describe('tramos de velocidad, únicos para cada parámetro', () => {
         { valores: ['balasto_mal', 'balasto_bueno'], arbol: porV(3, 4) },
       ],
     };
-    const consulta = prepararConsulta(conArbol('T_D', porTipo, V([100, true], [300, true])));
+    const consulta = prepararConsulta(conArbol('T_D', porTipo, V([100, true], [null, true])));
     expect(consulta.resolver('T_D', { tipo_via: 'sin_balasto', V: 150 })).toMatchObject({ valor: 2 });
     expect(consulta.resolver('T_D', { tipo_via: 'balasto_bueno', V: 100 })).toMatchObject({ valor: 3 });
   });
@@ -195,13 +195,19 @@ describe('problemas de las ramas', () => {
 describe('problemas de las tramificaciones', () => {
   it('tramos vacíos, decrecientes o abiertos antes del final', () => {
     expect(codigos(conArbol('T_D', porV(), [{ criterio: 'V', tramos: [] }]))).toEqual(['sin_tramos']);
-    expect(codigos(conArbol('T_D', porV(1, 2), V([100, true], [80, true])))).toEqual(['tramo_no_creciente']);
-    expect(codigos(conArbol('T_D', porV(1, 2), V([null, true], [80, true])))).toEqual(['tramo_abierto_no_final', 'tramo_no_creciente']);
-    expect(codigos(conArbol('T_D', porV(1), V([0, true])))).toEqual(['tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(1, 2, 3), V([100, true], [80, true], [null, true])))).toEqual(['tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(1, 2), V([null, true], [80, true])))).toEqual(['ultimo_tramo_cerrado', 'tramo_abierto_no_final', 'tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(1, 2), V([0, true], [null, true])))).toEqual(['tramo_no_creciente']);
+  });
+
+  it('el último tramo llega siempre hasta el infinito', () => {
+    expect(problemasColeccion(conArbol('T_D', porV(1, 2), V([80, true], [350, true])))).toEqual([
+      { codigo: 'ultimo_tramo_cerrado', donde: { parametro: 'T_D', camino: [{ criterio: 'V', tramo: 1 }] } },
+    ]);
   });
 
   it('cada nodo de velocidad tiene tantos subárboles como tramos tiene el parámetro', () => {
-    expect(problemasColeccion(conArbol('T_D', porV(1, 2, 3), V([80, true], [350, true])))).toEqual([
+    expect(problemasColeccion(conArbol('T_D', porV(1, 2, 3), V([80, true], [null, true])))).toEqual([
       { codigo: 'numero_de_tramos', donde: { parametro: 'T_D', camino: [] }, detalle: '3/2' },
     ]);
   });
@@ -212,7 +218,7 @@ describe('problemas de las tramificaciones', () => {
 
   it('una tramificación que el árbol no usa, o repetida', () => {
     expect(codigos(conArbol('T_D', { valor: 1 }))).toEqual(['tramificacion_sin_uso']);
-    const repetida = [...V([80, true], [350, true]), ...V([100, true])];
+    const repetida = [...V([80, true], [null, true]), ...V([100, true], [null, true])];
     expect(codigos(conArbol('T_D', porV(1, 2), repetida))).toEqual(['tramificacion_repetida']);
   });
 
@@ -233,7 +239,7 @@ describe('catálogo de parámetros', () => {
   });
 
   it('los finales de tramo son enteros', () => {
-    expect(codigos(conArbol('T_D', porV(1, 2), V([80.5, true], [350, true])))).toEqual(['tramo_no_entero']);
+    expect(codigos(conArbol('T_D', porV(1, 2), V([80.5, true], [null, true])))).toEqual(['tramo_no_entero']);
   });
 });
 

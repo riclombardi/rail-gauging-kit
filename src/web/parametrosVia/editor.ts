@@ -278,8 +278,8 @@ export class EditorParametrosVia {
 
   private alCambiarHasta(campo: HTMLInputElement, param: string): void {
     const numero = leerNumero(campo.value);
-    if (numero === 'invalido' || (numero !== null && !Number.isInteger(numero))) {
-      this.avisar(t(numero === 'invalido' ? 'valores.noEsNumero' : 'valores.tramoEntero'));
+    if (numero === 'invalido' || numero === null || !Number.isInteger(numero)) {
+      this.avisar(t(numero === null ? 'valores.vacio' : numero === 'invalido' ? 'valores.noEsNumero' : 'valores.tramoEntero'));
       this.programarPintado();
       return;
     }
@@ -472,17 +472,21 @@ export class EditorParametrosVia {
     if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
     const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.id ?? criterio;
-    const hasta = el('input', {
-      type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numero(tramo.hasta), placeholder: t('tabla.abierto'),
-      'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
-    });
+    const final = tramo.hasta === null
+      ? [el('span', { class: 'op' }, '<'), el('span', { class: 'infinito', title: t('tabla.tramoFinal') }, '∞')]
+      : [
+        el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
+        el('input', {
+          type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numero(tramo.hasta),
+          'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
+        }),
+      ];
     return el('td', { class: 'v' },
       el('div', { class: 'intervalo' },
         el('span', { class: 'num' }, numero(tramo.desde)),
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
         el('span', { class: 'variable' }, nombre),
-        el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
-        hasta,
+        ...final,
         el('span', { class: 'acciones-tramo' },
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
           f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−'))));

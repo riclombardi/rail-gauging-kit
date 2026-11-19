@@ -73,7 +73,7 @@ describe('dependencias', () => {
   it('el nodo nuevo se coloca según el orden de los criterios de la colección', () => {
     const c = activarDependencia(standard(), 'T_osc', 'V');
     sinProblemas(c);
-    expect(parametro(c, 'T_osc').tramificaciones).toEqual([{ criterio: 'V', tramos: [{ hasta: null, incluido: true }] }]);
+    expect(parametro(c, 'T_osc').tramificaciones).toEqual([{ criterio: 'V', tramos: [{ hasta: 80, incluido: true }, { hasta: null, incluido: true }] }]);
     const conTipo = activarDependencia(standard(), 'T_charge', 'tipo_via');
     sinProblemas(conTipo);
     expect(parametro(conTipo, 'T_charge').arbol).toMatchObject({ criterio: 'tipo_via' });
@@ -152,41 +152,42 @@ describe('tramos', () => {
   const tramos = (c: ColeccionParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => [t.hasta, t.incluido]);
 
   it('dividir un tramo lo parte por la mitad con el mismo valor en las dos partes', () => {
+    const c = dividirTramo(standard(), 'T_D', 'V', 0);
+    sinProblemas(c);
+    expect(tramos(c)).toEqual([[40, true], [80, true], [null, true]]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 30 })).toBe(0.02);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 60 })).toBe(0.02);
+  });
+
+  it('dividir el último tramo, que es abierto, añade 50 a su inicio', () => {
     const c = dividirTramo(standard(), 'T_D', 'V', 1);
     sinProblemas(c);
-    expect(tramos(c)).toEqual([[80, true], [215, true], [350, true]]);
+    expect(tramos(c)).toEqual([[80, true], [130, true], [null, true]]);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.015);
-    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 100 })).toBe(0.015);
   });
 
-  it('dividir el último tramo abierto añade 50 a su inicio', () => {
-    const abierto = cambiarHasta(standard(), 'T_D', 'V', 1, null);
-    expect(tramos(dividirTramo(abierto, 'T_D', 'V', 1))).toEqual([[80, true], [130, true], [null, true]]);
-  });
-
-  it('un único tramo cerrado mantiene la dependencia; abierto, la quita', () => {
-    const uno = unirTramoConAnterior(standard(), 'T_D', 'V', 1);
-    expect(parametro(uno, 'T_D').tramificaciones).toHaveLength(1);
-    const abierto = cambiarHasta(uno, 'T_D', 'V', 0, null);
-    sinProblemas(abierto);
-    expect(parametro(abierto, 'T_D').tramificaciones).toEqual([]);
-    expect(valor(abierto, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
-  });
-
-  it('unir con el anterior conserva el valor del anterior hasta el final del tramo unido', () => {
+  it('al quedar un único tramo, la dependencia de la velocidad desaparece', () => {
     const c = unirTramoConAnterior(standard(), 'T_D', 'V', 1);
     sinProblemas(c);
-    expect(tramos(c)).toEqual([[350, true]]);
+    expect(parametro(c, 'T_D').tramificaciones).toEqual([]);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.02);
-    expect(codigoDe(() => unirTramoConAnterior(c, 'T_D', 'V', 0))).toBe('tramo_unico');
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
   });
 
-  it('el final de un tramo queda entre su inicio y el final del siguiente', () => {
-    const c = standard();
-    expect(tramos(cambiarHasta(c, 'T_D', 'V', 0, 120))).toEqual([[120, true], [350, true]]);
+  it('activar la velocidad crea dos tramos, hasta 80 y hasta el infinito', () => {
+    const c = activarDependencia(unirTramoConAnterior(standard(), 'T_D', 'V', 1), 'T_D', 'V');
+    sinProblemas(c);
+    expect(tramos(c)).toEqual([[80, true], [null, true]]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.02);
+  });
+
+  it('el final de un tramo queda entre su inicio y el final del siguiente, y el último no se cambia', () => {
+    const c = dividirTramo(standard(), 'T_D', 'V', 1);
+    expect(tramos(cambiarHasta(c, 'T_D', 'V', 0, 100))).toEqual([[100, true], [130, true], [null, true]]);
     expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 0))).toBe('hasta_no_valido');
-    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 350))).toBe('hasta_no_valido');
-    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, null))).toBe('hasta_no_valido');
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 130))).toBe('hasta_no_valido');
+    expect(tramos(cambiarHasta(standard(), 'T_D', 'V', 0, 500))).toEqual([[500, true], [null, true]]);
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 2, 400))).toBe('tramo_final_abierto');
     expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 5, 400))).toBe('tramo_inexistente');
   });
 
@@ -206,11 +207,10 @@ describe('tramos enteros', () => {
   });
 
   it('dividir corta en un entero, y no divide un tramo de una sola unidad', () => {
-    const estrecho = cambiarHasta(standard(), 'T_D', 'V', 0, 81);
     const tramos = (c: ColeccionParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
-    expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 1))).toEqual([85, 218, 350]);
-    const unidad = cambiarHasta(dividirTramo(estrecho, 'T_D', 'V', 1), 'T_D', 'V', 1, 82);
-    expect(codigoDe(() => dividirTramo(unidad, 'T_D', 'V', 1))).toBe('tramo_demasiado_corto');
+    expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 0))).toEqual([43, 85, null]);
+    const unidad = cambiarHasta(standard(), 'T_D', 'V', 0, 1);
+    expect(codigoDe(() => dividirTramo(unidad, 'T_D', 'V', 0))).toBe('tramo_demasiado_corto');
   });
 });
 

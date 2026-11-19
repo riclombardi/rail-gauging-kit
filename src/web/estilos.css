@@ -85,6 +85,7 @@ td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fu
 .intervalo { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .intervalo .num { min-width: 3ch; text-align: right; }
 .op-boton { font-family: var(--mono); padding: 0 4px; }
+.infinito { width: calc(3ch + 14px); flex: none; text-align: center; font-size: 1.15em; }
 .campo-hasta { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
 .acciones-tramo { display: inline-flex; gap: 2px; margin-left: 4px; min-width: 42px; }
 

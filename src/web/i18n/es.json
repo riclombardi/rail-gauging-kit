@@ -43,7 +43,6 @@
     "unirTramo": "Unir este tramo con el anterior",
     "incluido": "El final pertenece a este tramo (≤). Pulsa para que pase al siguiente (<).",
     "noIncluido": "El final pertenece al tramo siguiente (<). Pulsa para que se quede en este (≤).",
-    "abierto": "∞",
     "finalTramo": "Final del tramo {n}",
     "dependeDe": "El parámetro depende de {criterio}. Pulsa para que no dependa.",
     "noDependeDe": "El parámetro no depende de {criterio}. Pulsa para que dependa.",
@@ -55,7 +54,8 @@
       "tipo_via": "Vía",
       "lado": "Lado",
       "V": "Velocidad"
-    }
+    },
+    "tramoFinal": "El último tramo llega siempre hasta el infinito."
   },
   "menu": {
     "separar": "Separar por {criterio}",
@@ -87,9 +87,10 @@
     "sin_rama_siguiente": "No hay una celda a la derecha con la que unirla.",
     "tramo_inexistente": "Ese tramo no existe.",
     "tramo_unico": "El primer tramo no tiene uno anterior con el que unirse.",
-    "hasta_no_valido": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente; solo el último puede quedar abierto.",
+    "hasta_no_valido": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente.",
     "hasta_no_entero": "El final del tramo debe ser un número entero.",
-    "tramo_demasiado_corto": "El tramo es demasiado corto para dividirlo en dos tramos enteros."
+    "tramo_demasiado_corto": "El tramo es demasiado corto para dividirlo en dos tramos enteros.",
+    "tramo_final_abierto": "El último tramo llega siempre hasta el infinito: su final no se cambia."
   },
   "problemas": {
     "titulo": "Problemas de la colección",
@@ -120,7 +121,8 @@
     "tramo_no_entero": "El final del tramo ({detalle}) no es un número entero.",
     "tramo_abierto_no_final": "Solo el último tramo puede quedar abierto.",
     "numero_de_tramos": "El número de valores no coincide con el de tramos ({detalle}).",
-    "valor_no_valido": "Hay un valor que no es un número."
+    "valor_no_valido": "Hay un valor que no es un número.",
+    "ultimo_tramo_cerrado": "El último tramo debe llegar hasta el infinito."
   },
   "parametrosVia": {
     "descripcion": {
