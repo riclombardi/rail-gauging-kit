@@ -81,7 +81,11 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 ## Publicación
 
-- **Versiones de prueba**: se compilan en la sesión, desde Linux y sin gastar minutos de GitHub Actions, con `scripts/instalador-windows.sh` (cargo-xwin, LLVM y makensis). Deja el instalador en `salida/`, y se envía al usuario dentro de un zip, porque la app no ofrece descargar un `.exe` suelto. cargo-xwin descarga las librerías de Windows de `aka.ms` y `download.visualstudio.microsoft.com`: el entorno «free-rail-gauging» de las sesiones en la nube permite esos dos servidores.
+- **Versiones de prueba**: se compilan en una sesión en la nube del entorno «free-rail-gauging», desde Linux y sin gastar minutos de GitHub Actions. Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra. Los pasos:
+  1. `git pull` de la rama que diga el usuario (por defecto, la de trabajo en curso, hoy `parametros-via`).
+  2. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador y `FreeRailGauging-Setup-X.Y.Z.zip`. La primera compilación de una sesión tarda varios minutos.
+  3. Enviar el zip al usuario (la app no ofrece descargar un `.exe` suelto) con su versión y su suma SHA-256.
+  Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. No se sube la versión salvo que el usuario lo pida.
 - **Versiones publicadas**: `.github/workflows/app.yml` comprueba la versión en Linux y solo si `src-tauri/tauri.conf.json` tiene una versión aún no publicada compila en Windows (tras pasar las pruebas) y crea la pre-release `app-vX.Y.Z`. Se lanza al subir a `main` o a mano.
 - Para una versión nueva hay que subirla en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`).
 - Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
