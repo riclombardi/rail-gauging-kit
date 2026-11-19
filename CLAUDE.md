@@ -92,4 +92,6 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 ## Git
 
-Commits pequeños, uno por funcionalidad, directamente en `main`. Solo se abre una rama para un experimento que quizá se descarte o un cambio grande que deje la aplicación a medias durante varios commits, y antes se explica al usuario por qué.
+Commits pequeños, uno por funcionalidad, directamente en `main`.
+
+**Se trabaja siempre en `main`, también en las sesiones en la nube. No se crean ramas, ni aunque la sesión sugiera una, salvo que el usuario lo pida expresamente.** Si la sesión arranca en otra rama, se pasa a `main` (con `git pull`) antes de empezar.
