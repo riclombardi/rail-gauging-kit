@@ -3,6 +3,7 @@
 // forma imposible: las ramas siguen siendo contiguas y en orden, y cada nodo de un criterio de intervalos
 // sigue teniendo un subárbol por tramo de su parámetro. Los valores sí pueden quedar a medio escribir.
 // Los errores son códigos, que traduce la interfaz. Adaptado de las ediciones de normativa de alineaciones-planta.
+import { CATALOGO_PARAMETROS_VIA } from './catalogo';
 import {
   desdeDe,
   esHoja,
@@ -33,8 +34,8 @@ export type CodigoEdicion =
   | 'tramo_inexistente'
   | 'tramo_unico'
   | 'hasta_no_valido'
-  | 'identificador_vacio'
-  | 'identificador_repetido';
+  | 'hasta_no_entero'
+  | 'tramo_demasiado_corto';
 
 export class ErrorEdicion extends Error {
   constructor(
@@ -270,11 +271,12 @@ function minimoDe(c: ColeccionParametrosVia, criterioId: string): number {
   return (criterioDe(c, criterioId).criterio as CriterioIntervalos).minimo;
 }
 
-/** Punto donde se divide un tramo: su punto medio, redondeado a entero si el tramo es ancho; si es el último abierto, 50 por encima de su inicio. */
+/** Punto donde se divide un tramo: su punto medio redondeado a entero; si es el último abierto, 50 por encima de su inicio. */
 function puntoDeDivision(desde: number, hasta: number | null): number {
   if (hasta === null) return desde + SALTO_TRAMO_ABIERTO;
-  const medio = (desde + hasta) / 2;
-  return hasta - desde >= 2 ? Math.round(medio) : medio;
+  const punto = Math.round((desde + hasta) / 2);
+  if (punto <= desde || punto >= hasta) throw new ErrorEdicion('tramo_demasiado_corto');
+  return punto;
 }
 
 /** Divide el tramo `k` en dos con el mismo valor. El extremo nuevo pertenece al primero de los dos. */
@@ -302,8 +304,8 @@ export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, crit
 }
 
 /**
- * Cambia el final del tramo `k`; el inicio del siguiente lo sigue solo. Debe quedar por encima del
- * inicio del tramo y por debajo del final del siguiente. Solo el último puede quedar abierto (null).
+ * Cambia el final del tramo `k`; el inicio del siguiente lo sigue solo. Debe ser un entero por encima
+ * del inicio del tramo y por debajo del final del siguiente. Solo el último puede quedar abierto (null).
  */
 export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: string, k: number, hasta: number | null): ColeccionParametrosVia {
   const minimo = minimoDe(c, criterioId);
@@ -316,6 +318,7 @@ export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: 
     } else {
       const desde = desdeDe(tramos, k, minimo);
       const siguiente = tramos[k + 1]?.hasta;
+      if (Number.isFinite(hasta) && !Number.isInteger(hasta)) throw new ErrorEdicion('hasta_no_entero');
       if (!Number.isFinite(hasta) || hasta <= desde) throw new ErrorEdicion('hasta_no_valido', `>${desde}`);
       if (siguiente !== undefined && siguiente !== null && hasta >= siguiente) throw new ErrorEdicion('hasta_no_valido', `<${siguiente}`);
     }
@@ -332,48 +335,14 @@ export function cambiarIncluido(c: ColeccionParametrosVia, id: string, criterioI
   });
 }
 
-// --- Parámetros ---
-
-function identificadorLibre(c: ColeccionParametrosVia, base: string): string {
-  const usados = new Set(c.parametros.map((p) => p.id));
-  if (!usados.has(base)) return base;
-  for (let n = 2; ; n++) if (!usados.has(`${base}_${n}`)) return `${base}_${n}`;
-}
-
-/** Añade en la posición dada un parámetro nuevo sin dependencias, con valor 0 y un identificador libre. */
-export function anadirParametro(c: ColeccionParametrosVia, posicion: number): ColeccionParametrosVia {
-  const id = identificadorLibre(c, 'nuevo');
-  const nuevo: Parametro = { id, nombre: '', unidad: '', tramificaciones: [], arbol: { valor: 0 } };
-  const parametros = [...c.parametros];
-  parametros.splice(Math.max(0, Math.min(posicion, parametros.length)), 0, nuevo);
-  return { ...c, parametros };
-}
-
-export function eliminarParametro(c: ColeccionParametrosVia, id: string): ColeccionParametrosVia {
-  parametroDe(c, id);
-  return { ...c, parametros: c.parametros.filter((p) => p.id !== id) };
-}
-
-export function cambiarIdentificador(c: ColeccionParametrosVia, id: string, nuevo: string): ColeccionParametrosVia {
-  const limpio = nuevo.trim();
-  if (limpio === '') throw new ErrorEdicion('identificador_vacio');
-  if (limpio !== id && c.parametros.some((p) => p.id === limpio)) throw new ErrorEdicion('identificador_repetido', limpio);
-  return conParametro(c, id, (p) => ({ ...p, id: limpio }));
-}
-
-export function cambiarNombreParametro(c: ColeccionParametrosVia, id: string, nombre: string): ColeccionParametrosVia {
-  return conParametro(c, id, (p) => ({ ...p, nombre }));
-}
-
-export function cambiarUnidad(c: ColeccionParametrosVia, id: string, unidad: string): ColeccionParametrosVia {
-  return conParametro(c, id, (p) => ({ ...p, unidad }));
-}
+// --- Colección ---
 
 export function cambiarNombreColeccion(c: ColeccionParametrosVia, nombre: string): ColeccionParametrosVia {
   return { ...c, nombre };
 }
 
-/** Colección nueva con los mismos criterios que otra y un único parámetro, para empezar a escribir. */
+/** Colección nueva con los mismos criterios que otra y todos los parámetros del catálogo, sin dependencias y a 0. */
 export function coleccionNueva(base: ColeccionParametrosVia): ColeccionParametrosVia {
-  return anadirParametro({ version_esquema: base.version_esquema, nombre: '', criterios: copia(base.criterios), parametros: [] }, 0);
+  const parametros = CATALOGO_PARAMETROS_VIA.map((d): Parametro => ({ id: d.id, tramificaciones: [], arbol: { valor: 0 } }));
+  return { version_esquema: base.version_esquema, nombre: '', criterios: copia(base.criterios), parametros };
 }

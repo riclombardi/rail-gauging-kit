@@ -135,14 +135,12 @@ function leerTramificacion(l: Lector, x: unknown, ruta: string): Tramificacion |
 }
 
 function leerParametro(l: Lector, x: unknown, ruta: string): Parametro | null {
-  const o = l.objeto(x, ruta, ['id', 'nombre', 'unidad', 'tramificaciones', 'arbol']);
+  const o = l.objeto(x, ruta, ['id', 'tramificaciones', 'arbol']);
   if (!o) return null;
   const id = l.texto(o.id, `${ruta}.id`);
-  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
-  const unidad = l.texto(o.unidad, `${ruta}.unidad`);
   const tramificaciones = l.lista(o.tramificaciones, `${ruta}.tramificaciones`, (e, r) => leerTramificacion(l, e, r));
   const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
-  return id !== null && nombre !== null && unidad !== null && tramificaciones && arbol ? { id, nombre, unidad, tramificaciones, arbol } : null;
+  return id !== null && tramificaciones && arbol ? { id, tramificaciones, arbol } : null;
 }
 
 export function leerColeccion(texto: string): LecturaColeccion {

@@ -36,9 +36,7 @@
   },
   "tabla": {
     "parametro": "Parámetro",
-    "simbolo": "Símbolo",
     "descripcion": "Descripción",
-    "unidad": "Unidad",
     "sinTramos": "—",
     "dividirTramo": "Dividir este tramo en dos",
     "unirTramo": "Unir este tramo con el anterior",
@@ -46,9 +44,6 @@
     "noIncluido": "El final pertenece al tramo siguiente (<). Pulsa para que se quede en este (≤).",
     "abierto": "∞",
     "finalTramo": "Final del tramo {n}",
-    "anadirParametro": "Añadir un parámetro debajo",
-    "eliminarParametro": "Eliminar el parámetro",
-    "anadirAlPrincipio": "Añadir un parámetro",
     "dependeDe": "El parámetro depende de {criterio}. Pulsa para que no dependa.",
     "noDependeDe": "El parámetro no depende de {criterio}. Pulsa para que dependa.",
     "valorDe": "Valor de {parametro}",
@@ -66,11 +61,13 @@
     "perderValores": "Al quitar la dependencia de {criterio}, el parámetro {parametro} conservará solo el valor de su primera celda de {criterio}. ¿Continuar?",
     "descartarCambios": "La colección tiene cambios sin guardar. ¿Descartarlos?",
     "cerrar": "La colección tiene cambios sin guardar. ¿Cerrar sin guardar?",
-    "eliminarParametro": "¿Eliminar el parámetro {parametro}?"
+    "si": "Sí",
+    "no": "No"
   },
   "valores": {
     "noEsNumero": "Escribe un número, con coma o punto decimal.",
-    "vacio": "Cada celda necesita un valor."
+    "vacio": "Cada celda necesita un valor.",
+    "tramoEntero": "El final del tramo debe ser un número entero, sin decimales."
   },
   "edicion": {
     "parametro_desconocido": "El parámetro {detalle} no existe.",
@@ -85,8 +82,8 @@
     "tramo_inexistente": "Ese tramo no existe.",
     "tramo_unico": "El primer tramo no tiene uno anterior con el que unirse.",
     "hasta_no_valido": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente; solo el último puede quedar abierto.",
-    "identificador_vacio": "El símbolo del parámetro no puede quedar vacío.",
-    "identificador_repetido": "Ya hay un parámetro con el símbolo {detalle}."
+    "hasta_no_entero": "El final del tramo debe ser un número entero.",
+    "tramo_demasiado_corto": "El tramo es demasiado corto para dividirlo en dos tramos enteros."
   },
   "problemas": {
     "titulo": "Problemas de la colección",
@@ -99,6 +96,8 @@
     "valor_de_lista_repetido": "El valor {detalle} está repetido.",
     "minimo_no_valido": "El mínimo del criterio {detalle} no es un número.",
     "parametro_repetido": "El símbolo {detalle} está repetido.",
+    "parametro_fuera_de_catalogo": "{detalle} no es un parámetro de vía de la aplicación.",
+    "falta_parametro": "Falta el parámetro {detalle}.",
     "criterio_desconocido": "El criterio {detalle} no existe.",
     "criterio_fuera_de_orden": "El criterio {detalle} está fuera del orden de la colección.",
     "criterio_de_otro_tipo": "El criterio {detalle} es de otro tipo.",
@@ -112,8 +111,22 @@
     "tramificacion_ausente": "Faltan los tramos de {detalle}.",
     "sin_tramos": "{detalle} no tiene ningún tramo.",
     "tramo_no_creciente": "El final del tramo ({detalle}) no es mayor que su inicio.",
+    "tramo_no_entero": "El final del tramo ({detalle}) no es un número entero.",
     "tramo_abierto_no_final": "Solo el último tramo puede quedar abierto.",
     "numero_de_tramos": "El número de valores no coincide con el de tramos ({detalle}).",
     "valor_no_valido": "Hay un valor que no es un número."
+  },
+  "parametrosVia": {
+    "descripcion": {
+      "T_voie": "Descripción pendiente",
+      "T_No": "Descripción pendiente",
+      "T_Nu_a": "Descripción pendiente",
+      "T_Nu_na": "Descripción pendiente",
+      "T_D": "Descripción pendiente",
+      "T_osc": "Descripción pendiente",
+      "T_osc_alfa": "Descripción pendiente",
+      "T_charge": "Descripción pendiente",
+      "T_susp": "Descripción pendiente"
+    }
   }
 }

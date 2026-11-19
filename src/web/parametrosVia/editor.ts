@@ -1,21 +1,17 @@
-// Editor de una colección de parámetros de vía (SPEC.md, sección 6): una tabla con un parámetro por fila,
-// el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
+// Editor de una colección de parámetros de vía (SPEC.md, sección 6): una tabla con un parámetro por fila
+// (fijos: los del catálogo, con su descripción y su símbolo), el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
 // calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
 // cada cambio, recuperando el foco del campo en el que se estaba.
 import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
 import { Historial } from '../../core/historial';
+import { ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
 import {
   activarDependencia,
-  anadirParametro,
   cambiarHasta,
-  cambiarIdentificador,
   cambiarIncluido,
   cambiarNombreColeccion,
-  cambiarNombreParametro,
-  cambiarUnidad,
   coleccionNueva,
   dividirTramo,
-  eliminarParametro,
   ErrorEdicion,
   escribirValor,
   nodoEn,
@@ -33,6 +29,7 @@ import { problemasColeccion, type Paso, type Problema } from '../../core/paramet
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { el, vaciar } from '../dom';
 import { t } from '../i18n/i18n';
+import { simboloDe } from './simbolo';
 
 type Cambio = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
 
@@ -241,11 +238,7 @@ export class EditorParametrosVia {
   private alCambiarCampo(destino: HTMLElement): void {
     if (!(destino instanceof HTMLInputElement)) return;
     const { accion, param = '' } = destino.dataset;
-    const texto = destino.value;
-    if (accion === 'id') this.aplicar((c) => cambiarIdentificador(c, param, texto));
-    else if (accion === 'nombre') this.aplicar((c) => cambiarNombreParametro(c, param, texto.trim()));
-    else if (accion === 'unidad') this.aplicar((c) => cambiarUnidad(c, param, texto.trim()));
-    else if (accion === 'valor') this.alCambiarValor(destino, param);
+    if (accion === 'valor') this.alCambiarValor(destino, param);
     else if (accion === 'hasta') this.alCambiarHasta(destino, param);
   }
 
@@ -262,8 +255,8 @@ export class EditorParametrosVia {
 
   private alCambiarHasta(campo: HTMLInputElement, param: string): void {
     const numero = leerNumero(campo.value);
-    if (numero === 'invalido') {
-      this.avisar(t('valores.noEsNumero'));
+    if (numero === 'invalido' || (numero !== null && !Number.isInteger(numero))) {
+      this.avisar(t(numero === 'invalido' ? 'valores.noEsNumero' : 'valores.tramoEntero'));
       this.programarPintado();
       return;
     }
@@ -274,14 +267,12 @@ export class EditorParametrosVia {
   private alPulsarTabla(destino: HTMLElement): void {
     const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
     if (!boton) return;
-    const { accion, param = '', criterio = '', tramo = '0', indice = '0' } = boton.dataset;
+    const { accion, param = '', criterio = '', tramo = '0' } = boton.dataset;
     const k = Number(tramo);
     if (accion === 'dependencia') void this.alternarDependencia(param, criterio);
     else if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
     else if (accion === 'dividir') this.aplicar((c) => dividirTramo(c, param, criterio, k));
     else if (accion === 'unirTramo') this.aplicar((c) => unirTramoConAnterior(c, param, criterio, k));
-    else if (accion === 'anadir') this.aplicar((c) => anadirParametro(c, Number(indice)));
-    else if (accion === 'eliminar') void this.eliminar(param);
   }
 
   private async alternarDependencia(param: string, criterio: string): Promise<void> {
@@ -294,11 +285,6 @@ export class EditorParametrosVia {
       if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
     }
     this.aplicar((c) => quitarDependencia(c, param, criterio));
-  }
-
-  private async eliminar(param: string): Promise<void> {
-    if (!(await this.plataforma.preguntar(t('preguntas.eliminarParametro', { parametro: param }), t('preguntas.titulo')))) return;
-    this.aplicar((c) => eliminarParametro(c, param));
   }
 
   // --- Menú de una celda ---
@@ -372,37 +358,39 @@ export class EditorParametrosVia {
     const columnas = d.columnas.length;
     const filasCabecera = d.cabeceras.length > 0
       ? d.cabeceras.map((fila, nivel) => el('tr', {},
+          nivel === 0 && el('th', { class: 'th-descripcion', rowspan: niveles }, t('tabla.descripcion')),
           nivel === 0 && el('th', { class: 'th-parametro', rowspan: niveles }, t('tabla.parametro')),
           nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${x.nombre} (${x.unidad})`).join(', ')),
           ...fila.map((celda) => el('th', { colspan: celda.columnas }, celda.nombre))))
-      : [el('tr', {}, el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
+      : [el('tr', {}, el('th', { class: 'th-descripcion' }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
     const cuerpo = el('tbody');
-    d.parametros.forEach((dp, i) => cuerpo.append(...this.filasParametro(dp, i, columnas, d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id)))));
-    cuerpo.append(el('tr', { class: 'fila-anadir' }, el('td', { colspan: columnas + 2 },
-      el('button', { type: 'button', class: 'boton-secundario', 'data-accion': 'anadir', 'data-indice': c.parametros.length }, `+ ${t('tabla.anadirAlPrincipio')}`))));
+    const criterios = d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id));
+    const ordenados = [...d.parametros].sort((a, b) => ordenEnCatalogo(a.parametro.id) - ordenEnCatalogo(b.parametro.id));
+    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios));
     return el('table', { class: 'tabla-parametros' }, el('thead', {}, ...filasCabecera), cuerpo);
   }
 
-  private filasParametro(dp: DisposicionParametro, indice: number, columnas: number, criterios: readonly string[]): HTMLTableRowElement[] {
+  private filasParametro(dp: DisposicionParametro, columnas: number, criterios: readonly string[]): HTMLTableRowElement[] {
     const id = dp.parametro.id;
-    const celdaParametro = this.celdaParametro(dp, indice, criterios);
+    const filas = Math.max(1, dp.filas);
+    const celdaDescripcion = el('td', { class: 'descripcion', rowspan: filas }, t(`parametrosVia.descripcion.${id}`));
+    const celdaParametro = this.celdaParametro(dp, criterios);
     if (dp.problema) {
-      return [el('tr', { class: 'primera' }, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
+      return [el('tr', { class: 'primera' }, celdaDescripcion, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
         el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
     }
     return Array.from({ length: dp.filas }, (_, f) => {
       const fila = el('tr', { class: f === 0 ? 'primera' : '' });
-      if (f === 0) fila.append(celdaParametro);
+      if (f === 0) fila.append(celdaDescripcion, celdaParametro);
       fila.append(this.celdaTramo(dp, f));
       for (const r of dp.rectangulos.filter((x) => x.fila === f).sort((a, b) => a.columna - b.columna)) fila.append(this.celdaValor(id, r));
       return fila;
     });
   }
 
-  private celdaParametro(dp: DisposicionParametro, indice: number, criterios: readonly string[]): HTMLTableCellElement {
+  /** El símbolo del parámetro y, debajo, los botones de dependencia. */
+  private celdaParametro(dp: DisposicionParametro, criterios: readonly string[]): HTMLTableCellElement {
     const p = dp.parametro;
-    const campo = (accion: string, valor: string, etiqueta: string, clase: string) =>
-      el('input', { type: 'text', class: clase, value: valor, 'data-accion': accion, 'data-param': p.id, 'data-foco': `${accion}:${p.id}`, 'aria-label': etiqueta, placeholder: etiqueta });
     const chips = criterios.map((criterio) => {
       const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
       const activo = dp.depende.has(criterio);
@@ -412,13 +400,7 @@ export class EditorParametrosVia {
       }, nombre);
     });
     return el('td', { class: 'parametro', rowspan: Math.max(1, dp.filas) },
-      el('div', { class: 'linea-parametro' },
-        campo('id', p.id, t('tabla.simbolo'), 'campo-simbolo'),
-        campo('unidad', p.unidad, t('tabla.unidad'), 'campo-unidad'),
-        el('span', { class: 'acciones-parametro' },
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', 'data-indice': indice + 1, title: t('tabla.anadirParametro'), 'aria-label': t('tabla.anadirParametro') }, '+'),
-          el('button', { type: 'button', class: 'boton-icono peligro', 'data-accion': 'eliminar', 'data-param': p.id, title: t('tabla.eliminarParametro'), 'aria-label': t('tabla.eliminarParametro') }, '−'))),
-      campo('nombre', p.nombre, t('tabla.descripcion'), 'campo-descripcion'),
+      el('div', { class: 'simbolo' }, simboloDe(p.id)),
       el('div', { class: 'dependencias' }, ...chips));
   }
 
@@ -429,7 +411,7 @@ export class EditorParametrosVia {
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
     const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.id ?? criterio;
     const hasta = el('input', {
-      type: 'text', inputmode: 'decimal', class: 'campo-hasta', value: numeroCompleto(tramo.hasta), placeholder: t('tabla.abierto'),
+      type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numeroCompleto(tramo.hasta), placeholder: t('tabla.abierto'),
       'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
     });
     return el('td', { class: 'v' },
@@ -438,17 +420,17 @@ export class EditorParametrosVia {
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
         el('span', { class: 'variable' }, nombre),
         el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
-        hasta),
-      el('div', { class: 'acciones-tramo' },
-        el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
-        f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−')));
+        hasta,
+        el('span', { class: 'acciones-tramo' },
+          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
+          f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−'))));
   }
 
   private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
     const combinada = r.columnas > 1 || r.filas > 1;
     return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6) },
       el('input', {
-        type: 'text', inputmode: 'decimal', value: numeroCompleto(r.valor), 'data-accion': 'valor', 'data-param': param,
+        type: 'text', inputmode: 'decimal', size: 6, value: numeroCompleto(r.valor), 'data-accion': 'valor', 'data-param': param,
         'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
       }));
   }

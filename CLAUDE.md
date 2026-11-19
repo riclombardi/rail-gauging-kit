@@ -70,9 +70,12 @@ npm install        # con legacy-peer-deps (ver .npmrc)
 npm test           # Vitest
 npm run typecheck  # tsc --noEmit
 npm run dev        # la interfaz en el navegador (http://localhost:1420), sin ficheros
+npm run vista-previa  # compila la interfaz y prepara vista-previa/ para publicarla como página de Claude
 npm run tauri dev  # la aplicación de escritorio en desarrollo (necesita Windows o las librerías de WebView)
 npm run tauri build
 ```
+
+Para revisar cambios de la interfaz sin compilar la aplicación, se publica la vista previa como página de Claude con el Artifact `vista-previa/index.html` y sus ficheros `editor.js` y `editor.css` (en la sesión actual, https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG). Usa la plataforma del navegador: no abre ni guarda ficheros y pregunta con una ventana de la página. El instalador solo se compila cuando hay un bloque terminado.
 
 Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la parte en Rust se comprueba para Windows con `cargo check --target x86_64-pc-windows-msvc` dentro de `src-tauri/`.
 

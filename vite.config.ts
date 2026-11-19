@@ -3,6 +3,8 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  // Rutas relativas: la misma compilación sirve para Tauri y para la vista previa publicada.
+  base: './',
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   build: { outDir: 'dist', target: 'es2022', emptyOutDir: true },

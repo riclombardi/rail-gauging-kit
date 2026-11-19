@@ -222,6 +222,21 @@ describe('problemas de las tramificaciones', () => {
   });
 });
 
+describe('catálogo de parámetros', () => {
+  it('señala los parámetros que faltan y los que no están en el catálogo', () => {
+    const base = standard();
+    const c: ColeccionParametrosVia = { ...base, parametros: [...base.parametros.filter((p) => p.id !== 'T_susp'), { id: 'K', tramificaciones: [], arbol: { valor: 1 } }] };
+    expect(problemasColeccion(c)).toEqual([
+      { codigo: 'parametro_fuera_de_catalogo', donde: { camino: [] }, detalle: 'K' },
+      { codigo: 'falta_parametro', donde: { camino: [] }, detalle: 'T_susp' },
+    ]);
+  });
+
+  it('los finales de tramo son enteros', () => {
+    expect(codigos(conArbol('T_D', porV(1, 2), V([80.5, true], [350, true])))).toEqual(['tramo_no_entero']);
+  });
+});
+
 describe('problemas de la colección', () => {
   it('identificadores repetidos, criterios sin valores y nombre vacío', () => {
     const base = standard();

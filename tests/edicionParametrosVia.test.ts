@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
 import {
   activarDependencia,
-  anadirParametro,
   cambiarHasta,
-  cambiarIdentificador,
   cambiarIncluido,
+  coleccionNueva,
   dividirTramo,
-  eliminarParametro,
   ErrorEdicion,
   escribirValor,
   nodoEn,
@@ -178,19 +176,25 @@ describe('tramos', () => {
   });
 });
 
-describe('parámetros', () => {
-  it('añade un parámetro con un identificador libre y lo elimina', () => {
-    const una = anadirParametro(standard(), 0);
-    const dos = anadirParametro(una, 99);
-    expect(dos.parametros[0]!.id).toBe('nuevo');
-    expect(dos.parametros.at(-1)!.id).toBe('nuevo_2');
-    sinProblemas(dos);
-    expect(eliminarParametro(dos, 'nuevo').parametros.some((p) => p.id === 'nuevo')).toBe(false);
+describe('tramos enteros', () => {
+  it('el final de un tramo es un número entero', () => {
+    expect(codigoDe(() => cambiarHasta(standard(), 'T_D', 'V', 0, 80.5))).toBe('hasta_no_entero');
   });
 
-  it('cambia el identificador si no queda vacío ni repetido', () => {
-    expect(parametro(cambiarIdentificador(standard(), 'T_voie', ' T_via '), 'T_via')).toBeDefined();
-    expect(codigoDe(() => cambiarIdentificador(standard(), 'T_voie', 'T_No'))).toBe('identificador_repetido');
-    expect(codigoDe(() => cambiarIdentificador(standard(), 'T_voie', '  '))).toBe('identificador_vacio');
+  it('dividir corta en un entero, y no divide un tramo de una sola unidad', () => {
+    const estrecho = cambiarHasta(standard(), 'T_D', 'V', 0, 81);
+    const tramos = (c: ColeccionParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
+    expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 1))).toEqual([85, 218, 350]);
+    const unidad = cambiarHasta(dividirTramo(estrecho, 'T_D', 'V', 1), 'T_D', 'V', 1, 82);
+    expect(codigoDe(() => dividirTramo(unidad, 'T_D', 'V', 1))).toBe('tramo_demasiado_corto');
+  });
+});
+
+describe('colección nueva', () => {
+  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, y solo le falta el nombre', () => {
+    const nueva = coleccionNueva(standard());
+    expect(nueva.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
+    expect(nueva.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
+    expect(problemasColeccion(nueva).map((p) => p.codigo)).toEqual(['nombre_vacio']);
   });
 });

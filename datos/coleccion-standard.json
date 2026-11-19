@@ -47,8 +47,6 @@
   "parametros": [
     {
       "id": "T_voie",
-      "nombre": "T_voie",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "criterio": "tipo_via",
@@ -75,8 +73,6 @@
     },
     {
       "id": "T_No",
-      "nombre": "T_No",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "criterio": "tipo_via",
@@ -103,8 +99,6 @@
     },
     {
       "id": "T_Nu_a",
-      "nombre": "T_Nu_a",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "valor": 0.005
@@ -112,8 +106,6 @@
     },
     {
       "id": "T_Nu_na",
-      "nombre": "T_Nu_na",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "criterio": "tipo_via",
@@ -140,8 +132,6 @@
     },
     {
       "id": "T_D",
-      "nombre": "T_D",
-      "unidad": "",
       "tramificaciones": [
         {
           "criterio": "V",
@@ -190,8 +180,6 @@
     },
     {
       "id": "T_osc",
-      "nombre": "T_osc",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "criterio": "tipo_via",
@@ -279,8 +267,6 @@
     },
     {
       "id": "T_osc_alfa",
-      "nombre": "T_osc_alfa",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "criterio": "tipo_via",
@@ -368,8 +354,6 @@
     },
     {
       "id": "T_charge",
-      "nombre": "T_charge",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "valor": 0.77
@@ -377,8 +361,6 @@
     },
     {
       "id": "T_susp",
-      "nombre": "T_susp",
-      "unidad": "",
       "tramificaciones": [],
       "arbol": {
         "valor": 0.23

@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "vista-previa": "vite build && node scripts/vista-previa.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4",

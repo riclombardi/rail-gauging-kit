@@ -1,6 +1,7 @@
 // Problemas de una colección de parámetros de vía. Una colección sin problemas se puede consultar sin
 // sorpresas: cada parámetro da un valor para cualquier escenario dentro de los rangos declarados. Los
 // problemas son códigos con su ubicación, y los traduce la interfaz.
+import { CATALOGO_PARAMETROS_VIA, definicionDe } from './catalogo';
 import {
   desdeDe,
   esHoja,
@@ -30,6 +31,8 @@ export type CodigoProblema =
   | 'valor_de_lista_repetido'
   | 'minimo_no_valido'
   | 'parametro_repetido'
+  | 'parametro_fuera_de_catalogo'
+  | 'falta_parametro'
   | 'criterio_desconocido'
   | 'criterio_fuera_de_orden'
   | 'criterio_de_otro_tipo'
@@ -43,6 +46,7 @@ export type CodigoProblema =
   | 'tramificacion_ausente'
   | 'sin_tramos'
   | 'tramo_no_creciente'
+  | 'tramo_no_entero'
   | 'tramo_abierto_no_final'
   | 'numero_de_tramos'
   | 'valor_no_valido';
@@ -90,6 +94,7 @@ function problemasTramificacion(t: Tramificacion, donde: Ubicacion, ctx: Context
   return t.tramos.flatMap((limite, k): Problema[] => {
     const enTramo = enPaso(donde, { criterio: t.criterio, tramo: k });
     if (limite.hasta === null) return k === t.tramos.length - 1 ? [] : [{ codigo: 'tramo_abierto_no_final', donde: enTramo }];
+    if (Number.isFinite(limite.hasta) && !Number.isInteger(limite.hasta)) return [{ codigo: 'tramo_no_entero', donde: enTramo, detalle: String(limite.hasta) }];
     const creciente = Number.isFinite(limite.hasta) && limite.hasta > desdeDe(t.tramos, k, criterio.minimo);
     return creciente ? [] : [{ codigo: 'tramo_no_creciente', donde: enTramo, detalle: String(limite.hasta) }];
   });
@@ -170,6 +175,8 @@ export function problemasColeccion(c: ColeccionParametrosVia): Problema[] {
   for (const id of repetidos(c.criterios.map((x) => x.id))) problemas.push({ codigo: 'criterio_repetido', donde: EN_LA_COLECCION, detalle: id });
   for (const criterio of c.criterios) problemas.push(...problemasCriterio(criterio));
   for (const id of repetidos(c.parametros.map((p) => p.id))) problemas.push({ codigo: 'parametro_repetido', donde: EN_LA_COLECCION, detalle: id });
+  for (const p of c.parametros) if (!definicionDe(p.id)) problemas.push({ codigo: 'parametro_fuera_de_catalogo', donde: EN_LA_COLECCION, detalle: p.id });
+  for (const d of CATALOGO_PARAMETROS_VIA) if (!c.parametros.some((p) => p.id === d.id)) problemas.push({ codigo: 'falta_parametro', donde: EN_LA_COLECCION, detalle: d.id });
   // Con un criterio repetido vale el primero: el repetido ya es un problema, y así no se multiplican los demás.
   const criterios = new Map<string, { criterio: Criterio; orden: number }>();
   c.criterios.forEach((criterio, orden) => {
