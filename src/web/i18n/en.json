@@ -113,7 +113,8 @@
     "grupo_inexistente": "That group does not exist.",
     "grupo_sin_nombre": "The group needs a name.",
     "grupo_repetido": "There is already a group called “{detalle}”.",
-    "ultimo_grupo": "The collection needs at least one group."
+    "ultimo_grupo": "The collection needs at least one group.",
+    "valor_no_positivo": "The value must be a positive number."
   },
   "problemas": {
     "titulo": "Problems in the collection",
@@ -147,7 +148,9 @@
     "ultimo_tramo_cerrado": "The last range must extend to infinity.",
     "sin_grupos": "The collection has no groups.",
     "grupo_sin_nombre": "Group {detalle} has no name.",
-    "grupo_repetido": "Several groups are called “{detalle}”."
+    "grupo_repetido": "Several groups are called “{detalle}”.",
+    "valor_no_positivo": "A value is not positive.",
+    "seguridad_no_positiva": "The safety coefficient {detalle} must be a positive number."
   },
   "parametrosVia": {
     "descripcion": {
@@ -167,7 +170,32 @@
     },
     "unidades": {
       "m": "[m]",
-      "deg": "[deg]"
+      "deg": "[°]"
+    }
+  },
+  "seguridad": {
+    "k": {
+      "descripcion": "Safety coefficient for the limit installation gauge",
+      "cabeceraDescripcion": "Description",
+      "cabeceraSimbolo": "Parameter",
+      "cabeceraDireccion": "Direction",
+      "direcciones": {
+        "lateral": "Lateral",
+        "vertical": "Vertical"
+      },
+      "puntos": {
+        "pt": "PT point",
+        "otros_altos": "Other points\nh>h₀",
+        "otros_bajos": "Other points\nh≤h₀"
+      },
+      "valorDe": "K, {direccion} direction, {punto}"
+    },
+    "kPantografo": {
+      "descripcion": "Safety coefficient for the pantograph gauge",
+      "cabeceraDescripcion": "Description",
+      "cabeceraSimbolo": "Parameter",
+      "cabeceraValor": "Value",
+      "valor": "Value of k'"
     }
   },
   "idiomas": {

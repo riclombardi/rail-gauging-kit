@@ -113,7 +113,8 @@
     "grupo_inexistente": "Ese grupo no existe.",
     "grupo_sin_nombre": "El grupo necesita un nombre.",
     "grupo_repetido": "Ya hay un grupo llamado «{detalle}».",
-    "ultimo_grupo": "La colección necesita al menos un grupo."
+    "ultimo_grupo": "La colección necesita al menos un grupo.",
+    "valor_no_positivo": "El valor debe ser un número positivo."
   },
   "problemas": {
     "titulo": "Problemas de la colección",
@@ -147,7 +148,9 @@
     "ultimo_tramo_cerrado": "El último tramo debe llegar hasta el infinito.",
     "sin_grupos": "La colección no tiene ningún grupo.",
     "grupo_sin_nombre": "El grupo {detalle} no tiene nombre.",
-    "grupo_repetido": "Hay varios grupos llamados «{detalle}»."
+    "grupo_repetido": "Hay varios grupos llamados «{detalle}».",
+    "valor_no_positivo": "Hay un valor que no es positivo.",
+    "seguridad_no_positiva": "El factor de seguridad {detalle} debe ser un número positivo."
   },
   "parametrosVia": {
     "descripcion": {
@@ -167,7 +170,32 @@
     },
     "unidades": {
       "m": "[m]",
-      "deg": "[deg]"
+      "deg": "[°]"
+    }
+  },
+  "seguridad": {
+    "k": {
+      "descripcion": "Factor de seguridad del gálibo límite de implantación de obstáculos",
+      "cabeceraDescripcion": "Descripción",
+      "cabeceraSimbolo": "Parámetro",
+      "cabeceraDireccion": "Dirección",
+      "direcciones": {
+        "lateral": "Lateral",
+        "vertical": "Vertical"
+      },
+      "puntos": {
+        "pt": "Punto PT",
+        "otros_altos": "Otros puntos\nh>h₀",
+        "otros_bajos": "Otros puntos\nh≤h₀"
+      },
+      "valorDe": "K, dirección {direccion}, {punto}"
+    },
+    "kPantografo": {
+      "descripcion": "Factor de seguridad del gálibo del pantógrafo",
+      "cabeceraDescripcion": "Descripción",
+      "cabeceraSimbolo": "Parámetro",
+      "cabeceraValor": "Valor",
+      "valor": "Valor de k'"
     }
   },
   "idiomas": {
