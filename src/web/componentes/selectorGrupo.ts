@@ -34,6 +34,8 @@ export class SelectorGrupo {
     private readonly acciones: AccionesGrupo,
     id: string,
     private readonly etiquetas: EtiquetasSelector,
+    /** Clase de más para la caja, por ejemplo para cambiarle el ancho. */
+    clase = '',
   ) {
     this.campo = el('input', { type: 'text', id: `nombre-${id}`, class: 'combo-texto', autocomplete: 'off', spellcheck: false, 'aria-label': etiquetas.nombre });
     this.lista = el('div', { id: `lista-${id}`, class: 'combo-lista', popover: 'auto', role: 'listbox', 'aria-label': etiquetas.lista });
@@ -41,7 +43,7 @@ export class SelectorGrupo {
       type: 'button', class: 'combo-flecha', popovertarget: `lista-${id}`, 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
       title: etiquetas.lista, 'aria-label': etiquetas.lista,
     });
-    this.elemento = el('div', { class: 'combo' }, this.campo, this.flecha, this.lista);
+    this.elemento = el('div', { class: `combo ${clase}`.trim() }, this.campo, this.flecha, this.lista);
     this.campo.addEventListener('change', () => this.acciones.renombrar(this.campo.value));
     this.campo.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') this.campo.blur();

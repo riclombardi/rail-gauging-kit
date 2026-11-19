@@ -2,20 +2,21 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   anadirGalibo,
-  cambiarDescripcion,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
   galiboNuevo,
   insertarPuntoDespues,
+  moverPunto,
   nombreLibre,
   quitarGalibo,
   quitarPunto,
   renombrarGalibo,
 } from '../src/core/galibos/edicion';
 import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
-import { contornoCompleto, limitesDeVista, marcas } from '../src/core/galibos/geometria';
+import { contornoCompleto, marcas, RANGO } from '../src/core/galibos/geometria';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
+import { nombresDePuntos, posicionP, posicionPT } from '../src/core/galibos/reglas';
 import { esCoordenadaValida, PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
@@ -45,20 +46,47 @@ describe('colección de gálibos de ejemplo', () => {
     expect(problemasColeccion(c)).toEqual([]);
   });
 
-  it('G1 es la tabla de partida: puntos de abajo arriba, con P y PT', () => {
+  it('G1 es la tabla de partida: puntos de abajo arriba, sin el nombre de los puntos, que se deduce', () => {
     const g1 = coleccion().galibos[0]!;
-    expect(g1.puntos.map((p) => [p.b, p.h, p.nombre_punto])).toEqual([
-      [1.62, 0.4, null], [1.62, 1.17, null], [1.645, 1.17, null], [1.645, 3.25, 'P'],
-      [1.425, 3.7, null], [1.12, 4.01, null], [0.525, 4.31, 'PT'], [0, 4.31, null],
-    ]);
+    expect(g1.puntos.map((p) => [p.b, p.h])).toEqual([[1.62, 0.4], [1.62, 1.17], [1.645, 1.17], [1.645, 3.25], [1.425, 3.7], [1.12, 4.01], [0.525, 4.31], [0, 4.31]]);
+    expect(g1).not.toHaveProperty('descripcion');
   });
 
-  it('todos acaban en el eje de vía y tienen un punto P y otro PT', () => {
-    for (const g of coleccion().galibos) {
-      expect(g.puntos.at(-1)!.b).toBe(0);
-      expect(g.puntos.filter((p) => p.nombre_punto === 'P')).toHaveLength(1);
-      expect(g.puntos.filter((p) => p.nombre_punto === 'PT')).toHaveLength(1);
-    }
+  it('todos acaban en el eje de vía', () => {
+    for (const g of coleccion().galibos) expect(g.puntos.at(-1)!.b).toBe(0);
+  });
+});
+
+describe('reglas que dan nombre a los puntos', () => {
+  // La posición de P y de PT de cada gálibo de ejemplo, en la tabla de partida.
+  const esperados: Record<string, [number, number]> = { G1: [3, 6], G2: [3, 5], GA: [3, 6], GB: [3, 5], GC: [3, 4], GEA16: [3, 6], GEB16: [3, 6], GEC16: [3, 4], GHE16: [5, 8] };
+
+  it('P es el más alto de los de mayor b y PT el más exterior de los de mayor h, en los nueve gálibos', () => {
+    for (const g of coleccion().galibos) expect([posicionP(g.puntos), posicionPT(g.puntos)], g.nombre).toEqual(esperados[g.nombre]);
+  });
+
+  it('cada punto lleva su nombre: casi todos ninguno', () => {
+    const nombres = nombresDePuntos(coleccion().galibos[0]!.puntos);
+    expect(nombres.map((n) => n.join('/'))).toEqual(['', '', '', 'P', '', '', 'PT', '']);
+  });
+
+  it('se recalculan al cambiar el gálibo: P y PT siguen a los puntos, no a su posición', () => {
+    const c = escribirCoordenada(coleccion(), 0, 4, 'b', 1.7); // el punto 5 pasa a ser el más ancho
+    expect(posicionP(c.galibos[0]!.puntos)).toBe(4);
+    const subido = escribirCoordenada(c, 0, 6, 'h', 4.5); // y el 7 el más alto
+    expect(posicionPT(subido.galibos[0]!.puntos)).toBe(6);
+  });
+
+  it('un mismo punto puede ser P y PT, y los empates los gana el primero', () => {
+    const rectangulo = [{ b: 1, h: 0 }, { b: 1, h: 2 }, { b: 0, h: 2 }];
+    expect(nombresDePuntos(rectangulo).map((n) => n.join('/'))).toEqual(['', 'P/PT', '']);
+    expect(posicionP([{ b: 1, h: 2 }, { b: 1, h: 2 }])).toBe(0);
+  });
+
+  it('sin puntos válidos no hay P ni PT, y los puntos con un valor que no es número se ignoran', () => {
+    expect([posicionP([]), posicionPT([])]).toEqual([null, null]);
+    expect(posicionP([{ b: Number.NaN, h: 1 }, { b: 1, h: 1 }])).toBe(1);
+    expect(nombresDePuntos([{ b: Number.NaN, h: Number.NaN }])).toEqual([[]]);
   });
 });
 
@@ -79,14 +107,11 @@ describe('fichero de gálibos', () => {
     expect(leerColeccionGalibos(cambiado((j) => (j.version_esquema = 2)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
   });
 
-  it('rechaza claves desconocidas, tipos equivocados y nombres de punto que no son P, PT o null', () => {
+  it('rechaza claves desconocidas, como el nombre de un punto (que no se guarda) o un resultado, y tipos equivocados', () => {
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].resultado = 1)))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].resultado' }] });
+    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].puntos[3].nombre_punto = 'P')))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].puntos[3].nombre_punto' }] });
+    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].descripcion = '')))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].descripcion' }] });
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].puntos[0].b = '1,62')))).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].puntos[0].b', esperado: 'número' }] });
-    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].puntos[0].nombre_punto = 'Q')))).toEqual({
-      ok: false,
-      errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].puntos[0].nombre_punto', esperado: '"P", "PT" o null' }],
-    });
-    expect(leerColeccionGalibos(cambiado((j) => delete j.galibos[0].puntos[0].nombre_punto))).toMatchObject({ ok: false });
   });
 
   it('la doble extensión se añade al guardar, y un .json suelto pasa a .gauge.json', () => {
@@ -100,7 +125,7 @@ describe('ediciones de los puntos', () => {
   it('escribirCoordenada cambia solo esa coordenada, sin tocar la colección de partida', () => {
     const c = coleccion();
     const nueva = escribirCoordenada(c, 0, 1, 'b', 1.7);
-    expect(nueva.galibos[0]!.puntos[1]).toEqual({ b: 1.7, h: 1.17, nombre_punto: null });
+    expect(nueva.galibos[0]!.puntos[1]).toEqual({ b: 1.7, h: 1.17 });
     expect(nueva.galibos[1]).toBe(c.galibos[1]);
     expect(c.galibos[0]!.puntos[1]!.b).toBe(1.62);
   });
@@ -114,12 +139,11 @@ describe('ediciones de los puntos', () => {
     expect(codigoDe(() => escribirCoordenada(c, 99, 0, 'h', 1))).toBe('galibo_inexistente');
   });
 
-  it('insertar copia las coordenadas del punto, sin nombre, justo después', () => {
+  it('insertar copia las coordenadas del punto justo después', () => {
     const c = insertarPuntoDespues(coleccion(), 0, 3);
     const p = c.galibos[0]!.puntos;
     expect(p).toHaveLength(9);
-    expect(p[3]!.nombre_punto).toBe('P');
-    expect(p[4]).toEqual({ b: 1.645, h: 3.25, nombre_punto: null });
+    expect(p[4]).toEqual({ b: 1.645, h: 3.25 });
     expect(problemasColeccion(c).map((x) => x.codigo)).toEqual(['punto_repetido']);
   });
 
@@ -129,6 +153,29 @@ describe('ediciones de los puntos', () => {
     expect(c.galibos[0]!.puntos[0]!.h).toBe(1.17);
     const minimo = { ...c, galibos: [{ ...c.galibos[0]!, puntos: c.galibos[0]!.puntos.slice(0, 2) }] };
     expect(codigoDe(() => quitarPunto(minimo, 0, 0))).toBe('puntos_minimos');
+  });
+});
+
+describe('mover puntos', () => {
+  it('sube o baja un punto una posición, intercambiándolo con su vecino', () => {
+    const c = coleccion();
+    const baja = moverPunto(c, 0, 3, 1).galibos[0]!.puntos;
+    expect(baja[3]).toEqual({ b: 1.425, h: 3.7 });
+    expect(baja[4]).toEqual({ b: 1.645, h: 3.25 });
+    expect(moverPunto(moverPunto(c, 0, 3, 1), 0, 4, -1)).toEqual(c);
+    expect(c.galibos[0]!.puntos[3]).toEqual({ b: 1.645, h: 3.25 });
+  });
+
+  it('no sube el primero ni baja el último', () => {
+    const c = coleccion();
+    expect(codigoDe(() => moverPunto(c, 0, 0, -1))).toBe('punto_inexistente');
+    expect(codigoDe(() => moverPunto(c, 0, 7, 1))).toBe('punto_inexistente');
+    expect(codigoDe(() => moverPunto(c, 0, 99, 1))).toBe('punto_inexistente');
+  });
+
+  it('el contorno sigue el orden de los puntos: los nombres P y PT no dependen de él', () => {
+    const subido = moverPunto(coleccion(), 0, 3, 1).galibos[0]!.puntos;
+    expect(posicionP(subido)).toBe(4);
   });
 });
 
@@ -154,12 +201,11 @@ describe('ediciones de los gálibos', () => {
     expect(codigoDe(() => quitarGalibo({ ...c, galibos: [c.galibos[0]!] }, 0))).toBe('ultimo_galibo');
   });
 
-  it('un gálibo nuevo tiene dos puntos a 0 y se señala hasta escribirlos; la descripción es texto libre', () => {
+  it('un gálibo nuevo tiene dos puntos a 0 y se señala hasta escribirlos', () => {
     const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'Gálibo 1');
     expect(c.galibos[0]).toEqual(galiboNuevo('Gálibo 1'));
     expect(problemasColeccion(c).map((p) => p.codigo)).toEqual(['punto_repetido']);
     expect(nombreLibre(c, 'Gálibo 1')).toBe('Gálibo 1 2');
-    expect(cambiarDescripcion(coleccion(), 0, 'EN 15273').galibos[0]!.descripcion).toBe('EN 15273');
   });
 });
 
@@ -195,6 +241,14 @@ describe('problemas de los gálibos', () => {
 });
 
 describe('geometría del dibujo', () => {
+  it('el rango es fijo: 2 m a cada lado del eje y de 0 a 5 m de alto, y cubre los nueve gálibos', () => {
+    expect(RANGO).toEqual({ semiancho: 2, alto: 5 });
+    for (const g of coleccion().galibos) {
+      expect(Math.max(...g.puntos.map((p) => p.b))).toBeLessThanOrEqual(RANGO.semiancho);
+      expect(Math.max(...g.puntos.map((p) => p.h))).toBeLessThanOrEqual(RANGO.alto);
+    }
+  });
+
   it('el contorno completo sube por la izquierda y baja por la derecha, sin repetir el punto del eje', () => {
     const puntos = coleccion().galibos[4]!.puntos; // GC: acaba en el eje
     const c = contornoCompleto(puntos);
@@ -202,19 +256,13 @@ describe('geometría del dibujo', () => {
     expect(c[0]).toEqual({ x: -1.62, h: 0.4 });
     expect(c.at(-1)).toEqual({ x: 1.62, h: 0.4 });
     expect(c[puntos.length - 1]).toEqual({ x: 0, h: 4.7 });
-    expect(c.every((p, k) => Object.is(p.x, c[c.length - 1 - k]!.x * -1) || p.x === -c[c.length - 1 - k]!.x)).toBe(true);
   });
 
-  it('si el último punto no está en el eje, no se junta en el centro', () => {
-    const c = contornoCompleto([{ b: 1, h: 1, nombre_punto: null }, { b: 0.5, h: 2, nombre_punto: null }]);
+  it('sigue los puntos en el orden de la lista, y si el último no está en el eje, se une con su simétrico', () => {
+    const c = contornoCompleto([{ b: 1, h: 1 }, { b: 0.5, h: 2 }]);
     expect(c.map((p) => [p.x, p.h])).toEqual([[-1, 1], [-0.5, 2], [0.5, 2], [1, 1]]);
-  });
-
-  it('la vista cubre el contorno con un margen y tiene un tamaño mínimo', () => {
-    const g = limitesDeVista(coleccion().galibos[4]!.puntos);
-    expect(g.alto).toBeGreaterThan(4.7);
-    expect(g.semiancho).toBeGreaterThanOrEqual(1.62);
-    expect(limitesDeVista([])).toEqual({ semiancho: 2, alto: 4 });
+    const cambiado = contornoCompleto([{ b: 0.5, h: 2 }, { b: 1, h: 1 }]);
+    expect(cambiado.map((p) => [p.x, p.h])).toEqual([[-0.5, 2], [-1, 1], [1, 1], [0.5, 2]]);
   });
 
   it('las marcas de la cuadrícula van de 0 a donde llega, cada paso', () => {

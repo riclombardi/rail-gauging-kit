@@ -3,395 +3,318 @@
   "galibos": [
     {
       "nombre": "G1",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.62,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.62,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 3.25,
-          "nombre_punto": "P"
+          "h": 3.25
         },
         {
           "b": 1.425,
-          "h": 3.7,
-          "nombre_punto": null
+          "h": 3.7
         },
         {
           "b": 1.12,
-          "h": 4.01,
-          "nombre_punto": null
+          "h": 4.01
         },
         {
           "b": 0.525,
-          "h": 4.31,
-          "nombre_punto": "PT"
+          "h": 4.31
         },
         {
           "b": 0.0,
-          "h": 4.31,
-          "nombre_punto": null
+          "h": 4.31
         }
       ]
     },
     {
       "nombre": "G2",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.62,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.62,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 3.53,
-          "nombre_punto": "P"
+          "h": 3.53
         },
         {
           "b": 1.47,
-          "h": 3.835,
-          "nombre_punto": null
+          "h": 3.835
         },
         {
           "b": 0.785,
-          "h": 4.68,
-          "nombre_punto": "PT"
+          "h": 4.68
         },
         {
           "b": 0.0,
-          "h": 4.68,
-          "nombre_punto": null
+          "h": 4.68
         }
       ]
     },
     {
       "nombre": "GA",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.62,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.62,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 3.25,
-          "nombre_punto": "P"
+          "h": 3.25
         },
         {
           "b": 1.36,
-          "h": 3.88,
-          "nombre_punto": null
+          "h": 3.88
         },
         {
           "b": 1.09,
-          "h": 4.08,
-          "nombre_punto": null
+          "h": 4.08
         },
         {
           "b": 0.545,
-          "h": 4.35,
-          "nombre_punto": "PT"
+          "h": 4.35
         },
         {
           "b": 0.0,
-          "h": 4.35,
-          "nombre_punto": null
+          "h": 4.35
         }
       ]
     },
     {
       "nombre": "GB",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.62,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.62,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 3.25,
-          "nombre_punto": "P"
+          "h": 3.25
         },
         {
           "b": 1.36,
-          "h": 4.11,
-          "nombre_punto": null
+          "h": 4.11
         },
         {
           "b": 0.545,
-          "h": 4.35,
-          "nombre_punto": "PT"
+          "h": 4.35
         },
         {
           "b": 0.0,
-          "h": 4.35,
-          "nombre_punto": null
+          "h": 4.35
         }
       ]
     },
     {
       "nombre": "GC",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.62,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.62,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 1.17,
-          "nombre_punto": null
+          "h": 1.17
         },
         {
           "b": 1.645,
-          "h": 3.55,
-          "nombre_punto": "P"
+          "h": 3.55
         },
         {
           "b": 1.54,
-          "h": 4.7,
-          "nombre_punto": "PT"
+          "h": 4.7
         },
         {
           "b": 0.0,
-          "h": 4.7,
-          "nombre_punto": null
+          "h": 4.7
         }
       ]
     },
     {
       "nombre": "GEA16",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.695,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.695,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 3.32,
-          "nombre_punto": "P"
+          "h": 3.32
         },
         {
           "b": 1.58,
-          "h": 3.7,
-          "nombre_punto": null
+          "h": 3.7
         },
         {
           "b": 1.25,
-          "h": 4.1,
-          "nombre_punto": null
+          "h": 4.1
         },
         {
           "b": 0.761,
-          "h": 4.35,
-          "nombre_punto": "PT"
+          "h": 4.35
         },
         {
           "b": 0.0,
-          "h": 4.35,
-          "nombre_punto": null
+          "h": 4.35
         }
       ]
     },
     {
       "nombre": "GEB16",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.695,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.695,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 3.32,
-          "nombre_punto": "P"
+          "h": 3.32
         },
         {
           "b": 1.58,
-          "h": 3.7,
-          "nombre_punto": null
+          "h": 3.7
         },
         {
           "b": 1.36,
-          "h": 4.11,
-          "nombre_punto": null
+          "h": 4.11
         },
         {
           "b": 0.761,
-          "h": 4.35,
-          "nombre_punto": "PT"
+          "h": 4.35
         },
         {
           "b": 0.0,
-          "h": 4.35,
-          "nombre_punto": null
+          "h": 4.35
         }
       ]
     },
     {
       "nombre": "GEC16",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.695,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.695,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 3.32,
-          "nombre_punto": "P"
+          "h": 3.32
         },
         {
           "b": 1.54,
-          "h": 4.7,
-          "nombre_punto": "PT"
+          "h": 4.7
         },
         {
           "b": 0.0,
-          "h": 4.7,
-          "nombre_punto": null
+          "h": 4.7
         }
       ]
     },
     {
       "nombre": "GHE16",
-      "descripcion": "",
       "puntos": [
         {
           "b": 1.675,
-          "h": 0.4,
-          "nombre_punto": null
+          "h": 0.4
         },
         {
           "b": 1.675,
-          "h": 0.6,
-          "nombre_punto": null
+          "h": 0.6
         },
         {
           "b": 1.695,
-          "h": 0.6,
-          "nombre_punto": null
+          "h": 0.6
         },
         {
           "b": 1.695,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 1.15,
-          "nombre_punto": null
+          "h": 1.15
         },
         {
           "b": 1.72,
-          "h": 3.32,
-          "nombre_punto": "P"
+          "h": 3.32
         },
         {
           "b": 1.58,
-          "h": 3.7,
-          "nombre_punto": null
+          "h": 3.7
         },
         {
           "b": 1.25,
-          "h": 4.1,
-          "nombre_punto": null
+          "h": 4.1
         },
         {
           "b": 0.8,
-          "h": 4.33,
-          "nombre_punto": "PT"
+          "h": 4.33
         },
         {
           "b": 0.0,
-          "h": 4.33,
-          "nombre_punto": null
+          "h": 4.33
         }
       ]
     }

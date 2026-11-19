@@ -1,17 +1,17 @@
 // Editor de una colección de gálibos de referencia (SPEC.md, sección 6). La colección tiene uno o varios
 // gálibos, que se eligen, renombran, duplican y quitan con el desplegable; se edita el elegido. A la izquierda,
 // su dibujo (que no se edita) y a la derecha la tabla de sus puntos: las coordenadas b y h se escriben, y el
-// nombre del punto (P, PT) solo se muestra, porque lo darán más adelante unas reglas geométricas. Cada gesto
+// nombre del punto (P, PT) solo se muestra, porque lo dan las reglas de `reglas.ts`. Cada gesto
 // llama a una edición del núcleo y se repinta todo, recuperando el foco del campo en el que se estaba.
 import { formatearNumero, leerNumero, numeroConMinimoDecimales } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import {
   anadirGalibo,
-  cambiarDescripcion,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
   insertarPuntoDespues,
+  moverPunto,
   PUNTOS_MINIMOS,
   quitarGalibo,
   quitarPunto,
@@ -19,6 +19,7 @@ import {
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
 import { COORDENADAS, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo } from '../../core/galibos/modelo';
+import { nombresDePuntos } from '../../core/galibos/reglas';
 import { esCoordenadaValida, PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
@@ -69,8 +70,7 @@ export class EditorGalibos implements Seccion {
     renombrar: (nombre) => this.aplicarColeccion((c) => renombrarGalibo(c, this.indice, nombre)),
     duplicar: () => this.duplicarGalibo(),
     quitar: () => void this.quitarGalibo(),
-  }, 'galibo', { nombre: t('galibos.nombre'), lista: t('galibos.lista'), duplicar: t('galibos.duplicar'), quitar: t('galibos.quitar') });
-  private readonly descripcion = el('input', { type: 'text', id: 'descripcion-galibo', class: 'descripcion-grupo', 'aria-label': t('galibos.descripcionGalibo') });
+  }, 'galibo', { nombre: t('galibos.nombre'), lista: t('galibos.lista'), duplicar: t('galibos.duplicar'), quitar: t('galibos.quitar') }, 'combo-corto');
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
@@ -145,8 +145,6 @@ export class EditorGalibos implements Seccion {
       { class: 'fila-barra' },
       el('label', { for: 'nombre-galibo' }, t('galibos.galibo')),
       this.selector.elemento,
-      el('label', { for: 'descripcion-galibo', class: 'etiqueta-separada' }, t('barra.descripcion')),
-      this.descripcion,
     );
     const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
@@ -157,7 +155,6 @@ export class EditorGalibos implements Seccion {
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
-    this.descripcion.addEventListener('change', () => this.aplicarColeccion((c) => cambiarDescripcion(c, this.indice, this.descripcion.value.trim())));
     this.tabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.tabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
     this.tabla.addEventListener('focusin', (ev) => this.alSeleccionar(ev.target as HTMLElement));
@@ -323,8 +320,15 @@ export class EditorGalibos implements Seccion {
     const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
     if (!boton) return;
     const punto = Number(boton.dataset.punto);
-    if (boton.dataset.accion === 'insertar') this.aplicarColeccion((c) => insertarPuntoDespues(c, this.indice, punto));
-    else if (boton.dataset.accion === 'quitar') this.aplicarColeccion((c) => quitarPunto(c, this.indice, punto));
+    const accion = boton.dataset.accion;
+    if (accion === 'insertar') this.aplicarColeccion((c) => insertarPuntoDespues(c, this.indice, punto));
+    else if (accion === 'quitar') this.aplicarColeccion((c) => quitarPunto(c, this.indice, punto));
+    else if (accion === 'subir' || accion === 'bajar') this.mover(punto, accion === 'subir' ? -1 : 1);
+  }
+
+  /** Sube o baja un punto en la lista; el resaltado lo sigue. */
+  private mover(punto: number, sentido: -1 | 1): void {
+    if (this.aplicarColeccion((c) => moverPunto(c, this.indice, punto, sentido))) this.seleccionado = punto + sentido;
   }
 
   // --- Selección de un punto ---
@@ -359,7 +363,6 @@ export class EditorGalibos implements Seccion {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const problemas = problemasColeccion(this.coleccion);
     this.selector.pintar(this.coleccion.galibos.map((g) => g.nombre), this.indice);
-    if (document.activeElement !== this.descripcion) this.descripcion.value = this.galibo.descripcion;
     this.ficheroAbierto.textContent = this.nombreFichero;
     this.estado.textContent = this.modificada ? t('barra.cambiosSinGuardar') : '';
     this.estado.classList.toggle('con-cambios', this.modificada);
@@ -384,6 +387,7 @@ export class EditorGalibos implements Seccion {
     const deEsteGalibo = problemas.filter((p) => p.donde.galibo === this.indice && PROBLEMAS_EN_PUNTO.has(p.codigo));
     const celdaConProblema = (k: number, c: Coordenada) => deEsteGalibo.find((p) => p.donde.punto === k && (p.donde.coordenada === c || p.codigo === 'punto_repetido'));
     const puntos = this.galibo.puntos;
+    const nombres = nombresDePuntos(puntos);
     const filas = puntos.map((p, k) => {
       const celda = (coordenada: Coordenada) => {
         const problema = celdaConProblema(k, coordenada);
@@ -399,13 +403,15 @@ export class EditorGalibos implements Seccion {
       return el('tr', { 'data-punto': k, class: k === this.seleccionado ? 'seleccionada' : '' },
         el('td', { class: 'numero-punto' }, String(k + 1)),
         ...COORDENADAS.map(celda),
-        el('td', { class: `nombre-punto${p.nombre_punto ? ' con-nombre' : ''}` }, p.nombre_punto ?? t('galibos.tabla.sinNombre')),
+        el('td', { class: `nombre-punto${(nombres[k] ?? []).length > 0 ? ' con-nombre' : ''}` }, (nombres[k] ?? []).join('/') || t('galibos.tabla.sinNombre')),
         el('td', { class: 'acciones-punto' },
+          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'subir', 'data-punto': k, disabled: k === 0, title: t('galibos.tabla.subir'), 'aria-label': t('galibos.tabla.subir') }, '↑'),
+          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'bajar', 'data-punto': k, disabled: k === puntos.length - 1, title: t('galibos.tabla.bajar'), 'aria-label': t('galibos.tabla.bajar') }, '↓'),
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'insertar', 'data-punto': k, title: t('galibos.tabla.insertar'), 'aria-label': t('galibos.tabla.insertar') }, '+'),
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', 'data-punto': k, disabled: puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−')));
     });
     return el('table', { class: 'tabla-parametros tabla-puntos' },
-      el('colgroup', {}, ...[40, 104, 104, 100, 72].map((a) => el('col', { style: `width: ${a}px` }))),
+      el('colgroup', {}, ...[40, 100, 100, 100, 130].map((a) => el('col', { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {},
         el('th', {}, t('galibos.tabla.numero')), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')),
         el('th', {}, t('galibos.tabla.nombrePunto')), el('th', {}))),

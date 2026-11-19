@@ -222,7 +222,6 @@
     "duplicar": "Duplicate this gauge",
     "quitar": "Remove this gauge",
     "inicial": "Gauge 1",
-    "descripcionGalibo": "Gauge description",
     "preguntaQuitar": "Remove the gauge “{galibo}” with all its points?",
     "dibujo": "Drawing of gauge {galibo}",
     "fichero": {
@@ -241,7 +240,9 @@
       "valorDe": "{coordenada} of point {n}",
       "punto": "point {n}",
       "ejeB": "b [m]",
-      "ejeH": "h [m]"
+      "ejeH": "h [m]",
+      "subir": "Move this point up",
+      "bajar": "Move this point down"
     }
   },
   "edicionGalibos": {

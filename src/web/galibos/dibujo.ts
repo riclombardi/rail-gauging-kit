@@ -1,9 +1,11 @@
 // Dibujo de un gálibo en SVG (SPEC.md, sección 6). No es interactivo: se vuelve a dibujar entero con cada
 // cambio. La geometría (el contorno completo y los límites de la vista) viene del núcleo; aquí solo se traduce a
-// elementos. Las coordenadas del SVG son metros, con el eje vertical invertido (y = -h), y el grosor de las
-// líneas no depende de la escala (`vector-effect`, en la hoja de estilos).
-import { contornoCompleto, limitesDeVista, marcas } from '../../core/galibos/geometria';
+// elementos. El rango es fijo (`RANGO`: 2 m a cada lado del eje y de 0 a 5 m de alto). Las coordenadas del SVG son
+// metros, con el eje vertical invertido (y = -h), y el grosor de las líneas no depende de la escala
+// (`vector-effect`, en la hoja de estilos).
+import { contornoCompleto, marcas, RANGO } from '../../core/galibos/geometria';
 import type { PuntoGalibo } from '../../core/galibos/modelo';
+import { nombresDePuntos } from '../../core/galibos/reglas';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -32,12 +34,13 @@ const lista = (puntos: readonly { x: number; h: number }[]) => puntos.map((p) =>
 const marca = (valor: number) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
 
 /**
- * El gálibo completo (la mitad guardada y su simétrica) sobre una cuadrícula cada 0,5 m, con el eje de vía, el
- * plano de rodadura (h = 0) y los puntos numerados como en la tabla. `seleccionado` es el punto de la tabla en el
- * que está la persona; los puntos con nombre (P, PT) se rotulan.
+ * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre
+ * una cuadrícula cada 0,5 m, con el eje de vía, el plano de rodadura (h = 0) y los puntos numerados como en la
+ * tabla. `seleccionado` es el punto de la tabla en el que está la persona; los puntos con nombre (P, PT, que dan
+ * las reglas de `reglas.ts`) se rotulan.
  */
 export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, etiquetas: EtiquetasDibujo): SVGSVGElement {
-  const { semiancho, alto } = limitesDeVista(puntos);
+  const { semiancho, alto } = RANGO;
   const margenX = 0.4;
   const arriba = alto + 0.25;
   const abajo = 0.4;
@@ -70,15 +73,17 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: numb
   }
 
   const marcados = nodo('g', { class: 'puntos' });
+  const nombres = nombresDePuntos(puntos);
   puntos.forEach((p, k) => {
-    const nombrado = p.nombre_punto !== null;
+    const nombre = (nombres[k] ?? []).join('/');
+    const nombrado = nombre !== '';
     for (const x of p.b === 0 ? [0] : [-p.b, p.b]) {
       marcados.append(nodo('circle', { cx: x, cy: -p.h, r: nombrado ? 0.04 : 0.025, class: nombrado ? 'punto punto-nombrado' : 'punto' }));
       if (k === seleccionado) marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.075, class: 'punto-seleccionado' }));
     }
     // En la mitad derecha, el número de la fila de la tabla y, si lo tiene, el nombre del punto.
     marcados.append(nodo('text', { x: p.b + 0.06, y: -p.h - 0.05, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, String(k + 1)));
-    if (p.nombre_punto) marcados.append(nodo('text', { x: p.b + 0.06, y: -p.h + 0.15, class: 'nombre-punto-dibujo' }, p.nombre_punto));
+    if (nombrado) marcados.append(nodo('text', { x: p.b + 0.06, y: -p.h + 0.15, class: 'nombre-punto-dibujo' }, nombre));
   });
   svg.append(marcados);
   return svg;

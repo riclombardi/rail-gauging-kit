@@ -48,10 +48,6 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   return cambiarGalibo(c, i, (g) => ({ ...g, nombre: limpio }));
 }
 
-export function cambiarDescripcion(c: ColeccionGalibos, i: number, descripcion: string): ColeccionGalibos {
-  return cambiarGalibo(c, i, (g) => ({ ...g, descripcion }));
-}
-
 /** `base` si ningún gálibo se llama así; si no, `base 2`, `base 3`... */
 export function nombreLibre(c: ColeccionGalibos, base: string): string {
   if (!ocupado(c, base, -1)) return base;
@@ -62,7 +58,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string): string {
 
 /** Gálibo nuevo: dos puntos a 0, que la persona escribe (y que `validacion.ts` señala hasta entonces). */
 export function galiboNuevo(nombre: string): Galibo {
-  return { nombre, descripcion: '', puntos: [{ b: 0, h: 0, nombre_punto: null }, { b: 0, h: 0, nombre_punto: null }] };
+  return { nombre, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] };
 }
 
 /** Añade al final de la colección un gálibo nuevo. */
@@ -106,12 +102,12 @@ export function escribirCoordenada(c: ColeccionGalibos, i: number, k: number, co
   });
 }
 
-/** Inserta, justo después del punto `k`, otro con sus mismas coordenadas y sin nombre. */
+/** Inserta, justo después del punto `k`, otro con sus mismas coordenadas. */
 export function insertarPuntoDespues(c: ColeccionGalibos, i: number, k: number): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
     puntoEn(g, k);
     const p = g.puntos[k]!;
-    return { ...g, puntos: [...g.puntos.slice(0, k + 1), { b: p.b, h: p.h, nombre_punto: null }, ...g.puntos.slice(k + 1)] };
+    return { ...g, puntos: [...g.puntos.slice(0, k + 1), { b: p.b, h: p.h }, ...g.puntos.slice(k + 1)] };
   });
 }
 
@@ -121,5 +117,17 @@ export function quitarPunto(c: ColeccionGalibos, i: number, k: number): Coleccio
     puntoEn(g, k);
     if (g.puntos.length <= PUNTOS_MINIMOS) throw new ErrorEdicionGalibos('puntos_minimos');
     return { ...g, puntos: g.puntos.filter((_, j) => j !== k) };
+  });
+}
+
+/** Sube (`-1`) o baja (`1`) el punto `k` una posición en la lista, que es el orden en que se unen para dibujar. */
+export function moverPunto(c: ColeccionGalibos, i: number, k: number, sentido: -1 | 1): ColeccionGalibos {
+  return cambiarGalibo(c, i, (g) => {
+    puntoEn(g, k);
+    const destino = k + sentido;
+    if (!g.puntos[destino]) throw new ErrorEdicionGalibos('punto_inexistente', String(destino));
+    const puntos = [...g.puntos];
+    [puntos[k], puntos[destino]] = [puntos[destino]!, puntos[k]!];
+    return { ...g, puntos };
   });
 }

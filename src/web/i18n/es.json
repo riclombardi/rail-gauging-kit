@@ -222,7 +222,6 @@
     "duplicar": "Duplicar este gálibo",
     "quitar": "Quitar este gálibo",
     "inicial": "Gálibo 1",
-    "descripcionGalibo": "Descripción del gálibo",
     "preguntaQuitar": "¿Quitar el gálibo «{galibo}» con todos sus puntos?",
     "dibujo": "Dibujo del gálibo {galibo}",
     "fichero": {
@@ -241,7 +240,9 @@
       "valorDe": "{coordenada} del punto {n}",
       "punto": "punto {n}",
       "ejeB": "b [m]",
-      "ejeH": "h [m]"
+      "ejeH": "h [m]",
+      "subir": "Subir este punto una posición",
+      "bajar": "Bajar este punto una posición"
     }
   },
   "edicionGalibos": {
