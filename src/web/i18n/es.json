@@ -118,15 +118,19 @@
   },
   "parametrosVia": {
     "descripcion": {
-      "T_voie": "Descripción pendiente",
-      "T_No": "Descripción pendiente",
-      "T_Nu_a": "Descripción pendiente",
-      "T_Nu_na": "Descripción pendiente",
-      "T_D": "Descripción pendiente",
-      "T_osc": "Descripción pendiente",
-      "T_osc_alfa": "Descripción pendiente",
-      "T_charge": "Descripción pendiente",
-      "T_susp": "Descripción pendiente"
+      "T_voie": "Posición lateral de la vía",
+      "T_No": "Posición vertical de la vía",
+      "T_Nu_a": "Posición vertical de la vía",
+      "T_Nu_na": "Posición vertical de la vía",
+      "T_D": "Variación del peralte",
+      "T_osc": "Oscilaciones",
+      "T_osc_alfa": "Oscilaciones",
+      "T_charge": "Disimetría de carga",
+      "T_susp": "Disimetría por reglaje de la suspensión"
+    },
+    "notas": {
+      "solidario": "solidario",
+      "no_solidario": "no solidario"
     }
   }
 }

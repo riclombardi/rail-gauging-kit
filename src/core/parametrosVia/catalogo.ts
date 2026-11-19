@@ -3,11 +3,16 @@
 // renombrar parámetros. Aquí solo está su identidad y cómo se escribe su símbolo; las descripciones son
 // textos de la interfaz y van en los ficheros de traducción. Ningún valor normativo vive aquí.
 
-/** Cómo se escribe un símbolo en notación matemática: base, subíndice y un añadido detrás (como «(α)»). */
+/**
+ * Cómo se escribe un símbolo en notación matemática: base, subíndice, un añadido detrás (como «(α)») y,
+ * debajo, una nota que distingue dos parámetros con el mismo símbolo. La nota es una clave de traducción
+ * (`parametrosVia.notas.<nota>`), porque es texto de la interfaz.
+ */
 export interface Simbolo {
   base: string;
   subindice: string;
   sufijo?: string;
+  nota?: 'solidario' | 'no_solidario';
 }
 
 export interface DefinicionParametro {
@@ -17,9 +22,9 @@ export interface DefinicionParametro {
 
 export const CATALOGO_PARAMETROS_VIA: readonly DefinicionParametro[] = [
   { id: 'T_voie', simbolo: { base: 'T', subindice: 'voie' } },
-  { id: 'T_No', simbolo: { base: 'T', subindice: 'No' } },
-  { id: 'T_Nu_a', simbolo: { base: 'T', subindice: 'Nu,a' } },
-  { id: 'T_Nu_na', simbolo: { base: 'T', subindice: 'Nu,na' } },
+  { id: 'T_No', simbolo: { base: 'T', subindice: 'N,o' } },
+  { id: 'T_Nu_a', simbolo: { base: 'T', subindice: 'N,u', nota: 'solidario' } },
+  { id: 'T_Nu_na', simbolo: { base: 'T', subindice: 'N,u', nota: 'no_solidario' } },
   { id: 'T_D', simbolo: { base: 'T', subindice: 'D' } },
   { id: 'T_osc', simbolo: { base: 'T', subindice: 'osc' } },
   { id: 'T_osc_alfa', simbolo: { base: 'T', subindice: 'osc', sufijo: '(α)' } },
