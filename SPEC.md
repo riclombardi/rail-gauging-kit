@@ -94,8 +94,15 @@ Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor me
 - Escucha solo en `127.0.0.1`, en un puerto fijo o en el siguiente libre.
 - Token aleatorio por sesión en la dirección inicial y en cada petición a la API.
 - Rechaza las cabeceras `Host` y `Origin` que no sean las suyas, para que ninguna web abierta en otra pestaña pueda usar la API.
-- Instancia única: si ya está en marcha, el segundo arranque solo abre el navegador.
-- Se apaga desde la interfaz o solo, cuando lleva unos minutos sin ninguna pestaña conectada.
+
+### Arranque y cierre
+
+- **Proceso oculto.** El acceso directo lanza `node.exe`, que se relanza a sí mismo como proceso oculto e independiente y termina. El servidor no aparece en la barra de tareas, solo en "Procesos en segundo plano" del Administrador de tareas. Al arrancar puede verse un instante la consola minimizada del primer proceso. No se usan VBScript, `powershell -WindowStyle Hidden` ni `conhost --headless`, porque los vigilan los antivirus, ni se modifica `node.exe`, porque se perdería su firma.
+- **Instancia única.** Antes de arrancar se comprueba si ya hay un servidor que responde; si lo hay, solo se abre el navegador. El servidor oculto reserva además un fichero de bloqueo de forma atómica, así que varios clics seguidos nunca dejan dos servidores en marcha. Un bloqueo de un proceso que ya no existe, o de uno que no llega a responder en unos segundos, se retira.
+- **Cierre automático.** Cada pestaña mantiene abierta una conexión permanente con el servidor (`EventSource`), que el navegador cierra al cerrar la pestaña aunque esté en segundo plano. Cuando se cierra la última, el servidor espera 10 segundos, para que una recarga de la página no lo apague, y se detiene. Si el navegador no llega a conectarse en 2 minutos, también se detiene.
+- **Otras formas de cierre.** Desde la interfaz y desde el desinstalador.
+- **Registro.** Sin consola visible, los mensajes y errores del servidor, incluido el motivo de cada cierre, van a un fichero en `%LOCALAPPDATA%`.
+- **Consumo.** En reposo, `node.exe` apenas usa CPU y ocupa unas decenas de megas de memoria.
 
 ## 11. Idiomas
 
@@ -114,6 +121,7 @@ Resultados en un equipo con Windows 11 y derechos de administrador:
 | 0.3.0 | Zenity abre el diálogo detrás del navegador, con la consola del servidor parpadeando en la barra de tareas, y también se ve borroso. Se descarta y se elige PowerShell. |
 | 0.4.0 | Sustituida por la 0.5.0 sin probarse. |
 | 0.5.0 | PowerShell con y sin ventana siempre delante, para la prueba en el equipo corporativo. |
+| 0.6.0 | Añade el servidor oculto, la instancia única con bloqueo y el cierre automático al cerrar la última pestaña. |
 
 Falta repetir la prueba en un equipo corporativo sin derechos de administrador, con el instalador descargado de internet, porque la ausencia de SmartScreen solo es concluyente en ese caso.
 

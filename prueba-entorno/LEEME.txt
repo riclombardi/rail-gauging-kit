@@ -26,11 +26,15 @@ B) ZIP PORTABLE (GalibosPrueba-portable-<versión>.zip)
    Para quitarlo, borra la carpeta.
 
 QUÉ PASA AL ARRANCAR
-   Se abre una ventana minimizada en la barra de tareas: es el servidor.
-   El navegador predeterminado abre la página de pruebas. Si no se abre,
-   restaura esa ventana y copia la dirección que aparece en ella.
-   Cerrar la ventana del servidor detiene la prueba. Si cierras el
-   navegador, el servidor se detiene solo al cabo de unos minutos.
+   El servidor arranca como proceso oculto: no queda ninguna ventana en la
+   barra de tareas, aunque al principio puede verse un instante. El
+   navegador predeterminado abre la página de pruebas.
+   Si vuelves a pulsar el acceso directo con el servidor en marcha, solo se
+   abre otra pestaña.
+   El servidor se detiene solo 10 segundos después de cerrar la última
+   pestaña de la prueba, o con el botón "Cerrar el servidor" de la página.
+   Si el navegador no se abre, la dirección de la página está en el fichero
+   %LOCALAPPDATA%\GalibosPrueba\registro.txt.
 
 EN LA PÁGINA
    Haz las pruebas en orden, responde a las preguntas y pulsa
