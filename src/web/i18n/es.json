@@ -50,7 +50,12 @@
     "valorDe": "Valor de {parametro}",
     "mas_de_un_criterio_de_tramos": "Este parámetro depende de más de un criterio de intervalos y la tabla no lo puede mostrar.",
     "arbol_no_representable": "Este parámetro tiene valores sin definir y la tabla no lo puede mostrar. Revisa la lista de problemas.",
-    "ayudaCelda": "Botón derecho en una celda para separarla o unirla con la siguiente."
+    "ayudaCelda": "Botón derecho en una celda para separarla o unirla con la siguiente.",
+    "botonCriterio": {
+      "tipo_via": "Vía",
+      "lado": "Lado",
+      "V": "Velocidad"
+    }
   },
   "menu": {
     "separar": "Separar por {criterio}",

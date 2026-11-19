@@ -448,7 +448,9 @@ export class EditorParametrosVia {
   private celdaParametro(dp: DisposicionParametro, criterios: readonly string[]): HTMLTableCellElement {
     const p = dp.parametro;
     const chips = criterios.map((criterio) => {
-      const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
+      // Etiqueta corta del botón desde las traducciones; si el criterio no la tiene, su nombre en la colección.
+      const clave = `tabla.botonCriterio.${criterio}`;
+      const nombre = t(clave) !== clave ? t(clave) : this.coleccion.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
       const activo = dp.depende.has(criterio);
       return el('button', {
         type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,

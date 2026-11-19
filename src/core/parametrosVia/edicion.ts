@@ -197,6 +197,24 @@ export function quitarDependencia(c: ColeccionParametrosVia, id: string, criteri
   });
 }
 
+// --- Simplificación ---
+
+/**
+ * Quita las dependencias que han dejado de distinguir algo, para que los botones de dependencia sigan
+ * siendo coherentes con las celdas: un nodo de lista con una sola rama (que cubre todos sus valores) se
+ * sustituye por su subárbol, y un criterio de intervalos cuyo único tramo queda abierto desde el mínimo
+ * se quita con sus tramos. Un único tramo cerrado se conserva, porque sigue limitando el rango.
+ */
+function simplificar(p: Parametro): Parametro {
+  const sinDistinguir = new Set(p.tramificaciones.filter((t) => t.tramos.length === 1 && t.tramos[0]!.hasta === null).map((t) => t.criterio));
+  const arbol = transformar(p.arbol, (n) => {
+    if (esNodoLista(n) && n.ramas.length === 1) return n.ramas[0]!.arbol;
+    if (esNodoIntervalos(n) && sinDistinguir.has(n.criterio)) return n.tramos[0]!;
+    return n;
+  });
+  return { ...p, arbol, tramificaciones: p.tramificaciones.filter((t) => !sinDistinguir.has(t.criterio)) };
+}
+
 // --- Celdas de los criterios de lista ---
 
 function nodoListaEn(p: Parametro, camino: readonly Paso[]): NodoLista {
@@ -226,7 +244,10 @@ export function separarRama(c: ColeccionParametrosVia, id: string, caminoNodo: r
   });
 }
 
-/** Une una celda con la que tiene a la derecha en el mismo criterio. Se conserva el valor de la de la izquierda. */
+/**
+ * Une una celda con la que tiene a la derecha en el mismo criterio. Se conserva el valor de la de la
+ * izquierda. Si con ello el criterio deja de distinguir algo, la dependencia desaparece (`simplificar`).
+ */
 export function unirRamaConSiguiente(c: ColeccionParametrosVia, id: string, caminoNodo: readonly Paso[], k: number): ColeccionParametrosVia {
   return conParametro(c, id, (p) => {
     const nodo = nodoListaEn(p, caminoNodo);
@@ -239,7 +260,7 @@ export function unirRamaConSiguiente(c: ColeccionParametrosVia, id: string, cami
     if (siguienteValor === undefined || j === -1) throw new ErrorEdicion('sin_rama_siguiente');
     const unida: Rama = { valores: [...rama.valores, ...nodo.ramas[j]!.valores], arbol: rama.arbol };
     const ramas = ordenadas([...nodo.ramas.filter((_, i) => i !== k && i !== j), unida], criterio);
-    return { ...p, arbol: conNodoEn(p.arbol, caminoNodo, () => ({ ...nodo, ramas })) };
+    return simplificar({ ...p, arbol: conNodoEn(p.arbol, caminoNodo, () => ({ ...nodo, ramas })) });
   });
 }
 
@@ -292,14 +313,17 @@ export function dividirTramo(c: ColeccionParametrosVia, id: string, criterioId: 
   });
 }
 
-/** Une el tramo `k` con el anterior. El tramo unido acaba donde acababa el `k` y conserva el valor del anterior. */
+/**
+ * Une el tramo `k` con el anterior. El tramo unido acaba donde acababa el `k` y conserva el valor del
+ * anterior. Si queda un único tramo abierto, la dependencia desaparece (`simplificar`).
+ */
 export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, criterioId: string, k: number): ColeccionParametrosVia {
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
     if (!tramos[k]) throw new ErrorEdicion('tramo_inexistente');
     if (k === 0) throw new ErrorEdicion('tramo_unico');
     const nuevos = tramos.filter((_, i) => i !== k - 1);
-    return conTramos(p, criterioId, nuevos, (s) => s.filter((_, i) => i !== k));
+    return simplificar(conTramos(p, criterioId, nuevos, (s) => s.filter((_, i) => i !== k)));
   });
 }
 
@@ -322,7 +346,7 @@ export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: 
       if (!Number.isFinite(hasta) || hasta <= desde) throw new ErrorEdicion('hasta_no_valido', `>${desde}`);
       if (siguiente !== undefined && siguiente !== null && hasta >= siguiente) throw new ErrorEdicion('hasta_no_valido', `<${siguiente}`);
     }
-    return conTramos(p, criterioId, tramos.map((t, i) => (i === k ? { ...t, hasta } : t)), (s) => s);
+    return simplificar(conTramos(p, criterioId, tramos.map((t, i) => (i === k ? { ...t, hasta } : t)), (s) => s));
   });
 }
 

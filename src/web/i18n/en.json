@@ -50,7 +50,12 @@
     "valorDe": "Value of {parametro}",
     "mas_de_un_criterio_de_tramos": "This parameter depends on more than one range criterion and the table cannot show it.",
     "arbol_no_representable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
-    "ayudaCelda": "Right-click a cell to split it or merge it with the next one."
+    "ayudaCelda": "Right-click a cell to split it or merge it with the next one.",
+    "botonCriterio": {
+      "tipo_via": "Track",
+      "lado": "Side",
+      "V": "Speed"
+    }
   },
   "menu": {
     "separar": "Split by {criterio}",

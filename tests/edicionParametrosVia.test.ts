@@ -120,8 +120,23 @@ describe('celdas combinadas', () => {
   });
 
   it('las ramas siguen ordenadas de izquierda a derecha', () => {
+    const separada = separarRama(standard(), 'T_voie', [], 1);
+    const unida = unirRamaConSiguiente(separada, 'T_voie', [], 1);
+    expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto'], ['balasto_mal', 'balasto_bueno']]);
+  });
+
+  it('al unir todas las celdas de un criterio, la dependencia desaparece', () => {
     const unida = unirRamaConSiguiente(standard(), 'T_voie', [], 0);
-    expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto', 'balasto_mal', 'balasto_bueno']]);
+    sinProblemas(unida);
+    expect(parametro(unida, 'T_voie').arbol).toEqual({ valor: 0.005 });
+  });
+
+  it('al unir los dos lados en un tipo de vía, el lado desaparece solo ahí', () => {
+    const c = unirRamaConSiguiente(standard(), 'T_osc', [{ criterio: 'tipo_via', rama: 0 }], 0);
+    sinProblemas(c);
+    const arbol = parametro(c, 'T_osc').arbol as NodoLista;
+    expect(arbol.ramas[0]!.arbol).toEqual({ valor: 0.007 });
+    expect(arbol.ramas[1]!.arbol).toMatchObject({ criterio: 'lado' });
   });
 
   it('no separa una celda de un solo valor ni une la última', () => {
@@ -147,6 +162,15 @@ describe('tramos', () => {
   it('dividir el último tramo abierto añade 50 a su inicio', () => {
     const abierto = cambiarHasta(standard(), 'T_D', 'V', 1, null);
     expect(tramos(dividirTramo(abierto, 'T_D', 'V', 1))).toEqual([[80, true], [130, true], [null, true]]);
+  });
+
+  it('un único tramo cerrado mantiene la dependencia; abierto, la quita', () => {
+    const uno = unirTramoConAnterior(standard(), 'T_D', 'V', 1);
+    expect(parametro(uno, 'T_D').tramificaciones).toHaveLength(1);
+    const abierto = cambiarHasta(uno, 'T_D', 'V', 0, null);
+    sinProblemas(abierto);
+    expect(parametro(abierto, 'T_D').tramificaciones).toEqual([]);
+    expect(valor(abierto, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
   });
 
   it('unir con el anterior conserva el valor del anterior hasta el final del tramo unido', () => {
