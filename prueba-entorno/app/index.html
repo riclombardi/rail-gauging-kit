@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gálibos · prueba de entorno 0.8</title>
+<title>Gálibos · prueba de entorno 0.9</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
@@ -84,11 +84,17 @@
 
   <section id="p-dialogos">
     <div class="cabecera"><h2>3. Diálogos de Windows para guardar y abrir</h2><span class="estado">pendiente</span></div>
-    <p class="ayuda">Hay dos métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
+    <p class="ayuda">Hay tres métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
       <b>Abrir…</b> y elige ese mismo fichero. Prueba al menos una vez a guardar en OneDrive.
       Si el diálogo se abre detrás, búscalo en la barra de tareas. Si en 2 minutos no aparece, la página
       lo marca como invisible.</p>
     <div class="metodos" id="metodos"></div>
+    <fieldset>
+      <legend>Como referencia: en el Bloc de notas, ¿cuánto tarda en abrirse "Guardar como" (Ctrl+Mayús+S)?</legend>
+      <label><input type="radio" name="bloc" value="casi al instante"> Casi al instante</label>
+      <label><input type="radio" name="bloc" value="alrededor de 1 s"> Alrededor de 1 s</label>
+      <label><input type="radio" name="bloc" value="2 s o más"> 2 s o más</label>
+    </fieldset>
   </section>
 
   <section id="p-portapapeles">
@@ -281,14 +287,22 @@ function contenidoPrueba() {
 }
 const TEXTO_ACENTOS = 'Acentos y eñes: áéíóú ñ Ñ ü';
 const METODOS = [
-  ['A', 'Siempre delante', 'Método principal: el diálogo debería aparecer delante del navegador.'],
+  ['A', 'Siempre delante', 'Método principal. Arranca PowerShell en cada clic, como hasta ahora.'],
+  ['R', 'Siempre delante, en reserva', 'PowerShell ya está arrancado y esperando: debería abrirse antes.'],
   ['B', 'Sin ventana siempre delante', 'Alternativa si un antivirus o una política pone problemas al método A. Puede abrirse detrás.'],
 ];
 const dialogos = Object.fromEntries(METODOS.map(([m]) => [m, []]));
+const OPCIONES_METODO = {
+  A: { siempreDelante: true, modo: 'directo' },
+  R: { siempreDelante: true, modo: 'reserva' },
+  B: { siempreDelante: false, modo: 'directo' },
+};
 
 function pintarMetodos() {
   const opcion = (m, valor, texto) =>
     `<label><input type="radio" name="vista-${m}" value="${valor}"> ${texto}</label>`;
+  const opcionRapidez = (m, valor, texto) =>
+    `<label><input type="radio" name="rapidez-${m}" value="${valor}"> ${texto}</label>`;
   document.getElementById('metodos').innerHTML = METODOS.map(([m, nombre, ayuda]) => `
     <div class="metodo" data-metodo="${m}">
       <h3>${m} · ${nombre}</h3>
@@ -299,6 +313,10 @@ function pintarMetodos() {
         ${opcion(m, 'delante y borroso', 'Delante, pero borroso')}
         ${opcion(m, 'detrás', 'Detrás o parpadeando')}
         ${opcion(m, 'no apareció', 'No apareció')}</fieldset>
+      <fieldset><legend>¿Cuánto tardó en verse?</legend>
+        ${opcionRapidez(m, 'casi al instante', 'Casi al instante')}
+        ${opcionRapidez(m, 'alrededor de 1 s', 'Alrededor de 1 s')}
+        ${opcionRapidez(m, '2 s o más', '2 s o más')}</fieldset>
       <div class="detalle"></div>
     </div>`).join('');
 }
@@ -316,9 +334,19 @@ function anotar(metodo, linea) {
     .join('\n');
 }
 
+/** Tiempo hasta que el diálogo está listo para mostrarse, por fases si PowerShell arrancó en el clic. */
+function describirTiempos(t) {
+  if (!t) return '';
+  if ('estabaPreparada' in t) {
+    return `\n       listo en ${t.total} ms (${t.estabaPreparada ? 'PowerShell ya preparado' : 'la reserva aún arrancaba'})`;
+  }
+  return `\n       listo en ${t.total} ms (lanzar ${t.lanzar}, PowerShell ${t.powershell}, `
+    + `Windows Forms ${t.forms}, preparar diálogo ${t.dialogo})`;
+}
+
 /** Pide al servidor un diálogo de Windows. Devuelve la ruta, o null si se canceló. */
 async function dialogoServidor(tipo, metodo) {
-  const d = await api('/api/dialogo', { tipo, siempreDelante: metodo === 'A' });
+  const d = await api('/api/dialogo', { tipo, ...OPCIONES_METODO[metodo] });
   if (d.error) throw new Error(d.error);
   return d.ruta ? d : null;
 }
@@ -328,7 +356,8 @@ async function guardarCon(metodo) {
   if (!d) return null;
   const contenido = contenidoPrueba();
   const w = await api('/api/escribir', { ruta: d.ruta, contenido });
-  return `${w.verificado ? 'OK ' : 'MAL'}  guardar  ${d.rutaAbreviada}` + (w.intentos > 1 ? ` (${w.intentos} intentos)` : '');
+  return `${w.verificado ? 'OK ' : 'MAL'}  guardar  ${d.rutaAbreviada}` + (w.intentos > 1 ? ` (${w.intentos} intentos)` : '')
+    + describirTiempos(d.tiempos);
 }
 
 async function abrirCon(metodo) {
@@ -336,7 +365,8 @@ async function abrirCon(metodo) {
   if (!d) return null;
   const { contenido } = await api('/api/leer', { ruta: d.ruta });
   const ok = JSON.parse(contenido).texto === TEXTO_ACENTOS;
-  return `${ok ? 'OK ' : 'MAL'}  abrir    ${d.rutaAbreviada}${ok ? '' : ' (acentos alterados)'}`;
+  return `${ok ? 'OK ' : 'MAL'}  abrir    ${d.rutaAbreviada}${ok ? '' : ' (acentos alterados)'}`
+    + describirTiempos(d.tiempos);
 }
 
 async function usarDialogo(boton, tipo) {
@@ -410,13 +440,15 @@ function construirInforme() {
     'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub', 'p-arranque': '6. Arranque e instancia única',
     'p-ventana': '7. Ventana única',
   };
-  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.8', ''];
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.9', ''];
   for (const [id, titulo] of Object.entries(titulos)) {
     const r = resultados[id];
     lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);
     if (r?.detalle) lineas.push(r.detalle.split('\n').map((l) => '    ' + l).join('\n'));
   }
-  lineas.push('', ...METODOS.map(([m, nombre]) => `Diálogo ${m} (${nombre}): ${respuesta('vista-' + m)}`),
+  lineas.push('', ...METODOS.map(([m, nombre]) =>
+    `Diálogo ${m} (${nombre}): ${respuesta('vista-' + m)}, ${respuesta('rapidez-' + m)}`),
+    `"Guardar como" del Bloc de notas: ${respuesta('bloc')}`,
     `AutoCAD: ${respuesta('autocad')}`, `Ventana de Node al arrancar: ${respuesta('ventana-node')}`,
     `Procesos Node en el Administrador de tareas: ${respuesta('nodes')}`,
     `Pestaña anterior desactivada: ${respuesta('ventana-unica')}`, `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,

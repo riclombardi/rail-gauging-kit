@@ -68,6 +68,7 @@ Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor me
 
 - El diálogo se ve algo borroso con escalado de pantalla, porque PowerShell no declara que lo admite.
 - Lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan algunos antivirus corporativos.
+- En el equipo corporativo, el diálogo de guardar tarda 3 o 4 segundos en abrirse. La prueba 0.9.0 mide cada fase (arranque de PowerShell, carga de Windows Forms, preparación del diálogo) y compara el método actual con un PowerShell en reserva: siempre hay uno ya arrancado y con Windows Forms cargado esperando la orden, y tras cada diálogo termina y se prepara otro.
 
 **Descartados.**
 
@@ -128,6 +129,7 @@ Resultados (de la 0.1.0 a la 0.7.0, en un equipo personal con Windows 11 y derec
 | 0.6.0 | Servidor oculto, instancia única con fichero de bloqueo y cierre automático al cerrar la última pestaña. Sustituida por la 0.7.0 sin probarse. |
 | 0.7.0 | Servidor oculto e instancia única con el puerto fijo como cerrojo, sin cierre automático. Solo instalador. |
 | 0.8.0 | Añade la ventana única. Probada en el equipo corporativo, con el instalador descargado de GitHub: SmartScreen avisa de editor desconocido y permite continuar con "Run anyway" (sección 9). El resto de pruebas, correctas. |
+| 0.9.0 | Mide el tiempo de apertura de los diálogos por fases y añade el método de PowerShell en reserva para compararlo. |
 
 La prueba en el equipo corporativo confirma la arquitectura. Solo queda pendiente el aviso de SmartScreen en la primera instalación (sección 9).
 
