@@ -76,6 +76,17 @@ Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e
 - La aplicación se distribuye sin datos protegidos por derechos de autor. Podrá incluir, como ejemplo, datos de fuentes de libre acceso.
 - Nunca se escriben valores normativos en el código: todos salen de las bibliotecas.
 
+### Fórmulas
+
+Un valor de biblioteca es un número o una fórmula en las variables que declara su tabla (`src/core/formula.ts`, adaptado del procesador de fórmulas de alineaciones-planta).
+
+- Admite números con coma o punto decimal, variables, `+ - * / ^`, el menos unario, paréntesis y las funciones `sqrt`, `abs`, `min` y `max`. Los argumentos se separan con `;`, porque la coma es el separador decimal.
+- La multiplicación puede omitirse delante de una variable, una función o un paréntesis (`2V`, `2(V+1)`, `R h`), con la misma prioridad que `*`. La potencia es asociativa por la derecha y el menos unario va por debajo de ella (`-V^2` es `-(V^2)`).
+- Los nombres de variable pueden tener varias letras, letras griegas y subíndices (`h_0`, `Δ`). Si un nombre no existe tal cual, se acepta la única variable que coincide sin distinguir mayúsculas.
+- Se guarda en forma canónica: punto decimal, sin espacios salvo entre dos variables multiplicadas, y con los paréntesis escritos, que se conservan también para dibujarla.
+- Los errores de escritura son códigos (paréntesis sin cerrar, variable desconocida, número de argumentos...), que traduce la interfaz.
+- Analizador propio, sin `eval`. Cada fórmula se analiza una vez y se reutiliza.
+
 ### Configuración
 
 Un JSON en el perfil del usuario: idioma, carpeta de trabajo, trabajos recientes, opciones de actualización.

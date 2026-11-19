@@ -1,0 +1,355 @@
+// Fórmulas de las bibliotecas: expresiones algebraicas en las variables que declara cada tabla.
+// Admiten números (con coma o punto decimal), variables, las cuatro operaciones, la potencia ^, el menos
+// unario, paréntesis y las funciones sqrt, abs, min y max, con los argumentos separados por ';' (la coma
+// es el separador decimal). La multiplicación puede omitirse delante de una variable, de una función o
+// de un paréntesis (2V, 2(V+1), (V+1)V, R h), con la misma prioridad que *. Analizador propio, sin eval.
+// Adaptado del procesador de fórmulas en V de alineaciones-planta.
+import { leerNumero } from './formato';
+
+/** Un valor de biblioteca: un número, o una fórmula en forma canónica (ver `canonica` en Compilada). */
+export type Valor = number | string;
+
+/** Valores de las variables con los que se evalúa una fórmula. */
+export type Variables = Readonly<Record<string, number>>;
+
+/**
+ * Por qué no se puede leer una fórmula. Son códigos y no textos: los traduce la interfaz.
+ * `detalle` es el carácter, la variable o la función de la que se trata.
+ */
+export type ErrorFormula =
+  | { codigo: 'fin_inesperado' }
+  | { codigo: 'parentesis_sin_cerrar' }
+  | { codigo: 'caracter_no_valido'; detalle: string }
+  | { codigo: 'variable_desconocida'; detalle: string; permitidas: readonly string[] }
+  | { codigo: 'variable_ambigua'; detalle: string; candidatas: readonly string[] }
+  | { codigo: 'argumentos_funcion'; detalle: string; esperados: string };
+
+type Binario = 'suma' | 'resta' | 'producto' | 'implicito' | 'cociente' | 'potencia';
+
+/** Árbol de una fórmula: de él salen la función que la evalúa, su forma canónica y su dibujo. Los paréntesis escritos se conservan. */
+export type Expr =
+  | { tipo: 'numero'; texto: string }
+  | { tipo: 'variable'; nombre: string }
+  | { tipo: 'menos'; a: Expr }
+  | { tipo: 'parentesis'; a: Expr }
+  | { tipo: 'funcion'; nombre: NombreFuncion; args: Expr[] }
+  | { tipo: Binario; a: Expr; b: Expr };
+
+type Evaluador = (valores: Variables) => number;
+
+interface Funcion {
+  /** Número de argumentos: exacto, o mínimo si `variadica`. */
+  aridad: number;
+  variadica: boolean;
+  calcular: (...args: number[]) => number;
+}
+
+export type NombreFuncion = 'sqrt' | 'abs' | 'min' | 'max';
+
+export const FUNCIONES: Readonly<Record<NombreFuncion, Funcion>> = {
+  sqrt: { aridad: 1, variadica: false, calcular: Math.sqrt },
+  abs: { aridad: 1, variadica: false, calcular: Math.abs },
+  min: { aridad: 2, variadica: true, calcular: Math.min },
+  max: { aridad: 2, variadica: true, calcular: Math.max },
+};
+
+class FalloAnalisis extends Error {
+  constructor(readonly error: ErrorFormula) {
+    super(error.codigo);
+  }
+}
+
+const EMPIEZA_IDENTIFICADOR = /[\p{L}_]/u;
+const IDENTIFICADOR = /^[\p{L}_][\p{L}\p{N}_]*/u;
+const NUMERO = /^(\d+([.,]\d*)?|[.,]\d+)/;
+
+function esFuncion(nombre: string): nombre is NombreFuncion {
+  return Object.hasOwn(FUNCIONES, nombre);
+}
+
+/**
+ * Nombre de la variable a la que se refiere un identificador: el mismo si existe; si no, la única
+ * que coincide sin distinguir mayúsculas (así `v` es `V` cuando no hay otra `v`).
+ */
+function resolverVariable(nombre: string, permitidas: readonly string[]): string {
+  if (permitidas.includes(nombre)) return nombre;
+  const candidatas = permitidas.filter((p) => p.toLowerCase() === nombre.toLowerCase());
+  if (candidatas.length === 1) return candidatas[0]!;
+  if (candidatas.length > 1) throw new FalloAnalisis({ codigo: 'variable_ambigua', detalle: nombre, candidatas });
+  throw new FalloAnalisis({ codigo: 'variable_desconocida', detalle: nombre, permitidas });
+}
+
+function analizar(texto: string, permitidas: readonly string[]): Expr {
+  let i = 0;
+  const mirar = (): string | undefined => {
+    while (texto[i] === ' ' || texto[i] === '\t') i++;
+    return texto[i];
+  };
+  const fallo = (error: ErrorFormula): never => {
+    throw new FalloAnalisis(error);
+  };
+  const caracterNoValido = (c: string | undefined): never =>
+    fallo(c === undefined ? { codigo: 'fin_inesperado' } : { codigo: 'caracter_no_valido', detalle: c });
+
+  function suma(): Expr {
+    let izquierda = producto();
+    for (;;) {
+      const op = mirar();
+      if (op !== '+' && op !== '-') return izquierda;
+      i++;
+      izquierda = { tipo: op === '+' ? 'suma' : 'resta', a: izquierda, b: producto() };
+    }
+  }
+
+  function producto(): Expr {
+    let izquierda = unario();
+    for (;;) {
+      const op = mirar();
+      const implicito = op !== undefined && (op === '(' || EMPIEZA_IDENTIFICADOR.test(op));
+      if (op !== '*' && op !== '/' && !implicito) return izquierda;
+      if (!implicito) i++;
+      const tipo = implicito ? 'implicito' : op === '*' ? 'producto' : 'cociente';
+      izquierda = { tipo, a: izquierda, b: unario() };
+    }
+  }
+
+  /** El menos unario va por debajo de la potencia: -V^2 es -(V^2). */
+  function unario(): Expr {
+    const c = mirar();
+    if (c === '-') {
+      i++;
+      return { tipo: 'menos', a: unario() };
+    }
+    if (c === '+') {
+      i++;
+      return unario();
+    }
+    return potencia();
+  }
+
+  /** Asociativa por la derecha (2^3^2 es 2^9) y con exponente con signo (2^-1). */
+  function potencia(): Expr {
+    const base = primario();
+    if (mirar() !== '^') return base;
+    i++;
+    return { tipo: 'potencia', a: base, b: unario() };
+  }
+
+  function argumentos(): Expr[] {
+    i++; // el paréntesis de apertura
+    const args = [suma()];
+    while (mirar() === ';') {
+      i++;
+      args.push(suma());
+    }
+    if (mirar() !== ')') fallo({ codigo: 'parentesis_sin_cerrar' });
+    i++;
+    return args;
+  }
+
+  function llamada(nombre: NombreFuncion): Expr {
+    const args = argumentos();
+    const { aridad, variadica } = FUNCIONES[nombre];
+    if (variadica ? args.length < aridad : args.length !== aridad) {
+      fallo({ codigo: 'argumentos_funcion', detalle: nombre, esperados: variadica ? `${aridad}+` : String(aridad) });
+    }
+    return { tipo: 'funcion', nombre, args };
+  }
+
+  function primario(): Expr {
+    const c = mirar();
+    if (c === '(') {
+      i++;
+      const interior = suma();
+      if (mirar() !== ')') fallo({ codigo: 'parentesis_sin_cerrar' });
+      i++;
+      return { tipo: 'parentesis', a: interior };
+    }
+    const identificador = IDENTIFICADOR.exec(texto.slice(i));
+    if (identificador) {
+      i += identificador[0].length;
+      const nombre = identificador[0];
+      const comoFuncion = nombre.toLowerCase();
+      if (mirar() === '(' && esFuncion(comoFuncion) && !permitidas.includes(nombre)) return llamada(comoFuncion);
+      return { tipo: 'variable', nombre: resolverVariable(nombre, permitidas) };
+    }
+    const numero = NUMERO.exec(texto.slice(i));
+    if (numero) {
+      i += numero[0].length;
+      return { tipo: 'numero', texto: numero[0].replace(',', '.') };
+    }
+    return caracterNoValido(c);
+  }
+
+  const raiz = suma();
+  const resto = mirar();
+  if (resto !== undefined) caracterNoValido(resto);
+  return raiz;
+}
+
+const OPERADOR: Record<Exclude<Binario, 'implicito'>, string> = {
+  suma: '+',
+  resta: '-',
+  producto: '*',
+  cociente: '/',
+  potencia: '^',
+};
+
+/** Si lo último que se escribe de una expresión es un identificador, otro pegado detrás se fundiría con él. */
+function terminaEnIdentificador(e: Expr): boolean {
+  switch (e.tipo) {
+    case 'variable':
+      return true;
+    case 'numero':
+    case 'parentesis':
+    case 'funcion':
+      return false;
+    case 'menos':
+      return terminaEnIdentificador(e.a);
+    default:
+      return terminaEnIdentificador(e.b);
+  }
+}
+
+/** Forma canónica de un árbol: punto decimal, sin espacios salvo entre dos identificadores multiplicados (R h). */
+function imprimir(e: Expr): string {
+  switch (e.tipo) {
+    case 'numero':
+      return e.texto;
+    case 'variable':
+      return e.nombre;
+    case 'menos':
+      return '-' + imprimir(e.a);
+    case 'parentesis':
+      return `(${imprimir(e.a)})`;
+    case 'funcion':
+      return `${e.nombre}(${e.args.map(imprimir).join(';')})`;
+    case 'implicito': {
+      const izquierda = imprimir(e.a);
+      const derecha = imprimir(e.b);
+      const separar = terminaEnIdentificador(e.a) && EMPIEZA_IDENTIFICADOR.test(derecha[0] ?? '');
+      return izquierda + (separar ? ' ' : '') + derecha;
+    }
+    default:
+      return imprimir(e.a) + OPERADOR[e.tipo] + imprimir(e.b);
+  }
+}
+
+function evaluadorDe(e: Expr): Evaluador {
+  switch (e.tipo) {
+    case 'numero': {
+      const valor = Number(e.texto);
+      return () => valor;
+    }
+    case 'variable': {
+      const nombre = e.nombre;
+      return (valores) => valores[nombre] ?? Number.NaN;
+    }
+    case 'parentesis':
+      return evaluadorDe(e.a);
+    case 'menos': {
+      const a = evaluadorDe(e.a);
+      return (valores) => -a(valores);
+    }
+    case 'funcion': {
+      const args = e.args.map(evaluadorDe);
+      const { calcular } = FUNCIONES[e.nombre];
+      return (valores) => calcular(...args.map((a) => a(valores)));
+    }
+    default:
+      return evaluadorBinario(e.tipo, evaluadorDe(e.a), evaluadorDe(e.b));
+  }
+}
+
+function evaluadorBinario(tipo: Binario, a: Evaluador, b: Evaluador): Evaluador {
+  switch (tipo) {
+    case 'suma':
+      return (x) => a(x) + b(x);
+    case 'resta':
+      return (x) => a(x) - b(x);
+    case 'producto':
+    case 'implicito':
+      return (x) => a(x) * b(x);
+    case 'cociente':
+      return (x) => a(x) / b(x);
+    case 'potencia':
+      return (x) => a(x) ** b(x);
+  }
+}
+
+/** Variables que aparecen en un árbol, sin repetir, en el orden en que aparecen. */
+function variablesDe(e: Expr, encontradas = new Set<string>()): Set<string> {
+  switch (e.tipo) {
+    case 'variable':
+      encontradas.add(e.nombre);
+      break;
+    case 'numero':
+      break;
+    case 'menos':
+    case 'parentesis':
+      variablesDe(e.a, encontradas);
+      break;
+    case 'funcion':
+      for (const a of e.args) variablesDe(a, encontradas);
+      break;
+    default:
+      variablesDe(e.a, encontradas);
+      variablesDe(e.b, encontradas);
+  }
+  return encontradas;
+}
+
+export type Compilada =
+  | { ok: true; arbol: Expr; canonica: string; variables: readonly string[]; evaluar: Evaluador }
+  | { ok: false; error: ErrorFormula };
+
+const compiladas = new Map<string, Compilada>();
+
+/**
+ * Analiza una fórmula con las variables permitidas de su tabla. El resultado se guarda: las consultas
+ * repetidas reutilizan el análisis.
+ */
+export function compilarFormula(texto: string, permitidas: readonly string[]): Compilada {
+  const clave = `${permitidas.join('\u0001')}\u0000${texto}`;
+  let resultado = compiladas.get(clave);
+  if (!resultado) {
+    try {
+      const arbol = analizar(texto, permitidas);
+      resultado = { ok: true, arbol, canonica: imprimir(arbol), variables: [...variablesDe(arbol)], evaluar: evaluadorDe(arbol) };
+    } catch (e) {
+      if (!(e instanceof FalloAnalisis)) throw e;
+      resultado = { ok: false, error: e.error };
+    }
+    compiladas.set(clave, resultado);
+  }
+  return resultado;
+}
+
+/**
+ * Valor numérico de un valor de biblioteca con los valores de las variables. Las fórmulas guardadas ya
+ * están en forma canónica, con los nombres exactos de las variables. NaN si la fórmula no es válida o
+ * usa una variable sin valor; puede dar ±Infinity (1/V con V = 0).
+ */
+export function evaluarValor(valor: Valor, valores: Variables): number {
+  if (typeof valor === 'number') return valor;
+  const compilada = compilarFormula(valor, Object.keys(valores).sort());
+  return compilada.ok ? compilada.evaluar(valores) : Number.NaN;
+}
+
+export type LecturaValor = { ok: true; valor: Valor | null } | { ok: false; error: ErrorFormula };
+
+/**
+ * Lo que el usuario escribe en una celda de valor: vacío (sin valor), un número o una fórmula en las
+ * variables permitidas. Un número escrito como número se guarda como número; una fórmula, en forma canónica.
+ */
+export function leerValor(texto: string, permitidas: readonly string[]): LecturaValor {
+  const numero = leerNumero(texto);
+  if (numero !== 'invalido') return { ok: true, valor: numero };
+  const compilada = compilarFormula(texto, permitidas);
+  return compilada.ok ? { ok: true, valor: compilada.canonica } : { ok: false, error: compilada.error };
+}
+
+/** Cómo se enseña una fórmula guardada para editarla: con coma decimal, como el resto de números. */
+export function textoDeFormula(formula: string): string {
+  return formula.replace(/\./g, ',');
+}

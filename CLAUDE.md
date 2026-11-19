@@ -63,6 +63,14 @@ prueba-tauri/     aplicación mínima de referencia (temporal)
 - Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma.
 - Identificadores del código en español sin tildes ni eñes. Documentación en español, salvo `README.md`, que va en inglés.
 
+## Comandos
+
+```
+npm install        # con legacy-peer-deps (ver .npmrc)
+npm test           # Vitest
+npm run typecheck  # tsc --noEmit
+```
+
 ## Prueba con Tauri
 
 `prueba-tauri/` contiene la aplicación mínima con la que se validó Tauri en el equipo corporativo: diálogos nativos, escritura atómica en Rust, instancia única e informe. La parte de escritorio está en `src-tauri/` y la página en `ui/`, sin compilación de JavaScript. Se comprueba en Linux con `cargo check --target x86_64-pc-windows-msvc`. `.github/workflows/prueba-tauri.yml` la compila en Windows y publica la pre-release `prueba-tauri-vX.Y.Z`; solo se lanza a mano. Se eliminará cuando exista la aplicación.
