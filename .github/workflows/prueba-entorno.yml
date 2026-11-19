@@ -1,10 +1,12 @@
 # Compila el instalador del kit de prueba de entorno y lo publica como pre-release
-# al subir una etiqueta prueba-entorno-vX.Y.Z (debe coincidir con VERSION de servidor.mjs).
+# (etiqueta prueba-entorno-vX.Y.Z) cuando VERSION de servidor.mjs aún no está publicada.
 name: Kit de prueba de entorno
 
 on:
   push:
-    tags: ['prueba-entorno-v*']
+    branches: [prueba-entorno]
+    paths: ['prueba-entorno/**', '.github/workflows/prueba-entorno.yml']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,28 +14,38 @@ permissions:
 jobs:
   instalador:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Comprobar que la etiqueta coincide con la versión del kit
+      - name: Comprobar si la versión ya está publicada
+        id: version
         run: |
           VERSION="$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" prueba-entorno/app/servidor.mjs)"
-          [ "prueba-entorno-v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Etiqueta $GITHUB_REF_NAME y versión $VERSION no coinciden"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "prueba-entorno-v$VERSION" > /dev/null 2>&1; then
+            echo "La versión $VERSION ya está publicada: no se hace nada."
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Instalar NSIS
+        if: steps.version.outputs.publicar == 'si'
         run: sudo apt-get update -q && sudo apt-get install -y -q nsis
 
       - name: Construir el instalador
+        if: steps.version.outputs.publicar == 'si'
         run: prueba-entorno/construir.sh
 
       - name: Publicar la versión
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.version.outputs.publicar == 'si'
         run: |
-          EXE="$(ls prueba-entorno/salida/*.exe)"
+          VERSION="${{ steps.version.outputs.version }}"
+          EXE="prueba-entorno/salida/GalibosPrueba-Setup-$VERSION.exe"
           SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
-          VERSION="${GITHUB_REF_NAME#prueba-entorno-v}"
-          gh release create "$GITHUB_REF_NAME" "$EXE" --prerelease \
+          gh release create "prueba-entorno-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
             --title "Prueba de entorno $VERSION" \
             --notes "Kit de prueba de entorno $VERSION. Instala en %LOCALAPPDATA%\Programs\GalibosPrueba sin derechos de administrador. Al terminar las pruebas, pulsa \"Copiar informe\" en la página y pega el informe en la conversación.
 
