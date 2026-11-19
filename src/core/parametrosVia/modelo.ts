@@ -86,7 +86,7 @@ export interface Parametro {
   arbol: Nodo;
 }
 
-// Coeficientes de seguridad. K (gálibo límite de implantación de obstáculos) y k' (gálibo del pantógrafo) no
+// Factores de seguridad. K (gálibo límite de implantación de obstáculos) y k' (gálibo del pantógrafo) no
 // son parámetros del catálogo, con su árbol de criterios: son tablas pequeñas y fijas, que cada grupo guarda
 // aparte. K depende de la dirección y del punto del contorno; k' es un único valor.
 
@@ -102,19 +102,19 @@ export type PuntoK = (typeof PUNTOS_K)[number];
 export type ValoresK = Record<PuntoK, number>;
 
 export interface SeguridadParametrosVia {
-  /** K, coeficiente de seguridad del gálibo límite de implantación de obstáculos. */
+  /** K, factor de seguridad del gálibo límite de implantación de obstáculos. */
   K: Record<DireccionK, ValoresK>;
-  /** k', coeficiente de seguridad del gálibo del pantógrafo. */
+  /** k', factor de seguridad del gálibo del pantógrafo. */
   k_pantografo: number;
 }
 
-/** Coeficientes de seguridad a 0, como los valores de un grupo nuevo: la persona los escribe. */
+/** Factores de seguridad a 0, como los valores de un grupo nuevo: la persona los escribe. */
 export function seguridadNula(): SeguridadParametrosVia {
   const nulos = (): ValoresK => ({ pt: 0, otros_altos: 0, otros_bajos: 0 });
   return { K: { lateral: nulos(), vertical: nulos() }, k_pantografo: 0 };
 }
 
-/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios, sus parámetros y sus coeficientes de seguridad. */
+/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios, sus parámetros y sus factores de seguridad. */
 export interface GrupoParametrosVia {
   nombre: string;
   descripcion: string;

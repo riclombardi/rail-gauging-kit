@@ -4,8 +4,8 @@
 // desordenados, grupos repetidos...) los dan aparte `problemasColeccion` y `problemasGrupo`. Los errores
 // son códigos con la ruta dentro del JSON.
 //
-// La versión 1 guardaba un único grupo, sin descripción, y la 2 no tenía coeficientes de seguridad: se leen
-// como colecciones con sus grupos y los coeficientes a 0.
+// La versión 1 guardaba un único grupo, sin descripción, y la 2 no tenía factores de seguridad: se leen
+// como colecciones con sus grupos y los factores a 0.
 import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
@@ -172,7 +172,7 @@ function leerSeguridad(l: Lector, x: unknown, ruta: string): SeguridadParametros
   return lateral && vertical && kPantografo !== null ? { K: { lateral, vertical }, k_pantografo: kPantografo } : null;
 }
 
-/** Nombre, criterios y parámetros de un grupo; la descripción y los coeficientes los da cada versión. */
+/** Nombre, criterios y parámetros de un grupo; la descripción y los factores los da cada versión. */
 function leerGrupo(l: Lector, o: Objeto, ruta: string, descripcion: string | null, seguridad: SeguridadParametrosVia | null): GrupoParametrosVia | null {
   const nombre = l.texto(o.nombre, `${ruta}.nombre`);
   const criterios = l.lista(o.criterios, `${ruta}.criterios`, (e, r) => leerCriterio(l, e, r));

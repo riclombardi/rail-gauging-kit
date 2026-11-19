@@ -5,6 +5,8 @@ import { CATALOGO_PARAMETROS_VIA, definicionDe } from './catalogo';
 import {
   type ColeccionParametrosVia,
   desdeDe,
+  DIRECCIONES_K,
+  PUNTOS_K,
   esHoja,
   esNodoIntervalos,
   type GrupoParametrosVia,
@@ -53,7 +55,9 @@ export type CodigoProblema =
   | 'tramo_abierto_no_final'
   | 'ultimo_tramo_cerrado'
   | 'numero_de_tramos'
-  | 'valor_no_valido';
+  | 'valor_no_valido'
+  | 'valor_no_positivo'
+  | 'seguridad_no_positiva';
 
 export interface Problema {
   codigo: CodigoProblema;
@@ -106,8 +110,21 @@ function problemasTramificacion(t: Tramificacion, donde: Ubicacion, ctx: Context
   })];
 }
 
+/** Un valor de las tablas es un número positivo. */
+function problemasValor(valor: number, donde: Ubicacion, detalle?: string): Problema[] {
+  const con = detalle === undefined ? {} : { detalle };
+  if (!Number.isFinite(valor)) return [{ codigo: 'valor_no_valido', donde, ...con }];
+  return valor > 0 ? [] : [{ codigo: detalle === undefined ? 'valor_no_positivo' : 'seguridad_no_positiva', donde, ...con }];
+}
+
+/** Los factores de seguridad K y k' son números positivos; el detalle dice cuál (`K.lateral.pt`, `k_pantografo`). */
+function problemasSeguridad(s: GrupoParametrosVia['seguridad']): Problema[] {
+  const k = DIRECCIONES_K.flatMap((d) => PUNTOS_K.flatMap((p) => problemasValor(s.K[d][p], EN_LA_COLECCION, `K.${d}.${p}`)));
+  return [...k, ...problemasValor(s.k_pantografo, EN_LA_COLECCION, 'k_pantografo')];
+}
+
 function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Contexto): Problema[] {
-  if (esHoja(n)) return Number.isFinite(n.valor) ? [] : [{ codigo: 'valor_no_valido', donde }];
+  if (esHoja(n)) return problemasValor(n.valor, donde);
   const encontrado = ctx.criterios.get(n.criterio);
   if (!encontrado) return [{ codigo: 'criterio_desconocido', donde, detalle: n.criterio }];
   const { criterio, orden } = encontrado;
@@ -188,6 +205,7 @@ export function problemasGrupo(c: GrupoParametrosVia): Problema[] {
     if (!criterios.has(criterio.id)) criterios.set(criterio.id, { criterio, orden });
   });
   for (const p of c.parametros) problemas.push(...problemasParametro(p, criterios));
+  problemas.push(...problemasSeguridad(c.seguridad));
   return problemas;
 }
 

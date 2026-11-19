@@ -289,13 +289,13 @@ describe('fichero', () => {
     expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 4)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '4' }] });
   });
 
-  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo, sin descripción y con los coeficientes de seguridad a 0', () => {
+  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo, sin descripción y con los factores de seguridad a 0', () => {
     const { descripcion: _, seguridad: __, ...grupo } = standard();
     const v1 = JSON.stringify({ version_esquema: 1, ...grupo });
     expect(leerColeccion(v1)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), descripcion: '', seguridad: seguridadNula() }] } });
   });
 
-  it('lee la versión 2, sin coeficientes de seguridad, con todos a 0', () => {
+  it('lee la versión 2, sin factores de seguridad, con todos a 0', () => {
     const v2 = standardCambiado((j) => {
       j.version_esquema = 2;
       delete j.grupos[0].seguridad;
@@ -303,14 +303,14 @@ describe('fichero', () => {
     expect(leerColeccion(v2)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), seguridad: seguridadNula() }] } });
   });
 
-  it('lee los coeficientes de seguridad de la colección standard: K por dirección y punto, y k\'', () => {
+  it('lee los factores de seguridad de la colección standard: K por dirección y punto, y k\'', () => {
     expect(standard().seguridad).toEqual({
       K: { lateral: { pt: 1.2, otros_altos: 1.2, otros_bajos: 1 }, vertical: { pt: 1.2, otros_altos: 1, otros_bajos: 1 } },
       k_pantografo: 1,
     });
   });
 
-  it('exige los coeficientes de seguridad y rechaza lo que no sea un número o una clave desconocida', () => {
+  it('exige los factores de seguridad y rechaza lo que no sea un número o una clave desconocida', () => {
     const sin = standardCambiado((j) => delete j.grupos[0].seguridad);
     expect(leerColeccion(sin)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].seguridad', esperado: 'objeto' }] });
     const texto = standardCambiado((j) => (j.grupos[0].seguridad.K.vertical.pt = '1,2'));

@@ -30,14 +30,14 @@ export function simboloDe(id: string): HTMLElement {
   return el('span', { class: 'simbolo-parametro' }, math);
 }
 
-/** K, el coeficiente de seguridad del gálibo límite de implantación de obstáculos. */
+/** K, el factor de seguridad del gálibo límite de implantación de obstáculos. */
 export function simboloK(): HTMLElement {
   const math = mathml('math', undefined, mathml('mi', 'K'));
   math.setAttribute('aria-label', 'K');
   return el('span', { class: 'simbolo-parametro' }, math);
 }
 
-/** k', el coeficiente de seguridad del gálibo del pantógrafo: una k con una prima. */
+/** k', el factor de seguridad del gálibo del pantógrafo: una k con una prima. */
 export function simboloKPantografo(): HTMLElement {
   const math = mathml('math', undefined, mathml('msup', undefined, mathml('mi', 'k'), mathml('mo', '′')));
   math.setAttribute('aria-label', "k'");

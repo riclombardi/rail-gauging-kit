@@ -4,7 +4,7 @@
 // (fijos: los del catálogo, con su descripción y su símbolo), el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
 // calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
 // cada cambio, recuperando el foco del campo en el que se estaba.
-import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
+import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
 
@@ -13,7 +13,7 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
  * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
  */
 const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 172, valor: 80 } as const;
-/** Anchos de las tablas de coeficientes de seguridad, más estrechas que la de parámetros. */
+/** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
 const ANCHO_SEGURIDAD = { descripcion: 190, simbolo: 90, direccion: 84, valor: 104, descripcionPantografo: 170 } as const;
 import {
   activarDependencia,
@@ -72,6 +72,8 @@ const filtrosAbrir = (): FiltroFicheros[] => [...filtros(), { nombre: t('fichero
 
 /** Número de una celda o de un tramo, con el separador decimal del idioma. */
 const numero = (valor: number | null) => numeroCompleto(valor, separadorDecimal());
+/** Decimales mínimos de los valores en metros: 0,02 se ve «0,020», y 0,0125 conserva todos los suyos. */
+const DECIMALES_METROS = 3;
 
 function nombreDeFichero(ruta: string): string {
   return ruta.split(/[\\/]/).at(-1) ?? ruta;
@@ -494,7 +496,10 @@ export class EditorParametrosVia implements Seccion {
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
     vaciar(this.contenedorTabla);
-    this.contenedorTabla.append(this.tabla(c));
+    const tabla = this.tabla(c);
+    this.contenedorTabla.append(tabla);
+    // Las tablas de seguridad, juntas, ocupan exactamente el ancho de la de parámetros (más sus dos bordes).
+    this.contenedorSeguridad.style.width = `calc(${tabla.style.width} + 2px)`;
     vaciar(this.contenedorSeguridad);
     this.contenedorSeguridad.append(this.tablaK(c), this.tablaKPantografo(c));
     this.pintarProblemas(c);
@@ -525,13 +530,19 @@ export class EditorParametrosVia implements Seccion {
     return el('table', { class: 'tabla-parametros', style: `width: ${ancho}px` }, columnasFijas, el('thead', {}, ...filasCabecera), cuerpo);
   }
 
-  /** Una tabla de ancho fijo de coeficientes de seguridad, con sus columnas y su cabecera. */
-  private tablaSeguridad(anchos: readonly number[], cabecera: readonly HTMLElement[], filas: readonly HTMLTableRowElement[]): HTMLTableElement {
+  /**
+   * Una tabla de factores de seguridad, con sus columnas y su cabecera, dentro de un marco redondeado como el
+   * de la tabla de parámetros. Los anchos dados son los mínimos: con `elastica`, el marco ocupa el espacio que
+   * deja la otra tabla y las columnas se reparten el sobrante en proporción.
+   */
+  private tablaSeguridad(anchos: readonly number[], cabecera: readonly HTMLElement[], filas: readonly HTMLTableRowElement[], elastica: boolean): HTMLElement {
     const ancho = anchos.reduce((suma, a) => suma + a, 0);
-    return el('table', { class: 'tabla-parametros tabla-seguridad', style: `width: ${ancho}px` },
+    const tabla = el('table', { class: 'tabla-parametros tabla-seguridad', style: `width: 100%; min-width: ${ancho}px` },
       el('colgroup', {}, ...anchos.map((a) => el('col', { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {}, ...cabecera)),
       el('tbody', {}, ...filas));
+    const estilo = elastica ? `flex: 1 1 ${ancho + 2}px` : `flex: 0 0 ${ancho + 2}px`;
+    return el('div', { class: 'marco-tabla marco-seguridad', style: estilo }, tabla);
   }
 
   private campoSeguridad(valor: number, datos: Record<string, string>, etiqueta: string): HTMLTableCellElement {
@@ -540,7 +551,7 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /** K: descripción y símbolo combinados en las dos filas (lateral y vertical), y un valor por punto del contorno. */
-  private tablaK(c: GrupoParametrosVia): HTMLTableElement {
+  private tablaK(c: GrupoParametrosVia): HTMLElement {
     const nombrePunto = (p: PuntoK) => t(`seguridad.k.puntos.${p}`);
     const filas = DIRECCIONES_K.map((direccion, f) => {
       const fila = el('tr', { class: f === 0 ? 'primera' : '' });
@@ -563,11 +574,11 @@ export class EditorParametrosVia implements Seccion {
       ...PUNTOS_K.map((p) => el('th', { class: 'th-punto' }, nombrePunto(p))),
     ];
     const { descripcion, simbolo, direccion, valor } = ANCHO_SEGURIDAD;
-    return this.tablaSeguridad([descripcion, simbolo, direccion, ...PUNTOS_K.map(() => valor)], cabecera, filas);
+    return this.tablaSeguridad([descripcion, simbolo, direccion, ...PUNTOS_K.map(() => valor)], cabecera, filas, true);
   }
 
   /** k': una sola celda con su valor. */
-  private tablaKPantografo(c: GrupoParametrosVia): HTMLTableElement {
+  private tablaKPantografo(c: GrupoParametrosVia): HTMLElement {
     const fila = el('tr', { class: 'primera' },
       el('td', { class: 'descripcion' }, t('seguridad.kPantografo.descripcion')),
       el('td', { class: 'parametro' }, el('span', { class: 'simbolo' }, simboloKPantografo())),
@@ -578,7 +589,7 @@ export class EditorParametrosVia implements Seccion {
       el('th', {}, t('seguridad.kPantografo.cabeceraValor')),
     ];
     const { descripcionPantografo, simbolo, valor } = ANCHO_SEGURIDAD;
-    return this.tablaSeguridad([descripcionPantografo, simbolo, valor], cabecera, [fila]);
+    return this.tablaSeguridad([descripcionPantografo, simbolo, valor], cabecera, [fila], false);
   }
 
   /**
@@ -674,11 +685,16 @@ export class EditorParametrosVia implements Seccion {
           f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−'))));
   }
 
+  /** El valor de una celda: los parámetros en metros, con al menos tres decimales. */
+  private valorDeCelda(param: string, valor: number): string {
+    return definicionDe(param)?.unidad === 'm' ? numeroConMinimoDecimales(valor, DECIMALES_METROS, separadorDecimal()) : numero(valor);
+  }
+
   private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
     const combinada = r.columnas > 1 || r.filas > 1;
     return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6, separadorDecimal()) },
       el('input', {
-        type: 'text', inputmode: 'decimal', size: 6, value: numero(r.valor), 'data-accion': 'valor', 'data-param': param,
+        type: 'text', inputmode: 'decimal', size: 6, value: this.valorDeCelda(param, r.valor), 'data-accion': 'valor', 'data-param': param,
         'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
       }));
   }

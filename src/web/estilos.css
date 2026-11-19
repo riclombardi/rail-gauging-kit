@@ -160,10 +160,10 @@ td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fu
 .campo-hasta { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
 .acciones-tramo { display: inline-flex; gap: 2px; margin-left: 4px; min-width: 42px; }
 
-/* Tablas de coeficientes de seguridad: autónomas, alineadas a la izquierda (el resto de la sección va
-   centrado) y una junto a la otra si caben. */
-.seguridad { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; width: 0; min-width: 100%; box-sizing: border-box; }
-.tabla-seguridad { background: var(--superficie); border: 1px solid var(--borde); }
+/* Tablas de factores de seguridad: autónomas, con el marco redondeado de la de parámetros. Juntas ocupan
+   su mismo ancho (el editor lo fija en `.seguridad`) y pasan a otra línea si no caben. */
+.seguridad { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; max-width: 100%; box-sizing: border-box; }
+.marco-seguridad { justify-self: auto; box-sizing: border-box; }
 .tabla-seguridad thead th { white-space: pre-line; line-height: 1.25; font-size: 13.5px; padding: 4px 6px; }
 .tabla-seguridad td.direccion { text-align: center; font-size: 13px; }
 .tabla-seguridad td.descripcion { padding: 3px 8px; }

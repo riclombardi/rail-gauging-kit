@@ -218,12 +218,15 @@ describe('tramos enteros', () => {
 });
 
 describe('grupo nuevo', () => {
-  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, sin problemas', () => {
+  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, que se señalan como problemas hasta escribirlos', () => {
     const nuevo = grupoNuevo(standard(), 'experimental');
     expect(nuevo.nombre).toBe('experimental');
     expect(nuevo.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
     expect(nuevo.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
-    expect(problemasGrupo(nuevo)).toEqual([]);
+    const codigos = problemasGrupo(nuevo).map((p) => p.codigo);
+    expect(codigos.filter((c) => c === 'valor_no_positivo')).toHaveLength(nuevo.parametros.length);
+    expect(codigos.filter((c) => c === 'seguridad_no_positiva')).toHaveLength(7);
+    expect(codigos).toHaveLength(nuevo.parametros.length + 7);
   });
 
   it('la descripción es texto libre, también vacía', () => {
@@ -232,7 +235,7 @@ describe('grupo nuevo', () => {
   });
 });
 
-describe('coeficientes de seguridad', () => {
+describe('factores de seguridad', () => {
   it('escribirK cambia solo el valor de esa dirección y ese punto, sin tocar el grupo original', () => {
     const original = standard();
     const c = escribirK(original, 'vertical', 'otros_altos', 1.1);
@@ -253,10 +256,36 @@ describe('coeficientes de seguridad', () => {
     expect(codigoDe(() => escribirKPantografo(standard(), Number.POSITIVE_INFINITY))).toBe('valor_no_valido');
   });
 
-  it('un grupo nuevo empieza con todos los coeficientes a 0', () => {
+  it('un grupo nuevo empieza con todos los factores a 0', () => {
     expect(grupoNuevo(standard(), 'experimental').seguridad).toEqual({
       K: { lateral: { pt: 0, otros_altos: 0, otros_bajos: 0 }, vertical: { pt: 0, otros_altos: 0, otros_bajos: 0 } },
       k_pantografo: 0,
     });
+  });
+});
+
+describe('valores positivos', () => {
+  it('escribirValor, escribirK y escribirKPantografo rechazan el cero y los negativos', () => {
+    const c = standard();
+    for (const valor of [0, -0.5]) {
+      expect(codigoDe(() => escribirValor(c, 'T_charge', [], valor))).toBe('valor_no_positivo');
+      expect(codigoDe(() => escribirK(c, 'lateral', 'pt', valor))).toBe('valor_no_positivo');
+      expect(codigoDe(() => escribirKPantografo(c, valor))).toBe('valor_no_positivo');
+    }
+    expect(escribirValor(c, 'T_charge', [], 0.0001).parametros.find((p) => p.id === 'T_charge')!.arbol).toEqual({ valor: 0.0001 });
+  });
+
+  it('la validación señala los valores no positivos de parámetros y de factores de seguridad', () => {
+    const c = standard();
+    const mal = {
+      ...c,
+      parametros: c.parametros.map((p) => (p.id === 'T_charge' ? { ...p, arbol: { valor: -1 } } : p)),
+      seguridad: { ...c.seguridad, K: { ...c.seguridad.K, vertical: { ...c.seguridad.K.vertical, pt: 0 } }, k_pantografo: -2 },
+    };
+    expect(problemasGrupo(mal)).toEqual([
+      { codigo: 'valor_no_positivo', donde: { parametro: 'T_charge', camino: [] } },
+      { codigo: 'seguridad_no_positiva', donde: { camino: [] }, detalle: 'K.vertical.pt' },
+      { codigo: 'seguridad_no_positiva', donde: { camino: [] }, detalle: 'k_pantografo' },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatearNumero, leerNumero, numeroCompleto } from '../src/core/formato';
+import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales } from '../src/core/formato';
 
 describe('leerNumero', () => {
   it('lee coma o punto decimal y signo', () => {
@@ -41,5 +41,24 @@ describe('separador decimal del idioma', () => {
     expect(numeroCompleto(0.025, '.')).toBe('0.025');
     expect(formatearNumero(1.5, 2, '.')).toBe('1.50');
     expect(numeroCompleto(0.025)).toBe('0,025');
+  });
+});
+
+describe('numeroConMinimoDecimales', () => {
+  it('completa con ceros hasta el mínimo de decimales', () => {
+    expect(numeroConMinimoDecimales(0.02, 3)).toBe('0,020');
+    expect(numeroConMinimoDecimales(1, 3)).toBe('1,000');
+    expect(numeroConMinimoDecimales(0.005, 3, '.')).toBe('0.005');
+  });
+
+  it('no pierde decimales cuando hay más que el mínimo', () => {
+    expect(numeroConMinimoDecimales(0.0125, 3)).toBe('0,0125');
+    expect(numeroConMinimoDecimales(0.12345, 3)).toBe('0,12345');
+    expect(numeroConMinimoDecimales(1e-7, 3)).toBe('0,0000001');
+  });
+
+  it('un valor vacío o no finito da un texto vacío', () => {
+    expect(numeroConMinimoDecimales(null, 3)).toBe('');
+    expect(numeroConMinimoDecimales(Infinity, 3)).toBe('');
   });
 });
