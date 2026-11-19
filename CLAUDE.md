@@ -70,6 +70,8 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 `prueba-entorno/construir.sh` genera el instalador NSIS por usuario del kit en `prueba-entorno/salida/`. Necesita bash, curl, unzip y makensis. La versión del kit es la constante `VERSION` de `prueba-entorno/app/servidor.mjs`.
 
+El instalador se publica en GitHub Releases con `.github/workflows/prueba-entorno.yml`: al subir a la rama `prueba-entorno` un cambio del kit, si esa `VERSION` aún no está publicada, GitHub Actions compila el instalador y crea la pre-release `prueba-entorno-vX.Y.Z`. Para publicar una versión nueva basta con subir `VERSION`. Esta sesión no puede crear Releases ni subir etiquetas directamente.
+
 ## Git
 
 Commits pequeños, uno por funcionalidad. El trabajo se hace en ramas y se integra en `main` cuando el usuario lo revisa.
