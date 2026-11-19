@@ -1,0 +1,40 @@
+# Compila el instalador del kit de prueba de entorno y lo publica como pre-release
+# al subir una etiqueta prueba-entorno-vX.Y.Z (debe coincidir con VERSION de servidor.mjs).
+name: Kit de prueba de entorno
+
+on:
+  push:
+    tags: ['prueba-entorno-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que la etiqueta coincide con la versión del kit
+        run: |
+          VERSION="$(sed -n "s/^const VERSION = '\(.*\)';/\1/p" prueba-entorno/app/servidor.mjs)"
+          [ "prueba-entorno-v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Etiqueta $GITHUB_REF_NAME y versión $VERSION no coinciden"; exit 1; }
+
+      - name: Instalar NSIS
+        run: sudo apt-get update -q && sudo apt-get install -y -q nsis
+
+      - name: Construir el instalador
+        run: prueba-entorno/construir.sh
+
+      - name: Publicar la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXE="$(ls prueba-entorno/salida/*.exe)"
+          SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
+          VERSION="${GITHUB_REF_NAME#prueba-entorno-v}"
+          gh release create "$GITHUB_REF_NAME" "$EXE" --prerelease \
+            --title "Prueba de entorno $VERSION" \
+            --notes "Kit de prueba de entorno $VERSION. Instala en %LOCALAPPDATA%\Programs\GalibosPrueba sin derechos de administrador. Al terminar las pruebas, pulsa \"Copiar informe\" en la página y pega el informe en la conversación.
+
+          SHA-256 del instalador: \`$SHA\`"
