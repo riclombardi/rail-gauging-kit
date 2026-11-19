@@ -20,7 +20,6 @@
   },
   "barra": {
     "descripcion": "Description",
-    "nombreColeccion": "Collection description",
     "factorSeguridad": "Safety factor",
     "nueva": "New",
     "abrir": "Open…",
@@ -31,9 +30,16 @@
     "atajoDeshacer": "Ctrl+Z",
     "atajoRehacer": "Ctrl+Y",
     "atajoGuardar": "Ctrl+S",
-    "sinFichero": "Not saved to any file",
     "cambiosSinGuardar": "Unsaved changes",
-    "guardado": "Saved"
+    "guardado": "Saved",
+    "grupo": "Group",
+    "nombreGrupo": "Group name",
+    "listaGrupos": "Groups",
+    "duplicarGrupo": "Duplicate this group",
+    "quitarGrupo": "Remove this group",
+    "grupoInicial": "Group 1",
+    "nuevaColeccion": "New collection",
+    "descripcionGrupo": "Group description"
   },
   "fichero": {
     "filtro": "Track parameter collection",
@@ -82,7 +88,8 @@
     "descartarCambios": "The collection has unsaved changes. Discard them?",
     "cerrar": "The collection has unsaved changes. Close without saving?",
     "si": "Yes",
-    "no": "No"
+    "no": "No",
+    "quitarGrupo": "Remove the group “{grupo}” with all its values?"
   },
   "valores": {
     "noEsNumero": "Enter a number, with a decimal point or comma.",
@@ -104,14 +111,17 @@
     "hasta_no_valido": "The upper limit must be above the start of the range and below the upper limit of the next one.",
     "hasta_no_entero": "The upper limit of a range must be a whole number.",
     "tramo_demasiado_corto": "The range is too short to split into two whole-number ranges.",
-    "tramo_final_abierto": "The last range always extends to infinity: its upper limit cannot be changed."
+    "tramo_final_abierto": "The last range always extends to infinity: its upper limit cannot be changed.",
+    "grupo_inexistente": "That group does not exist.",
+    "grupo_sin_nombre": "The group needs a name.",
+    "grupo_repetido": "There is already a group called “{detalle}”.",
+    "ultimo_grupo": "The collection needs at least one group."
   },
   "problemas": {
     "titulo": "Problems in the collection",
     "ninguno": "No problems: the collection can be used in calculations.",
     "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
     "enColeccion": "Collection",
-    "nombre_vacio": "The collection has no description.",
     "criterio_repetido": "Criterion {detalle} is repeated.",
     "criterio_sin_valores": "Criterion {detalle} has no values.",
     "valor_de_lista_repetido": "Value {detalle} is repeated.",
@@ -136,7 +146,10 @@
     "tramo_abierto_no_final": "Only the last range can be left open.",
     "numero_de_tramos": "The number of values does not match the number of ranges ({detalle}).",
     "valor_no_valido": "There is a value that is not a number.",
-    "ultimo_tramo_cerrado": "The last range must extend to infinity."
+    "ultimo_tramo_cerrado": "The last range must extend to infinity.",
+    "sin_grupos": "The collection has no groups.",
+    "grupo_sin_nombre": "Group {detalle} has no name.",
+    "grupo_repetido": "Several groups are called “{detalle}”."
   },
   "parametrosVia": {
     "descripcion": {

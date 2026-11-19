@@ -2,24 +2,26 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
 import { conExtensionColeccion, leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
-import type { ColeccionParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
-import { problemasColeccion } from '../src/core/parametrosVia/validacion';
+import type { ColeccionParametrosVia, GrupoParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
+import { problemasColeccion, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
 const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8');
 
-function standard(): ColeccionParametrosVia {
+function coleccionStandard(): ColeccionParametrosVia {
   const l = leerColeccion(TEXTO_STANDARD);
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion;
 }
 
+const standard = (): GrupoParametrosVia => coleccionStandard().grupos[0]!;
+
 /** Una copia de la colección standard con otro árbol (y, si se dan, otras tramificaciones) para un parámetro. */
-function conArbol(id: string, arbol: Nodo, tramificaciones?: Tramificacion[], base = standard()): ColeccionParametrosVia {
+function conArbol(id: string, arbol: Nodo, tramificaciones?: Tramificacion[], base = standard()): GrupoParametrosVia {
   const cambiar = (p: Parametro): Parametro => ({ ...p, arbol, tramificaciones: tramificaciones ?? p.tramificaciones });
   return { ...base, parametros: base.parametros.map((p) => (p.id === id ? cambiar(p) : p)) };
 }
 
-const codigos = (c: ColeccionParametrosVia) => problemasColeccion(c).map((p) => p.codigo);
+const codigos = (c: GrupoParametrosVia) => problemasGrupo(c).map((p) => p.codigo);
 
 const V = (...tramos: [number | null, boolean][]): Tramificacion[] => [{ criterio: 'V', tramos: tramos.map(([hasta, incluido]) => ({ hasta, incluido })) }];
 const porV = (...valores: number[]): Nodo => ({ criterio: 'V', tramos: valores.map((valor) => ({ valor })) });
@@ -43,7 +45,7 @@ const TABLA: [string, string, number, ...number[]][] = [
 
 describe('colección standard', () => {
   it('se lee sin errores ni problemas', () => {
-    expect(problemasColeccion(standard())).toEqual([]);
+    expect(problemasGrupo(standard())).toEqual([]);
   });
 
   it.each(TABLA)('reproduce la fila %s, %s, V = %d', (tipo_via, lado, V, ...esperados) => {
@@ -90,7 +92,7 @@ describe('tramos de velocidad, únicos para cada parámetro', () => {
 
   it('un último tramo abierto abarca todo lo que queda por encima', () => {
     const coleccion = conArbol('T_D', porV(1, 2), V([80, true], [null, true]));
-    expect(problemasColeccion(coleccion)).toEqual([]);
+    expect(problemasGrupo(coleccion)).toEqual([]);
     expect(prepararConsulta(coleccion).resolver('T_D', { V: 1000 })).toMatchObject({ valor: 2 });
   });
 
@@ -140,7 +142,7 @@ describe('problemas de las ramas', () => {
         { valores: ['balasto_mal'], arbol: { valor: 2 } },
       ],
     });
-    expect(problemasColeccion(c)).toEqual([
+    expect(problemasGrupo(c)).toEqual([
       { codigo: 'valor_en_varias_ramas', donde: { parametro: 'T_voie', camino: [{ criterio: 'tipo_via', rama: 1 }] }, detalle: 'balasto_mal' },
       { codigo: 'valor_sin_rama', donde: { parametro: 'T_voie', camino: [] }, detalle: 'balasto_bueno' },
     ]);
@@ -201,13 +203,13 @@ describe('problemas de las tramificaciones', () => {
   });
 
   it('el último tramo llega siempre hasta el infinito', () => {
-    expect(problemasColeccion(conArbol('T_D', porV(1, 2), V([80, true], [350, true])))).toEqual([
+    expect(problemasGrupo(conArbol('T_D', porV(1, 2), V([80, true], [350, true])))).toEqual([
       { codigo: 'ultimo_tramo_cerrado', donde: { parametro: 'T_D', camino: [{ criterio: 'V', tramo: 1 }] } },
     ]);
   });
 
   it('cada nodo de velocidad tiene tantos subárboles como tramos tiene el parámetro', () => {
-    expect(problemasColeccion(conArbol('T_D', porV(1, 2, 3), V([80, true], [null, true])))).toEqual([
+    expect(problemasGrupo(conArbol('T_D', porV(1, 2, 3), V([80, true], [null, true])))).toEqual([
       { codigo: 'numero_de_tramos', donde: { parametro: 'T_D', camino: [] }, detalle: '3/2' },
     ]);
   });
@@ -231,8 +233,8 @@ describe('problemas de las tramificaciones', () => {
 describe('catálogo de parámetros', () => {
   it('señala los parámetros que faltan y los que no están en el catálogo', () => {
     const base = standard();
-    const c: ColeccionParametrosVia = { ...base, parametros: [...base.parametros.filter((p) => p.id !== 'T_susp'), { id: 'K', tramificaciones: [], arbol: { valor: 1 } }] };
-    expect(problemasColeccion(c)).toEqual([
+    const c: GrupoParametrosVia = { ...base, parametros: [...base.parametros.filter((p) => p.id !== 'T_susp'), { id: 'K', tramificaciones: [], arbol: { valor: 1 } }] };
+    expect(problemasGrupo(c)).toEqual([
       { codigo: 'parametro_fuera_de_catalogo', donde: { camino: [] }, detalle: 'K' },
       { codigo: 'falta_parametro', donde: { camino: [] }, detalle: 'T_susp' },
     ]);
@@ -243,16 +245,29 @@ describe('catálogo de parámetros', () => {
   });
 });
 
-describe('problemas de la colección', () => {
-  it('identificadores repetidos, criterios sin valores y nombre vacío', () => {
+describe('problemas de un grupo', () => {
+  it('identificadores repetidos y criterios sin valores', () => {
     const base = standard();
-    const c: ColeccionParametrosVia = {
+    const c: GrupoParametrosVia = {
       ...base,
-      nombre: ' ',
       criterios: [...base.criterios, { id: 'lado', nombre: 'Lado', tipo: 'lista', valores: [] }],
       parametros: [...base.parametros, base.parametros[0]!],
     };
-    expect(codigos(c)).toEqual(['nombre_vacio', 'criterio_repetido', 'criterio_sin_valores', 'parametro_repetido']);
+    expect(codigos(c)).toEqual(['criterio_repetido', 'criterio_sin_valores', 'parametro_repetido']);
+  });
+});
+
+describe('problemas de la colección', () => {
+  it('los grupos tienen nombre, distinto en cada uno, y hay al menos uno', () => {
+    const c = coleccionStandard();
+    const g = c.grupos[0]!;
+    expect(problemasColeccion(c)).toEqual([]);
+    expect(problemasColeccion({ ...c, grupos: [] }).map((p) => p.codigo)).toEqual(['sin_grupos']);
+    const mal = { ...c, grupos: [g, { ...g, nombre: ' ' }, { ...g, nombre: 'standard ' }] };
+    expect(problemasColeccion(mal)).toEqual([
+      { codigo: 'grupo_sin_nombre', donde: { camino: [] }, detalle: '2' },
+      { codigo: 'grupo_repetido', donde: { camino: [] }, detalle: 'standard' },
+    ]);
   });
 });
 
@@ -265,33 +280,41 @@ describe('fichero', () => {
   }
 
   it('serializar y volver a leer da la misma colección', () => {
-    const c = standard();
+    const c = coleccionStandard();
     expect(leerColeccion(serializarColeccion(c))).toEqual({ ok: true, coleccion: c });
   });
 
   it('rechaza un JSON mal escrito y una versión de esquema desconocida', () => {
     expect(leerColeccion('{')).toEqual({ ok: false, errores: [{ codigo: 'json_no_valido' }] });
-    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 2)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
+    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 3)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '3' }] });
+  });
+
+  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo y sin descripción', () => {
+    const { descripcion: _, ...grupo } = standard();
+    const v1 = JSON.stringify({ version_esquema: 1, ...grupo });
+    expect(leerColeccion(v1)).toEqual({ ok: true, coleccion: { version_esquema: 2, grupos: [{ ...standard(), descripcion: '' }] } });
   });
 
   it('rechaza claves desconocidas, como un resultado calculado guardado por error', () => {
-    const texto = standardCambiado((j) => (j.parametros[7].resultado = 0.77));
-    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.parametros[7].resultado' }] });
+    const texto = standardCambiado((j) => (j.grupos[0].parametros[7].resultado = 0.77));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].parametros[7].resultado' }] });
   });
 
   it('rechaza claves de otro tipo de criterio', () => {
-    const texto = standardCambiado((j) => (j.criterios[1].minimo = 0));
-    expect(leerColeccion(texto)).toMatchObject({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.criterios[1].minimo' }] });
+    const texto = standardCambiado((j) => (j.grupos[0].criterios[1].minimo = 0));
+    expect(leerColeccion(texto)).toMatchObject({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].criterios[1].minimo' }] });
   });
 
-  it('exige la tramificación de cada parámetro, aunque esté vacía', () => {
-    const texto = standardCambiado((j) => delete j.parametros[0].tramificaciones);
-    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[0].tramificaciones', esperado: 'lista' }] });
+  it('exige la descripción de cada grupo y la tramificación de cada parámetro, aunque estén vacías', () => {
+    const sinDescripcion = standardCambiado((j) => delete j.grupos[0].descripcion);
+    expect(leerColeccion(sinDescripcion)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].descripcion', esperado: 'texto' }] });
+    const texto = standardCambiado((j) => delete j.grupos[0].parametros[0].tramificaciones);
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].parametros[0].tramificaciones', esperado: 'lista' }] });
   });
 
   it('indica la ruta de un valor con el tipo equivocado', () => {
-    const texto = standardCambiado((j) => (j.parametros[7].arbol.valor = '0,77'));
-    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[7].arbol.valor', esperado: 'número' }] });
+    const texto = standardCambiado((j) => (j.grupos[0].parametros[7].arbol.valor = '0,77'));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].parametros[7].arbol.valor', esperado: 'número' }] });
   });
 });
 

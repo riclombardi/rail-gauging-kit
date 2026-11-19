@@ -9,7 +9,7 @@ import {
   esHoja,
   esNodoIntervalos,
   esNodoLista,
-  type ColeccionParametrosVia,
+  type GrupoParametrosVia,
   type Criterio,
   type CriterioIntervalos,
   type CriterioLista,
@@ -36,7 +36,11 @@ export type CodigoEdicion =
   | 'hasta_no_valido'
   | 'tramo_final_abierto'
   | 'hasta_no_entero'
-  | 'tramo_demasiado_corto';
+  | 'tramo_demasiado_corto'
+  | 'grupo_inexistente'
+  | 'grupo_sin_nombre'
+  | 'grupo_repetido'
+  | 'ultimo_grupo';
 
 export class ErrorEdicion extends Error {
   constructor(
@@ -97,18 +101,18 @@ function conNodoEn(arbol: Nodo, camino: readonly Paso[], cambio: (n: Nodo) => No
   return { ...n, tramos: n.tramos.map((t, k) => (k === paso.tramo ? nuevo : t)) };
 }
 
-function parametroDe(c: ColeccionParametrosVia, id: string): Parametro {
+function parametroDe(c: GrupoParametrosVia, id: string): Parametro {
   const p = c.parametros.find((x) => x.id === id);
   if (!p) throw new ErrorEdicion('parametro_desconocido', id);
   return p;
 }
 
-function conParametro(c: ColeccionParametrosVia, id: string, cambio: (p: Parametro) => Parametro): ColeccionParametrosVia {
+function conParametro(c: GrupoParametrosVia, id: string, cambio: (p: Parametro) => Parametro): GrupoParametrosVia {
   parametroDe(c, id);
   return { ...c, parametros: c.parametros.map((p) => (p.id === id ? cambio(p) : p)) };
 }
 
-function criterioDe(c: ColeccionParametrosVia, id: string): { criterio: Criterio; orden: number } {
+function criterioDe(c: GrupoParametrosVia, id: string): { criterio: Criterio; orden: number } {
   const orden = c.criterios.findIndex((x) => x.id === id);
   if (orden === -1) throw new ErrorEdicion('criterio_desconocido', id);
   return { criterio: c.criterios[orden]!, orden };
@@ -131,7 +135,7 @@ export function dependeDe(arbol: Nodo, criterio: string): boolean {
 // --- Valores ---
 
 /** Escribe el valor de la hoja a la que lleva el camino. */
-export function escribirValor(c: ColeccionParametrosVia, id: string, camino: readonly Paso[], valor: number): ColeccionParametrosVia {
+export function escribirValor(c: GrupoParametrosVia, id: string, camino: readonly Paso[], valor: number): GrupoParametrosVia {
   if (!Number.isFinite(valor)) throw new ErrorEdicion('valor_no_valido');
   return conParametro(c, id, (p) => ({
     ...p,
@@ -156,7 +160,7 @@ function envolver(n: Nodo, criterio: Criterio, tramos: readonly LimiteTramo[]): 
  * dos tramos (del mínimo a 80 y de 80 en adelante). El nodo nuevo se coloca en el lugar que le toca según
  * el orden de los criterios de la colección.
  */
-export function activarDependencia(c: ColeccionParametrosVia, id: string, criterioId: string): ColeccionParametrosVia {
+export function activarDependencia(c: GrupoParametrosVia, id: string, criterioId: string): GrupoParametrosVia {
   const { criterio, orden } = criterioDe(c, criterioId);
   const posicion = new Map(c.criterios.map((x, i) => [x.id, i]));
   return conParametro(c, id, (p) => {
@@ -187,7 +191,7 @@ function hijos(n: Nodo): Nodo[] {
  * ¿Se perderían valores al quitar la dependencia? Sí, si en algún nodo del criterio sus subárboles no son
  * todos iguales: al quitarla se conserva el primero (la primera rama o el primer tramo).
  */
-export function quitarDependenciaPierdeValores(c: ColeccionParametrosVia, id: string, criterioId: string): boolean {
+export function quitarDependenciaPierdeValores(c: GrupoParametrosVia, id: string, criterioId: string): boolean {
   const p = parametroDe(c, id);
   let pierde = false;
   transformar(p.arbol, (n) => {
@@ -201,7 +205,7 @@ export function quitarDependenciaPierdeValores(c: ColeccionParametrosVia, id: st
 }
 
 /** Quita la dependencia del criterio conservando, en cada nodo suyo, el primer subárbol. */
-export function quitarDependencia(c: ColeccionParametrosVia, id: string, criterioId: string): ColeccionParametrosVia {
+export function quitarDependencia(c: GrupoParametrosVia, id: string, criterioId: string): GrupoParametrosVia {
   criterioDe(c, criterioId);
   return conParametro(c, id, (p) => {
     if (!dependeDe(p.arbol, criterioId)) throw new ErrorEdicion('no_depende', criterioId);
@@ -244,7 +248,7 @@ function ordenadas(ramas: readonly Rama[], criterio: CriterioLista): Rama[] {
 }
 
 /** Separa una celda combinada: la rama `k` del nodo del camino pasa a ser una rama por valor, con el mismo valor. */
-export function separarRama(c: ColeccionParametrosVia, id: string, caminoNodo: readonly Paso[], k: number): ColeccionParametrosVia {
+export function separarRama(c: GrupoParametrosVia, id: string, caminoNodo: readonly Paso[], k: number): GrupoParametrosVia {
   return conParametro(c, id, (p) => {
     const nodo = nodoListaEn(p, caminoNodo);
     const rama = nodo.ramas[k];
@@ -261,7 +265,7 @@ export function separarRama(c: ColeccionParametrosVia, id: string, caminoNodo: r
  * Une una celda con la que tiene a la derecha en el mismo criterio. Se conserva el valor de la de la
  * izquierda. Si con ello el criterio deja de distinguir algo, la dependencia desaparece (`simplificar`).
  */
-export function unirRamaConSiguiente(c: ColeccionParametrosVia, id: string, caminoNodo: readonly Paso[], k: number): ColeccionParametrosVia {
+export function unirRamaConSiguiente(c: GrupoParametrosVia, id: string, caminoNodo: readonly Paso[], k: number): GrupoParametrosVia {
   return conParametro(c, id, (p) => {
     const nodo = nodoListaEn(p, caminoNodo);
     const rama = nodo.ramas[k];
@@ -278,7 +282,7 @@ export function unirRamaConSiguiente(c: ColeccionParametrosVia, id: string, cami
 }
 
 /** ¿Tiene la rama `k` del nodo una rama a su derecha con la que unirse? */
-export function puedeUnirConSiguiente(c: ColeccionParametrosVia, nodo: NodoLista, k: number): boolean {
+export function puedeUnirConSiguiente(c: GrupoParametrosVia, nodo: NodoLista, k: number): boolean {
   const criterio = c.criterios.find((x) => x.id === nodo.criterio);
   const rama = nodo.ramas[k];
   if (!rama || criterio?.tipo !== 'lista') return false;
@@ -301,7 +305,7 @@ function conTramos(p: Parametro, criterioId: string, tramos: LimiteTramo[], camb
   return { ...p, arbol, tramificaciones: p.tramificaciones.map((t) => (t.criterio === criterioId ? { ...t, tramos } : t)) };
 }
 
-function minimoDe(c: ColeccionParametrosVia, criterioId: string): number {
+function minimoDe(c: GrupoParametrosVia, criterioId: string): number {
   return (criterioDe(c, criterioId).criterio as CriterioIntervalos).minimo;
 }
 
@@ -314,7 +318,7 @@ function puntoDeDivision(desde: number, hasta: number | null): number {
 }
 
 /** Divide el tramo `k` en dos con el mismo valor. El extremo nuevo pertenece al primero de los dos. */
-export function dividirTramo(c: ColeccionParametrosVia, id: string, criterioId: string, k: number): ColeccionParametrosVia {
+export function dividirTramo(c: GrupoParametrosVia, id: string, criterioId: string, k: number): GrupoParametrosVia {
   const minimo = minimoDe(c, criterioId);
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
@@ -330,7 +334,7 @@ export function dividirTramo(c: ColeccionParametrosVia, id: string, criterioId: 
  * Une el tramo `k` con el anterior. El tramo unido acaba donde acababa el `k` y conserva el valor del
  * anterior. Si queda un único tramo, la dependencia desaparece (`simplificar`).
  */
-export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, criterioId: string, k: number): ColeccionParametrosVia {
+export function unirTramoConAnterior(c: GrupoParametrosVia, id: string, criterioId: string, k: number): GrupoParametrosVia {
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
     if (!tramos[k]) throw new ErrorEdicion('tramo_inexistente');
@@ -345,7 +349,7 @@ export function unirTramoConAnterior(c: ColeccionParametrosVia, id: string, crit
  * del inicio del tramo y, si el siguiente tiene final, por debajo de él. El último tramo es siempre
  * abierto y su final no se cambia.
  */
-export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: string, k: number, hasta: number): ColeccionParametrosVia {
+export function cambiarHasta(c: GrupoParametrosVia, id: string, criterioId: string, k: number, hasta: number): GrupoParametrosVia {
   const minimo = minimoDe(c, criterioId);
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
@@ -361,7 +365,7 @@ export function cambiarHasta(c: ColeccionParametrosVia, id: string, criterioId: 
 }
 
 /** Decide a qué tramo pertenece el valor que coincide con el final: a éste si `incluido`, al siguiente si no. */
-export function cambiarIncluido(c: ColeccionParametrosVia, id: string, criterioId: string, k: number, incluido: boolean): ColeccionParametrosVia {
+export function cambiarIncluido(c: GrupoParametrosVia, id: string, criterioId: string, k: number, incluido: boolean): GrupoParametrosVia {
   return conParametro(c, id, (p) => {
     const tramos = tramosDe(p, criterioId);
     if (!tramos[k]) throw new ErrorEdicion('tramo_inexistente');
@@ -371,12 +375,12 @@ export function cambiarIncluido(c: ColeccionParametrosVia, id: string, criterioI
 
 // --- Colección ---
 
-export function cambiarNombreColeccion(c: ColeccionParametrosVia, nombre: string): ColeccionParametrosVia {
-  return { ...c, nombre };
+export function cambiarDescripcion(c: GrupoParametrosVia, descripcion: string): GrupoParametrosVia {
+  return { ...c, descripcion };
 }
 
-/** Colección nueva con los mismos criterios que otra y todos los parámetros del catálogo, sin dependencias y a 0. */
-export function coleccionNueva(base: ColeccionParametrosVia): ColeccionParametrosVia {
+/** Grupo nuevo con los mismos criterios que otro y todos los parámetros del catálogo, sin dependencias y a 0. */
+export function grupoNuevo(base: GrupoParametrosVia, nombre: string): GrupoParametrosVia {
   const parametros = CATALOGO_PARAMETROS_VIA.map((d): Parametro => ({ id: d.id, tramificaciones: [], arbol: { valor: 0 } }));
-  return { version_esquema: base.version_esquema, nombre: '', criterios: copia(base.criterios), parametros };
+  return { nombre, descripcion: '', criterios: copia(base.criterios), parametros };
 }

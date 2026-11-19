@@ -69,6 +69,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.fichero-abierto { font-style: italic; color: var(--suave); }
 .ayuda { margin: 0; color: var(--suave); font-size: 13px; }
 
 button { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
@@ -118,7 +119,7 @@ select { font: inherit; color: var(--texto); background: var(--superficie); bord
 .fila-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .etiqueta-separada { margin-left: 16px; }
 .barra label { color: var(--suave); }
-.nombre-coleccion { width: 440px; font-weight: 600; }
+.descripcion-grupo { width: 440px; }
 .separador { width: 1px; align-self: stretch; background: var(--borde); margin: 0 4px; }
 .hueco { flex: 1; }
 .estado-fichero { font-size: 12px; color: var(--suave); }
@@ -181,3 +182,35 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 
 .simbolo-parametro { display: inline-flex; flex-direction: column; align-items: center; }
 .simbolo-parametro .cursiva { font-style: italic; }
+
+/* Desplegable editable de grupos: un campo y una flecha dentro de una caja con el aspecto de los <select>,
+   y una lista flotante (popover) con la marca del grupo elegido y las acciones debajo. */
+.combo {
+  display: inline-flex; align-items: center; width: 200px; border: 1px solid var(--borde); border-bottom: 1px solid var(--suave);
+  border-radius: 4px; background: var(--superficie);
+}
+.combo:hover { border-color: var(--suave); }
+.combo:focus-within, .combo.abierto { border-bottom: 2px solid var(--acento); margin-bottom: -1px; }
+.combo-texto { flex: 1; min-width: 0; border: 0; background: transparent; padding: 5px 4px 4px 12px; font-weight: 600; }
+.combo-texto:focus { outline: none; }
+.combo-flecha { align-self: stretch; display: grid; place-items: center; width: 32px; padding: 0; border: 0; background: transparent; }
+.combo-flecha::before {
+  content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid var(--suave); border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg; transition: rotate .15s, margin .15s;
+}
+.combo.abierto .combo-flecha::before { rotate: 225deg; margin-top: 4px; }
+.combo-lista {
+  position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid var(--borde); border-radius: 6px; color: var(--texto);
+  background: var(--superficie); box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+}
+.combo-lista:popover-open { display: grid; }
+.combo-lista button { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 7px 14px 7px 12px; background: transparent; text-align: left; }
+.combo-lista button:hover:not(:disabled) { background: var(--menu-hover); }
+.combo-lista button:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+.combo-opcion::before {
+  content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--texto);
+  border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+}
+.combo-opcion[aria-selected="true"]::before { visibility: visible; }
+.combo-accion { padding-left: 34px !important; color: var(--suave) !important; }
+.combo-lista hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 0; }

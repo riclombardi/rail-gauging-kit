@@ -1,6 +1,7 @@
-// Modelo de una colección de parámetros de vía (SPEC.md, sección 6). Una colección declara sus criterios
-// (listas de valores como el tipo de vía o el lado, e intervalos como la velocidad) y, para cada parámetro,
-// un árbol que usa solo los criterios de los que depende, siempre en el orden en que la colección los
+// Modelo de una colección de parámetros de vía (SPEC.md, sección 6). Una colección es un fichero con uno o
+// varios grupos de valores ("standard", "experimental"...), independientes entre sí. Cada grupo declara sus
+// criterios (listas de valores como el tipo de vía o el lado, e intervalos como la velocidad) y, para cada
+// parámetro, un árbol que usa solo los criterios de los que depende, siempre en el orden en que el grupo los
 // declara. Un criterio que no aparece en el árbol de un parámetro no le afecta: vale para todos sus valores.
 //
 // Los tramos de un criterio de intervalos son únicos para cada parámetro: el parámetro declara sus
@@ -8,7 +9,7 @@
 // editor enseña una fila por tramo, común a todo el parámetro; donde el criterio no aparece, el valor
 // abarca todos los tramos.
 
-export const VERSION_ESQUEMA = 1;
+export const VERSION_ESQUEMA = 2;
 
 export interface ValorLista {
   id: string;
@@ -85,11 +86,18 @@ export interface Parametro {
   arbol: Nodo;
 }
 
-export interface ColeccionParametrosVia {
-  version_esquema: typeof VERSION_ESQUEMA;
+/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios y sus parámetros. */
+export interface GrupoParametrosVia {
   nombre: string;
+  descripcion: string;
   criterios: Criterio[];
   parametros: Parametro[];
+}
+
+/** El fichero: uno o varios grupos, cada uno con un nombre distinto. */
+export interface ColeccionParametrosVia {
+  version_esquema: typeof VERSION_ESQUEMA;
+  grupos: GrupoParametrosVia[];
 }
 
 export const esHoja = (n: Nodo): n is Hoja => 'valor' in n;

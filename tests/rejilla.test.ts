@@ -2,18 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { activarDependencia } from '../src/core/parametrosVia/edicion';
 import { leerColeccion } from '../src/core/parametrosVia/fichero';
-import type { ColeccionParametrosVia } from '../src/core/parametrosVia/modelo';
+import type { GrupoParametrosVia } from '../src/core/parametrosVia/modelo';
 import { disposicion } from '../src/core/parametrosVia/rejilla';
 
-function standard(): ColeccionParametrosVia {
+function standard(): GrupoParametrosVia {
   const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
-  return l.coleccion;
+  return l.coleccion.grupos[0]!;
 }
 
-const deParametro = (c: ColeccionParametrosVia, id: string) => disposicion(c).parametros.find((p) => p.parametro.id === id)!;
+const deParametro = (c: GrupoParametrosVia, id: string) => disposicion(c).parametros.find((p) => p.parametro.id === id)!;
 /** Rectángulos como [fila, columna, filas, columnas, valor]. */
-const cajas = (c: ColeccionParametrosVia, id: string) => deParametro(c, id).rectangulos.map((r) => [r.fila, r.columna, r.filas, r.columnas, r.valor]);
+const cajas = (c: GrupoParametrosVia, id: string) => deParametro(c, id).rectangulos.map((r) => [r.fila, r.columna, r.filas, r.columnas, r.valor]);
 
 describe('columnas y cabeceras', () => {
   it('seis columnas: tres tipos de vía por dos lados', () => {
@@ -66,7 +66,7 @@ describe('celdas combinadas', () => {
 describe('árboles que no se pueden dibujar', () => {
   it('un árbol con huecos no se dibuja y lo indica', () => {
     const c = standard();
-    const roto: ColeccionParametrosVia = {
+    const roto: GrupoParametrosVia = {
       ...c,
       parametros: c.parametros.map((p) => (p.id === 'T_voie' ? { ...p, arbol: { criterio: 'tipo_via', ramas: [{ valores: ['sin_balasto'], arbol: { valor: 1 } }] } } : p)),
     };

@@ -7,7 +7,7 @@ import {
   desdeDe,
   esHoja,
   esNodoIntervalos,
-  type ColeccionParametrosVia,
+  type GrupoParametrosVia,
   type CriterioIntervalos,
   type CriterioLista,
   type Nodo,
@@ -160,7 +160,7 @@ function disposicionParametro(
   };
 }
 
-export function disposicion(c: ColeccionParametrosVia): Disposicion {
+export function disposicion(c: GrupoParametrosVia): Disposicion {
   const criteriosColumnas = c.criterios.filter((x): x is CriterioLista => x.tipo === 'lista');
   const criteriosTramos = c.criterios.filter((x): x is CriterioIntervalos => x.tipo === 'intervalos');
   const columnas = combinaciones(criteriosColumnas);

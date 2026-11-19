@@ -6,7 +6,7 @@ import {
   desdeDe,
   esHoja,
   esNodoIntervalos,
-  type ColeccionParametrosVia,
+  type GrupoParametrosVia,
   type Criterio,
   type Nodo,
   type LimiteTramo,
@@ -98,8 +98,8 @@ function prepararTramos(n: NodoIntervalos, ctx: Contexto): Resolutor {
   };
 }
 
-/** Prepara la consulta de una colección. Debe estar sin problemas (ver `problemasColeccion`). */
-export function prepararConsulta(coleccion: ColeccionParametrosVia): ConsultaParametrosVia {
+/** Prepara la consulta de una colección. Debe estar sin problemas (ver `problemasGrupo`). */
+export function prepararConsulta(coleccion: GrupoParametrosVia): ConsultaParametrosVia {
   const criterios = new Map(coleccion.criterios.map((c) => [c.id, c]));
   const resolutores = new Map(
     coleccion.parametros.map((p) => {

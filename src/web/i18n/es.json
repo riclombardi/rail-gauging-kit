@@ -20,7 +20,6 @@
   },
   "barra": {
     "descripcion": "Descripción",
-    "nombreColeccion": "Descripción de la colección",
     "factorSeguridad": "Factor de seguridad",
     "nueva": "Nueva",
     "abrir": "Abrir…",
@@ -31,9 +30,16 @@
     "atajoDeshacer": "Ctrl+Z",
     "atajoRehacer": "Ctrl+Y",
     "atajoGuardar": "Ctrl+S",
-    "sinFichero": "Sin guardar en ningún fichero",
     "cambiosSinGuardar": "Cambios sin guardar",
-    "guardado": "Guardado"
+    "guardado": "Guardado",
+    "grupo": "Grupo",
+    "nombreGrupo": "Nombre del grupo",
+    "listaGrupos": "Grupos",
+    "duplicarGrupo": "Duplicar este grupo",
+    "quitarGrupo": "Quitar este grupo",
+    "grupoInicial": "Grupo 1",
+    "nuevaColeccion": "Nueva colección",
+    "descripcionGrupo": "Descripción del grupo"
   },
   "fichero": {
     "filtro": "Colección de parámetros de vía",
@@ -82,7 +88,8 @@
     "descartarCambios": "La colección tiene cambios sin guardar. ¿Descartarlos?",
     "cerrar": "La colección tiene cambios sin guardar. ¿Cerrar sin guardar?",
     "si": "Sí",
-    "no": "No"
+    "no": "No",
+    "quitarGrupo": "¿Quitar el grupo «{grupo}» con todos sus valores?"
   },
   "valores": {
     "noEsNumero": "Escribe un número, con coma o punto decimal.",
@@ -104,14 +111,17 @@
     "hasta_no_valido": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente.",
     "hasta_no_entero": "El final del tramo debe ser un número entero.",
     "tramo_demasiado_corto": "El tramo es demasiado corto para dividirlo en dos tramos enteros.",
-    "tramo_final_abierto": "El último tramo llega siempre hasta el infinito: su final no se cambia."
+    "tramo_final_abierto": "El último tramo llega siempre hasta el infinito: su final no se cambia.",
+    "grupo_inexistente": "Ese grupo no existe.",
+    "grupo_sin_nombre": "El grupo necesita un nombre.",
+    "grupo_repetido": "Ya hay un grupo llamado «{detalle}».",
+    "ultimo_grupo": "La colección necesita al menos un grupo."
   },
   "problemas": {
     "titulo": "Problemas de la colección",
     "ninguno": "Sin problemas: la colección se puede usar en los cálculos.",
     "aviso": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
     "enColeccion": "Colección",
-    "nombre_vacio": "La colección no tiene descripción.",
     "criterio_repetido": "El criterio {detalle} está repetido.",
     "criterio_sin_valores": "El criterio {detalle} no tiene valores.",
     "valor_de_lista_repetido": "El valor {detalle} está repetido.",
@@ -136,7 +146,10 @@
     "tramo_abierto_no_final": "Solo el último tramo puede quedar abierto.",
     "numero_de_tramos": "El número de valores no coincide con el de tramos ({detalle}).",
     "valor_no_valido": "Hay un valor que no es un número.",
-    "ultimo_tramo_cerrado": "El último tramo debe llegar hasta el infinito."
+    "ultimo_tramo_cerrado": "El último tramo debe llegar hasta el infinito.",
+    "sin_grupos": "La colección no tiene ningún grupo.",
+    "grupo_sin_nombre": "El grupo {detalle} no tiene nombre.",
+    "grupo_repetido": "Hay varios grupos llamados «{detalle}»."
   },
   "parametrosVia": {
     "descripcion": {

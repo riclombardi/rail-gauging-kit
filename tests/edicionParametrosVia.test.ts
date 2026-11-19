@@ -5,7 +5,8 @@ import {
   activarDependencia,
   cambiarHasta,
   cambiarIncluido,
-  coleccionNueva,
+  cambiarDescripcion,
+  grupoNuevo,
   dividirTramo,
   ErrorEdicion,
   escribirValor,
@@ -18,21 +19,21 @@ import {
   unirTramoConAnterior,
 } from '../src/core/parametrosVia/edicion';
 import { leerColeccion } from '../src/core/parametrosVia/fichero';
-import type { ColeccionParametrosVia, NodoLista } from '../src/core/parametrosVia/modelo';
-import { problemasColeccion } from '../src/core/parametrosVia/validacion';
+import type { GrupoParametrosVia, NodoLista } from '../src/core/parametrosVia/modelo';
+import { problemasGrupo } from '../src/core/parametrosVia/validacion';
 
-function standard(): ColeccionParametrosVia {
+function standard(): GrupoParametrosVia {
   const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
-  return l.coleccion;
+  return l.coleccion.grupos[0]!;
 }
 
-const parametro = (c: ColeccionParametrosVia, id: string) => c.parametros.find((p) => p.id === id)!;
-const valor = (c: ColeccionParametrosVia, id: string, escenario: Record<string, string | number>) => {
+const parametro = (c: GrupoParametrosVia, id: string) => c.parametros.find((p) => p.id === id)!;
+const valor = (c: GrupoParametrosVia, id: string, escenario: Record<string, string | number>) => {
   const r = prepararConsulta(c).resolver(id, escenario);
   return r.ok ? r.valor : r.error.codigo;
 };
-const sinProblemas = (c: ColeccionParametrosVia) => expect(problemasColeccion(c)).toEqual([]);
+const sinProblemas = (c: GrupoParametrosVia) => expect(problemasGrupo(c)).toEqual([]);
 const codigoDe = (f: () => unknown) => {
   try {
     f();
@@ -149,7 +150,7 @@ describe('celdas combinadas', () => {
 });
 
 describe('tramos', () => {
-  const tramos = (c: ColeccionParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => [t.hasta, t.incluido]);
+  const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => [t.hasta, t.incluido]);
 
   it('dividir un tramo lo parte por la mitad con el mismo valor en las dos partes', () => {
     const c = dividirTramo(standard(), 'T_D', 'V', 0);
@@ -207,18 +208,24 @@ describe('tramos enteros', () => {
   });
 
   it('dividir corta en un entero, y no divide un tramo de una sola unidad', () => {
-    const tramos = (c: ColeccionParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
+    const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
     expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 0))).toEqual([43, 85, null]);
     const unidad = cambiarHasta(standard(), 'T_D', 'V', 0, 1);
     expect(codigoDe(() => dividirTramo(unidad, 'T_D', 'V', 0))).toBe('tramo_demasiado_corto');
   });
 });
 
-describe('colección nueva', () => {
-  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, y solo le falta el nombre', () => {
-    const nueva = coleccionNueva(standard());
-    expect(nueva.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
-    expect(nueva.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
-    expect(problemasColeccion(nueva).map((p) => p.codigo)).toEqual(['nombre_vacio']);
+describe('grupo nuevo', () => {
+  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, sin problemas', () => {
+    const nuevo = grupoNuevo(standard(), 'experimental');
+    expect(nuevo.nombre).toBe('experimental');
+    expect(nuevo.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
+    expect(nuevo.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
+    expect(problemasGrupo(nuevo)).toEqual([]);
+  });
+
+  it('la descripción es texto libre, también vacía', () => {
+    expect(cambiarDescripcion(standard(), '').descripcion).toBe('');
+    sinProblemas(cambiarDescripcion(standard(), ''));
   });
 });

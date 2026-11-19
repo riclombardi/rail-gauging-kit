@@ -1,4 +1,6 @@
-// Editor de una colección de parámetros de vía (SPEC.md, sección 6): una tabla con un parámetro por fila
+// Editor de una colección de parámetros de vía (SPEC.md, sección 6). La colección tiene uno o varios grupos
+// de valores, que se eligen, renombran, duplican y quitan con el desplegable de grupos; se edita el elegido:
+// una tabla con un parámetro por fila
 // (fijos: los del catálogo, con su descripción y su símbolo), el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
 // calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
 // cada cambio, recuperando el foco del campo en el que se estaba.
@@ -15,8 +17,8 @@ import {
   activarDependencia,
   cambiarHasta,
   cambiarIncluido,
-  cambiarNombreColeccion,
-  coleccionNueva,
+  cambiarDescripcion,
+  grupoNuevo,
   dividirTramo,
   ErrorEdicion,
   escribirValor,
@@ -29,16 +31,19 @@ import {
   unirTramoConAnterior,
 } from '../../core/parametrosVia/edicion';
 import { conExtensionColeccion, EXTENSION_COLECCION, leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
-import { esNodoLista, type ColeccionParametrosVia, type Nodo, type NodoLista } from '../../core/parametrosVia/modelo';
+import { cambiarGrupo, duplicarGrupo, quitarGrupo, renombrarGrupo } from '../../core/parametrosVia/grupos';
+import { esNodoLista, VERSION_ESQUEMA, type ColeccionParametrosVia, type GrupoParametrosVia, type Nodo, type NodoLista } from '../../core/parametrosVia/modelo';
 import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo } from '../../core/parametrosVia/rejilla';
-import { problemasColeccion, type Paso, type Problema } from '../../core/parametrosVia/validacion';
+import { problemasColeccion, problemasGrupo, type Paso, type Problema } from '../../core/parametrosVia/validacion';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
+import { SelectorGrupo } from './selectorGrupo';
 import { simboloDe } from './simbolo';
 
-type Cambio = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
+type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
+type CambioColeccion = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
 
 interface OpcionMenu {
   texto: string;
@@ -63,19 +68,20 @@ function textoErrorFichero(e: ErrorFichero): string {
 
 /**
  * Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma): la
- * colección con su historial y el fichero del que viene.
+ * colección con su historial, el grupo elegido y el fichero del que viene.
  */
 export interface EstadoEditor {
   historial: Historial<ColeccionParametrosVia>;
+  /** Posición del grupo a la vista. Es de la interfaz, no del fichero: deshacer no la cambia, salvo si ese grupo desaparece. */
+  grupo: number;
   ruta: string | null;
   /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
   guardada: string;
-  esEjemplo: boolean;
 }
 
-/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios. */
+/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios, en su primer grupo. */
 export function estadoInicialEditor(ejemplo: ColeccionParametrosVia): EstadoEditor {
-  return { historial: new Historial(ejemplo), ruta: null, guardada: serializarColeccion(ejemplo), esEjemplo: true };
+  return { historial: new Historial(ejemplo), grupo: 0, ruta: null, guardada: serializarColeccion(ejemplo) };
 }
 
 export class EditorParametrosVia implements Seccion {
@@ -86,7 +92,14 @@ export class EditorParametrosVia implements Seccion {
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
 
-  private readonly nombre = el('input', { type: 'text', id: 'nombre-coleccion', class: 'nombre-coleccion', 'aria-label': t('barra.nombreColeccion') });
+  private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
+  private readonly selectorGrupo = new SelectorGrupo({
+    elegir: (i) => this.elegirGrupo(i),
+    renombrar: (nombre) => this.aplicarColeccion((c) => renombrarGrupo(c, this.indiceGrupo, nombre)),
+    duplicar: () => this.duplicarGrupo(),
+    quitar: () => void this.quitarGrupo(),
+  });
+  private readonly descripcion = el('input', { type: 'text', id: 'descripcion-grupo', class: 'descripcion-grupo', 'aria-label': t('barra.descripcionGrupo') });
   /**
    * Colección de factores de seguridad que se usará con estos parámetros. Se editará en su propia
    * sección; de momento el desplegable solo ofrece «standard» y la elección no se guarda ni se usa.
@@ -111,8 +124,13 @@ export class EditorParametrosVia implements Seccion {
     return !this.raiz.hidden;
   }
 
+  /** El fichero abierto o, si no hay ninguno, «Nueva colección». */
+  private get nombreFichero(): string {
+    return this.e.ruta ? nombreDeFichero(this.e.ruta) : t('barra.nuevaColeccion');
+  }
+
   tituloVentana(): string {
-    return this.coleccion.nombre || t('secciones.parametrosVia');
+    return this.nombreFichero;
   }
 
   /** Al cerrar la aplicación, pregunta si hay cambios sin guardar. */
@@ -131,13 +149,22 @@ export class EditorParametrosVia implements Seccion {
     return this.e.historial.valor;
   }
 
+  /** El grupo elegido, que sigue existiendo aunque deshacer haya quitado grupos. */
+  private get indiceGrupo(): number {
+    return Math.min(this.e.grupo, this.coleccion.grupos.length - 1);
+  }
+
+  private get grupo(): GrupoParametrosVia {
+    return this.coleccion.grupos[this.indiceGrupo]!;
+  }
+
   private get modificada(): boolean {
     return serializarColeccion(this.coleccion) !== this.e.guardada;
   }
 
   montar(): void {
     const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
-    // Dos líneas: arriba, los botones; abajo, la descripción de la colección y su factor de seguridad.
+    // Dos líneas: arriba, los botones; abajo, el grupo, su descripción y el factor de seguridad.
     const botones = el(
       'div',
       { class: 'fila-barra', role: 'toolbar', 'aria-label': t('secciones.parametrosVia') },
@@ -154,21 +181,23 @@ export class EditorParametrosVia implements Seccion {
     const datos = el(
       'div',
       { class: 'fila-barra' },
-      el('label', { for: 'nombre-coleccion' }, t('barra.descripcion')),
-      this.nombre,
+      el('label', { for: 'nombre-grupo' }, t('barra.grupo')),
+      this.selectorGrupo.elemento,
+      el('label', { for: 'descripcion-grupo', class: 'etiqueta-separada' }, t('barra.descripcion')),
+      this.descripcion,
       el('label', { for: 'factor-seguridad', class: 'etiqueta-separada' }, t('barra.factorSeguridad')),
       this.factorSeguridad,
     );
     const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
-      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia'))),
+      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia')), this.ficheroAbierto),
       barra,
       this.aviso,
       this.contenedorTabla,
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
-    this.nombre.addEventListener('change', () => this.aplicar((c) => cambiarNombreColeccion(c, this.nombre.value.trim())));
+    this.descripcion.addEventListener('change', () => this.aplicar((c) => cambiarDescripcion(c, this.descripcion.value.trim())));
     this.contenedorTabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.contenedorTabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
     this.contenedorTabla.addEventListener('contextmenu', (ev) => this.alMenuContextual(ev));
@@ -182,15 +211,45 @@ export class EditorParametrosVia implements Seccion {
 
   // --- Cambios ---
 
-  /** Aplica una edición; si no es válida, avisa y deja todo como estaba. */
+  /** Aplica una edición al grupo elegido; si no es válida, avisa y deja todo como estaba. */
   private aplicar(cambio: Cambio): void {
+    this.aplicarColeccion((c) => cambiarGrupo(c, this.indiceGrupo, cambio));
+  }
+
+  /** Aplica una edición a la colección; devuelve si se hizo. */
+  private aplicarColeccion(cambio: CambioColeccion): boolean {
+    let hecho = false;
     try {
       this.e.historial.hacer(cambio(this.coleccion));
+      hecho = true;
     } catch (e) {
       if (!(e instanceof ErrorEdicion)) throw e;
       this.avisar(t(`edicion.${e.codigo}`, { detalle: e.detalle ?? '' }));
     }
     this.programarPintado();
+    return hecho;
+  }
+
+  // --- Grupos ---
+
+  private elegirGrupo(i: number): void {
+    this.e.grupo = i;
+    this.pintar();
+  }
+
+  /** Duplica el grupo elegido, pasa a la copia y deja su nombre listo para cambiarlo. */
+  private duplicarGrupo(): void {
+    const i = this.indiceGrupo;
+    if (!this.aplicarColeccion((c) => duplicarGrupo(c, i))) return;
+    this.e.grupo = i + 1;
+    this.pintar();
+    this.selectorGrupo.editarNombre();
+  }
+
+  private async quitarGrupo(): Promise<void> {
+    const i = this.indiceGrupo;
+    if (!(await this.plataforma.preguntar(t('preguntas.quitarGrupo', { grupo: this.grupo.nombre }), t('preguntas.titulo')))) return;
+    if (this.aplicarColeccion((c) => quitarGrupo(c, i))) this.e.grupo = Math.max(0, i - 1);
   }
 
   /** El repintado espera a que el foco llegue a su destino (al pasar de un campo a otro con Tab o el ratón). */
@@ -222,9 +281,9 @@ export class EditorParametrosVia implements Seccion {
 
   private async nueva(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
-    this.e.historial.reiniciar(coleccionNueva(this.coleccion));
+    this.e.historial.reiniciar({ version_esquema: VERSION_ESQUEMA, grupos: [grupoNuevo(this.grupo, t('barra.grupoInicial'))] });
+    this.e.grupo = 0;
     this.e.ruta = null;
-    this.e.esEjemplo = false;
     this.e.guardada = '';
     this.pintar();
   }
@@ -240,8 +299,8 @@ export class EditorParametrosVia implements Seccion {
         return;
       }
       this.e.historial.reiniciar(lectura.coleccion);
+      this.e.grupo = 0;
       this.e.ruta = ruta;
-      this.e.esEjemplo = false;
       this.e.guardada = serializarColeccion(lectura.coleccion);
       this.pintar();
     } catch (e) {
@@ -251,7 +310,7 @@ export class EditorParametrosVia implements Seccion {
 
   private async guardar(comoNuevo: boolean): Promise<void> {
     try {
-      const sugerido = conExtensionColeccion(this.coleccion.nombre.trim() || 'coleccion');
+      const sugerido = conExtensionColeccion(this.coleccion.grupos[0]?.nombre.trim() || 'coleccion');
       // La doble extensión se asegura en el nombre elegido en el diálogo; un fichero ya abierto conserva el suyo.
       const elegida = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : null;
       const ruta = elegida ? conExtensionColeccion(elegida) : comoNuevo ? null : this.e.ruta;
@@ -259,7 +318,6 @@ export class EditorParametrosVia implements Seccion {
       const contenido = serializarColeccion(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);
       this.e.ruta = ruta;
-      this.e.esEjemplo = false;
       this.e.guardada = contenido;
       this.avisar(t('fichero.guardadoEn', { ruta }));
       this.pintar();
@@ -339,12 +397,12 @@ export class EditorParametrosVia implements Seccion {
   }
 
   private async alternarDependencia(param: string, criterio: string): Promise<void> {
-    const p = this.coleccion.parametros.find((x) => x.id === param);
-    const depende = disposicion(this.coleccion).parametros.find((d) => d.parametro.id === param)?.depende.has(criterio);
+    const p = this.grupo.parametros.find((x) => x.id === param);
+    const depende = disposicion(this.grupo).parametros.find((d) => d.parametro.id === param)?.depende.has(criterio);
     if (!p) return;
     if (!depende) return this.aplicar((c) => activarDependencia(c, param, criterio));
-    if (quitarDependenciaPierdeValores(this.coleccion, param, criterio)) {
-      const nombre = this.coleccion.criterios.find((c) => c.id === criterio)?.nombre ?? criterio;
+    if (quitarDependenciaPierdeValores(this.grupo, param, criterio)) {
+      const nombre = this.grupo.criterios.find((c) => c.id === criterio)?.nombre ?? criterio;
       if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
     }
     this.aplicar((c) => quitarDependencia(c, param, criterio));
@@ -353,17 +411,17 @@ export class EditorParametrosVia implements Seccion {
   // --- Menú de una celda ---
 
   private opcionesDeCelda(param: string, camino: readonly Paso[]): OpcionMenu[] {
-    const p = this.coleccion.parametros.find((x) => x.id === param);
+    const p = this.grupo.parametros.find((x) => x.id === param);
     if (!p) return [];
     return camino.flatMap((paso, i): OpcionMenu[] => {
       if (!('rama' in paso)) return [];
       const prefijo = camino.slice(0, i);
       const nodo = nodoEn(p.arbol, prefijo) as NodoLista;
       const rama = nodo.ramas[paso.rama];
-      const criterio = this.coleccion.criterios.find((c) => c.id === paso.criterio)?.nombre ?? paso.criterio;
+      const criterio = this.grupo.criterios.find((c) => c.id === paso.criterio)?.nombre ?? paso.criterio;
       const opciones: OpcionMenu[] = [];
       if (rama && rama.valores.length > 1) opciones.push({ texto: t('menu.separar', { criterio }), cambio: (c) => separarRama(c, param, prefijo, paso.rama) });
-      if (puedeUnirConSiguiente(this.coleccion, nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
+      if (puedeUnirConSiguiente(this.grupo, nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
       return opciones;
     });
   }
@@ -401,11 +459,11 @@ export class EditorParametrosVia implements Seccion {
 
   private pintar(): void {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
-    const c = this.coleccion;
-    if (document.activeElement !== this.nombre) this.nombre.value = c.nombre;
-    // La colección de ejemplo no tiene fichero, y no se dice nada de ella salvo que tiene cambios.
-    const fichero = this.e.ruta ? nombreDeFichero(this.e.ruta) : this.e.esEjemplo ? '' : t('barra.sinFichero');
-    this.estado.textContent = [fichero, this.modificada ? t('barra.cambiosSinGuardar') : ''].filter(Boolean).join(' · ');
+    const c = this.grupo;
+    this.selectorGrupo.pintar(this.coleccion.grupos.map((g) => g.nombre), this.indiceGrupo);
+    if (document.activeElement !== this.descripcion) this.descripcion.value = c.descripcion;
+    this.ficheroAbierto.textContent = this.nombreFichero;
+    this.estado.textContent = this.modificada ? t('barra.cambiosSinGuardar') : '';
     this.estado.classList.toggle('con-cambios', this.modificada);
     this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
@@ -416,7 +474,7 @@ export class EditorParametrosVia implements Seccion {
     if (foco) this.contenedorTabla.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
 
-  private tabla(c: ColeccionParametrosVia): HTMLTableElement {
+  private tabla(c: GrupoParametrosVia): HTMLTableElement {
     const d = disposicion(c);
     const niveles = Math.max(1, d.cabeceras.length);
     const columnas = d.columnas.length;
@@ -491,7 +549,7 @@ export class EditorParametrosVia implements Seccion {
     const chips = criterios.map((criterio) => {
       // Etiqueta corta del botón desde las traducciones; si el criterio no la tiene, su nombre en la colección.
       const clave = `tabla.botonCriterio.${criterio}`;
-      const nombre = t(clave) !== clave ? t(clave) : this.coleccion.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
+      const nombre = t(clave) !== clave ? t(clave) : this.grupo.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
       const activo = dp.depende.has(criterio);
       return el('button', {
         type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,
@@ -512,7 +570,7 @@ export class EditorParametrosVia implements Seccion {
     const tramo: FilaTramo | undefined = dp.tramos[f];
     if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
-    const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.id ?? criterio;
+    const nombre = this.grupo.criterios.find((x) => x.id === criterio)?.id ?? criterio;
     const final = tramo.hasta === null
       ? [el('span', { class: 'op' }, '<'), el('span', { class: 'infinito', title: t('tabla.tramoFinal') }, '∞')]
       : [
@@ -542,9 +600,9 @@ export class EditorParametrosVia implements Seccion {
       }));
   }
 
-  private pintarProblemas(c: ColeccionParametrosVia): void {
+  private pintarProblemas(c: GrupoParametrosVia): void {
     vaciar(this.problemas);
-    const lista = problemasColeccion(c);
+    const lista = [...problemasColeccion(this.coleccion), ...problemasGrupo(c)];
     this.problemas.classList.toggle('sin-problemas', lista.length === 0);
     this.problemas.append(el('h2', {}, t('problemas.titulo')));
     if (lista.length === 0) {
@@ -555,7 +613,7 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /** Dónde está un problema, en palabras: el parámetro y las celdas o tramos de su camino. */
-  private ubicacion(c: ColeccionParametrosVia, p: Problema): string {
+  private ubicacion(c: GrupoParametrosVia, p: Problema): string {
     if (!p.donde.parametro) return t('problemas.enColeccion');
     const partes = [p.donde.parametro];
     let n: Nodo | undefined = c.parametros.find((x) => x.id === p.donde.parametro)?.arbol;

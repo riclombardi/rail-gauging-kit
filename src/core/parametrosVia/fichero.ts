@@ -1,11 +1,15 @@
-// Fichero de una colección de parámetros de vía: JSON con `version_esquema`. La lectura comprueba la
-// forma (tipos y claves) y rechaza las claves desconocidas, para que un fichero con datos calculados o de
-// otro programa no se acepte en silencio. Los problemas de contenido (huecos, tramos desordenados...)
-// los da aparte `problemasColeccion`. Los errores son códigos con la ruta dentro del JSON.
+// Fichero de una colección de parámetros de vía: JSON con `version_esquema` y sus grupos. La lectura
+// comprueba la forma (tipos y claves) y rechaza las claves desconocidas, para que un fichero con datos
+// calculados o de otro programa no se acepte en silencio. Los problemas de contenido (huecos, tramos
+// desordenados, grupos repetidos...) los dan aparte `problemasColeccion` y `problemasGrupo`. Los errores
+// son códigos con la ruta dentro del JSON.
+//
+// La versión 1 guardaba un único grupo, sin descripción: se lee como una colección con ese grupo.
 import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
   type Criterio,
+  type GrupoParametrosVia,
   type LimiteTramo,
   type Nodo,
   type Parametro,
@@ -143,6 +147,35 @@ function leerParametro(l: Lector, x: unknown, ruta: string): Parametro | null {
   return id !== null && tramificaciones && arbol ? { id, tramificaciones, arbol } : null;
 }
 
+/** Nombre, criterios y parámetros de un grupo; `claves` son las que admite el objeto que los contiene. */
+function leerGrupo(l: Lector, o: Objeto, ruta: string, descripcion: string | null): GrupoParametrosVia | null {
+  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
+  const criterios = l.lista(o.criterios, `${ruta}.criterios`, (e, r) => leerCriterio(l, e, r));
+  const parametros = l.lista(o.parametros, `${ruta}.parametros`, (e, r) => leerParametro(l, e, r));
+  return nombre !== null && descripcion !== null && criterios && parametros ? { nombre, descripcion, criterios, parametros } : null;
+}
+
+function leerGrupoV2(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
+  const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'criterios', 'parametros']);
+  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`));
+}
+
+/** Versión 2: la lista de grupos. */
+function leerV2(l: Lector, bruto: unknown): ColeccionParametrosVia | null {
+  const o = l.objeto(bruto, '$', ['version_esquema', 'grupos']);
+  const grupos = o && l.lista(o.grupos, '$.grupos', (e, r) => leerGrupoV2(l, e, r));
+  return grupos ? { version_esquema: VERSION_ESQUEMA, grupos } : null;
+}
+
+/** Versión 1: un único grupo en la raíz, sin descripción. */
+function leerV1(l: Lector, bruto: unknown): ColeccionParametrosVia | null {
+  const o = l.objeto(bruto, '$', ['version_esquema', 'nombre', 'criterios', 'parametros']);
+  const grupo = o && leerGrupo(l, o, '$', '');
+  return grupo ? { version_esquema: VERSION_ESQUEMA, grupos: [grupo] } : null;
+}
+
+const LECTORES: Readonly<Record<number, (l: Lector, bruto: unknown) => ColeccionParametrosVia | null>> = { 1: leerV1, 2: leerV2 };
+
 export function leerColeccion(texto: string): LecturaColeccion {
   let bruto: unknown;
   try {
@@ -150,17 +183,12 @@ export function leerColeccion(texto: string): LecturaColeccion {
   } catch {
     return { ok: false, errores: [{ codigo: 'json_no_valido' }] };
   }
+  const version = typeof bruto === 'object' && bruto !== null ? (bruto as Objeto).version_esquema : undefined;
+  const leer = typeof version === 'number' ? LECTORES[version] : undefined;
+  if (!leer) return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] };
   const l = new Lector();
-  const o = l.objeto(bruto, '$', ['version_esquema', 'nombre', 'criterios', 'parametros']);
-  if (!o) return { ok: false, errores: l.errores };
-  if (o.version_esquema !== VERSION_ESQUEMA) {
-    return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(o.version_esquema) }] };
-  }
-  const nombre = l.texto(o.nombre, '$.nombre');
-  const criterios = l.lista(o.criterios, '$.criterios', (e, r) => leerCriterio(l, e, r));
-  const parametros = l.lista(o.parametros, '$.parametros', (e, r) => leerParametro(l, e, r));
-  if (l.errores.length > 0 || nombre === null || !criterios || !parametros) return { ok: false, errores: l.errores };
-  return { ok: true, coleccion: { version_esquema: VERSION_ESQUEMA, nombre, criterios, parametros } };
+  const coleccion = leer(l, bruto);
+  return coleccion && l.errores.length === 0 ? { ok: true, coleccion } : { ok: false, errores: l.errores };
 }
 
 /** El fichero de una colección: JSON legible, con dos espacios de sangría. */

@@ -3,10 +3,11 @@
 // problemas son códigos con su ubicación, y los traduce la interfaz.
 import { CATALOGO_PARAMETROS_VIA, definicionDe } from './catalogo';
 import {
+  type ColeccionParametrosVia,
   desdeDe,
   esHoja,
   esNodoIntervalos,
-  type ColeccionParametrosVia,
+  type GrupoParametrosVia,
   type Criterio,
   type CriterioLista,
   type Nodo,
@@ -25,7 +26,9 @@ export interface Ubicacion {
 }
 
 export type CodigoProblema =
-  | 'nombre_vacio'
+  | 'sin_grupos'
+  | 'grupo_sin_nombre'
+  | 'grupo_repetido'
   | 'criterio_repetido'
   | 'criterio_sin_valores'
   | 'valor_de_lista_repetido'
@@ -172,9 +175,8 @@ function problemasParametro(p: Parametro, criterios: Contexto['criterios']): Pro
   return problemas;
 }
 
-export function problemasColeccion(c: ColeccionParametrosVia): Problema[] {
+export function problemasGrupo(c: GrupoParametrosVia): Problema[] {
   const problemas: Problema[] = [];
-  if (c.nombre.trim() === '') problemas.push({ codigo: 'nombre_vacio', donde: EN_LA_COLECCION });
   for (const id of repetidos(c.criterios.map((x) => x.id))) problemas.push({ codigo: 'criterio_repetido', donde: EN_LA_COLECCION, detalle: id });
   for (const criterio of c.criterios) problemas.push(...problemasCriterio(criterio));
   for (const id of repetidos(c.parametros.map((p) => p.id))) problemas.push({ codigo: 'parametro_repetido', donde: EN_LA_COLECCION, detalle: id });
@@ -187,4 +189,17 @@ export function problemasColeccion(c: ColeccionParametrosVia): Problema[] {
   });
   for (const p of c.parametros) problemas.push(...problemasParametro(p, criterios));
   return problemas;
+}
+
+/**
+ * Problemas de la colección en sí: sin grupos, o grupos sin nombre o con el mismo nombre (el nombre los
+ * identifica). Los de cada grupo los da `problemasGrupo`.
+ */
+export function problemasColeccion(c: ColeccionParametrosVia): Problema[] {
+  if (c.grupos.length === 0) return [{ codigo: 'sin_grupos', donde: EN_LA_COLECCION }];
+  const nombres = c.grupos.map((g) => g.nombre.trim());
+  return [
+    ...nombres.flatMap((n, i): Problema[] => (n === '' ? [{ codigo: 'grupo_sin_nombre', donde: EN_LA_COLECCION, detalle: String(i + 1) }] : [])),
+    ...repetidos(nombres.filter((n) => n !== '')).map((n): Problema => ({ codigo: 'grupo_repetido', donde: EN_LA_COLECCION, detalle: n })),
+  ];
 }
