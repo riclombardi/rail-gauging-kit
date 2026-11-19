@@ -85,8 +85,8 @@
       "balasto_mal": "Balasto mal estado",
       "balasto_bueno": "Balasto buen estado",
       "sin_balasto": "Sin balasto",
-      "interior": "Interior",
-      "exterior": "Exterior"
+      "interior": "Interior de la curva",
+      "exterior": "Exterior de la curva"
     }
   },
   "menu": {
