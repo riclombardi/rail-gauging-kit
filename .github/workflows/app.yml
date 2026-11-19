@@ -22,16 +22,17 @@ permissions:
   contents: write
 
 jobs:
-  instalador:
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
+  # La comprobación corre en Linux, donde el minuto cuenta una vez; la máquina Windows, donde cuenta doble,
+  # solo arranca si hay que compilar una versión nueva.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publicar: ${{ steps.version.outputs.publicar }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Comprobar si la versión ya está publicada
         id: version
         run: |
@@ -44,38 +45,43 @@ jobs:
             echo "publicar=si" >> "$GITHUB_OUTPUT"
           fi
 
+  instalador:
+    needs: version
+    if: needs.version.outputs.publicar == 'si'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
-        if: steps.version.outputs.publicar == 'si'
         with:
           node-version: 22
           cache: npm
 
       - name: Instalar dependencias
-        if: steps.version.outputs.publicar == 'si'
         run: npm ci
 
       - name: Pruebas y tipos
-        if: steps.version.outputs.publicar == 'si'
         run: npm test && npm run typecheck
 
       - name: Caché de Rust
-        if: steps.version.outputs.publicar == 'si'
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
       - name: Generar los iconos
-        if: steps.version.outputs.publicar == 'si'
         run: npx tauri icon src-tauri/icono.svg
 
       - name: Construir el instalador
-        if: steps.version.outputs.publicar == 'si'
         run: npx tauri build
 
       - name: Publicar la versión
-        if: steps.version.outputs.publicar == 'si'
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
           ORIGEN="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
           EXE="FreeRailGauging-Setup-$VERSION.exe"
           cp "$ORIGEN" "$EXE"

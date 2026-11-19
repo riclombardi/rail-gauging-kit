@@ -3,31 +3,34 @@
 // renombrar parámetros. Aquí solo está su identidad y cómo se escribe su símbolo; las descripciones son
 // textos de la interfaz y van en los ficheros de traducción. Ningún valor normativo vive aquí.
 
-/**
- * Cómo se escribe un símbolo en notación matemática: base, subíndice, un añadido detrás (como «(α)») y,
- * debajo, una nota que distingue dos parámetros con el mismo símbolo. La nota es una clave de traducción
- * (`parametrosVia.notas.<nota>`), porque es texto de la interfaz.
- */
+/** Cómo se escribe un símbolo en notación matemática: base, subíndice y un añadido detrás (como «(α)»). */
 export interface Simbolo {
   base: string;
   subindice: string;
   sufijo?: string;
-  nota?: 'solidario' | 'no_solidario';
 }
+
+/**
+ * Grupo de descripción: varios parámetros seguidos del catálogo que comparten una descripción común (en
+ * el editor, una celda que los abarca) y tienen cada uno la suya al lado. Es una clave de traducción
+ * (`parametrosVia.grupos.<grupo>`).
+ */
+export type GrupoDescripcion = 'desplazamientoVertical' | 'oscilaciones';
 
 export interface DefinicionParametro {
   id: string;
   simbolo: Simbolo;
+  grupo?: GrupoDescripcion;
 }
 
 export const CATALOGO_PARAMETROS_VIA: readonly DefinicionParametro[] = [
   { id: 'T_voie', simbolo: { base: 'T', subindice: 'voie' } },
-  { id: 'T_No', simbolo: { base: 'T', subindice: 'N,o' } },
-  { id: 'T_Nu_a', simbolo: { base: 'T', subindice: 'N,u', nota: 'solidario' } },
-  { id: 'T_Nu_na', simbolo: { base: 'T', subindice: 'N,u', nota: 'no_solidario' } },
+  { id: 'T_No', simbolo: { base: 'T', subindice: 'N,o' }, grupo: 'desplazamientoVertical' },
+  { id: 'T_Nu_a', simbolo: { base: 'T', subindice: 'N,u(a)' }, grupo: 'desplazamientoVertical' },
+  { id: 'T_Nu_na', simbolo: { base: 'T', subindice: 'N,u(na)' }, grupo: 'desplazamientoVertical' },
   { id: 'T_D', simbolo: { base: 'T', subindice: 'D' } },
-  { id: 'T_osc', simbolo: { base: 'T', subindice: 'osc' } },
-  { id: 'T_osc_alfa', simbolo: { base: 'T', subindice: 'osc', sufijo: '(α)' } },
+  { id: 'T_osc', simbolo: { base: 'T', subindice: 'osc' }, grupo: 'oscilaciones' },
+  { id: 'T_osc_alfa', simbolo: { base: 'T', subindice: 'osc', sufijo: '(α)' }, grupo: 'oscilaciones' },
   { id: 'T_charge', simbolo: { base: 'T', subindice: 'charge' } },
   { id: 'T_susp', simbolo: { base: 'T', subindice: 'susp' } },
 ];

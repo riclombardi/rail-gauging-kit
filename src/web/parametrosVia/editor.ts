@@ -4,7 +4,7 @@
 // cada cambio, recuperando el foco del campo en el que se estaba.
 import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
 import { Historial } from '../../core/historial';
-import { ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
+import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
 import {
   activarDependencia,
   cambiarHasta,
@@ -375,30 +375,58 @@ export class EditorParametrosVia {
     const columnas = d.columnas.length;
     const filasCabecera = d.cabeceras.length > 0
       ? d.cabeceras.map((fila, nivel) => el('tr', {},
-          nivel === 0 && el('th', { class: 'th-descripcion', rowspan: niveles }, t('tabla.descripcion')),
+          nivel === 0 && el('th', { class: 'th-descripcion', rowspan: niveles, colspan: 2 }, t('tabla.descripcion')),
           nivel === 0 && el('th', { class: 'th-parametro', rowspan: niveles }, t('tabla.parametro')),
           nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${x.nombre} (${x.unidad})`).join(', ')),
           ...fila.map((celda) => el('th', { colspan: celda.columnas }, celda.nombre))))
-      : [el('tr', {}, el('th', { class: 'th-descripcion' }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
+      : [el('tr', {}, el('th', { class: 'th-descripcion', colspan: 2 }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
     const cuerpo = el('tbody');
     const criterios = d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id));
     const ordenados = [...d.parametros].sort((a, b) => ordenEnCatalogo(a.parametro.id) - ordenEnCatalogo(b.parametro.id));
-    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios));
+    const descripciones = this.celdasDescripcion(ordenados);
+    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios, descripciones.get(dp.parametro.id) ?? []));
     return el('table', { class: 'tabla-parametros' }, el('thead', {}, ...filasCabecera), cuerpo);
   }
 
-  private filasParametro(dp: DisposicionParametro, columnas: number, criterios: readonly string[]): HTMLTableRowElement[] {
+  /**
+   * Celdas de descripción de cada parámetro, en dos columnas. Un parámetro sin grupo ocupa las dos con su
+   * descripción. En un grupo (parámetros seguidos del catálogo con una descripción común), el primero lleva
+   * la celda del grupo, que abarca las filas de todos, y cada uno su descripción a la derecha.
+   */
+  private celdasDescripcion(ordenados: readonly DisposicionParametro[]): Map<string, HTMLTableCellElement[]> {
+    const filasDe = (dp: DisposicionParametro) => (dp.problema ? 1 : Math.max(1, dp.filas));
+    const grupoDe = (dp: DisposicionParametro | undefined) => (dp ? definicionDe(dp.parametro.id)?.grupo : undefined);
+    const resultado = new Map<string, HTMLTableCellElement[]>();
+    ordenados.forEach((dp, i) => {
+      const id = dp.parametro.id;
+      const descripcion = t(`parametrosVia.descripcion.${id}`);
+      const grupo = grupoDe(dp);
+      if (!grupo) {
+        resultado.set(id, [el('td', { class: 'descripcion', colspan: 2, rowspan: filasDe(dp) }, descripcion)]);
+        return;
+      }
+      const celdas: HTMLTableCellElement[] = [];
+      if (grupoDe(ordenados[i - 1]) !== grupo) {
+        let filas = 0;
+        for (let j = i; j < ordenados.length && grupoDe(ordenados[j]) === grupo; j++) filas += filasDe(ordenados[j]!);
+        celdas.push(el('td', { class: 'descripcion-grupo', rowspan: filas }, t(`parametrosVia.grupos.${grupo}`)));
+      }
+      celdas.push(el('td', { class: 'descripcion-sub', rowspan: filasDe(dp) }, descripcion));
+      resultado.set(id, celdas);
+    });
+    return resultado;
+  }
+
+  private filasParametro(dp: DisposicionParametro, columnas: number, criterios: readonly string[], descripcion: readonly HTMLTableCellElement[]): HTMLTableRowElement[] {
     const id = dp.parametro.id;
-    const filas = Math.max(1, dp.filas);
-    const celdaDescripcion = el('td', { class: 'descripcion', rowspan: filas }, t(`parametrosVia.descripcion.${id}`));
     const celdaParametro = this.celdaParametro(dp, criterios);
     if (dp.problema) {
-      return [el('tr', { class: 'primera' }, celdaDescripcion, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
+      return [el('tr', { class: 'primera' }, ...descripcion, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
         el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
     }
     return Array.from({ length: dp.filas }, (_, f) => {
       const fila = el('tr', { class: f === 0 ? 'primera' : '' });
-      if (f === 0) fila.append(celdaDescripcion, celdaParametro);
+      if (f === 0) fila.append(...descripcion, celdaParametro);
       fila.append(this.celdaTramo(dp, f));
       for (const r of dp.rectangulos.filter((x) => x.fila === f).sort((a, b) => a.columna - b.columna)) fila.append(this.celdaValor(id, r));
       return fila;

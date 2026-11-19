@@ -67,6 +67,8 @@ input { font: inherit; color: var(--texto); background: var(--superficie); borde
 tr.primera > td { border-top: 2px solid var(--cabecera); }
 
 td.descripcion { vertical-align: middle; color: var(--texto); font-size: 13px; max-width: 240px; }
+td.descripcion-grupo { vertical-align: middle; font-size: 13px; max-width: 160px; background: var(--superficie); }
+td.descripcion-sub { vertical-align: middle; font-size: 13px; color: var(--texto); max-width: 220px; }
 td.parametro { vertical-align: middle; text-align: center; background: var(--superficie); }
 .simbolo { font-size: 17px; line-height: 1.2; }
 .simbolo math { font-family: "Cambria Math", "STIX Two Math", math; }
@@ -107,4 +109,3 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 
 .simbolo-parametro { display: inline-flex; flex-direction: column; align-items: center; }
 .simbolo-parametro .cursiva { font-style: italic; }
-.nota-simbolo { font-size: 12px; color: var(--suave); line-height: 1.1; }

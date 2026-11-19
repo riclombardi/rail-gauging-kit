@@ -31,10 +31,10 @@ describe('traducciones', () => {
     expect([...hojas(TRADUCCIONES[idioma])].filter(([, texto]) => texto.trim() === '')).toEqual([]);
   });
 
-  it('cada parámetro del catálogo tiene descripción', () => {
-    for (const { id, simbolo } of CATALOGO_PARAMETROS_VIA) {
+  it('cada parámetro del catálogo tiene descripción, y cada grupo la suya', () => {
+    for (const { id, grupo } of CATALOGO_PARAMETROS_VIA) {
       expect(PARTIDA.has(`parametrosVia.descripcion.${id}`)).toBe(true);
-      if (simbolo.nota) expect(PARTIDA.has(`parametrosVia.notas.${simbolo.nota}`)).toBe(true);
+      if (grupo) expect(PARTIDA.has(`parametrosVia.grupos.${grupo}`)).toBe(true);
     }
   });
 

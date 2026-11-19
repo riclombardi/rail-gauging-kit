@@ -120,18 +120,18 @@
   "parametrosVia": {
     "descripcion": {
       "T_voie": "Lateral track position",
-      "T_No": "Vertical track position",
-      "T_Nu_a": "Vertical track position",
-      "T_Nu_na": "Vertical track position",
+      "T_No": "Upwards",
+      "T_Nu_a": "Downwards (attached)",
+      "T_Nu_na": "Downwards (not attached)",
       "T_D": "Cross level variation",
-      "T_osc": "Oscillations",
-      "T_osc_alfa": "Oscillations",
+      "T_osc": "Expressed as cant deficiency",
+      "T_osc_alfa": "Expressed as oscillation angle",
       "T_charge": "Loading dissymmetry",
       "T_susp": "Suspension adjustment dissymmetry"
     },
-    "notas": {
-      "solidario": "attached",
-      "no_solidario": "not attached"
+    "grupos": {
+      "desplazamientoVertical": "Vertical track position",
+      "oscilaciones": "Oscillations"
     }
   },
   "idiomas": {
