@@ -70,9 +70,11 @@ button:disabled { opacity: .45; cursor: default; }
 input { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 3px; padding: 2px 6px; }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
 
-.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
+.barra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
+.fila-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.etiqueta-separada { margin-left: 16px; }
 .barra label { color: var(--suave); }
-.nombre-coleccion { width: 220px; font-weight: 600; }
+.nombre-coleccion { width: 440px; font-weight: 600; }
 .separador { width: 1px; align-self: stretch; background: var(--borde); margin: 0 4px; }
 .hueco { flex: 1; }
 .estado-fichero { font-size: 12px; color: var(--suave); }

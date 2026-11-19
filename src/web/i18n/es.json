@@ -12,8 +12,9 @@
     "ayudaIdioma": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado."
   },
   "barra": {
-    "coleccion": "Colección",
-    "nombreColeccion": "Nombre de la colección",
+    "descripcion": "Descripción",
+    "nombreColeccion": "Descripción de la colección",
+    "factorSeguridad": "Factor de seguridad",
     "nueva": "Nueva",
     "abrir": "Abrir…",
     "guardar": "Guardar",
@@ -25,8 +26,7 @@
     "atajoGuardar": "Ctrl+S",
     "sinFichero": "Sin guardar en ningún fichero",
     "cambiosSinGuardar": "Cambios sin guardar",
-    "guardado": "Guardado",
-    "ejemplo": "Colección de ejemplo"
+    "guardado": "Guardado"
   },
   "fichero": {
     "filtro": "Colección de parámetros de vía",
@@ -56,7 +56,6 @@
     "valorDe": "Valor de {parametro}",
     "mas_de_un_criterio_de_tramos": "Este parámetro depende de más de un criterio de intervalos y la tabla no lo puede mostrar.",
     "arbol_no_representable": "Este parámetro tiene valores sin definir y la tabla no lo puede mostrar. Revisa la lista de problemas.",
-    "ayudaCelda": "Botón derecho en una celda para separarla o unirla con la siguiente.",
     "botonCriterio": {
       "tipo_via": "Vía",
       "lado": "Lado",
@@ -104,7 +103,7 @@
     "ninguno": "Sin problemas: la colección se puede usar en los cálculos.",
     "aviso": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
     "enColeccion": "Colección",
-    "nombre_vacio": "La colección no tiene nombre.",
+    "nombre_vacio": "La colección no tiene descripción.",
     "criterio_repetido": "El criterio {detalle} está repetido.",
     "criterio_sin_valores": "El criterio {detalle} no tiene valores.",
     "valor_de_lista_repetido": "El valor {detalle} está repetido.",

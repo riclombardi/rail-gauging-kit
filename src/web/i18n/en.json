@@ -12,8 +12,9 @@
     "ayudaIdioma": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work."
   },
   "barra": {
-    "coleccion": "Collection",
-    "nombreColeccion": "Collection name",
+    "descripcion": "Description",
+    "nombreColeccion": "Collection description",
+    "factorSeguridad": "Safety factor",
     "nueva": "New",
     "abrir": "Open…",
     "guardar": "Save",
@@ -25,8 +26,7 @@
     "atajoGuardar": "Ctrl+S",
     "sinFichero": "Not saved to any file",
     "cambiosSinGuardar": "Unsaved changes",
-    "guardado": "Saved",
-    "ejemplo": "Example collection"
+    "guardado": "Saved"
   },
   "fichero": {
     "filtro": "Track parameter collection",
@@ -56,7 +56,6 @@
     "valorDe": "Value of {parametro}",
     "mas_de_un_criterio_de_tramos": "This parameter depends on more than one range criterion and the table cannot show it.",
     "arbol_no_representable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
-    "ayudaCelda": "Right-click a cell to split it or merge it with the next one.",
     "botonCriterio": {
       "tipo_via": "Track",
       "lado": "Side",
@@ -104,7 +103,7 @@
     "ninguno": "No problems: the collection can be used in calculations.",
     "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
     "enColeccion": "Collection",
-    "nombre_vacio": "The collection has no name.",
+    "nombre_vacio": "The collection has no description.",
     "criterio_repetido": "Criterion {detalle} is repeated.",
     "criterio_sin_valores": "Criterion {detalle} has no values.",
     "valor_de_lista_repetido": "Value {detalle} is repeated.",

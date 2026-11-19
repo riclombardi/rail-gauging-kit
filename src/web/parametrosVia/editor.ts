@@ -85,6 +85,11 @@ export class EditorParametrosVia implements Seccion {
   private pintadoPendiente = false;
 
   private readonly nombre = el('input', { type: 'text', id: 'nombre-coleccion', class: 'nombre-coleccion', 'aria-label': t('barra.nombreColeccion') });
+  /**
+   * Colección de factores de seguridad que se usará con estos parámetros. Se editará en su propia
+   * sección; de momento el desplegable solo ofrece «standard» y la elección no se guarda ni se usa.
+   */
+  private readonly factorSeguridad = el('select', { id: 'factor-seguridad', class: 'factor-seguridad' }, el('option', { value: 'standard' }, 'standard'));
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
@@ -130,11 +135,10 @@ export class EditorParametrosVia implements Seccion {
 
   montar(): void {
     const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
-    const barra = el(
+    // Dos líneas: arriba, los botones; abajo, la descripción de la colección y su factor de seguridad.
+    const botones = el(
       'div',
-      { class: 'barra', role: 'toolbar', 'aria-label': t('barra.coleccion') },
-      el('label', { for: 'nombre-coleccion' }, t('barra.coleccion')),
-      this.nombre,
+      { class: 'fila-barra', role: 'toolbar', 'aria-label': t('secciones.parametrosVia') },
       boton('nueva', t('barra.nueva')),
       boton('abrir', t('barra.abrir')),
       boton('guardar', t('barra.guardar'), t('barra.atajoGuardar')),
@@ -145,8 +149,17 @@ export class EditorParametrosVia implements Seccion {
       el('span', { class: 'hueco' }),
       this.estado,
     );
+    const datos = el(
+      'div',
+      { class: 'fila-barra' },
+      el('label', { for: 'nombre-coleccion' }, t('barra.descripcion')),
+      this.nombre,
+      el('label', { for: 'factor-seguridad', class: 'etiqueta-separada' }, t('barra.factorSeguridad')),
+      this.factorSeguridad,
+    );
+    const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
-      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia')), el('p', { class: 'ayuda' }, t('tabla.ayudaCelda'))),
+      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia'))),
       barra,
       this.aviso,
       this.contenedorTabla,
@@ -386,8 +399,9 @@ export class EditorParametrosVia implements Seccion {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const c = this.coleccion;
     if (document.activeElement !== this.nombre) this.nombre.value = c.nombre;
-    const fichero = this.e.ruta ? nombreDeFichero(this.e.ruta) : this.e.esEjemplo ? t('barra.ejemplo') : t('barra.sinFichero');
-    this.estado.textContent = this.modificada ? `${fichero} · ${t('barra.cambiosSinGuardar')}` : fichero;
+    // La colección de ejemplo no tiene fichero, y no se dice nada de ella salvo que tiene cambios.
+    const fichero = this.e.ruta ? nombreDeFichero(this.e.ruta) : this.e.esEjemplo ? '' : t('barra.sinFichero');
+    this.estado.textContent = [fichero, this.modificada ? t('barra.cambiosSinGuardar') : ''].filter(Boolean).join(' · ');
     this.estado.classList.toggle('con-cambios', this.modificada);
     this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
