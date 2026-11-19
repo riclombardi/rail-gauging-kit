@@ -170,6 +170,31 @@
       "deg": "[deg]"
     }
   },
+  "seguridad": {
+    "k": {
+      "descripcion": "Safety coefficient for the limit installation gauge",
+      "cabeceraDescripcion": "Description",
+      "cabeceraSimbolo": "Parameter",
+      "cabeceraDireccion": "Direction",
+      "direcciones": {
+        "lateral": "Lateral",
+        "vertical": "Vertical"
+      },
+      "puntos": {
+        "pt": "PT point",
+        "otros_altos": "Other points\nh>0.5",
+        "otros_bajos": "Other points\nh<=0.5"
+      },
+      "valorDe": "K, {direccion} direction, {punto}"
+    },
+    "kPantografo": {
+      "descripcion": "Safety coefficient for the pantograph gauge",
+      "cabeceraDescripcion": "Description",
+      "cabeceraSimbolo": "Parameter",
+      "cabeceraValor": "Value",
+      "valor": "Value of k'"
+    }
+  },
   "idiomas": {
     "es": "Español",
     "en": "English"

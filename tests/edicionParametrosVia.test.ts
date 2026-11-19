@@ -9,6 +9,8 @@ import {
   grupoNuevo,
   dividirTramo,
   ErrorEdicion,
+  escribirK,
+  escribirKPantografo,
   escribirValor,
   nodoEn,
   puedeUnirConSiguiente,
@@ -227,5 +229,34 @@ describe('grupo nuevo', () => {
   it('la descripción es texto libre, también vacía', () => {
     expect(cambiarDescripcion(standard(), '').descripcion).toBe('');
     sinProblemas(cambiarDescripcion(standard(), ''));
+  });
+});
+
+describe('coeficientes de seguridad', () => {
+  it('escribirK cambia solo el valor de esa dirección y ese punto, sin tocar el grupo original', () => {
+    const original = standard();
+    const c = escribirK(original, 'vertical', 'otros_altos', 1.1);
+    expect(c.seguridad.K.vertical.otros_altos).toBe(1.1);
+    expect(c.seguridad.K).toEqual({ ...original.seguridad.K, vertical: { ...original.seguridad.K.vertical, otros_altos: 1.1 } });
+    expect(c.seguridad.k_pantografo).toBe(original.seguridad.k_pantografo);
+    expect(original.seguridad.K.vertical.otros_altos).toBe(1);
+  });
+
+  it('escribirKPantografo cambia solo k\'', () => {
+    const original = standard();
+    const c = escribirKPantografo(original, 1.05);
+    expect(c.seguridad).toEqual({ ...original.seguridad, k_pantografo: 1.05 });
+  });
+
+  it('rechaza valores que no son números', () => {
+    expect(codigoDe(() => escribirK(standard(), 'lateral', 'pt', Number.NaN))).toBe('valor_no_valido');
+    expect(codigoDe(() => escribirKPantografo(standard(), Number.POSITIVE_INFINITY))).toBe('valor_no_valido');
+  });
+
+  it('un grupo nuevo empieza con todos los coeficientes a 0', () => {
+    expect(grupoNuevo(standard(), 'experimental').seguridad).toEqual({
+      K: { lateral: { pt: 0, otros_altos: 0, otros_bajos: 0 }, vertical: { pt: 0, otros_altos: 0, otros_bajos: 0 } },
+      k_pantografo: 0,
+    });
   });
 });

@@ -160,6 +160,15 @@ td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fu
 .campo-hasta { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
 .acciones-tramo { display: inline-flex; gap: 2px; margin-left: 4px; min-width: 42px; }
 
+/* Tablas de coeficientes de seguridad: autónomas, alineadas a la izquierda (el resto de la sección va
+   centrado) y una junto a la otra si caben. */
+.seguridad { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; width: 0; min-width: 100%; box-sizing: border-box; }
+.tabla-seguridad { background: var(--superficie); border: 1px solid var(--borde); }
+.tabla-seguridad thead th { white-space: pre-line; line-height: 1.25; font-size: 13.5px; padding: 4px 6px; }
+.tabla-seguridad td.direccion { text-align: center; font-size: 13px; }
+.tabla-seguridad td.descripcion { padding: 3px 8px; }
+.tabla-seguridad .simbolo { font-size: 17px; }
+
 td.valor { padding: 0; }
 td.valor input { width: 100%; min-width: 7ch; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 5px 4px; }
 td.valor.combinada { background: var(--combinada); }

@@ -1,5 +1,5 @@
 {
-  "version_esquema": 2,
+  "version_esquema": 3,
   "grupos": [
     {
       "nombre": "standard",
@@ -369,7 +369,22 @@
             "valor": 0.23
           }
         }
-      ]
+      ],
+      "seguridad": {
+        "K": {
+          "lateral": {
+            "pt": 1.2,
+            "otros_altos": 1.2,
+            "otros_bajos": 1
+          },
+          "vertical": {
+            "pt": 1.2,
+            "otros_altos": 1,
+            "otros_bajos": 1
+          }
+        },
+        "k_pantografo": 1
+      }
     }
   ]
 }

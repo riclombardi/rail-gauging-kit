@@ -4,7 +4,8 @@
 // desordenados, grupos repetidos...) los dan aparte `problemasColeccion` y `problemasGrupo`. Los errores
 // son códigos con la ruta dentro del JSON.
 //
-// La versión 1 guardaba un único grupo, sin descripción: se lee como una colección con ese grupo.
+// La versión 1 guardaba un único grupo, sin descripción, y la 2 no tenía coeficientes de seguridad: se leen
+// como colecciones con sus grupos y los coeficientes a 0.
 import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
@@ -14,8 +15,13 @@ import {
   type Nodo,
   type Parametro,
   type Rama,
+  type SeguridadParametrosVia,
   type Tramificacion,
+  type ValoresK,
   type ValorLista,
+  DIRECCIONES_K,
+  PUNTOS_K,
+  seguridadNula,
 } from './modelo';
 
 export type ErrorFichero =
@@ -147,34 +153,64 @@ function leerParametro(l: Lector, x: unknown, ruta: string): Parametro | null {
   return id !== null && tramificaciones && arbol ? { id, tramificaciones, arbol } : null;
 }
 
-/** Nombre, criterios y parámetros de un grupo; `claves` son las que admite el objeto que los contiene. */
-function leerGrupo(l: Lector, o: Objeto, ruta: string, descripcion: string | null): GrupoParametrosVia | null {
+function leerValoresK(l: Lector, x: unknown, ruta: string): ValoresK | null {
+  const o = l.objeto(x, ruta, PUNTOS_K);
+  if (!o) return null;
+  const pt = l.numero(o.pt, `${ruta}.pt`);
+  const otros_altos = l.numero(o.otros_altos, `${ruta}.otros_altos`);
+  const otros_bajos = l.numero(o.otros_bajos, `${ruta}.otros_bajos`);
+  return pt !== null && otros_altos !== null && otros_bajos !== null ? { pt, otros_altos, otros_bajos } : null;
+}
+
+function leerSeguridad(l: Lector, x: unknown, ruta: string): SeguridadParametrosVia | null {
+  const o = l.objeto(x, ruta, ['K', 'k_pantografo']);
+  if (!o) return null;
+  const k = l.objeto(o.K, `${ruta}.K`, DIRECCIONES_K);
+  const lateral = k && leerValoresK(l, k.lateral, `${ruta}.K.lateral`);
+  const vertical = k && leerValoresK(l, k.vertical, `${ruta}.K.vertical`);
+  const kPantografo = l.numero(o.k_pantografo, `${ruta}.k_pantografo`);
+  return lateral && vertical && kPantografo !== null ? { K: { lateral, vertical }, k_pantografo: kPantografo } : null;
+}
+
+/** Nombre, criterios y parámetros de un grupo; la descripción y los coeficientes los da cada versión. */
+function leerGrupo(l: Lector, o: Objeto, ruta: string, descripcion: string | null, seguridad: SeguridadParametrosVia | null): GrupoParametrosVia | null {
   const nombre = l.texto(o.nombre, `${ruta}.nombre`);
   const criterios = l.lista(o.criterios, `${ruta}.criterios`, (e, r) => leerCriterio(l, e, r));
   const parametros = l.lista(o.parametros, `${ruta}.parametros`, (e, r) => leerParametro(l, e, r));
-  return nombre !== null && descripcion !== null && criterios && parametros ? { nombre, descripcion, criterios, parametros } : null;
+  return nombre !== null && descripcion !== null && criterios && parametros && seguridad ? { nombre, descripcion, criterios, parametros, seguridad } : null;
+}
+
+function leerGrupoV3(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
+  const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'criterios', 'parametros', 'seguridad']);
+  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`), leerSeguridad(l, o.seguridad, `${ruta}.seguridad`));
 }
 
 function leerGrupoV2(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
   const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'criterios', 'parametros']);
-  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`));
+  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`), seguridadNula());
 }
 
-/** Versión 2: la lista de grupos. */
-function leerV2(l: Lector, bruto: unknown): ColeccionParametrosVia | null {
-  const o = l.objeto(bruto, '$', ['version_esquema', 'grupos']);
-  const grupos = o && l.lista(o.grupos, '$.grupos', (e, r) => leerGrupoV2(l, e, r));
-  return grupos ? { version_esquema: VERSION_ESQUEMA, grupos } : null;
+/** La lista de grupos de las versiones 2 y 3, que solo se distinguen en cómo se lee cada grupo. */
+function leerListaDeGrupos(leerUno: (l: Lector, x: unknown, ruta: string) => GrupoParametrosVia | null) {
+  return (l: Lector, bruto: unknown): ColeccionParametrosVia | null => {
+    const o = l.objeto(bruto, '$', ['version_esquema', 'grupos']);
+    const grupos = o && l.lista(o.grupos, '$.grupos', leerUno.bind(null, l));
+    return grupos ? { version_esquema: VERSION_ESQUEMA, grupos } : null;
+  };
 }
 
 /** Versión 1: un único grupo en la raíz, sin descripción. */
 function leerV1(l: Lector, bruto: unknown): ColeccionParametrosVia | null {
   const o = l.objeto(bruto, '$', ['version_esquema', 'nombre', 'criterios', 'parametros']);
-  const grupo = o && leerGrupo(l, o, '$', '');
+  const grupo = o && leerGrupo(l, o, '$', '', seguridadNula());
   return grupo ? { version_esquema: VERSION_ESQUEMA, grupos: [grupo] } : null;
 }
 
-const LECTORES: Readonly<Record<number, (l: Lector, bruto: unknown) => ColeccionParametrosVia | null>> = { 1: leerV1, 2: leerV2 };
+const LECTORES: Readonly<Record<number, (l: Lector, bruto: unknown) => ColeccionParametrosVia | null>> = {
+  1: leerV1,
+  2: leerListaDeGrupos(leerGrupoV2),
+  3: leerListaDeGrupos(leerGrupoV3),
+};
 
 export function leerColeccion(texto: string): LecturaColeccion {
   let bruto: unknown;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
 import { conExtensionColeccion, leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
-import type { ColeccionParametrosVia, GrupoParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
+import { seguridadNula, type ColeccionParametrosVia, type GrupoParametrosVia, type Nodo, type Parametro, type Tramificacion } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
 const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8');
@@ -286,13 +286,37 @@ describe('fichero', () => {
 
   it('rechaza un JSON mal escrito y una versión de esquema desconocida', () => {
     expect(leerColeccion('{')).toEqual({ ok: false, errores: [{ codigo: 'json_no_valido' }] });
-    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 3)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '3' }] });
+    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 4)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '4' }] });
   });
 
-  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo y sin descripción', () => {
-    const { descripcion: _, ...grupo } = standard();
+  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo, sin descripción y con los coeficientes de seguridad a 0', () => {
+    const { descripcion: _, seguridad: __, ...grupo } = standard();
     const v1 = JSON.stringify({ version_esquema: 1, ...grupo });
-    expect(leerColeccion(v1)).toEqual({ ok: true, coleccion: { version_esquema: 2, grupos: [{ ...standard(), descripcion: '' }] } });
+    expect(leerColeccion(v1)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), descripcion: '', seguridad: seguridadNula() }] } });
+  });
+
+  it('lee la versión 2, sin coeficientes de seguridad, con todos a 0', () => {
+    const v2 = standardCambiado((j) => {
+      j.version_esquema = 2;
+      delete j.grupos[0].seguridad;
+    });
+    expect(leerColeccion(v2)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), seguridad: seguridadNula() }] } });
+  });
+
+  it('lee los coeficientes de seguridad de la colección standard: K por dirección y punto, y k\'', () => {
+    expect(standard().seguridad).toEqual({
+      K: { lateral: { pt: 1.2, otros_altos: 1.2, otros_bajos: 1 }, vertical: { pt: 1.2, otros_altos: 1, otros_bajos: 1 } },
+      k_pantografo: 1,
+    });
+  });
+
+  it('exige los coeficientes de seguridad y rechaza lo que no sea un número o una clave desconocida', () => {
+    const sin = standardCambiado((j) => delete j.grupos[0].seguridad);
+    expect(leerColeccion(sin)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].seguridad', esperado: 'objeto' }] });
+    const texto = standardCambiado((j) => (j.grupos[0].seguridad.K.vertical.pt = '1,2'));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.grupos[0].seguridad.K.vertical.pt', esperado: 'número' }] });
+    const extra = standardCambiado((j) => (j.grupos[0].seguridad.K.lateral.otros = 1));
+    expect(leerColeccion(extra)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].seguridad.K.lateral.otros' }] });
   });
 
   it('rechaza claves desconocidas, como un resultado calculado guardado por error', () => {

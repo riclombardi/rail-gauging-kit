@@ -13,11 +13,14 @@ import {
   type Criterio,
   type CriterioIntervalos,
   type CriterioLista,
+  type DireccionK,
   type LimiteTramo,
   type Nodo,
   type NodoLista,
   type Parametro,
+  type PuntoK,
   type Rama,
+  seguridadNula,
 } from './modelo';
 import type { Paso } from './validacion';
 
@@ -382,5 +385,20 @@ export function cambiarDescripcion(c: GrupoParametrosVia, descripcion: string): 
 /** Grupo nuevo con los mismos criterios que otro y todos los parámetros del catálogo, sin dependencias y a 0. */
 export function grupoNuevo(base: GrupoParametrosVia, nombre: string): GrupoParametrosVia {
   const parametros = CATALOGO_PARAMETROS_VIA.map((d): Parametro => ({ id: d.id, tramificaciones: [], arbol: { valor: 0 } }));
-  return { nombre, descripcion: '', criterios: copia(base.criterios), parametros };
+  return { nombre, descripcion: '', criterios: copia(base.criterios), parametros, seguridad: seguridadNula() };
+}
+
+// --- Coeficientes de seguridad ---
+
+/** Escribe K para una dirección y un punto del contorno. */
+export function escribirK(c: GrupoParametrosVia, direccion: DireccionK, punto: PuntoK, valor: number): GrupoParametrosVia {
+  if (!Number.isFinite(valor)) throw new ErrorEdicion('valor_no_valido');
+  const { K } = c.seguridad;
+  return { ...c, seguridad: { ...c.seguridad, K: { ...K, [direccion]: { ...K[direccion], [punto]: valor } } } };
+}
+
+/** Escribe k', el coeficiente de seguridad del gálibo del pantógrafo. */
+export function escribirKPantografo(c: GrupoParametrosVia, valor: number): GrupoParametrosVia {
+  if (!Number.isFinite(valor)) throw new ErrorEdicion('valor_no_valido');
+  return { ...c, seguridad: { ...c.seguridad, k_pantografo: valor } };
 }

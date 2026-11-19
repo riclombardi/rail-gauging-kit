@@ -9,7 +9,7 @@
 // editor enseña una fila por tramo, común a todo el parámetro; donde el criterio no aparece, el valor
 // abarca todos los tramos.
 
-export const VERSION_ESQUEMA = 2;
+export const VERSION_ESQUEMA = 3;
 
 export interface ValorLista {
   id: string;
@@ -86,12 +86,41 @@ export interface Parametro {
   arbol: Nodo;
 }
 
-/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios y sus parámetros. */
+// Coeficientes de seguridad. K (gálibo límite de implantación de obstáculos) y k' (gálibo del pantógrafo) no
+// son parámetros del catálogo, con su árbol de criterios: son tablas pequeñas y fijas, que cada grupo guarda
+// aparte. K depende de la dirección y del punto del contorno; k' es un único valor.
+
+/** Dirección de K: lateral o vertical. */
+export const DIRECCIONES_K = ['lateral', 'vertical'] as const;
+export type DireccionK = (typeof DIRECCIONES_K)[number];
+
+/** Punto del contorno al que se aplica K: el punto PT, los demás puntos con h > 0,5 m y los demás con h ≤ 0,5 m. */
+export const PUNTOS_K = ['pt', 'otros_altos', 'otros_bajos'] as const;
+export type PuntoK = (typeof PUNTOS_K)[number];
+
+/** Los valores de K en una dirección, uno por punto del contorno. */
+export type ValoresK = Record<PuntoK, number>;
+
+export interface SeguridadParametrosVia {
+  /** K, coeficiente de seguridad del gálibo límite de implantación de obstáculos. */
+  K: Record<DireccionK, ValoresK>;
+  /** k', coeficiente de seguridad del gálibo del pantógrafo. */
+  k_pantografo: number;
+}
+
+/** Coeficientes de seguridad a 0, como los valores de un grupo nuevo: la persona los escribe. */
+export function seguridadNula(): SeguridadParametrosVia {
+  const nulos = (): ValoresK => ({ pt: 0, otros_altos: 0, otros_bajos: 0 });
+  return { K: { lateral: nulos(), vertical: nulos() }, k_pantografo: 0 };
+}
+
+/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios, sus parámetros y sus coeficientes de seguridad. */
 export interface GrupoParametrosVia {
   nombre: string;
   descripcion: string;
   criterios: Criterio[];
   parametros: Parametro[];
+  seguridad: SeguridadParametrosVia;
 }
 
 /** El fichero: uno o varios grupos, cada uno con un nombre distinto. */

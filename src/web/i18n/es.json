@@ -170,6 +170,31 @@
       "deg": "[deg]"
     }
   },
+  "seguridad": {
+    "k": {
+      "descripcion": "Coeficiente de seguridad del gálibo límite de implantación de obstáculos",
+      "cabeceraDescripcion": "Descripción",
+      "cabeceraSimbolo": "Parámetro",
+      "cabeceraDireccion": "Dirección",
+      "direcciones": {
+        "lateral": "Lateral",
+        "vertical": "Vertical"
+      },
+      "puntos": {
+        "pt": "Punto PT",
+        "otros_altos": "Otros puntos\nh>0,5",
+        "otros_bajos": "Otros puntos\nh<=0,5"
+      },
+      "valorDe": "K, dirección {direccion}, {punto}"
+    },
+    "kPantografo": {
+      "descripcion": "Coeficiente de seguridad del gálibo del pantógrafo",
+      "cabeceraDescripcion": "Descripción",
+      "cabeceraSimbolo": "Parámetro",
+      "cabeceraValor": "Valor",
+      "valor": "Valor de k'"
+    }
+  },
   "idiomas": {
     "es": "Español",
     "en": "English"
