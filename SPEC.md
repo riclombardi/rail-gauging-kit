@@ -21,7 +21,7 @@ Todas las secciones se crean al arrancar y solo se ve la elegida, así que al vo
 - **Contornos de referencia y reglas asociadas.** Los contornos (G1, GA, GB, GC, nacionales...) y las reglas que los acompañan.
 - **Parámetros de vía.** Valores como el ancho, la distancia entre carriles o las tolerancias que usan los cálculos.
 
-**Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales. De momento solo tiene el idioma.
+**Configuración de la aplicación.** Idioma, tema de colores, carpeta de trabajo, actualizaciones y demás opciones generales. De momento tiene el idioma y el tema: según el sistema (el de partida), claro u oscuro. El tema se aplica al momento, también a la barra de título de la ventana, y se recuerda en el almacenamiento de la ventana, como el idioma. Con «según el sistema», la aplicación sigue el modo de Windows para las aplicaciones y la vista previa sigue el del navegador, por eso pueden verse distintas.
 
 Las bibliotecas son editables: cada usuario puede añadir y modificar contornos, reglas y parámetros de vía, e importarlos o exportarlos como ficheros (sección 6).
 

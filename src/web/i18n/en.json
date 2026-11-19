@@ -9,7 +9,14 @@
   },
   "configuracion": {
     "idioma": "Language",
-    "ayudaIdioma": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work."
+    "ayudaIdioma": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work.",
+    "tema": "Theme",
+    "ayudaTema": "Light or dark colours. With “Use system setting”, those of Windows.",
+    "temas": {
+      "sistema": "Use system setting",
+      "claro": "Light",
+      "oscuro": "Dark"
+    }
   },
   "barra": {
     "descripcion": "Description",

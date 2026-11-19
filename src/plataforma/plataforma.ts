@@ -1,5 +1,5 @@
 // Lo único de la interfaz que habla con la parte de escritorio (CLAUDE.md, regla 2): diálogos, ficheros,
-// preguntas y cierre de la ventana. Detrás de esta interfaz, para poder sustituirla en las pruebas o en
+// preguntas, tema y cierre de la ventana. Detrás de esta interfaz, para poder sustituirla en las pruebas o en
 // el navegador.
 
 export interface FiltroFicheros {
@@ -22,6 +22,8 @@ export interface Plataforma {
   /** Escritura atómica: si falla, el fichero anterior queda intacto. */
   escribir(ruta: string, contenido: string): Promise<void>;
   preguntar(texto: string, titulo: string): Promise<boolean>;
+  /** Tema de la barra de título de la ventana; null, el de Windows. */
+  temaVentana(tema: 'light' | 'dark' | null): void;
   /** Antes de cerrar la ventana: si `puedeCerrar` devuelve false, no se cierra. */
   alCerrar(puedeCerrar: () => Promise<boolean>): void;
 }

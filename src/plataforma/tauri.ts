@@ -18,6 +18,9 @@ export function plataformaTauri(): Plataforma {
     leer: (ruta) => invoke<string>('leer_fichero', { ruta }),
     escribir: (ruta, contenido) => invoke<void>('escribir_fichero', { ruta, contenido }),
     preguntar: (texto, titulo) => ask(texto, { title: titulo, kind: 'warning' }),
+    temaVentana(tema) {
+      void getCurrentWindow().setTheme(tema);
+    },
     alCerrar(puedeCerrar) {
       void getCurrentWindow().onCloseRequested(async (evento) => {
         if (!(await puedeCerrar())) evento.preventDefault();

@@ -9,7 +9,14 @@
   },
   "configuracion": {
     "idioma": "Idioma",
-    "ayudaIdioma": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado."
+    "ayudaIdioma": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado.",
+    "tema": "Tema",
+    "ayudaTema": "Colores claros u oscuros. Con «Según el sistema», los de Windows.",
+    "temas": {
+      "sistema": "Según el sistema",
+      "claro": "Claro",
+      "oscuro": "Oscuro"
+    }
   },
   "barra": {
     "descripcion": "Descripción",

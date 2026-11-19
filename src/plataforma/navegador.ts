@@ -48,6 +48,7 @@ export function plataformaNavegador(botones: () => TextosNavegador): Plataforma 
     leer: () => sinFicheros(),
     escribir: () => sinFicheros(),
     preguntar: (texto) => preguntarEnPagina(texto, botones()),
+    temaVentana() {},
     alCerrar() {},
   };
 }

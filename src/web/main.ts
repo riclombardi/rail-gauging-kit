@@ -10,6 +10,7 @@ import './estilos.css';
 import { establecerIdioma, esIdioma, t, type Idioma } from './i18n/i18n';
 import { EditorParametrosVia, estadoInicialEditor } from './parametrosVia/editor';
 import { iconoConfiguracion, iconoParametrosVia } from './secciones/iconos';
+import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
 
 const lectura = leerColeccion(JSON.stringify(ejemplo));
 if (!lectura.ok) throw new Error(`La colección de ejemplo no es válida: ${JSON.stringify(lectura.errores)}`);
@@ -17,28 +18,48 @@ if (!lectura.ok) throw new Error(`La colección de ejemplo no es válida: ${JSON
 const raiz = document.getElementById('app');
 if (!raiz) throw new Error('Falta el elemento #app');
 
-// El idioma elegido en la configuración se guarda en el almacenamiento de la ventana, que puede no estar
-// disponible: entonces se usa el de partida.
+// El idioma y el tema elegidos en la configuración se guardan en el almacenamiento de la ventana, que puede
+// no estar disponible: entonces se usan los de partida (español y el tema del sistema).
 const CLAVE_IDIOMA = 'free-rail-gauging.idioma';
-try {
-  const guardado = localStorage.getItem(CLAVE_IDIOMA);
-  if (guardado && esIdioma(guardado)) establecerIdioma(guardado);
-} catch {
-  /* sin almacenamiento: idioma de partida */
-}
-function guardarIdioma(idioma: Idioma): void {
+const CLAVE_TEMA = 'free-rail-gauging.tema';
+function leerGuardado(clave: string): string | null {
   try {
-    localStorage.setItem(CLAVE_IDIOMA, idioma);
+    return localStorage.getItem(clave);
+  } catch {
+    return null;
+  }
+}
+function guardar(clave: string, valor: string): void {
+  try {
+    localStorage.setItem(clave, valor);
   } catch {
     /* sin almacenamiento: el cambio dura hasta cerrar */
   }
 }
+const idiomaGuardado = leerGuardado(CLAVE_IDIOMA);
+if (idiomaGuardado && esIdioma(idiomaGuardado)) establecerIdioma(idiomaGuardado);
+const temaGuardado = leerGuardado(CLAVE_TEMA);
+let tema: Tema = temaGuardado && esTema(temaGuardado) ? temaGuardado : 'sistema';
 
 const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ si: t('preguntas.si'), no: t('preguntas.no') }));
 const estadoEditor = estadoInicialEditor(lectura.coleccion);
 
+function cambiarTema(nuevo: Tema): void {
+  tema = nuevo;
+  aplicarTema(tema);
+  plataforma.temaVentana(temaDeVentana(tema));
+}
+cambiarTema(tema);
+
 const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
   { id: 'parametrosVia', texto: 'secciones.parametrosVia', icono: iconoParametrosVia, crear: (c) => new EditorParametrosVia(c, plataforma, estadoEditor) },
-  { id: 'configuracion', texto: 'secciones.configuracion', icono: iconoConfiguracion, crear: (c) => new SeccionConfiguracion(c, (i) => aplicacion.cambiarIdioma(i)) },
-], guardarIdioma);
+  { id: 'configuracion', texto: 'secciones.configuracion', icono: iconoConfiguracion, crear: (c) => new SeccionConfiguracion(c, {
+    alCambiarIdioma: (i) => aplicacion.cambiarIdioma(i),
+    tema: () => tema,
+    alCambiarTema: (x) => {
+      guardar(CLAVE_TEMA, x);
+      cambiarTema(x);
+    },
+  }) },
+], (i: Idioma) => guardar(CLAVE_IDIOMA, i));
 aplicacion.montar();

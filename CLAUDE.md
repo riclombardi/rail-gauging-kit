@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento solo tiene el idioma. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
+Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
 
 ## Restricciones de despliegue
 

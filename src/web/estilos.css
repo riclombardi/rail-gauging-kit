@@ -25,13 +25,20 @@
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   color-scheme: light;
 }
+/* Tema oscuro: elegido en la configuración (data-tema="oscuro") o, con «sistema», si lo pide Windows o el navegador. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
     --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
     --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
     --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
+}
+:root[data-tema="oscuro"] {
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
+    --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
+    --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -55,7 +62,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45
 .seccion { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
 .seccion[hidden] { display: none; }
 
-.opciones { width: 560px; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
+.opciones { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
 .opcion { display: grid; gap: 6px; }
 .opcion .fila { display: flex; align-items: center; gap: 12px; }
 .opcion label { font-weight: 600; min-width: 80px; }
