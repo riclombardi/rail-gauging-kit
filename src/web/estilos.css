@@ -232,7 +232,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 
 /* Editor de gálibos: el dibujo a la izquierda y la tabla de puntos a la derecha, en un ancho fijo como la tabla
    de parámetros, para que la barra de arriba (que mide lo mismo) y el cuerpo vayan alineados. */
-.cuerpo-galibos { display: grid; grid-template-columns: 540px 372px; gap: 16px; width: 928px; max-width: 100%; align-items: start; }
+.cuerpo-galibos { display: grid; grid-template-columns: 540px 300px; gap: 16px; width: 856px; max-width: 100%; align-items: start; }
 .marco-dibujo { position: relative; margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; }
 .lienzo { overflow: hidden; touch-action: none; }
 .lienzo.ampliado { cursor: grab; }
@@ -267,7 +267,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .tabla-puntos td.numero-punto { text-align: center; color: var(--suave); font-size: 12.5px; }
 .tabla-puntos td.nombre-punto { text-align: center; color: var(--suave); font-weight: 400; }
 .tabla-puntos td.nombre-punto.con-nombre { color: var(--acento); font-weight: 700; }
-.botones-puntos { display: flex; justify-content: center; gap: 4px; }
+.botones-puntos { display: flex; justify-content: flex-end; gap: 6px; padding: 5px 8px; background: var(--superficie); border-bottom: 1px solid var(--borde); }
 .tabla-puntos tr.punto-eje td { color: var(--suave); }
 .tabla-puntos td.derivado { text-align: center; font-family: var(--mono); font-style: italic; padding: 5px 4px; }
 /* El desplegable de gálibos solo lleva nombres cortos (G1, GEA16): una caja mucho más estrecha que la de los grupos. */

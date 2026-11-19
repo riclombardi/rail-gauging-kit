@@ -44,8 +44,8 @@ function textoRango(rango: Rango, coordenada: Coordenada): string {
 /** Decimales mínimos de las coordenadas, en metros: 1,62 se ve «1,620», y 1,6205 conserva todos los suyos. */
 const DECIMALES = 3;
 
-/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b, h y los botones de añadir y quitar. */
-const ANCHOS_TABLA = [40, 52, 104, 104, 72] as const;
+/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b y h. */
+const ANCHOS_TABLA = [40, 52, 104, 104] as const;
 
 const filtros = (): FiltroFicheros[] => [{ nombre: t('galibos.fichero.filtro'), extensiones: [EXTENSION_GALIBOS] }];
 /** Al abrir, también cualquier JSON. */
@@ -482,7 +482,7 @@ export class EditorGalibos implements Seccion {
     this.tipo.value = this.galibo.tipo;
     this.pintarDibujo();
     vaciar(this.tabla);
-    this.tabla.append(this.tablaPuntos(problemas));
+    this.tabla.append(this.botonesPuntos(), this.tablaPuntos(problemas));
     this.pintarProblemas(problemas.filter((p) => !(PROBLEMAS_EN_PUNTO.has(p.codigo) && p.donde.galibo === this.indice)));
     if (foco) this.tabla.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
@@ -497,6 +497,13 @@ export class EditorGalibos implements Seccion {
     vaciar(this.lienzo);
     this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
     this.aplicarVista(this.vista);
+  }
+
+  /** Los botones + y −, una sola vez, encima de la tabla: añaden un punto al final y borran el último. */
+  private botonesPuntos(): HTMLElement {
+    return el('div', { class: 'botones-puntos' },
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', title: t('galibos.tabla.anadir'), 'aria-label': t('galibos.tabla.anadir') }, '+'),
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', disabled: this.galibo.puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−'));
   }
 
   /** La tabla de puntos del gálibo, con las celdas y filas con problemas marcadas. */
@@ -520,8 +527,7 @@ export class EditorGalibos implements Seccion {
       return el('tr', { 'data-punto': k, class: k === this.seleccionado ? 'seleccionada' : '' },
         el('td', { class: 'numero-punto' }, String(k + 1)),
         el('td', { class: `nombre-punto${(nombres[k] ?? []).length > 0 ? ' con-nombre' : ''}` }, (nombres[k] ?? []).join('/') || t('galibos.tabla.sinNombre')),
-        ...COORDENADAS.map(celda),
-        el('td', {}));
+        ...COORDENADAS.map(celda));
     });
     // El punto del eje, que cierra el contorno, se deduce del PT: se ve, pero no se edita.
     const eje = puntoDelEje(puntos, this.galibo.tipo);
@@ -529,15 +535,12 @@ export class EditorGalibos implements Seccion {
       const k = puntos.length;
       const fijo = (valor: number) => el('td', { class: 'valor derivado', title: t('galibos.tabla.derivado') }, numeroConMinimoDecimales(valor, DECIMALES, separadorDecimal()));
       filas.push(el('tr', { 'data-punto': k, class: `punto-eje${k === this.seleccionado ? ' seleccionada' : ''}` },
-        el('td', { class: 'numero-punto' }, String(k + 1)), el('td', { class: 'nombre-punto' }, t('galibos.tabla.sinNombre')), fijo(eje.b), fijo(eje.h), el('td', {})));
+        el('td', { class: 'numero-punto' }, String(k + 1)), el('td', { class: 'nombre-punto' }, t('galibos.tabla.sinNombre')), fijo(eje.b), fijo(eje.h)));
     }
-    const botones = el('div', { class: 'botones-puntos' },
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', title: t('galibos.tabla.anadir'), 'aria-label': t('galibos.tabla.anadir') }, '+'),
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', disabled: puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−'));
     return el('table', { class: 'tabla-parametros tabla-puntos' },
       el('colgroup', {}, ...ANCHOS_TABLA.map((a) => el('col', { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {},
-        el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')), el('th', {}, botones))),
+        el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')))),
       el('tbody', {}, ...filas));
   }
 
