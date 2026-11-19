@@ -115,7 +115,9 @@ select { font: inherit; color: var(--texto); background: var(--superficie); bord
 }
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
 
-.barra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
+/* Misma anchura que la tabla de debajo: width 0 hace que la barra no ensanche la columna, y min-width 100%
+   la estira hasta el ancho de la tabla. Si los botones no caben, se pasan a otra línea. */
+.barra { display: grid; gap: 8px; width: 0; min-width: 100%; box-sizing: border-box; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
 .fila-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .etiqueta-separada { margin-left: 16px; }
 .barra label { color: var(--suave); }
