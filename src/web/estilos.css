@@ -164,7 +164,7 @@ td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fu
    su mismo ancho (el editor lo fija en `.seguridad`) y pasan a otra línea si no caben. */
 .seguridad { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; max-width: 100%; box-sizing: border-box; }
 .marco-seguridad { justify-self: auto; box-sizing: border-box; }
-.tabla-seguridad thead th { white-space: pre-line; line-height: 1.25; font-size: 13.5px; padding: 4px 6px; }
+.tabla-seguridad thead th { white-space: pre-line; line-height: 1.25; font-size: 13.5px; padding: 4px 6px; height: 44px; box-sizing: border-box; }
 .tabla-seguridad td.direccion { text-align: center; font-size: 13px; }
 .tabla-seguridad td.descripcion { padding: 3px 8px; }
 .tabla-seguridad .simbolo { font-size: 17px; }
