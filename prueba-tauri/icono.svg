@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icono provisional de la prueba: contorno de gálibo sobre dos carriles -->
+  <rect width="512" height="512" rx="96" fill="#1f5fa8"/>
+  <path d="M136 400 V210 Q136 120 256 104 Q376 120 376 210 V400" fill="none" stroke="#ffffff" stroke-width="36" stroke-linejoin="round"/>
+  <rect x="96" y="408" width="320" height="28" rx="8" fill="#ffffff"/>
+</svg>

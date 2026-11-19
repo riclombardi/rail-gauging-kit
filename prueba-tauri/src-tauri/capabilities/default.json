@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "La ventana principal solo puede abrir los diálogos de abrir y guardar, y escuchar eventos.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-save", "dialog:allow-open"]
+}

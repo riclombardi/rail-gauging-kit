@@ -133,6 +133,18 @@ Resultados (de la 0.1.0 a la 0.7.0, en un equipo personal con Windows 11 y derec
 
 La prueba en el equipo corporativo confirma la arquitectura. Solo queda pendiente el aviso de SmartScreen en la primera instalación (sección 9).
 
+### Prueba con Tauri (rama `prueba-tauri`)
+
+En el equipo corporativo, la apertura de un diálogo tarda unos 4 s con el método actual y unos 2 s con PowerShell en reserva; las mediciones atribuyen unos 2 s al propio diálogo de Windows, que cada proceso nuevo carga desde cero. Casi todos los rodeos de los diálogos (ventana transparente, PowerShell, aspecto borroso, control de pestañas) vienen de que los abre un servidor en segundo plano mientras el usuario trabaja en el navegador.
+
+La alternativa en estudio es una aplicación de escritorio con Tauri 2: la misma interfaz web dentro de una ventana propia, con el motor de Edge (WebView2) que trae Windows. La ventana de la aplicación es la que tiene el foco, así que sus diálogos nativos se abren delante y nítidos, la instancia única la da un módulo de Tauri que trae al frente la ventana existente, y desaparecen el servidor, el puerto, el token y PowerShell. `core`, `export` y la interfaz no cambiarían. A cambio, la aplicación tendría su propio ejecutable sin firmar, que se ejecuta en cada arranque, y la parte de escritorio se escribe en Rust.
+
+`prueba-tauri/` contiene una aplicación mínima: ventana con guardar y abrir mediante los diálogos nativos, escritura atómica en Rust, instancia única e informe para copiar. Se publica con `.github/workflows/prueba-tauri.yml`, que la compila en una máquina Windows de GitHub Actions y crea la pre-release `prueba-tauri-vX.Y.Z` cuando la versión de `tauri.conf.json` aún no está publicada.
+
+| Versión | Resultado |
+|---|---|
+| 0.1.0 | Pendiente de probar en el equipo corporativo. |
+
 ## 13. Decisiones pendientes
 
 - Alcance de la primera versión (sección 2).
@@ -140,3 +152,4 @@ La prueba en el equipo corporativo confirma la arquitectura. Solo queda pendient
 - Framework de interfaz.
 - Qué hace la aplicación si PowerShell no está disponible o está en modo de lenguaje restringido.
 - Firma del instalador (sección 9).
+- Servidor local con Node o aplicación de escritorio con Tauri, según la prueba de la rama `prueba-tauri` (sección 12).

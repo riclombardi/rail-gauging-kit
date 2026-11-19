@@ -1,0 +1,67 @@
+# Compila el instalador de la prueba con Tauri en Windows y lo publica como pre-release
+# (etiqueta prueba-tauri-vX.Y.Z) cuando la versión de tauri.conf.json aún no está publicada.
+name: Prueba con Tauri
+
+on:
+  push:
+    branches: [prueba-tauri]
+    paths: ['prueba-tauri/**', '.github/workflows/prueba-tauri.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAURI_CLI: '@tauri-apps/cli@2.12.4'
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: prueba-tauri
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar si la versión ya está publicada
+        id: version
+        run: |
+          VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "prueba-tauri-v$VERSION" > /dev/null 2>&1; then
+            echo "La versión $VERSION ya está publicada: no se hace nada."
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Caché de Rust
+        if: steps.version.outputs.publicar == 'si'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: prueba-tauri/src-tauri
+
+      - name: Generar los iconos
+        if: steps.version.outputs.publicar == 'si'
+        run: npx --yes "$TAURI_CLI" icon icono.svg
+
+      - name: Construir el instalador
+        if: steps.version.outputs.publicar == 'si'
+        run: npx --yes "$TAURI_CLI" build
+
+      - name: Publicar la versión
+        if: steps.version.outputs.publicar == 'si'
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          ORIGEN="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
+          EXE="GalibosPruebaTauri-Setup-$VERSION.exe"
+          cp "$ORIGEN" "$EXE"
+          SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
+          gh release create "prueba-tauri-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
+            --title "Prueba con Tauri $VERSION" \
+            --notes "Prueba mínima con Tauri: diálogos nativos de abrir y guardar e instancia única. Instala por usuario sin derechos de administrador. Al terminar, pulsa \"Copiar informe\" y pega el informe en la conversación.
+
+          SHA-256 del instalador: \`$SHA\`"

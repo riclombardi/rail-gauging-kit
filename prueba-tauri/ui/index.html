@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gálibos · prueba con Tauri</title>
+<style>
+  :root {
+    --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
+    --acento: #1f5fa8; --ok: #1d7a46; --ok-fondo: #e3f4ea; --mal: #b3261e; --mal-fondo: #fbe5e3;
+    --pend: #6b7480; --pend-fondo: #eceff2; --aviso: #8a5a00; --aviso-fondo: #fff2d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #15191d; --tarjeta: #1e2328; --texto: #e6e9ec; --suave: #9aa4ae; --borde: #333a41;
+      --acento: #6aa5ec; --ok: #6fd39a; --ok-fondo: #183324; --mal: #f2928a; --mal-fondo: #3a1d1b;
+      --pend: #9aa4ae; --pend-fondo: #2a3036; --aviso: #f0c46b; --aviso-fondo: #3a2e14;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+         font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .intro { color: var(--suave); margin: 0 0 20px; }
+  section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px;
+            padding: 14px 16px; margin-bottom: 12px; }
+  .cabecera { display: flex; align-items: center; gap: 10px; }
+  h2 { font-size: 16px; margin: 0; flex: 1; }
+  .estado { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px;
+            background: var(--pend-fondo); color: var(--pend); white-space: nowrap; }
+  .estado.ok { background: var(--ok-fondo); color: var(--ok); }
+  .estado.mal { background: var(--mal-fondo); color: var(--mal); }
+  .estado.aviso { background: var(--aviso-fondo); color: var(--aviso); }
+  p.ayuda { color: var(--suave); margin: 6px 0 10px; font-size: 14px; }
+  .detalle { font-family: Consolas, ui-monospace, monospace; font-size: 13px; white-space: pre-wrap;
+             word-break: break-word; margin: 8px 0 0; color: var(--suave); }
+  .detalle:empty { display: none; }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--acento);
+           background: var(--acento); color: #fff; cursor: pointer; margin: 4px 6px 4px 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; min-height: 70px; font-family: Consolas, ui-monospace, monospace;
+             background: var(--fondo); color: var(--texto); border: 1px solid var(--borde);
+             border-radius: 6px; padding: 6px; }
+  fieldset { border: 0; padding: 0; margin: 8px 0; }
+  legend { font-size: 14px; margin-bottom: 4px; }
+  label { display: inline-block; margin: 2px 14px 2px 0; font-size: 14px; }
+  #informe { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px;
+             padding: 10px; min-height: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba con Tauri · app de gálibos</h1>
+  <p class="intro">Comprueba si una aplicación de escritorio con Tauri resuelve los diálogos de abrir y guardar en
+    este equipo. Haz las pruebas en orden y, al terminar, pulsa <b>Copiar informe</b> y pégalo en la conversación.</p>
+
+  <section id="p-app">
+    <div class="cabecera"><h2>1. Aplicación</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Automática. Si ves esta ventana, el antivirus ha dejado ejecutar la aplicación.</p>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-dialogos">
+    <div class="cabecera"><h2>2. Diálogos de Windows</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa <b>Abrir…</b> y elige ese mismo fichero.
+      Repítelo un par de veces y prueba al menos una vez a guardar en OneDrive.</p>
+    <button data-accion="guardar">Guardar…</button><button data-accion="abrir">Abrir…</button>
+    <fieldset><legend>¿Cómo se vio el diálogo?</legend>
+      <label><input type="radio" name="vista" value="delante y nítido"> Delante y nítido</label>
+      <label><input type="radio" name="vista" value="delante y borroso"> Delante, pero borroso</label>
+      <label><input type="radio" name="vista" value="detrás"> Detrás o parpadeando</label>
+      <label><input type="radio" name="vista" value="no apareció"> No apareció</label></fieldset>
+    <fieldset><legend>¿Cuánto tardó en verse la primera vez?</legend>
+      <label><input type="radio" name="rapidez-primera" value="casi al instante"> Casi al instante</label>
+      <label><input type="radio" name="rapidez-primera" value="alrededor de 1 s"> Alrededor de 1 s</label>
+      <label><input type="radio" name="rapidez-primera" value="2 s o más"> 2 s o más</label></fieldset>
+    <fieldset><legend>¿Y las siguientes veces?</legend>
+      <label><input type="radio" name="rapidez-siguientes" value="casi al instante"> Casi al instante</label>
+      <label><input type="radio" name="rapidez-siguientes" value="alrededor de 1 s"> Alrededor de 1 s</label>
+      <label><input type="radio" name="rapidez-siguientes" value="2 s o más"> 2 s o más</label></fieldset>
+    <fieldset><legend>Como referencia: en el Bloc de notas, ¿cuánto tarda "Guardar como" (Ctrl+Mayús+S)?</legend>
+      <label><input type="radio" name="bloc" value="casi al instante"> Casi al instante</label>
+      <label><input type="radio" name="bloc" value="alrededor de 1 s"> Alrededor de 1 s</label>
+      <label><input type="radio" name="bloc" value="2 s o más"> 2 s o más</label></fieldset>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-instancia">
+    <div class="cabecera"><h2>3. Instancia única</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Minimiza esta ventana y pulsa el acceso directo de la aplicación, o haz doble clic varias veces
+      seguidas. No debe abrirse otra ventana: esta debe volver al frente y el contador de este apartado subir.</p>
+    <fieldset><legend>¿Se abrió alguna ventana nueva?</legend>
+      <label><input type="radio" name="nueva-ventana" value="no, volvió esta"> No, volvió esta al frente</label>
+      <label><input type="radio" name="nueva-ventana" value="sí"> Sí</label></fieldset>
+    <div class="detalle"></div>
+  </section>
+
+  <section id="p-instalacion">
+    <div class="cabecera"><h2>4. Instalación y arranque</h2></div>
+    <fieldset><legend>¿Apareció el aviso azul de Windows (SmartScreen) al instalar?</legend>
+      <label><input type="radio" name="smartscreen" value="no"> No</label>
+      <label><input type="radio" name="smartscreen" value="sí, pude continuar"> Sí, y pude continuar</label>
+      <label><input type="radio" name="smartscreen" value="sí, bloqueado"> Sí, y no me dejó continuar</label></fieldset>
+    <fieldset><legend>¿Avisó el antivirus al instalar o al abrir la aplicación?</legend>
+      <label><input type="radio" name="antivirus" value="no"> No</label>
+      <label><input type="radio" name="antivirus" value="sí"> Sí</label></fieldset>
+    <fieldset><legend>¿Cuánto tardó en abrirse la ventana de la aplicación?</legend>
+      <label><input type="radio" name="arranque" value="casi al instante"> Casi al instante</label>
+      <label><input type="radio" name="arranque" value="alrededor de 1 s"> Alrededor de 1 s</label>
+      <label><input type="radio" name="arranque" value="2 s o más"> 2 s o más</label></fieldset>
+    <textarea id="notas" placeholder="Notas: mensajes de error, comportamientos raros…"></textarea>
+  </section>
+
+  <section>
+    <div class="cabecera"><h2>Informe</h2></div>
+    <p class="ayuda">Resumen de todas las pruebas, listo para pegar en la conversación.</p>
+    <button data-accion="informe">Copiar informe</button>
+    <div id="informe" class="detalle"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

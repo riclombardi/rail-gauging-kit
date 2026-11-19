@@ -72,6 +72,10 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 El instalador se publica en GitHub Releases con `.github/workflows/prueba-entorno.yml`: al subir a la rama `prueba-entorno` un cambio del kit, si esa `VERSION` aún no está publicada, GitHub Actions compila el instalador y crea la pre-release `prueba-entorno-vX.Y.Z`. Para publicar una versión nueva basta con subir `VERSION`. Esta sesión no puede crear Releases ni subir etiquetas directamente.
 
+## Prueba con Tauri
+
+En la rama `prueba-tauri`, `prueba-tauri/` contiene una aplicación mínima con Tauri 2 para comparar esa arquitectura con la del servidor Node (ver `SPEC.md`, sección 12). La parte de escritorio está en `src-tauri/` (Rust) y la página en `ui/`, sin compilación de JavaScript. Los iconos se generan desde `icono.svg` y no se guardan en el repositorio. `.github/workflows/prueba-tauri.yml` la compila en Windows y publica la pre-release `prueba-tauri-vX.Y.Z` cuando la versión de `src-tauri/tauri.conf.json` aún no está publicada; para publicar una nueva basta con subir esa versión (y la de `Cargo.toml`). En Linux se puede comprobar con `cargo check --target x86_64-pc-windows-msvc`.
+
 ## Git
 
 Commits pequeños, uno por funcionalidad. El trabajo se hace en ramas y se integra en `main` cuando el usuario lo revisa.

@@ -22,3 +22,8 @@ Thumbs.db
 desktop.ini
 .vscode/
 *.log
+
+# Prueba con Tauri: compilación, ficheros generados e iconos (se generan desde icono.svg)
+prueba-tauri/src-tauri/target/
+prueba-tauri/src-tauri/gen/
+prueba-tauri/src-tauri/icons/
