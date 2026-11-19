@@ -67,7 +67,7 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 ## Prueba de entorno
 
-`prueba-entorno/construir.sh` genera el kit en `prueba-entorno/salida/`: instalador NSIS por usuario, zip portable y kit completo. Necesita bash, curl, unzip, zip y makensis. La versión del kit es la constante `VERSION` de `prueba-entorno/app/servidor.mjs`.
+`prueba-entorno/construir.sh` genera el instalador NSIS por usuario del kit en `prueba-entorno/salida/`. Necesita bash, curl, unzip y makensis. La versión del kit es la constante `VERSION` de `prueba-entorno/app/servidor.mjs`.
 
 ## Git
 

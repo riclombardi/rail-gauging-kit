@@ -8,13 +8,11 @@ import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const HOST = '127.0.0.1';
-const PUERTO_BASE = 47815;
-const PUERTOS_A_PROBAR = 20;
+// Puerto fijo: solo un proceso puede escuchar en él, así que hace de cerrojo de instancia única.
+const PUERTO = 47815;
 const EXTENSION = '.galprueba';
-const ESPERA_TRAS_ULTIMA_PESTANA_MS = 10000; // margen para que una recarga de la página no apague el servidor
-const ESPERA_PRIMERA_PESTANA_MS = 2 * 60 * 1000;
 const ESPERA_OTRA_INSTANCIA_MS = 5000;
 const ES_WINDOWS = process.platform === 'win32';
 const OCULTO = process.argv.includes('--oculto');
@@ -22,7 +20,6 @@ const OCULTO = process.argv.includes('--oculto');
 const DIR_APP = path.dirname(fileURLToPath(import.meta.url));
 const DIR_DATOS = path.join(process.env.LOCALAPPDATA ?? os.homedir(), 'GalibosPrueba');
 const FICHERO_INSTANCIA = path.join(DIR_DATOS, 'instancia.json');
-const FICHERO_BLOQUEO = path.join(DIR_DATOS, 'instancia.lock');
 const FICHERO_REGISTRO = path.join(DIR_DATOS, 'registro.txt');
 
 // ---------- utilidades ----------
@@ -94,35 +91,6 @@ async function esperarInstancia(limiteMs) {
   return null;
 }
 
-function procesoVivo(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0); // no envía nada: solo comprueba que el proceso existe
-    return true;
-  } catch (e) {
-    return e.code === 'EPERM';
-  }
-}
-
-/**
- * Crea el fichero de bloqueo de forma atómica: si dos clics arrancan a la vez, solo uno lo consigue.
- * Un bloqueo de un proceso que ya no existe (cierre brusco) se retira y se vuelve a intentar.
- */
-async function reservarInstancia() {
-  for (let intento = 0; intento < 2; intento++) {
-    try {
-      await writeFile(FICHERO_BLOQUEO, String(process.pid), { flag: 'wx' });
-      return true;
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      const pid = Number(await readFile(FICHERO_BLOQUEO, 'utf8').catch(() => ''));
-      if (procesoVivo(pid)) return false;
-      await unlink(FICHERO_BLOQUEO).catch(() => {});
-    }
-  }
-  return false;
-}
-
 async function avisarReapertura(inst) {
   await fetch(`http://${HOST}:${inst.puerto}/api/reapertura`, {
     method: 'POST',
@@ -149,35 +117,6 @@ function relanzarOculto() {
       { detached: true, windowsHide: true, stdio: 'ignore' });
     hijo.once('spawn', () => { hijo.unref(); resolve(true); });
     hijo.once('error', (e) => { registrar(`No se pudo relanzar oculto: ${e.message}`); resolve(false); });
-  });
-}
-
-/** Línea del registro con el último cierre del servidor, para comprobar el cierre automático. */
-async function ultimoCierre() {
-  const lineas = (await readFile(FICHERO_REGISTRO, 'utf8').catch(() => '')).split('\n');
-  return lineas.reverse().find((l) => l.includes('Servidor detenido')) ?? null;
-}
-
-// ---------- pestañas conectadas ----------
-
-// Cada pestaña abre /api/eventos y mantiene la conexión. El navegador la cierra al cerrar la pestaña,
-// aunque esté en segundo plano, así que no depende de temporizadores que el navegador frena.
-const canales = new Set();
-let apagadoPendiente = null;
-
-function programarApagado(motivo, ms) {
-  clearTimeout(apagadoPendiente);
-  apagadoPendiente = setTimeout(() => apagar(motivo), ms);
-}
-
-function abrirCanal(req, res) {
-  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
-  res.write('retry: 2000\n\n');
-  canales.add(res);
-  clearTimeout(apagadoPendiente);
-  req.on('close', () => {
-    canales.delete(res);
-    if (canales.size === 0) programarApagado('se cerró la última pestaña', ESPERA_TRAS_ULTIMA_PESTANA_MS);
   });
 }
 
@@ -288,8 +227,6 @@ const rutas = {
     versionPrueba: VERSION,
     modo: OCULTO ? 'oculto' : 'con ventana',
     reaperturas,
-    pestanas: canales.size,
-    ultimoCierre: await ultimoCierre(),
     node: process.version,
     ejecutable: abreviar(process.execPath),
     carpetaApp: abreviar(DIR_APP),
@@ -380,12 +317,6 @@ function crearManejador(token, puerto) {
       return enviar(res, 200, html, 'text/html; charset=utf-8');
     }
 
-    // EventSource no puede enviar cabeceras: el token llega en la dirección.
-    if (req.method === 'GET' && url.pathname === '/api/eventos') {
-      if (url.searchParams.get('t') !== token) return enviar(res, 403, { error: 'Token no válido' });
-      return abrirCanal(req, res);
-    }
-
     const ruta = rutas[`${req.method} ${url.pathname}`];
     if (!ruta) return enviar(res, 404, { error: 'No encontrado' });
     if (req.headers['x-token'] !== token) return enviar(res, 403, { error: 'Token no válido' });
@@ -404,24 +335,18 @@ function crearManejador(token, puerto) {
   };
 }
 
+/** Escucha en el puerto fijo. Devuelve null si ya está ocupado (normalmente, por otro servidor nuestro). */
 function escuchar(token) {
   return new Promise((resolve, reject) => {
-    const probar = (puerto) => {
-      const s = http.createServer(crearManejador(token, puerto));
-      s.once('error', (e) => {
-        if (e.code === 'EADDRINUSE' && puerto < PUERTO_BASE + PUERTOS_A_PROBAR - 1) probar(puerto + 1);
-        else reject(e);
-      });
-      s.listen(puerto, HOST, () => resolve({ servidor: s, puerto }));
-    };
-    probar(PUERTO_BASE);
+    const s = http.createServer(crearManejador(token, PUERTO));
+    s.once('error', (e) => (e.code === 'EADDRINUSE' ? resolve(null) : reject(e)));
+    s.listen(PUERTO, HOST, () => resolve(s));
   });
 }
 
 async function apagar(motivo) {
   await registrar(`Servidor detenido (${motivo})`);
   await unlink(FICHERO_INSTANCIA).catch(() => {});
-  await unlink(FICHERO_BLOQUEO).catch(() => {});
   servidor?.close();
   process.exit(0);
 }
@@ -432,22 +357,6 @@ async function abrirExistente(inst) {
   await registrar('Ya había un servidor en marcha: se abre el navegador');
   await avisarReapertura(inst);
   abrirNavegador(urlDe(inst));
-}
-
-/**
- * Consigue el bloqueo de instancia única. Si otro proceso lo tiene, espera a que su servidor
- * responda y abre el navegador. Si no llega a responder (bloqueo de un proceso que ya no es el
- * nuestro), lo retira y lo intenta una vez más.
- */
-async function conseguirInstancia() {
-  if (await reservarInstancia()) return true;
-  const inst = await esperarInstancia(ESPERA_OTRA_INSTANCIA_MS);
-  if (inst) {
-    await abrirExistente(inst);
-    return false;
-  }
-  await unlink(FICHERO_BLOQUEO).catch(() => {});
-  return reservarInstancia();
 }
 
 async function main() {
@@ -464,23 +373,23 @@ async function main() {
   // El acceso directo abre una consola; el servidor de verdad corre en un proceso oculto.
   if (!OCULTO && (await relanzarOculto())) return;
 
-  if (!(await conseguirInstancia())) return;
-
   const token = crypto.randomBytes(24).toString('hex');
-  const r = await escuchar(token);
-  servidor = r.servidor;
-  await writeFile(FICHERO_INSTANCIA, JSON.stringify({ puerto: r.puerto, token, pid: process.pid }));
-  await registrar(`Servidor ${VERSION} en http://${HOST}:${r.puerto} (Node ${process.version}, ${OCULTO ? 'oculto' : 'con ventana'})`);
-  abrirNavegador(urlDe({ puerto: r.puerto, token }));
-
-  programarApagado('el navegador no llegó a conectarse', ESPERA_PRIMERA_PESTANA_MS);
-  setInterval(() => { for (const c of canales) c.write(': sigo aquí\n\n'); }, 25000).unref();
+  servidor = await escuchar(token);
+  if (!servidor) {
+    // Otro clic ganó el puerto: se espera a que su servidor responda y se abre el navegador.
+    const otro = await esperarInstancia(ESPERA_OTRA_INSTANCIA_MS);
+    if (otro) return abrirExistente(otro);
+    await registrar(`El puerto ${PUERTO} está ocupado por otra aplicación: no se puede arrancar`);
+    return;
+  }
+  await writeFile(FICHERO_INSTANCIA, JSON.stringify({ puerto: PUERTO, token, pid: process.pid }));
+  await registrar(`Servidor ${VERSION} en http://${HOST}:${PUERTO} (Node ${process.version}, ${OCULTO ? 'oculto' : 'con ventana'})`);
+  abrirNavegador(urlDe({ puerto: PUERTO, token }));
   process.on('SIGINT', () => apagar('Ctrl+C'));
 }
 
 main().catch(async (e) => {
   await registrar(`Error al arrancar: ${e.stack ?? e.message}`);
-  await unlink(FICHERO_BLOQUEO).catch(() => {});
   if (OCULTO) process.exit(1);
   console.error('\nNo se pudo arrancar el servidor. Pulsa Intro para cerrar.');
   process.stdin.once('data', () => process.exit(1));

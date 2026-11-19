@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gálibos · prueba de entorno 0.6</title>
+<title>Gálibos · prueba de entorno 0.7</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
@@ -50,16 +50,12 @@
   .metodo { border: 1px solid var(--borde); border-radius: 6px; padding: 10px; }
   .metodo h3 { font-size: 14px; margin: 0 0 6px; }
   .metodo .detalle { font-size: 12px; }
-  #sin-servidor { display: none; position: sticky; top: 0; z-index: 1; margin: 0 0 12px; padding: 10px 14px;
-                  border-radius: 8px; background: var(--mal-fondo); color: var(--mal); font-weight: 600; }
   #informe { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px;
              padding: 10px; min-height: 40px; }
 </style>
 </head>
 <body>
 <main>
-  <div id="sin-servidor" role="alert">Sin conexión con el servidor. Si lo has cerrado, vuelve a abrir la
-    prueba desde su acceso directo.</div>
   <h1>Prueba de entorno · app de gálibos</h1>
   <p class="intro">Comprueba que este equipo puede ejecutar la arquitectura prevista. Haz las pruebas en orden y,
     al terminar, pulsa <b>Copiar informe</b> y pégalo en la conversación.</p>
@@ -108,7 +104,7 @@
   </section>
 
   <section id="p-arranque">
-    <div class="cabecera"><h2>6. Arranque y cierre</h2><span class="estado">pendiente</span></div>
+    <div class="cabecera"><h2>6. Arranque e instancia única</h2><span class="estado">pendiente</span></div>
     <p class="ayuda">El servidor debe funcionar como proceso oculto, sin ventana en la barra de tareas.</p>
     <fieldset>
       <legend>Al pulsar el acceso directo, ¿apareció una ventana de Node en la barra de tareas?</legend>
@@ -117,22 +113,20 @@
       <label><input type="radio" name="ventana-node" value="sí, se quedó"> Sí, y se quedó</label>
     </fieldset>
     <p class="ayuda"><b>Instancia única.</b> Con esta página abierta, pulsa el acceso directo otra vez, o haz doble
-      clic dos veces seguidas. Debe abrirse otra pestaña con la prueba, sin arrancar otro servidor.
-      Después pulsa <b>Actualizar</b>: el contador de aperturas debe subir.</p>
-    <p class="ayuda"><b>Cierre automático.</b> Al final de todo, copia el informe, cierra todas las pestañas de la
-      prueba, espera 15 segundos y vuelve a abrirla desde el acceso directo. Este apartado mostrará el motivo
-      del cierre anterior; pulsa <b>Copiar informe</b> otra vez y pega también ese segundo informe.</p>
+      clic varias veces seguidas. Deben abrirse más pestañas con la prueba, sin arrancar otro servidor.
+      Después pulsa <b>Actualizar</b>: el contador de aperturas debe subir. En el Administrador de tareas,
+      en "Procesos en segundo plano", debe haber un solo "Node.js JavaScript Runtime".</p>
+    <fieldset>
+      <legend>¿Cuántos "Node.js JavaScript Runtime" hay en el Administrador de tareas?</legend>
+      <label><input type="radio" name="nodes" value="uno"> Uno</label>
+      <label><input type="radio" name="nodes" value="más de uno"> Más de uno</label>
+    </fieldset>
     <button data-accion="arranque">Actualizar</button>
     <div class="detalle"></div>
   </section>
 
   <section id="p-instalacion">
     <div class="cabecera"><h2>7. Instalación</h2><span class="estado">pendiente</span></div>
-    <fieldset>
-      <legend>¿Cómo la has instalado?</legend>
-      <label><input type="radio" name="metodo" value="instalador .exe"> Con el instalador</label>
-      <label><input type="radio" name="metodo" value="zip portable"> Con el zip portable</label>
-    </fieldset>
     <fieldset>
       <legend>¿Apareció el aviso azul de Windows (SmartScreen)?</legend>
       <label><input type="radio" name="smartscreen" value="no"> No</label>
@@ -204,9 +198,7 @@ async function arranque() {
     const i = await api('/api/info');
     const oculto = i.modo === 'oculto';
     marcar('p-arranque', oculto ? 'ok' : 'mal', oculto ? 'servidor oculto' : 'servidor con ventana',
-      `Modo del servidor: ${i.modo}\nPestañas conectadas: ${i.pestanas}\n` +
-      `Aperturas con el servidor ya en marcha: ${i.reaperturas}\n` +
-      `Cierre anterior: ${i.ultimoCierre ?? 'ninguno registrado'}`);
+      `Modo del servidor: ${i.modo}\nAperturas con el servidor ya en marcha: ${i.reaperturas}`);
   } catch (e) {
     marcar('p-arranque', 'mal', 'fallo', e.message);
   }
@@ -355,17 +347,17 @@ function respuesta(nombre) {
 function construirInforme() {
   const titulos = {
     'p-servidor': '1. Servidor', 'p-powershell': '2. PowerShell', 'p-dialogos': '3. Diálogos',
-    'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub', 'p-arranque': '6. Arranque y cierre',
+    'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub', 'p-arranque': '6. Arranque e instancia única',
   };
-  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.6', ''];
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.7', ''];
   for (const [id, titulo] of Object.entries(titulos)) {
     const r = resultados[id];
     lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);
     if (r?.detalle) lineas.push(r.detalle.split('\n').map((l) => '    ' + l).join('\n'));
   }
   lineas.push('', ...METODOS.map(([m, nombre]) => `Diálogo ${m} (${nombre}): ${respuesta('vista-' + m)}`),
-    `AutoCAD: ${respuesta('autocad')}`, `Ventana de Node al arrancar: ${respuesta('ventana-node')}`, `Instalación: ${respuesta('metodo')}`,
-    `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,
+    `AutoCAD: ${respuesta('autocad')}`, `Ventana de Node al arrancar: ${respuesta('ventana-node')}`,
+    `Procesos Node en el Administrador de tareas: ${respuesta('nodes')}`, `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,
     `Derechos de administrador: ${respuesta('admin')}`);
   const notas = document.getElementById('notas').value.trim();
   if (notas) lineas.push('', 'Notas:', notas);
@@ -384,7 +376,6 @@ async function informe() {
 }
 
 async function apagar() {
-  canal.close();
   try { await api('/api/apagar', {}); } catch { /* ya cerrado */ }
   document.body.innerHTML = '<main><h1>Servidor cerrado</h1><p class="intro">Ya puedes cerrar esta pestaña.</p></main>';
 }
@@ -396,20 +387,15 @@ document.addEventListener('click', (e) => {
 });
 document.getElementById('pegado').addEventListener('input', comprobarPegado);
 document.addEventListener('change', (e) => {
-  if (e.target.name === 'metodo' || e.target.name === 'smartscreen') {
+  if (e.target.name === 'smartscreen') {
     const bloqueado = respuesta('smartscreen') === 'sí, bloqueado';
     marcar('p-instalacion', bloqueado ? 'mal' : 'ok', bloqueado ? 'bloqueada' : 'completada');
   }
 });
 
 pintarMetodos();
-// Conexión permanente con el servidor: al cerrarse la última pestaña, el servidor se apaga solo.
-const canal = new EventSource('/api/eventos?t=' + encodeURIComponent(TOKEN));
-const avisoSinServidor = document.getElementById('sin-servidor');
-canal.onopen = () => { avisoSinServidor.style.display = 'none'; arranque(); };
-canal.onerror = () => { avisoSinServidor.style.display = 'block'; };
-
 probarServidor();
+arranque();
 probarPowershell();
 </script>
 </body>
