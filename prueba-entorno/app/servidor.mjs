@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const HOST = '127.0.0.1';
 // Puerto fijo: solo un proceso puede escuchar en él, así que hace de cerrojo de instancia única.
 const PUERTO = 47815;
@@ -217,6 +217,13 @@ async function escribirAtomico(ruta, contenido) {
 // ---------- API ----------
 
 let reaperturas = 0;
+
+// Ventana única: solo la ventana activa puede abrir diálogos y leer o escribir ficheros. El navegador ya
+// desactiva las demás pestañas del mismo navegador; esto cubre dos navegadores distintos a la vez.
+let ventanaActiva = null;
+let cambiosDeVentana = 0;
+let rechazosDeVentana = 0;
+const RUTAS_DE_VENTANA_ACTIVA = new Set(['POST /api/dialogo', 'POST /api/escribir', 'POST /api/leer']);
 let dialogoAbierto = false;
 let servidor;
 
@@ -227,6 +234,8 @@ const rutas = {
     versionPrueba: VERSION,
     modo: OCULTO ? 'oculto' : 'con ventana',
     reaperturas,
+    cambiosDeVentana,
+    rechazosDeVentana,
     node: process.version,
     ejecutable: abreviar(process.execPath),
     carpetaApp: abreviar(DIR_APP),
@@ -280,6 +289,13 @@ const rutas = {
     }
   },
 
+  'POST /api/activar': async ({ ventana }) => {
+    if (typeof ventana !== 'string' || !ventana) throw new Error('Falta la ventana');
+    if (ventana !== ventanaActiva) cambiosDeVentana++;
+    ventanaActiva = ventana;
+    return { ok: true };
+  },
+
   'POST /api/reapertura': async () => {
     reaperturas++;
     return { ok: true };
@@ -317,12 +333,17 @@ function crearManejador(token, puerto) {
       return enviar(res, 200, html, 'text/html; charset=utf-8');
     }
 
-    const ruta = rutas[`${req.method} ${url.pathname}`];
+    const clave = `${req.method} ${url.pathname}`;
+    const ruta = rutas[clave];
     if (!ruta) return enviar(res, 404, { error: 'No encontrado' });
     if (req.headers['x-token'] !== token) return enviar(res, 403, { error: 'Token no válido' });
     const origen = req.headers.origin;
     if (origen && !hostsValidos.some((h) => origen === `http://${h}`)) {
       return enviar(res, 403, { error: 'Origen no permitido' });
+    }
+    if (RUTAS_DE_VENTANA_ACTIVA.has(clave) && req.headers['x-ventana'] !== ventanaActiva) {
+      rechazosDeVentana++;
+      return enviar(res, 409, { error: 'La app está abierta en otra ventana', codigo: 'VENTANA_INACTIVA' });
     }
 
     try {

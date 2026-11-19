@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gálibos · prueba de entorno 0.7</title>
+<title>Gálibos · prueba de entorno 0.8</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
@@ -50,11 +50,21 @@
   .metodo { border: 1px solid var(--borde); border-radius: 6px; padding: 10px; }
   .metodo h3 { font-size: 14px; margin: 0 0 6px; }
   .metodo .detalle { font-size: 12px; }
+  #inactiva { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+              background: color-mix(in srgb, var(--fondo) 85%, transparent); padding: 16px; }
+  #inactiva.visible { display: flex; }
+  #inactiva div { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px;
+                  padding: 20px 24px; max-width: 420px; text-align: center; }
   #informe { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px;
              padding: 10px; min-height: 40px; }
 </style>
 </head>
 <body>
+<div id="inactiva" role="dialog" aria-modal="true">
+  <div><h2>La app está abierta en otra ventana</h2>
+    <p class="ayuda">Solo puede haber una ventana activa a la vez.</p>
+    <button data-accion="usarAqui">Usar aquí</button></div>
+</div>
 <main>
   <h1>Prueba de entorno · app de gálibos</h1>
   <p class="intro">Comprueba que este equipo puede ejecutar la arquitectura prevista. Haz las pruebas en orden y,
@@ -125,8 +135,25 @@
     <div class="detalle"></div>
   </section>
 
+  <section id="p-ventana">
+    <div class="cabecera"><h2>7. Ventana única</h2><span class="estado">pendiente</span></div>
+    <p class="ayuda">Con esta página abierta, pulsa el acceso directo otra vez. La pestaña nueva debe quedar activa
+      y esta debe taparse con el aviso "La app está abierta en otra ventana". Pulsa <b>Usar aquí</b> en esta:
+      ahora debe desactivarse la otra. Vuelve a esta pestaña y pulsa <b>Actualizar</b>.</p>
+    <p class="ayuda">Opcional, con dos navegadores: copia la dirección de esta pestaña, ábrela en otro navegador
+      (por ejemplo Edge si usas Chrome) e intenta guardar un fichero desde esta pestaña. El servidor debe
+      rechazarlo y esta pestaña debe desactivarse.</p>
+    <fieldset>
+      <legend>¿Se desactivó la pestaña anterior al abrir otra?</legend>
+      <label><input type="radio" name="ventana-unica" value="sí"> Sí</label>
+      <label><input type="radio" name="ventana-unica" value="no"> No</label>
+    </fieldset>
+    <button data-accion="ventana">Actualizar</button>
+    <div class="detalle"></div>
+  </section>
+
   <section id="p-instalacion">
-    <div class="cabecera"><h2>7. Instalación</h2><span class="estado">pendiente</span></div>
+    <div class="cabecera"><h2>8. Instalación</h2><span class="estado">pendiente</span></div>
     <fieldset>
       <legend>¿Apareció el aviso azul de Windows (SmartScreen)?</legend>
       <label><input type="radio" name="smartscreen" value="no"> No</label>
@@ -161,15 +188,48 @@ const TOKEN = new URLSearchParams(location.search).get('t') ?? '';
 const TEXTO_PORTAPAPELES = '_.PLINE\n0,0\n10,0\n10,5\n0,5\n_C\n';
 const resultados = {};
 
+const VENTANA = crypto.randomUUID();
+
 async function api(ruta, cuerpo) {
   const r = await fetch(ruta, {
     method: cuerpo === undefined ? 'GET' : 'POST',
-    headers: { 'x-token': TOKEN, 'content-type': 'application/json' },
+    headers: { 'x-token': TOKEN, 'x-ventana': VENTANA, 'content-type': 'application/json' },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
   const datos = await r.json();
+  if (datos.codigo === 'VENTANA_INACTIVA') desactivar();
   if (!r.ok) throw new Error(datos.error ?? `HTTP ${r.status}`);
   return datos;
+}
+
+// ---------- ventana única ----------
+// Cada pestaña pide el mismo cerrojo del navegador (Web Locks API) quitándoselo a quien lo tenga.
+// La pestaña que lo pierde se desactiva; "Usar aquí" lo vuelve a pedir.
+
+const CERROJO = 'free-rail-gauging-ventana-activa';
+
+function desactivar() {
+  document.getElementById('inactiva').classList.add('visible');
+}
+
+function tomarVentana() {
+  navigator.locks.request(CERROJO, { steal: true }, async () => {
+    document.getElementById('inactiva').classList.remove('visible');
+    await api('/api/activar', { ventana: VENTANA }).catch(() => {});
+    ventana();
+    await new Promise(() => {}); // el cerrojo se mantiene hasta que otra pestaña lo quite
+  }).catch(desactivar); // otra pestaña nos ha quitado el cerrojo
+}
+
+async function ventana() {
+  try {
+    const i = await api('/api/info');
+    const activa = !document.getElementById('inactiva').classList.contains('visible');
+    marcar('p-ventana', activa ? 'ok' : 'aviso', activa ? 'esta ventana está activa' : 'esta ventana está inactiva',
+      `Cambios de ventana activa: ${i.cambiosDeVentana}\nOperaciones rechazadas a ventanas inactivas: ${i.rechazosDeVentana}`);
+  } catch (e) {
+    marcar('p-ventana', 'mal', 'fallo', e.message);
+  }
 }
 
 function marcar(id, estado, texto, detalle) {
@@ -348,8 +408,9 @@ function construirInforme() {
   const titulos = {
     'p-servidor': '1. Servidor', 'p-powershell': '2. PowerShell', 'p-dialogos': '3. Diálogos',
     'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub', 'p-arranque': '6. Arranque e instancia única',
+    'p-ventana': '7. Ventana única',
   };
-  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.7', ''];
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.8', ''];
   for (const [id, titulo] of Object.entries(titulos)) {
     const r = resultados[id];
     lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);
@@ -357,7 +418,8 @@ function construirInforme() {
   }
   lineas.push('', ...METODOS.map(([m, nombre]) => `Diálogo ${m} (${nombre}): ${respuesta('vista-' + m)}`),
     `AutoCAD: ${respuesta('autocad')}`, `Ventana de Node al arrancar: ${respuesta('ventana-node')}`,
-    `Procesos Node en el Administrador de tareas: ${respuesta('nodes')}`, `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,
+    `Procesos Node en el Administrador de tareas: ${respuesta('nodes')}`,
+    `Pestaña anterior desactivada: ${respuesta('ventana-unica')}`, `SmartScreen: ${respuesta('smartscreen')}`, `Antivirus: ${respuesta('antivirus')}`,
     `Derechos de administrador: ${respuesta('admin')}`);
   const notas = document.getElementById('notas').value.trim();
   if (notas) lineas.push('', 'Notas:', notas);
@@ -380,7 +442,7 @@ async function apagar() {
   document.body.innerHTML = '<main><h1>Servidor cerrado</h1><p class="intro">Ya puedes cerrar esta pestaña.</p></main>';
 }
 
-const acciones = { guardar, abrir, copiar, internet, arranque, informe, apagar };
+const acciones = { guardar, abrir, copiar, internet, arranque, ventana, usarAqui: tomarVentana, informe, apagar };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-accion]');
   if (b) acciones[b.dataset.accion](b);
@@ -394,6 +456,7 @@ document.addEventListener('change', (e) => {
 });
 
 pintarMetodos();
+tomarVentana();
 probarServidor();
 arranque();
 probarPowershell();

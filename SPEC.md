@@ -100,6 +100,7 @@ Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor me
 - **Proceso oculto.** El acceso directo lanza `node.exe`, que se relanza a sí mismo como proceso oculto e independiente y termina. El servidor no aparece en la barra de tareas, solo en "Procesos en segundo plano" del Administrador de tareas. Al arrancar puede verse un instante la consola minimizada del primer proceso. No se usan VBScript, `powershell -WindowStyle Hidden` ni `conhost --headless`, porque los vigilan los antivirus, ni se modifica `node.exe`, porque se perdería su firma.
 - **Instancia única.** El puerto fijo hace de cerrojo: Windows solo deja que un proceso escuche en él, y la reserva es atómica. Al arrancar se comprueba si ya hay un servidor que responde, y si lo hay solo se abre el navegador. Si varios clics arrancan a la vez, solo uno consigue el puerto; los demás esperan a que ese servidor responda, abren el navegador y terminan. Así nunca se acumulan servidores. Si otra aplicación ocupara el puerto, el servidor no arranca y lo anota en el registro.
 - **Cierre.** El servidor sigue en marcha hasta que se cierra desde la interfaz, desde el desinstalador o al cerrar la sesión de Windows. Si se deja de trabajar puede quedar ese único proceso, lo que se acepta.
+- **Ventana única.** Solo una pestaña o ventana de la aplicación está activa, como en WhatsApp Web. Cada pestaña pide el mismo cerrojo del navegador (Web Locks API) quitándoselo a quien lo tenga; la que lo pierde se tapa con el aviso "La app está abierta en otra ventana" y un botón "Usar aquí" para recuperarlo. Como dos navegadores distintos no comparten cerrojos, el servidor hace además de árbitro: la pestaña activa se lo comunica, y el servidor rechaza los diálogos y la lectura y escritura de ficheros que lleguen de cualquier otra, que entonces se desactiva. Así nunca hay dos ventanas editando y guardando a la vez.
 - **Registro.** Sin consola visible, los mensajes y errores del servidor, incluido el motivo de cada cierre, van a un fichero en `%LOCALAPPDATA%`.
 - **Consumo.** En reposo, `node.exe` apenas usa CPU y ocupa unas decenas de megas de memoria.
 
@@ -122,6 +123,7 @@ Resultados en un equipo con Windows 11 y derechos de administrador:
 | 0.5.0 | PowerShell con y sin ventana siempre delante, para la prueba en el equipo corporativo. |
 | 0.6.0 | Servidor oculto, instancia única con fichero de bloqueo y cierre automático al cerrar la última pestaña. Sustituida por la 0.7.0 sin probarse. |
 | 0.7.0 | Servidor oculto e instancia única con el puerto fijo como cerrojo, sin cierre automático. Solo instalador. |
+| 0.8.0 | Añade la ventana única. |
 
 Falta repetir la prueba en un equipo corporativo sin derechos de administrador, con el instalador descargado de internet, porque la ausencia de SmartScreen solo es concluyente en ese caso.
 

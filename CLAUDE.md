@@ -36,6 +36,7 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 - `server` no importa ni `core` ni `export`.
 - Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor con PowerShell, que recibe la ruta y trabaja con ella. Por defecto se muestran siempre delante; una opción los abre sin ventana siempre delante si un antivirus o una política pone problemas (ver `SPEC.md`, sección 7).
 - `export` depende de los tipos de `core`, pero no de sus procedimientos.
+- Solo una ventana de la aplicación está activa a la vez. El servidor rechaza los diálogos y el acceso a ficheros de cualquier otra (ver `SPEC.md`, sección 10).
 
 ## Reglas del proyecto
 
