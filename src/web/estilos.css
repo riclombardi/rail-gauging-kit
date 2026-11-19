@@ -1,0 +1,218 @@
+/* Herramienta de ingeniería: una hoja de cálculo sobria, cabeceras en azul de plano, números en
+   monoespaciada alineados, y el color solo para lo combinado, lo que depende o lo que requiere atención.
+   Fuentes del sistema: la aplicación no carga nada de internet. */
+:root {
+  --fondo: #f3f5f8;
+  --superficie: #ffffff;
+  --texto: #18212c;
+  --suave: #5a6878;
+  --borde: #d3dae3;
+  --cabecera: #1f4a78;
+  --cabecera-texto: #ffffff;
+  --subcabecera: #dbe6f2;
+  --acento: #1f6fb8;
+  --acento-texto: #ffffff;
+  --combinada: #eef4fb;
+  --peligro: #b3261e;
+  --aviso: #8a5300;
+  --aviso-fondo: #fff4dc;
+  --ok: #1d7a46;
+  --ok-fondo: #e3f4ea;
+  --foco: #1f6fb8;
+  --menu: #e8ecf1;
+  --menu-hover: #dde3ea;
+  --fuente: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  color-scheme: light;
+}
+/* Tema oscuro: elegido en la configuración (data-tema="oscuro") o, con «sistema», si lo pide Windows o el navegador. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
+    --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
+    --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
+  }
+}
+:root[data-tema="oscuro"] {
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
+    --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
+    --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 var(--fuente); }
+/* Marco de la aplicación: el menú de secciones a la izquierda, de lado a lado de la ventana, y la
+   sección elegida a la derecha, con su propio desplazamiento. */
+#app { display: grid; grid-template-columns: 86px minmax(0, 1fr); height: 100%; }
+.menu-secciones { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; background: var(--menu); border-right: 1px solid var(--borde); }
+.boton-seccion {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin: 0 4px; padding: 8px 2px 7px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--suave); font-size: 11px; line-height: 1.2; text-align: center;
+}
+.boton-seccion:hover { background: var(--menu-hover); color: var(--texto); }
+.boton-seccion[aria-current="page"] { color: var(--acento); font-weight: 600; }
+.boton-seccion[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--acento); }
+.boton-seccion .icono { width: 24px; height: 24px; }
+.contenido { overflow: auto; }
+/* Columna central del ancho de la tabla: al ampliar la ventana, todo queda centrado y la tabla no cambia. */
+.seccion { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
+.seccion[hidden] { display: none; }
+
+.opciones { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
+.opcion { display: grid; gap: 6px; }
+.opcion .fila { display: flex; align-items: center; gap: 12px; }
+.opcion label { font-weight: 600; min-width: 80px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.fichero-abierto { font-style: italic; color: var(--suave); }
+.ayuda { margin: 0; color: var(--suave); font-size: 13px; }
+
+button { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--acento); }
+button:disabled { opacity: .45; cursor: default; }
+input { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 3px; padding: 2px 6px; }
+
+/* Desplegables al estilo de Teams: caja con línea inferior de acento, flecha que gira al abrir y lista
+   flotante con sombra, una marca ✓ junto a la opción elegida y un recuadro en la opción con el foco.
+   Es el <select> del sistema con `appearance: base-select` (WebView2 y Chromium recientes), así que el
+   teclado y la accesibilidad son los de siempre; donde no se admite, se ve el desplegable normal. */
+select { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px; padding: 3px 8px; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 200px;
+    padding: 5px 10px 4px 12px; border: 1px solid var(--borde); border-bottom: 1px solid var(--suave); border-radius: 4px;
+    background: var(--superficie); cursor: pointer; transition: border-color .1s;
+  }
+  select:hover { border-color: var(--suave); }
+  select:focus-visible, select:open { outline: none; border-bottom: 2px solid var(--acento); padding-bottom: 3px; }
+  select::picker-icon {
+    content: ""; width: 7px; height: 7px; margin: -4px 2px 0; border: solid var(--suave); border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg; transition: rotate .15s, margin .15s;
+  }
+  select:open::picker-icon { rotate: 225deg; margin-top: 4px; }
+  ::picker(select) {
+    margin-top: 4px; padding: 4px; border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie);
+    box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+  }
+  option { display: flex; align-items: center; padding: 7px 14px 7px 12px; border-radius: 4px; color: var(--texto); background: transparent; cursor: pointer; }
+  option:hover { background: var(--menu-hover); }
+  option:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+  option:checked { font-weight: inherit; }
+  /* La marca ✓ se dibuja con dos bordes, como la flecha, para no depender de la codificación del CSS. Todas
+     las opciones reservan su hueco, para que los textos queden alineados, y solo la elegida la muestra. */
+  option::checkmark { display: none; }
+  option::before {
+    content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--texto);
+    border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+  }
+  option:checked::before { visibility: visible; }
+}
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+
+/* Misma anchura que la tabla de debajo: width 0 hace que la barra no ensanche la columna, y min-width 100%
+   la estira hasta el ancho de la tabla. Si los botones no caben, se pasan a otra línea. */
+.barra { display: grid; gap: 8px; width: 0; min-width: 100%; box-sizing: border-box; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
+.fila-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.etiqueta-separada { margin-left: 16px; }
+.barra label { color: var(--suave); }
+.descripcion-grupo { width: 440px; }
+.separador { width: 1px; align-self: stretch; background: var(--borde); margin: 0 4px; }
+.hueco { flex: 1; }
+.estado-fichero { font-size: 12px; color: var(--suave); }
+.estado-fichero.con-cambios { color: var(--aviso); background: var(--aviso-fondo); border-radius: 999px; padding: 1px 10px; }
+.aviso { margin: 0; min-height: 1.45em; color: var(--aviso); font-size: 13px; }
+
+.marco-tabla { overflow: auto; justify-self: center; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.tabla-parametros { border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.tabla-parametros th, .tabla-parametros td { border: 1px solid var(--borde); padding: 3px 5px; }
+.tabla-parametros thead th { background: var(--cabecera); color: var(--cabecera-texto); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; padding: 4px 8px; }
+.tabla-parametros thead tr + tr th { background: var(--subcabecera); color: var(--texto); font-size: 13px; top: 30px; }
+.th-descripcion { text-align: left !important; min-width: 160px; }
+.th-parametro { min-width: 0; }
+.th-v { width: 1%; }
+tr.primera > td { border-top: 2px solid var(--cabecera); }
+
+td.descripcion { vertical-align: middle; color: var(--texto); font-size: 13px; }
+td.descripcion-grupo { vertical-align: middle; font-size: 13px; background: var(--superficie); }
+td.descripcion-sub { vertical-align: middle; font-size: 12.5px; color: var(--texto); white-space: pre-line; line-height: 1.25; }
+td.parametro { vertical-align: middle; text-align: center; background: var(--superficie); }
+.linea-simbolo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.simbolo { font-size: 17px; line-height: 1.2; }
+.unidad { justify-self: end; font-size: 11.5px; color: var(--suave); }
+.simbolo math { font-family: "Cambria Math", "STIX Two Math", math; }
+.dependencias { display: flex; flex-wrap: nowrap; justify-content: center; gap: 3px; margin-top: 4px; }
+.chip { font-size: 10.5px; white-space: nowrap; border-radius: 999px; padding: 0 5px; color: var(--suave); background: var(--fondo); }
+.chip[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); background: var(--combinada); font-weight: 600; }
+.boton-icono { width: 20px; height: 20px; padding: 0; line-height: 1; border-radius: 50%; color: var(--acento); flex: none; }
+
+td.v { background: var(--fondo); white-space: nowrap; font-family: var(--mono); font-size: 12.5px; padding: 3px 5px; }
+td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fuente); }
+.intervalo { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.intervalo .num { min-width: 3ch; text-align: right; }
+.op-boton { font-family: var(--mono); padding: 0 4px; }
+.infinito { width: calc(3ch + 14px); flex: none; text-align: center; font-size: 1.15em; }
+.campo-hasta { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
+.acciones-tramo { display: inline-flex; gap: 2px; margin-left: 4px; min-width: 42px; }
+
+td.valor { padding: 0; }
+td.valor input { width: 100%; min-width: 7ch; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 5px 4px; }
+td.valor.combinada { background: var(--combinada); }
+td.valor input:focus { background: var(--superficie); outline: 2px solid var(--foco); outline-offset: -2px; }
+td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
+
+.problemas { background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--aviso); border-radius: 6px; padding: 10px 14px; }
+.problemas.sin-problemas { border-left-color: var(--ok); }
+.problemas p { margin: 0 0 4px; color: var(--suave); }
+.problemas ul { margin: 4px 0 0; padding-left: 18px; }
+
+.menu { position: fixed; z-index: 10; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); padding: 4px; display: grid; min-width: 220px; }
+.menu button { border: 0; text-align: left; padding: 6px 10px; }
+.menu button:hover, .menu button:focus { background: var(--combinada); }
+.menu-vacio { margin: 0; padding: 6px 10px; color: var(--suave); }
+
+.pregunta { border: 1px solid var(--borde); border-radius: 8px; padding: 16px 18px; background: var(--superficie); color: var(--texto); max-width: 440px; }
+.pregunta::backdrop { background: rgb(0 0 0 / .35); }
+.pregunta p { margin: 0 0 14px; }
+.pregunta .botones { display: flex; justify-content: flex-end; gap: 8px; }
+.pregunta .principal { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+
+.simbolo-parametro { display: inline-flex; flex-direction: column; align-items: center; }
+.simbolo-parametro .cursiva { font-style: italic; }
+
+/* Desplegable editable de grupos: un campo y una flecha dentro de una caja con el aspecto de los <select>,
+   y una lista flotante (popover) con la marca del grupo elegido y las acciones debajo. */
+.combo {
+  display: inline-flex; align-items: center; width: 200px; border: 1px solid var(--borde); border-bottom: 1px solid var(--suave);
+  border-radius: 4px; background: var(--superficie);
+}
+.combo:hover { border-color: var(--suave); }
+.combo:focus-within, .combo.abierto { border-bottom: 2px solid var(--acento); margin-bottom: -1px; }
+.combo-texto { flex: 1; min-width: 0; border: 0; background: transparent; padding: 5px 4px 4px 12px; font-weight: 600; }
+.combo-texto:focus { outline: none; }
+.combo-flecha { align-self: stretch; display: grid; place-items: center; width: 32px; padding: 0; border: 0; background: transparent; }
+.combo-flecha::before {
+  content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid var(--suave); border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg; transition: rotate .15s, margin .15s;
+}
+.combo.abierto .combo-flecha::before { rotate: 225deg; margin-top: 4px; }
+.combo-lista {
+  position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid var(--borde); border-radius: 6px; color: var(--texto);
+  background: var(--superficie); box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+}
+.combo-lista:popover-open { display: grid; }
+.combo-lista button { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 7px 14px 7px 12px; background: transparent; text-align: left; }
+.combo-lista button:hover:not(:disabled) { background: var(--menu-hover); }
+.combo-lista button:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+.combo-opcion::before {
+  content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--texto);
+  border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+}
+.combo-opcion[aria-selected="true"]::before { visibility: visible; }
+.combo-accion { padding-left: 34px !important; color: var(--suave) !important; }
+.combo-lista hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 0; }

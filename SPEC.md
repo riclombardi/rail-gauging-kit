@@ -6,7 +6,11 @@ Calcular gálibos ferroviarios según EN 15273, para infraestructura y para mate
 
 ## 2. Estructura de la aplicación
 
-La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
+La aplicación se organiza en grandes secciones, cada una en su propia pantalla. Como en Teams, un menú fijo a la izquierda tiene un botón por sección, con su icono y un texto corto debajo, y la sección elegida ocupa el resto de la ventana. Hoy hay dos: **Parámetros de vía**, con una vía en perspectiva como icono (dos carriles que convergen como una A mayúscula), y **Configuración**, con la rueda de engranaje.
+
+Todas las secciones se crean al arrancar y solo se ve la elegida, así que al volver a una sección está como se dejó, con sus cambios sin guardar y su historial de deshacer. El teclado (Ctrl+S, Ctrl+Z, Ctrl+Y) solo actúa sobre la sección a la vista, que también da el título de la ventana. Al cerrar la aplicación se pregunta a cada sección, empezando por la visible. Cada sección es independiente (`src/web/secciones/seccion.ts`): el marco (`src/web/aplicacion.ts`) no sabe lo que hay dentro.
+
+Los desplegables siguen el estilo de Teams: una caja con línea inferior de acento y una flecha que gira al abrirse, y una lista flotante con sombra en la que la opción elegida lleva una marca ✓ y la que tiene el foco, un recuadro. Son el `<select>` del sistema con `appearance: base-select`, que WebView2 admite, solo con CSS: el teclado y la accesibilidad no cambian, y donde no se admite se ve el desplegable normal.
 
 **Ambientes de cálculo.** Cada uno corresponde a un método y un ámbito, con sus propios trabajos:
 
@@ -19,9 +23,9 @@ La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
 - **Contornos de referencia y reglas asociadas.** Los contornos (G1, GA, GB, GC, nacionales...) y las reglas que los acompañan.
 - **Parámetros de vía.** Valores como el ancho, la distancia entre carriles o las tolerancias que usan los cálculos.
 
-**Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales.
+**Configuración de la aplicación.** Idioma, tema de colores, carpeta de trabajo, actualizaciones y demás opciones generales. De momento tiene el idioma y el tema: según el sistema (el de partida), claro u oscuro. El tema se aplica al momento, también a la barra de título de la ventana, y se recuerda en el almacenamiento de la ventana, como el idioma. Con «según el sistema», la aplicación sigue el modo de Windows para las aplicaciones y la vista previa sigue el del navegador, por eso pueden verse distintas.
 
-Las bibliotecas son editables para que la aplicación pueda publicarse sin datos protegidos por derechos de autor: se distribuye sin los contornos y reglas de EN 15273 transcritos, y cada usuario los introduce o importa desde un fichero propio (sección 6).
+Las bibliotecas son editables: cada usuario puede añadir y modificar contornos, reglas y parámetros de vía, e importarlos o exportarlos como ficheros (sección 6).
 
 ## 3. Alcance de la primera versión
 
@@ -73,8 +77,38 @@ Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e
 - Viven en el perfil del usuario, fuera de la carpeta de instalación, para que sobrevivan a las actualizaciones.
 - Se editan en sus secciones de la aplicación, con validación, y se pueden exportar e importar como ficheros para compartirlas o hacer copia.
 - Cada elemento de biblioteca tiene un identificador estable y una versión; su huella permite detectar cambios.
-- La aplicación se distribuye sin datos protegidos por derechos de autor. Podrá incluir, como ejemplo, datos de fuentes de libre acceso.
 - Nunca se escriben valores normativos en el código: todos salen de las bibliotecas.
+
+### Colecciones de parámetros de vía
+
+La biblioteca de parámetros de vía guarda **colecciones**, como se cargaban normativas distintas en alineaciones-planta. Una colección es un fichero con uno o varios **grupos** de valores independientes, por ejemplo "standard", "experimental" y "andenes": cada grupo tiene un nombre, que lo identifica y no se repite en la colección, una descripción libre y su propia copia completa de los criterios y los parámetros, como si fuera el fichero entero repetido. Las ediciones de grupos (`grupos.ts`) los renombran, duplican el elegido justo detrás con un nombre libre (`standard 2`) y los quitan, sin dejar nunca la colección sin grupos. Cada colección es un fichero JSON con la doble extensión `.track.json` (`src/core/parametrosVia/`), que el diálogo de guardar propone y filtra; si el nombre elegido no la tiene, se añade (y un `.json` suelto pasa a `.track.json`). Al abrir se puede elegir también cualquier JSON, para las colecciones guardadas antes, que conservan su nombre al volver a guardarlas. Cada grupo contiene:
+
+- **Criterios**, declarados una vez para toda la colección y en un orden fijo: de **lista**, con valores cerrados (tipo de vía: sin balasto, balasto en mal estado, balasto en buen estado; lado: interior, exterior), y de **intervalos**, para magnitudes numéricas como la velocidad, con un mínimo desde el que empieza el primer tramo.
+- **Parámetros** (`T_voie`, `T_D`, `T_osc`...), fijos: son los del catálogo de la aplicación (`catalogo.ts`), con su símbolo, y sus descripciones están en los ficheros de traducción. Una colección no puede añadir, quitar ni renombrar parámetros: guarda, para cada uno, sus tramos y un **árbol** que usa solo los criterios de los que depende, siempre en el orden de la colección y una sola vez por camino. Un criterio que no aparece en el árbol de un parámetro vale para todos sus valores: un parámetro sin criterios es un único valor.
+- En un criterio de lista, cada **rama** cubre uno o varios valores **contiguos y en el orden del criterio** (por ejemplo, las dos clases de balasto a la vez), y entre todas los reparten sin huecos ni repeticiones. En el editor, una rama es una celda combinada. Dos valores no contiguos con el mismo valor (sin balasto y balasto en buen estado en `T_osc`) van en ramas separadas: no hay vínculo entre ellas.
+- Los **tramos** de un criterio de intervalos son **únicos para cada parámetro**: el parámetro declara su tramificación (los finales de cada tramo, enteros, contiguos y crecientes desde el mínimo del criterio; cada final pertenece a su tramo si `incluido` y al siguiente si no, como en alineaciones-planta). El último tramo es siempre abierto y llega hasta el infinito, así que un parámetro que depende de la velocidad tiene al menos dos tramos. En el árbol, un nodo de ese criterio tiene un subárbol por tramo. Donde el criterio no aparece, el valor abarca todos los tramos: sin balasto, `T_D` vale lo mismo a cualquier velocidad. Por debajo del mínimo del criterio no hay valor.
+- Las hojas del árbol son números.
+
+**Validación**: `problemasColeccion` da los de la colección (sin grupos, grupos sin nombre o con el mismo nombre) y `problemasGrupo` los de cada grupo: parámetros que faltan o que no están en el catálogo, identificadores repetidos, criterios desconocidos, fuera de orden o de otro tipo, valores sin rama o en varias, ramas vacías o no contiguas, tramificaciones repetidas, sin uso o ausentes, tramos vacíos, decrecientes, no enteros, abiertos antes del final o un último tramo cerrado, nodos con un número de subárboles distinto del de tramos del parámetro, y valores no numéricos. Cada problema es un código con el parámetro y el camino del árbol donde está.
+
+**Consulta** (`prepararConsulta`): cada árbol se convierte una sola vez en una función, con los criterios de lista como índice de acceso directo. Un escenario da el valor de cada criterio (`{ tipo_via: "balasto_mal", lado: "exterior", V: 120 }`), y cada parámetro solo pide los de su camino. `resolverEscenario` resuelve todos los parámetros de una vez y devuelve los valores y los errores por separado. Cada valor viene con el camino del árbol del que sale, para enseñar su origen. Lo previsto es resolver una vez por escenario y lado, no por punto: el tipo de vía es fijo en cada línea y el cálculo reparte el lado al 50 % entre interior y exterior, así que basta con dos resoluciones.
+
+**Fichero** (`leerColeccion`, `serializarColeccion`): JSON legible con `version_esquema` 2 y la lista `grupos`. La versión 1, de un solo grupo en la raíz y sin descripción, se lee como una colección con ese grupo y se guarda ya en la versión 2. La lectura comprueba la forma, rechaza las claves desconocidas y da cada error con su ruta dentro del JSON. Los problemas de contenido se comprueban aparte, para que el editor pueda abrir una colección a medio hacer.
+
+**Editor.** Junto al título de la sección, en cursiva, el fichero abierto o «Nueva colección» si no hay ninguno (también con la de ejemplo). Encima de la tabla, una barra en dos líneas con la misma anchura que la tabla: en la primera, solo los botones (nueva, abrir, guardar, guardar como, deshacer y rehacer) y, a la derecha, el aviso de cambios sin guardar; en la segunda, el grupo y su descripción. El desplegable de grupos tiene el aspecto de los demás, pero su caja es un campo con el nombre del grupo elegido, que se renombra escribiendo en él (Enter confirma, Escape deshace); su lista muestra los grupos, con la marca en el elegido, y debajo las acciones de duplicar el grupo (se pasa a la copia con su nombre listo para cambiarlo) y quitarlo, tras preguntar. La tabla, la descripción y los problemas son del grupo elegido, y deshacer y rehacer abarcan toda la colección. El grupo elegido es de la interfaz y no se guarda en el fichero. Debajo, una tabla de tamaño fijo, centrada en la ventana, con un parámetro por fila en el orden del catálogo. A la izquierda, la descripción en dos columnas: los parámetros de un grupo («Desplazamiento vertical de la vía», «Oscilaciones por irregularidades») comparten una celda con la descripción común, algo más ancha que la de cada parámetro (unos 4/3), que tiene como mucho dos líneas; los demás ocupan las dos. Después, el símbolo en notación matemática (MathML) con su unidad ([m] o [deg]) alineada a la derecha y los botones de dependencia debajo; nada de esto se edita. Después, la columna V y, en las de valores, el tipo de vía y, debajo, el lado: con tres tipos de vía, seis columnas como máximo. Los números van centrados. Cada rama es una celda combinada que ocupa las columnas a las que se aplica su valor; sin dependencias, una sola celda cubre todas. Los parámetros que dependen de la velocidad tienen una fila por tramo y, en la columna V, sus tramos en una sola línea (`desde ≤ V ≤ hasta`, con el final de hasta tres cifras y los botones para dividir y unir al final), editables como en alineaciones-planta; el último tramo muestra `desde < V < ∞` y su final no se edita; donde el valor no depende de la velocidad, la celda se combina en vertical sobre todos los tramos. Bajo cada parámetro, unos botones activan o quitan cada dependencia, con etiquetas cortas de las traducciones («Vía», «Lado», «Velocidad»). Los botones son siempre coherentes con las celdas: al unir celdas o tramos, el núcleo quita la dependencia que deja de distinguir algo (un criterio de lista con una sola celda, o un criterio de intervalos con un único tramo), allí donde ocurra, y la columna V vuelve a mostrar el guion. Al activar la velocidad, el parámetro empieza con dos tramos, de 0 a 80 y de 80 a infinito, con el mismo valor en los dos.
+
+`K` y `k` irán en una tabla aparte, porque tienen otras particularidades.
+
+### Fórmulas
+
+Un valor de biblioteca es un número o una fórmula en las variables que declara su tabla (`src/core/formula.ts`, adaptado del procesador de fórmulas de alineaciones-planta).
+
+- Admite números con coma o punto decimal, variables, `+ - * / ^`, el menos unario, paréntesis y las funciones `sqrt`, `abs`, `min` y `max`. Los argumentos se separan con `;`, porque la coma es el separador decimal.
+- La multiplicación puede omitirse delante de una variable, una función o un paréntesis (`2V`, `2(V+1)`, `R h`), con la misma prioridad que `*`. La potencia es asociativa por la derecha y el menos unario va por debajo de ella (`-V^2` es `-(V^2)`).
+- Los nombres de variable pueden tener varias letras, letras griegas y subíndices (`h_0`, `Δ`). Si un nombre no existe tal cual, se acepta la única variable que coincide sin distinguir mayúsculas.
+- Se guarda en forma canónica: punto decimal, sin espacios salvo entre dos variables multiplicadas, y con los paréntesis escritos, que se conservan también para dibujarla.
+- Los errores de escritura son códigos (paréntesis sin cerrar, variable desconocida, número de argumentos...), que traduce la interfaz.
+- Analizador propio, sin `eval`. Cada fórmula se analiza una vez y se reutiliza.
 
 ### Configuración
 
@@ -105,7 +139,7 @@ El autoguardado es una escritura atómica (fichero temporal y renombrado), con r
 
 - **Instalador NSIS por usuario**, generado por Tauri, en la carpeta del usuario (`%LOCALAPPDATA%`), sin preguntas ni derechos de administrador, con acceso directo y desinstalación desde Configuración > Aplicaciones. Si el equipo no tiene WebView2, el instalador lo descarga; Windows 10 y 11 ya lo traen.
 - **Versiones.** Compilaciones de desarrollo en cada cambio (`1.0.0-dev.<fecha>.<commit>`), alfas en los hitos (`v1.0.0-alpha.N`), betas (`v1.0.0-beta.N`) y estables (`v1.0.0`). Las alfas y betas se publican como pre-release. El trabajo diario se hace en ramas que se integran en `main`; una rama `release/X.Y` solo si hay que estabilizar una beta mientras sigue el desarrollo.
-- **Publicación.** GitHub Actions compila el instalador en Windows y crea la Release; esta sesión no puede crear Releases ni subir etiquetas.
+- **Publicación.** Las versiones de prueba se compilan para Windows desde Linux en la propia sesión, con cargo-xwin (`scripts/instalador-windows.sh`), sin gastar minutos de GitHub Actions. Las versiones que se publican las compila GitHub Actions en Windows y crea la Release, solo al subir a `main` o a mano; la comprobación de la versión corre en Linux para no arrancar una máquina Windows en vano. Esta sesión no puede crear Releases ni subir etiquetas.
 - **Actualizaciones** con el actualizador de Tauri desde GitHub Releases, con canales: estable por defecto, beta opcional y desarrollo solo para el desarrollador. El actualizador exige firmar los paquetes con una clave propia, distinta de la firma de código, que se guardará como secreto de GitHub. Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales y no se incluye ningún token en la aplicación, así que las actualizaciones automáticas se activarán al hacerlo público.
 - **Firma de código**, pendiente (sección 14). Sin firma, SmartScreen muestra "Windows protegió su PC" con "Unknown publisher" en la primera instalación, y en el equipo corporativo permite continuar con "Run anyway".
   - La firma afecta al instalador y al ejecutable de la aplicación, que se ejecuta en cada arranque.
@@ -116,11 +150,19 @@ El autoguardado es una escritura atómica (fichero temporal y renombrado), con r
 
 ## 11. Idiomas
 
-Interfaz en español en la primera versión, con todos los textos en ficheros de traducción. La parte de escritorio devuelve códigos de error, no textos. Números según el idioma. Terminología oficial de EN 15273 en cada idioma.
+La interfaz empieza en español, pero ya es multi-idioma (`src/web/i18n/`):
 
-## 12. Licencia y derechos de autor
+- **Un fichero de traducción por idioma**, con las mismas claves: `es.json` (idioma de partida) y `en.json`. El código solo usa claves (`t('barra.guardar')`); si a un idioma le falta un texto, se usa el español.
+- **Terminología oficial de EN 15273 en cada idioma.** En español, la de la versión UNE-EN (por ejemplo, «Desplazamiento de vía», «Desviación del peralte», «Oscilaciones por irregularidades»); en inglés, la de EN 15273 («Lateral track position», «Cross level variation», «Oscillations»). Las descripciones de los parámetros y las notas de sus símbolos («solidario», *attached*) están en `parametrosVia`.
+- **Números según el idioma**: el separador decimal es un texto más de la traducción (`formato.separadorDecimal`). Se leen siempre con coma o con punto.
+- **Los códigos de error y de problema** del núcleo y de la parte de escritorio se traducen en la interfaz.
+- **`tests/traducciones.test.ts`** exige que todos los idiomas tengan las mismas claves, los mismos datos entre llaves y ningún texto vacío, y que cada parámetro del catálogo y cada código del núcleo tenga texto. Un texto nuevo sin traducir hace fallar las pruebas.
+- **Idioma elegido**: se cambia en la sección de configuración y se recuerda en el almacenamiento de la ventana (pasará al JSON de configuración). Al cambiarlo, la aplicación rehace todas las secciones en el idioma nuevo sin recargar la página y vuelve a la que estaba a la vista; lo que una sección no puede perder (en el editor, la colección, su historial y su fichero) vive fuera de ella y pasa a la sección nueva, así que no se pierde nada sin guardar.
+- **Pendiente:** los nombres de los criterios y de sus valores (tipo de vía, lado, velocidad) son datos de cada colección, no textos de la interfaz, así que hoy no se traducen.
 
-AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se transcriben al repositorio texto, tablas ni figuras de EN 15273; se implementan sus métodos de cálculo, y los datos de referencia van en bibliotecas que cada usuario carga (sección 6). No se suben datos de proyectos reales.
+## 12. Licencia
+
+AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se suben datos de proyectos reales ni de clientes.
 
 ## 13. Pruebas de entorno
 
@@ -135,13 +177,13 @@ Antes de escribir la aplicación se probó la arquitectura en un equipo personal
 
 **Decisión:** Tauri. Elimina de raíz los problemas de los diálogos y, con ellos, el servidor, el puerto, el token, PowerShell y el control de pestañas, y mantiene la interfaz web, `core` y `export` en TypeScript. El coste es un ejecutable propio que conviene firmar y algo de Rust en la parte de escritorio.
 
-`prueba-tauri/` se conserva temporalmente en `main` como referencia para empezar la aplicación. Su flujo de publicación solo se lanza a mano.
+`prueba-tauri/` se retiró al empezar la aplicación, que parte de ella.
 
 ## 14. Decisiones pendientes
 
 - Alcance de la primera versión (sección 3).
-- Formato de las bibliotecas: estructura de los contornos de referencia y sus reglas, y de los parámetros de vía.
-- Extensiones de los ficheros de trabajo y de biblioteca.
-- Origen de los datos de ejemplo de libre acceso, si se incluyen.
-- Framework de interfaz.
+- Formato de la biblioteca de contornos de referencia y sus reglas, y de la tabla de `K` y `k`.
+- Extensiones de los ficheros de trabajo y de biblioteca (de momento, las colecciones de parámetros de vía se guardan como `.json`).
+- Qué contornos, reglas y parámetros de vía se distribuyen con la aplicación.
+- Framework de interfaz: de momento TypeScript sin framework, como alineaciones-planta; se revisará si la interfaz crece.
 - Firma del código (sección 10).

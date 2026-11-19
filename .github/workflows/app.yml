@@ -1,0 +1,94 @@
+# Compila free-rail-gauging en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
+# cuando la versión de src-tauri/tauri.conf.json aún no está publicada. Antes pasa las pruebas.
+# Se lanza al subir a main o a mano (pestaña Actions). Las versiones de prueba de la rama de trabajo se
+# compilan en la sesión con cargo-xwin, sin gastar minutos (CLAUDE.md, «Publicación»).
+name: Aplicación
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'src-tauri/**'
+      - 'datos/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # La comprobación corre en Linux, donde el minuto cuenta una vez; la máquina Windows, donde cuenta doble,
+  # solo arranca si hay que compilar una versión nueva.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publicar: ${{ steps.version.outputs.publicar }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar si la versión ya está publicada
+        id: version
+        run: |
+          VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "app-v$VERSION" > /dev/null 2>&1; then
+            echo "La versión $VERSION ya está publicada: no se hace nada."
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+  instalador:
+    needs: version
+    if: needs.version.outputs.publicar == 'si'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas y tipos
+        run: npm test && npm run typecheck
+
+      - name: Caché de Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Generar los iconos
+        run: npx tauri icon src-tauri/icono.svg
+
+      - name: Construir el instalador
+        run: npx tauri build
+
+      - name: Publicar la versión
+        run: |
+          ORIGEN="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
+          EXE="FreeRailGauging-Setup-$VERSION.exe"
+          cp "$ORIGEN" "$EXE"
+          SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
+          gh release create "app-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
+            --title "free-rail-gauging $VERSION" \
+            --notes "Versión de prueba de free-rail-gauging $VERSION, compilada desde la rama ${GITHUB_REF_NAME}. Instala por usuario sin derechos de administrador.
+
+          SHA-256 del instalador: \`$SHA\`"

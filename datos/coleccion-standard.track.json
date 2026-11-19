@@ -1,0 +1,375 @@
+{
+  "version_esquema": 2,
+  "grupos": [
+    {
+      "nombre": "standard",
+      "descripcion": "Valores de partida para probar la aplicación",
+      "criterios": [
+        {
+          "id": "tipo_via",
+          "nombre": "Tipo de vía",
+          "tipo": "lista",
+          "valores": [
+            {
+              "id": "sin_balasto",
+              "nombre": "Sin balasto"
+            },
+            {
+              "id": "balasto_mal",
+              "nombre": "Balasto mal estado"
+            },
+            {
+              "id": "balasto_bueno",
+              "nombre": "Balasto buen estado"
+            }
+          ]
+        },
+        {
+          "id": "lado",
+          "nombre": "Lado",
+          "tipo": "lista",
+          "valores": [
+            {
+              "id": "interior",
+              "nombre": "Interior"
+            },
+            {
+              "id": "exterior",
+              "nombre": "Exterior"
+            }
+          ]
+        },
+        {
+          "id": "V",
+          "nombre": "Velocidad",
+          "tipo": "intervalos",
+          "unidad": "km/h",
+          "minimo": 0
+        }
+      ],
+      "parametros": [
+        {
+          "id": "T_voie",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal",
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "valor": 0.025
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_No",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal",
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "valor": 0.021
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_Nu_a",
+          "tramificaciones": [],
+          "arbol": {
+            "valor": 0.005
+          }
+        },
+        {
+          "id": "T_Nu_na",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal",
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "valor": 0.021
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_D",
+          "tramificaciones": [
+            {
+              "criterio": "V",
+              "tramos": [
+                {
+                  "hasta": 80,
+                  "incluido": true
+                },
+                {
+                  "hasta": null,
+                  "incluido": true
+                }
+              ]
+            }
+          ],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal",
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "criterio": "V",
+                  "tramos": [
+                    {
+                      "valor": 0.02
+                    },
+                    {
+                      "valor": 0.015
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_osc",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.007
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.039
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.013
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.065
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "valores": [
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.007
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.039
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_osc_alfa",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.1
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.6
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "valores": [
+                  "balasto_mal"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.2
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 1
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "valores": [
+                  "balasto_bueno"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.1
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.6
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_charge",
+          "tramificaciones": [],
+          "arbol": {
+            "valor": 0.77
+          }
+        },
+        {
+          "id": "T_susp",
+          "tramificaciones": [],
+          "arbol": {
+            "valor": 0.23
+          }
+        }
+      ]
+    }
+  ]
+}

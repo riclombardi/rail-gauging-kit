@@ -1,0 +1,231 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { prepararConsulta } from '../src/core/parametrosVia/consulta';
+import {
+  activarDependencia,
+  cambiarHasta,
+  cambiarIncluido,
+  cambiarDescripcion,
+  grupoNuevo,
+  dividirTramo,
+  ErrorEdicion,
+  escribirValor,
+  nodoEn,
+  puedeUnirConSiguiente,
+  quitarDependencia,
+  quitarDependenciaPierdeValores,
+  separarRama,
+  unirRamaConSiguiente,
+  unirTramoConAnterior,
+} from '../src/core/parametrosVia/edicion';
+import { leerColeccion } from '../src/core/parametrosVia/fichero';
+import type { GrupoParametrosVia, NodoLista } from '../src/core/parametrosVia/modelo';
+import { problemasGrupo } from '../src/core/parametrosVia/validacion';
+
+function standard(): GrupoParametrosVia {
+  const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
+  if (!l.ok) throw new Error(JSON.stringify(l.errores));
+  return l.coleccion.grupos[0]!;
+}
+
+const parametro = (c: GrupoParametrosVia, id: string) => c.parametros.find((p) => p.id === id)!;
+const valor = (c: GrupoParametrosVia, id: string, escenario: Record<string, string | number>) => {
+  const r = prepararConsulta(c).resolver(id, escenario);
+  return r.ok ? r.valor : r.error.codigo;
+};
+const sinProblemas = (c: GrupoParametrosVia) => expect(problemasGrupo(c)).toEqual([]);
+const codigoDe = (f: () => unknown) => {
+  try {
+    f();
+  } catch (e) {
+    if (e instanceof ErrorEdicion) return e.codigo;
+    throw e;
+  }
+  return 'sin_error';
+};
+
+describe('escribir valores', () => {
+  it('escribe en la hoja a la que lleva el camino y no toca la colección de partida', () => {
+    const c = standard();
+    const camino = [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'V', tramo: 0 }];
+    const nueva = escribirValor(c, 'T_D', camino, 0.03);
+    expect(valor(nueva, 'T_D', { tipo_via: 'balasto_bueno', V: 50 })).toBe(0.03);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_bueno', V: 50 })).toBe(0.02);
+  });
+
+  it('rechaza un camino que no lleva a un valor, o un valor no numérico', () => {
+    const c = standard();
+    expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'tipo_via', rama: 1 }], 1))).toBe('no_es_valor');
+    expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'lado', rama: 0 }], 1))).toBe('camino_no_valido');
+    expect(codigoDe(() => escribirValor(c, 'T_charge', [], Number.NaN))).toBe('valor_no_valido');
+    expect(codigoDe(() => escribirValor(c, 'X', [], 1))).toBe('parametro_desconocido');
+  });
+});
+
+describe('dependencias', () => {
+  it('activar el lado divide cada celda en interior y exterior con el mismo valor', () => {
+    const c = activarDependencia(standard(), 'T_voie', 'lado');
+    sinProblemas(c);
+    expect(valor(c, 'T_voie', { tipo_via: 'balasto_mal', lado: 'exterior' })).toBe(0.025);
+    const balasto = nodoEn(parametro(c, 'T_voie').arbol, [{ criterio: 'tipo_via', rama: 1 }]) as NodoLista;
+    expect(balasto.ramas.map((r) => r.valores)).toEqual([['interior'], ['exterior']]);
+  });
+
+  it('el nodo nuevo se coloca según el orden de los criterios de la colección', () => {
+    const c = activarDependencia(standard(), 'T_osc', 'V');
+    sinProblemas(c);
+    expect(parametro(c, 'T_osc').tramificaciones).toEqual([{ criterio: 'V', tramos: [{ hasta: 80, incluido: true }, { hasta: null, incluido: true }] }]);
+    const conTipo = activarDependencia(standard(), 'T_charge', 'tipo_via');
+    sinProblemas(conTipo);
+    expect(parametro(conTipo, 'T_charge').arbol).toMatchObject({ criterio: 'tipo_via' });
+    // T_D ya depende de V por debajo del tipo de vía: el lado se inserta entre los dos.
+    const td = activarDependencia(standard(), 'T_D', 'lado');
+    sinProblemas(td);
+    expect(nodoEn(parametro(td, 'T_D').arbol, [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'lado', rama: 1 }])).toMatchObject({ criterio: 'V' });
+    expect(valor(td, 'T_D', { tipo_via: 'balasto_mal', lado: 'interior', V: 300 })).toBe(0.015);
+  });
+
+  it('no se activa dos veces', () => {
+    expect(codigoDe(() => activarDependencia(standard(), 'T_voie', 'tipo_via'))).toBe('ya_depende');
+    expect(codigoDe(() => activarDependencia(standard(), 'T_voie', 'peralte'))).toBe('criterio_desconocido');
+  });
+
+  it('quitar una dependencia conserva el primer valor y avisa si se pierden otros', () => {
+    const c = standard();
+    expect(quitarDependenciaPierdeValores(c, 'T_voie', 'tipo_via')).toBe(true);
+    const sin = quitarDependencia(c, 'T_voie', 'tipo_via');
+    sinProblemas(sin);
+    expect(parametro(sin, 'T_voie').arbol).toEqual({ valor: 0.005 });
+    const igual = activarDependencia(c, 'T_charge', 'lado');
+    expect(quitarDependenciaPierdeValores(igual, 'T_charge', 'lado')).toBe(false);
+  });
+
+  it('quitar la velocidad quita también sus tramos', () => {
+    const c = quitarDependencia(standard(), 'T_D', 'V');
+    sinProblemas(c);
+    expect(parametro(c, 'T_D').tramificaciones).toEqual([]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
+    expect(codigoDe(() => quitarDependencia(c, 'T_D', 'V'))).toBe('no_depende');
+  });
+});
+
+describe('celdas combinadas', () => {
+  it('separar una celda da una por valor y unirla de nuevo conserva el valor de la izquierda', () => {
+    const c = separarRama(standard(), 'T_voie', [], 1);
+    sinProblemas(c);
+    expect((parametro(c, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto'], ['balasto_mal'], ['balasto_bueno']]);
+    const cambiada = escribirValor(c, 'T_voie', [{ criterio: 'tipo_via', rama: 2 }], 0.03);
+    const unida = unirRamaConSiguiente(cambiada, 'T_voie', [], 1);
+    sinProblemas(unida);
+    expect(valor(unida, 'T_voie', { tipo_via: 'balasto_bueno' })).toBe(0.025);
+  });
+
+  it('las ramas siguen ordenadas de izquierda a derecha', () => {
+    const separada = separarRama(standard(), 'T_voie', [], 1);
+    const unida = unirRamaConSiguiente(separada, 'T_voie', [], 1);
+    expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto'], ['balasto_mal', 'balasto_bueno']]);
+  });
+
+  it('al unir todas las celdas de un criterio, la dependencia desaparece', () => {
+    const unida = unirRamaConSiguiente(standard(), 'T_voie', [], 0);
+    sinProblemas(unida);
+    expect(parametro(unida, 'T_voie').arbol).toEqual({ valor: 0.005 });
+  });
+
+  it('al unir los dos lados en un tipo de vía, el lado desaparece solo ahí', () => {
+    const c = unirRamaConSiguiente(standard(), 'T_osc', [{ criterio: 'tipo_via', rama: 0 }], 0);
+    sinProblemas(c);
+    const arbol = parametro(c, 'T_osc').arbol as NodoLista;
+    expect(arbol.ramas[0]!.arbol).toEqual({ valor: 0.007 });
+    expect(arbol.ramas[1]!.arbol).toMatchObject({ criterio: 'lado' });
+  });
+
+  it('no separa una celda de un solo valor ni une la última', () => {
+    expect(codigoDe(() => separarRama(standard(), 'T_voie', [], 0))).toBe('rama_de_un_valor');
+    expect(codigoDe(() => unirRamaConSiguiente(standard(), 'T_voie', [], 1))).toBe('sin_rama_siguiente');
+    const arbol = parametro(standard(), 'T_voie').arbol as NodoLista;
+    expect(puedeUnirConSiguiente(standard(), arbol, 0)).toBe(true);
+    expect(puedeUnirConSiguiente(standard(), arbol, 1)).toBe(false);
+  });
+});
+
+describe('tramos', () => {
+  const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => [t.hasta, t.incluido]);
+
+  it('dividir un tramo lo parte por la mitad con el mismo valor en las dos partes', () => {
+    const c = dividirTramo(standard(), 'T_D', 'V', 0);
+    sinProblemas(c);
+    expect(tramos(c)).toEqual([[40, true], [80, true], [null, true]]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 30 })).toBe(0.02);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 60 })).toBe(0.02);
+  });
+
+  it('dividir el último tramo, que es abierto, añade 50 a su inicio', () => {
+    const c = dividirTramo(standard(), 'T_D', 'V', 1);
+    sinProblemas(c);
+    expect(tramos(c)).toEqual([[80, true], [130, true], [null, true]]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.015);
+  });
+
+  it('al quedar un único tramo, la dependencia de la velocidad desaparece', () => {
+    const c = unirTramoConAnterior(standard(), 'T_D', 'V', 1);
+    sinProblemas(c);
+    expect(parametro(c, 'T_D').tramificaciones).toEqual([]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.02);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
+  });
+
+  it('activar la velocidad crea dos tramos, hasta 80 y hasta el infinito', () => {
+    const c = activarDependencia(unirTramoConAnterior(standard(), 'T_D', 'V', 1), 'T_D', 'V');
+    sinProblemas(c);
+    expect(tramos(c)).toEqual([[80, true], [null, true]]);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.02);
+  });
+
+  it('el final de un tramo queda entre su inicio y el final del siguiente, y el último no se cambia', () => {
+    const c = dividirTramo(standard(), 'T_D', 'V', 1);
+    expect(tramos(cambiarHasta(c, 'T_D', 'V', 0, 100))).toEqual([[100, true], [130, true], [null, true]]);
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 0))).toBe('hasta_no_valido');
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 130))).toBe('hasta_no_valido');
+    expect(tramos(cambiarHasta(standard(), 'T_D', 'V', 0, 500))).toEqual([[500, true], [null, true]]);
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 2, 400))).toBe('tramo_final_abierto');
+    expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 5, 400))).toBe('tramo_inexistente');
+  });
+
+  it('el extremo incluido decide a qué tramo pertenece', () => {
+    const c = cambiarIncluido(standard(), 'T_D', 'V', 0, false);
+    expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 80 })).toBe(0.015);
+  });
+
+  it('un parámetro sin velocidad no tiene tramos que editar', () => {
+    expect(codigoDe(() => dividirTramo(standard(), 'T_voie', 'V', 0))).toBe('no_depende');
+  });
+});
+
+describe('tramos enteros', () => {
+  it('el final de un tramo es un número entero', () => {
+    expect(codigoDe(() => cambiarHasta(standard(), 'T_D', 'V', 0, 80.5))).toBe('hasta_no_entero');
+  });
+
+  it('dividir corta en un entero, y no divide un tramo de una sola unidad', () => {
+    const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
+    expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 0))).toEqual([43, 85, null]);
+    const unidad = cambiarHasta(standard(), 'T_D', 'V', 0, 1);
+    expect(codigoDe(() => dividirTramo(unidad, 'T_D', 'V', 0))).toBe('tramo_demasiado_corto');
+  });
+});
+
+describe('grupo nuevo', () => {
+  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, sin problemas', () => {
+    const nuevo = grupoNuevo(standard(), 'experimental');
+    expect(nuevo.nombre).toBe('experimental');
+    expect(nuevo.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
+    expect(nuevo.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
+    expect(problemasGrupo(nuevo)).toEqual([]);
+  });
+
+  it('la descripción es texto libre, también vacía', () => {
+    expect(cambiarDescripcion(standard(), '').descripcion).toBe('');
+    sinProblemas(cambiarDescripcion(standard(), ''));
+  });
+});

@@ -8,7 +8,7 @@ The application is organised in sections: rolling stock and infrastructure (kine
 
 ## Status
 
-Early development. The architecture has been validated on the target machines; the application itself has not been written yet. `prueba-tauri/` is a minimal Tauri application used as a starting point.
+Early development. The architecture has been validated on the target machines. The first test version contains the editor for track parameter collections.
 
 The user interface will be in Spanish first, with translations planned. Project documentation (`SPEC.md`, `CLAUDE.md`) is in Spanish.
 

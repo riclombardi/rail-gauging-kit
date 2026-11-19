@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Todavía no hay código de la aplicación. `prueba-tauri/` es una aplicación mínima que sirve de referencia para empezarla. El siguiente paso es definir el alcance de la primera versión y el formato de las bibliotecas.
+Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
 
 ## Restricciones de despliegue
 
@@ -27,9 +27,11 @@ src/export/       DXF, texto para el portapapeles e informe: funciones puras
 src/web/          interfaz: secciones, formularios, dibujo SVG, traducciones
 src/plataforma/   acceso de la interfaz a la parte de escritorio (comandos de Tauri)
 src-tauri/        parte de escritorio en Rust: diálogos, ficheros, configuración, instancia única, actualizaciones
+datos/            colecciones de ejemplo (la "standard" la usan las pruebas y es la que abre la aplicación)
 tests/
-prueba-tauri/     aplicación mínima de referencia (temporal)
 ```
+
+La interfaz está en TypeScript sin framework, con un pequeño `el()` para crear elementos, como en alineaciones-planta. Vite la compila a `dist/`, que Tauri incorpora.
 
 - La ventana ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y pasa el texto ya generado a la parte de escritorio, que solo lo escribe en disco.
 - La parte en Rust es una capa fina: no contiene lógica de cálculo.
@@ -49,27 +51,44 @@ prueba-tauri/     aplicación mínima de referencia (temporal)
 10. Una función hace una cosa. Si una regla depende de un tipo, se resuelve con una función por tipo y no con una cadena larga de condiciones.
 11. Al quitar o sustituir una funcionalidad se elimina todo lo que queda sin uso, incluidos sus textos en `SPEC.md` y en este fichero.
 
-## Derechos de autor y datos
+## Datos
 
-- No se transcriben al repositorio texto, tablas ni figuras de EN 15273, que está protegida por derechos de autor. Se implementan los métodos de cálculo.
-- La aplicación se distribuye sin datos protegidos: los contornos de referencia, sus reglas y los parámetros de vía los introduce o importa cada usuario en las bibliotecas. Solo se incluyen datos de ejemplo de fuentes de libre acceso.
-- No se suben datos de proyectos reales ni de clientes, porque el historial se hará público.
+No se suben datos de proyectos reales ni de clientes, porque el historial se hará público.
 
 ## Idioma
 
-- La interfaz y los textos al usuario están en español, pero desde el primer día van en ficheros de traducción (`es.json`), nunca escritos directamente en el código.
+- La interfaz y los textos al usuario están en español (idioma de partida) e inglés, en ficheros de traducción (`src/web/i18n/es.json`, `en.json`), nunca escritos directamente en el código. Todo texto nuevo va en todos los idiomas: `tests/traducciones.test.ts` falla si a uno le falta una clave.
 - La parte de escritorio devuelve códigos de error, que traduce la interfaz.
-- Los números se presentan y se leen según el idioma (coma decimal en español).
-- Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma.
+- Los números se presentan con el separador decimal del idioma (`formato.separadorDecimal`: coma en español, punto en inglés) y se leen con cualquiera de los dos.
+- Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma: en español, la de la versión UNE-EN.
 - Identificadores del código en español sin tildes ni eñes. Documentación en español, salvo `README.md`, que va en inglés.
 
-## Prueba con Tauri
+## Comandos
 
-`prueba-tauri/` contiene la aplicación mínima con la que se validó Tauri en el equipo corporativo: diálogos nativos, escritura atómica en Rust, instancia única e informe. La parte de escritorio está en `src-tauri/` y la página en `ui/`, sin compilación de JavaScript. Se comprueba en Linux con `cargo check --target x86_64-pc-windows-msvc`. `.github/workflows/prueba-tauri.yml` la compila en Windows y publica la pre-release `prueba-tauri-vX.Y.Z`; solo se lanza a mano. Se eliminará cuando exista la aplicación.
+```
+npm install        # con legacy-peer-deps (ver .npmrc)
+npm test           # Vitest
+npm run typecheck  # tsc --noEmit
+npm run dev        # la interfaz en el navegador (http://localhost:1420), sin ficheros
+npm run vista-previa  # compila la interfaz y prepara vista-previa/ para publicarla como página de Claude
+npm run tauri dev  # la aplicación de escritorio en desarrollo (necesita Windows o las librerías de WebView)
+npm run tauri build
+```
+
+Para revisar cambios de la interfaz sin compilar la aplicación, se publica la vista previa como página de Claude con el Artifact `vista-previa/index.html` y sus ficheros `editor.js` y `editor.css` (en la sesión actual, https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG). Usa la plataforma del navegador: no abre ni guarda ficheros y pregunta con una ventana de la página. El instalador solo se compila cuando hay un bloque terminado.
+
+Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la parte en Rust se comprueba para Windows con `cargo check --target x86_64-pc-windows-msvc` dentro de `src-tauri/`.
 
 ## Publicación
 
-GitHub Actions compila en Windows y crea las Releases. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
+- **Versiones de prueba**: se compilan en una sesión en la nube del entorno «free-rail-gauging», desde Linux y sin gastar minutos de GitHub Actions. Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra. Los pasos:
+  1. `git pull` de la rama que diga el usuario (por defecto, la de trabajo en curso, hoy `parametros-via`).
+  2. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador y `FreeRailGauging-Setup-X.Y.Z.zip`. La primera compilación de una sesión tarda varios minutos.
+  3. Enviar el zip al usuario (la app no ofrece descargar un `.exe` suelto) con su versión y su suma SHA-256.
+  Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. No se sube la versión salvo que el usuario lo pida.
+- **Versiones publicadas**: `.github/workflows/app.yml` comprueba la versión en Linux y solo si `src-tauri/tauri.conf.json` tiene una versión aún no publicada compila en Windows (tras pasar las pruebas) y crea la pre-release `app-vX.Y.Z`. Se lanza al subir a `main` o a mano.
+- Para una versión nueva hay que subirla en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`).
+- Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
 
 ## Git
 

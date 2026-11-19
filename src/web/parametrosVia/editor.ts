@@ -1,0 +1,627 @@
+// Editor de una colección de parámetros de vía (SPEC.md, sección 6). La colección tiene uno o varios grupos
+// de valores, que se eligen, renombran, duplican y quitan con el desplegable de grupos; se edita el elegido:
+// una tabla con un parámetro por fila
+// (fijos: los del catálogo, con su descripción y su símbolo), el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
+// calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
+// cada cambio, recuperando el foco del campo en el que se estaba.
+import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
+import { Historial } from '../../core/historial';
+import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
+
+/**
+ * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
+ * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
+ */
+const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 172, valor: 80 } as const;
+import {
+  activarDependencia,
+  cambiarHasta,
+  cambiarIncluido,
+  cambiarDescripcion,
+  grupoNuevo,
+  dividirTramo,
+  ErrorEdicion,
+  escribirValor,
+  nodoEn,
+  puedeUnirConSiguiente,
+  quitarDependencia,
+  quitarDependenciaPierdeValores,
+  separarRama,
+  unirRamaConSiguiente,
+  unirTramoConAnterior,
+} from '../../core/parametrosVia/edicion';
+import { conExtensionColeccion, EXTENSION_COLECCION, leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
+import { cambiarGrupo, duplicarGrupo, quitarGrupo, renombrarGrupo } from '../../core/parametrosVia/grupos';
+import { esNodoLista, VERSION_ESQUEMA, type ColeccionParametrosVia, type GrupoParametrosVia, type Nodo, type NodoLista } from '../../core/parametrosVia/modelo';
+import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo } from '../../core/parametrosVia/rejilla';
+import { problemasColeccion, problemasGrupo, type Paso, type Problema } from '../../core/parametrosVia/validacion';
+import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
+import { el, vaciar } from '../dom';
+import { separadorDecimal, t } from '../i18n/i18n';
+import type { Seccion } from '../secciones/seccion';
+import { SelectorGrupo } from './selectorGrupo';
+import { simboloDe } from './simbolo';
+
+type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
+type CambioColeccion = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
+
+interface OpcionMenu {
+  texto: string;
+  cambio: Cambio;
+}
+
+/** Tipos de fichero de los diálogos, en el idioma actual. */
+const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: [EXTENSION_COLECCION] }];
+/** Al abrir, también cualquier JSON, para las colecciones guardadas antes de la doble extensión. */
+const filtrosAbrir = (): FiltroFicheros[] => [...filtros(), { nombre: t('fichero.filtroJson'), extensiones: ['json'] }];
+
+/** Número de una celda o de un tramo, con el separador decimal del idioma. */
+const numero = (valor: number | null) => numeroCompleto(valor, separadorDecimal());
+
+function nombreDeFichero(ruta: string): string {
+  return ruta.split(/[\\/]/).at(-1) ?? ruta;
+}
+
+function textoErrorFichero(e: ErrorFichero): string {
+  return t(`fichero.${e.codigo}`, e as unknown as Record<string, string>);
+}
+
+/**
+ * Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma): la
+ * colección con su historial, el grupo elegido y el fichero del que viene.
+ */
+export interface EstadoEditor {
+  historial: Historial<ColeccionParametrosVia>;
+  /** Posición del grupo a la vista. Es de la interfaz, no del fichero: deshacer no la cambia, salvo si ese grupo desaparece. */
+  grupo: number;
+  ruta: string | null;
+  /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
+  guardada: string;
+}
+
+/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios, en su primer grupo. */
+export function estadoInicialEditor(ejemplo: ColeccionParametrosVia): EstadoEditor {
+  return { historial: new Historial(ejemplo), grupo: 0, ruta: null, guardada: serializarColeccion(ejemplo) };
+}
+
+export class EditorParametrosVia implements Seccion {
+  readonly id = 'parametrosVia';
+  /** Corta los oyentes del documento al desmontar el editor. */
+  private readonly oyentes = new AbortController();
+  private menu: HTMLElement | null = null;
+  private temporizadorAviso: number | undefined;
+  private pintadoPendiente = false;
+
+  private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
+  private readonly selectorGrupo = new SelectorGrupo({
+    elegir: (i) => this.elegirGrupo(i),
+    renombrar: (nombre) => this.aplicarColeccion((c) => renombrarGrupo(c, this.indiceGrupo, nombre)),
+    duplicar: () => this.duplicarGrupo(),
+    quitar: () => void this.quitarGrupo(),
+  });
+  private readonly descripcion = el('input', { type: 'text', id: 'descripcion-grupo', class: 'descripcion-grupo', 'aria-label': t('barra.descripcionGrupo') });
+  private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
+  private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
+  private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
+  private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  private readonly contenedorTabla = el('div', { class: 'marco-tabla' });
+  private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
+
+  constructor(
+    private readonly raiz: HTMLElement,
+    private readonly plataforma: Plataforma,
+    /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
+    private readonly e: EstadoEditor,
+  ) {}
+
+  /** Solo con la sección a la vista responde al teclado y pone el título de la ventana. */
+  private get visible(): boolean {
+    return !this.raiz.hidden;
+  }
+
+  /** El fichero abierto o, si no hay ninguno, «Nueva colección». */
+  private get nombreFichero(): string {
+    return this.e.ruta ? nombreDeFichero(this.e.ruta) : t('barra.nuevaColeccion');
+  }
+
+  tituloVentana(): string {
+    return this.nombreFichero;
+  }
+
+  /** Al cerrar la aplicación, pregunta si hay cambios sin guardar. */
+  async puedeCerrar(): Promise<boolean> {
+    return !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo'));
+  }
+
+  desmontar(): void {
+    this.oyentes.abort();
+    this.cerrarMenu();
+    window.clearTimeout(this.temporizadorAviso);
+    vaciar(this.raiz);
+  }
+
+  private get coleccion(): ColeccionParametrosVia {
+    return this.e.historial.valor;
+  }
+
+  /** El grupo elegido, que sigue existiendo aunque deshacer haya quitado grupos. */
+  private get indiceGrupo(): number {
+    return Math.min(this.e.grupo, this.coleccion.grupos.length - 1);
+  }
+
+  private get grupo(): GrupoParametrosVia {
+    return this.coleccion.grupos[this.indiceGrupo]!;
+  }
+
+  private get modificada(): boolean {
+    return serializarColeccion(this.coleccion) !== this.e.guardada;
+  }
+
+  montar(): void {
+    const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
+    // Dos líneas: arriba, los botones; abajo, el grupo y su descripción.
+    const botones = el(
+      'div',
+      { class: 'fila-barra', role: 'toolbar', 'aria-label': t('secciones.parametrosVia') },
+      boton('nueva', t('barra.nueva')),
+      boton('abrir', t('barra.abrir')),
+      boton('guardar', t('barra.guardar'), t('barra.atajoGuardar')),
+      boton('guardarComo', t('barra.guardarComo')),
+      el('span', { class: 'separador' }),
+      this.botonDeshacer,
+      this.botonRehacer,
+      el('span', { class: 'hueco' }),
+      this.estado,
+    );
+    const datos = el(
+      'div',
+      { class: 'fila-barra' },
+      el('label', { for: 'nombre-grupo' }, t('barra.grupo')),
+      this.selectorGrupo.elemento,
+      el('label', { for: 'descripcion-grupo', class: 'etiqueta-separada' }, t('barra.descripcion')),
+      this.descripcion,
+    );
+    const barra = el('div', { class: 'barra' }, botones, datos);
+    this.raiz.append(
+      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia')), this.ficheroAbierto),
+      barra,
+      this.aviso,
+      this.contenedorTabla,
+      this.problemas,
+    );
+    barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
+    this.descripcion.addEventListener('change', () => this.aplicar((c) => cambiarDescripcion(c, this.descripcion.value.trim())));
+    this.contenedorTabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
+    this.contenedorTabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
+    this.contenedorTabla.addEventListener('contextmenu', (ev) => this.alMenuContextual(ev));
+    const { signal } = this.oyentes;
+    document.addEventListener('keydown', (ev) => this.alTeclear(ev), { signal });
+    document.addEventListener('pointerdown', (ev) => {
+      if (this.menu && !this.menu.contains(ev.target as Node)) this.cerrarMenu();
+    }, { signal });
+    this.pintar();
+  }
+
+  // --- Cambios ---
+
+  /** Aplica una edición al grupo elegido; si no es válida, avisa y deja todo como estaba. */
+  private aplicar(cambio: Cambio): void {
+    this.aplicarColeccion((c) => cambiarGrupo(c, this.indiceGrupo, cambio));
+  }
+
+  /** Aplica una edición a la colección; devuelve si se hizo. */
+  private aplicarColeccion(cambio: CambioColeccion): boolean {
+    let hecho = false;
+    try {
+      this.e.historial.hacer(cambio(this.coleccion));
+      hecho = true;
+    } catch (e) {
+      if (!(e instanceof ErrorEdicion)) throw e;
+      this.avisar(t(`edicion.${e.codigo}`, { detalle: e.detalle ?? '' }));
+    }
+    this.programarPintado();
+    return hecho;
+  }
+
+  // --- Grupos ---
+
+  private elegirGrupo(i: number): void {
+    this.e.grupo = i;
+    this.pintar();
+  }
+
+  /** Duplica el grupo elegido, pasa a la copia y deja su nombre listo para cambiarlo. */
+  private duplicarGrupo(): void {
+    const i = this.indiceGrupo;
+    if (!this.aplicarColeccion((c) => duplicarGrupo(c, i))) return;
+    this.e.grupo = i + 1;
+    this.pintar();
+    this.selectorGrupo.editarNombre();
+  }
+
+  private async quitarGrupo(): Promise<void> {
+    const i = this.indiceGrupo;
+    if (!(await this.plataforma.preguntar(t('preguntas.quitarGrupo', { grupo: this.grupo.nombre }), t('preguntas.titulo')))) return;
+    if (this.aplicarColeccion((c) => quitarGrupo(c, i))) this.e.grupo = Math.max(0, i - 1);
+  }
+
+  /** El repintado espera a que el foco llegue a su destino (al pasar de un campo a otro con Tab o el ratón). */
+  private programarPintado(): void {
+    if (this.pintadoPendiente) return;
+    this.pintadoPendiente = true;
+    window.setTimeout(() => {
+      this.pintadoPendiente = false;
+      this.pintar();
+    }, 0);
+  }
+
+  private avisar(texto: string): void {
+    this.aviso.textContent = texto;
+    window.clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = window.setTimeout(() => (this.aviso.textContent = ''), 8000);
+  }
+
+  // --- Ficheros ---
+
+  private async seguirSiHayCambios(): Promise<boolean> {
+    return !this.modificada || this.plataforma.preguntar(t('preguntas.descartarCambios'), t('preguntas.titulo'));
+  }
+
+  private errorDePlataforma(e: unknown, clave: string): void {
+    if (esErrorPlataforma(e) && e.codigo === 'sin_ficheros') this.avisar(t('fichero.sinFicheros'));
+    else this.avisar(t(clave, { detalle: esErrorPlataforma(e) ? e.detalle : String(e) }));
+  }
+
+  private async nueva(): Promise<void> {
+    if (!(await this.seguirSiHayCambios())) return;
+    this.e.historial.reiniciar({ version_esquema: VERSION_ESQUEMA, grupos: [grupoNuevo(this.grupo, t('barra.grupoInicial'))] });
+    this.e.grupo = 0;
+    this.e.ruta = null;
+    this.e.guardada = '';
+    this.pintar();
+  }
+
+  private async abrir(): Promise<void> {
+    if (!(await this.seguirSiHayCambios())) return;
+    try {
+      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), filtrosAbrir());
+      if (!ruta) return;
+      const lectura = leerColeccion(await this.plataforma.leer(ruta));
+      if (!lectura.ok) {
+        this.avisar([t('fichero.noSePudoAbrir'), ...lectura.errores.map(textoErrorFichero)].join(' '));
+        return;
+      }
+      this.e.historial.reiniciar(lectura.coleccion);
+      this.e.grupo = 0;
+      this.e.ruta = ruta;
+      this.e.guardada = serializarColeccion(lectura.coleccion);
+      this.pintar();
+    } catch (e) {
+      this.errorDePlataforma(e, 'fichero.noSePudoLeer');
+    }
+  }
+
+  private async guardar(comoNuevo: boolean): Promise<void> {
+    try {
+      const sugerido = conExtensionColeccion(this.coleccion.grupos[0]?.nombre.trim() || 'coleccion');
+      // La doble extensión se asegura en el nombre elegido en el diálogo; un fichero ya abierto conserva el suyo.
+      const elegida = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : null;
+      const ruta = elegida ? conExtensionColeccion(elegida) : comoNuevo ? null : this.e.ruta;
+      if (!ruta) return;
+      const contenido = serializarColeccion(this.coleccion);
+      await this.plataforma.escribir(ruta, contenido);
+      this.e.ruta = ruta;
+      this.e.guardada = contenido;
+      this.avisar(t('fichero.guardadoEn', { ruta }));
+      this.pintar();
+    } catch (e) {
+      this.errorDePlataforma(e, 'fichero.noSePudoGuardar');
+    }
+  }
+
+  // --- Eventos ---
+
+  private alPulsarBarra(destino: HTMLElement): void {
+    const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
+    if (accion === 'nueva') void this.nueva();
+    else if (accion === 'abrir') void this.abrir();
+    else if (accion === 'guardar') void this.guardar(false);
+    else if (accion === 'guardarComo') void this.guardar(true);
+    else if (accion === 'deshacer' && this.e.historial.deshacer()) this.pintar();
+    else if (accion === 'rehacer' && this.e.historial.rehacer()) this.pintar();
+  }
+
+  private alTeclear(ev: KeyboardEvent): void {
+    if (!this.visible) return;
+    if (ev.key === 'Escape') this.cerrarMenu();
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    const enCampo = ev.target instanceof HTMLInputElement;
+    const tecla = ev.key.toLowerCase();
+    if (tecla === 's') {
+      ev.preventDefault();
+      void this.guardar(false);
+    } else if (!enCampo && tecla === 'z' && this.e.historial.deshacer()) {
+      ev.preventDefault();
+      this.pintar();
+    } else if (!enCampo && tecla === 'y' && this.e.historial.rehacer()) {
+      ev.preventDefault();
+      this.pintar();
+    }
+  }
+
+  private alCambiarCampo(destino: HTMLElement): void {
+    if (!(destino instanceof HTMLInputElement)) return;
+    const { accion, param = '' } = destino.dataset;
+    if (accion === 'valor') this.alCambiarValor(destino, param);
+    else if (accion === 'hasta') this.alCambiarHasta(destino, param);
+  }
+
+  private alCambiarValor(campo: HTMLInputElement, param: string): void {
+    const numero = leerNumero(campo.value);
+    if (numero === 'invalido' || numero === null) {
+      this.avisar(t(numero === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.programarPintado();
+      return;
+    }
+    const camino = JSON.parse(campo.dataset.camino ?? '[]') as Paso[];
+    this.aplicar((c) => escribirValor(c, param, camino, numero));
+  }
+
+  private alCambiarHasta(campo: HTMLInputElement, param: string): void {
+    const numero = leerNumero(campo.value);
+    if (numero === 'invalido' || numero === null || !Number.isInteger(numero)) {
+      this.avisar(t(numero === null ? 'valores.vacio' : numero === 'invalido' ? 'valores.noEsNumero' : 'valores.tramoEntero'));
+      this.programarPintado();
+      return;
+    }
+    const { criterio = '', tramo = '0' } = campo.dataset;
+    this.aplicar((c) => cambiarHasta(c, param, criterio, Number(tramo), numero));
+  }
+
+  private alPulsarTabla(destino: HTMLElement): void {
+    const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
+    if (!boton) return;
+    const { accion, param = '', criterio = '', tramo = '0' } = boton.dataset;
+    const k = Number(tramo);
+    if (accion === 'dependencia') void this.alternarDependencia(param, criterio);
+    else if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
+    else if (accion === 'dividir') this.aplicar((c) => dividirTramo(c, param, criterio, k));
+    else if (accion === 'unirTramo') this.aplicar((c) => unirTramoConAnterior(c, param, criterio, k));
+  }
+
+  private async alternarDependencia(param: string, criterio: string): Promise<void> {
+    const p = this.grupo.parametros.find((x) => x.id === param);
+    const depende = disposicion(this.grupo).parametros.find((d) => d.parametro.id === param)?.depende.has(criterio);
+    if (!p) return;
+    if (!depende) return this.aplicar((c) => activarDependencia(c, param, criterio));
+    if (quitarDependenciaPierdeValores(this.grupo, param, criterio)) {
+      const nombre = this.grupo.criterios.find((c) => c.id === criterio)?.nombre ?? criterio;
+      if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
+    }
+    this.aplicar((c) => quitarDependencia(c, param, criterio));
+  }
+
+  // --- Menú de una celda ---
+
+  private opcionesDeCelda(param: string, camino: readonly Paso[]): OpcionMenu[] {
+    const p = this.grupo.parametros.find((x) => x.id === param);
+    if (!p) return [];
+    return camino.flatMap((paso, i): OpcionMenu[] => {
+      if (!('rama' in paso)) return [];
+      const prefijo = camino.slice(0, i);
+      const nodo = nodoEn(p.arbol, prefijo) as NodoLista;
+      const rama = nodo.ramas[paso.rama];
+      const criterio = this.grupo.criterios.find((c) => c.id === paso.criterio)?.nombre ?? paso.criterio;
+      const opciones: OpcionMenu[] = [];
+      if (rama && rama.valores.length > 1) opciones.push({ texto: t('menu.separar', { criterio }), cambio: (c) => separarRama(c, param, prefijo, paso.rama) });
+      if (puedeUnirConSiguiente(this.grupo, nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
+      return opciones;
+    });
+  }
+
+  private alMenuContextual(ev: MouseEvent): void {
+    const celda = (ev.target as HTMLElement).closest<HTMLElement>('td.valor');
+    if (!celda) return;
+    ev.preventDefault();
+    const campo = celda.querySelector<HTMLInputElement>('input');
+    const opciones = campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
+    this.cerrarMenu();
+    const menu = el('div', { class: 'menu', role: 'menu' });
+    if (opciones.length === 0) menu.append(el('p', { class: 'menu-vacio' }, t('menu.ninguna')));
+    for (const opcion of opciones) {
+      const boton = el('button', { type: 'button', role: 'menuitem' }, opcion.texto);
+      boton.addEventListener('click', () => {
+        this.cerrarMenu();
+        this.aplicar(opcion.cambio);
+      });
+      menu.append(boton);
+    }
+    menu.style.left = `${ev.clientX}px`;
+    menu.style.top = `${ev.clientY}px`;
+    document.body.append(menu);
+    this.menu = menu;
+    menu.querySelector('button')?.focus();
+  }
+
+  private cerrarMenu(): void {
+    this.menu?.remove();
+    this.menu = null;
+  }
+
+  // --- Pintado ---
+
+  private pintar(): void {
+    const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
+    const c = this.grupo;
+    this.selectorGrupo.pintar(this.coleccion.grupos.map((g) => g.nombre), this.indiceGrupo);
+    if (document.activeElement !== this.descripcion) this.descripcion.value = c.descripcion;
+    this.ficheroAbierto.textContent = this.nombreFichero;
+    this.estado.textContent = this.modificada ? t('barra.cambiosSinGuardar') : '';
+    this.estado.classList.toggle('con-cambios', this.modificada);
+    this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
+    this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
+    if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
+    vaciar(this.contenedorTabla);
+    this.contenedorTabla.append(this.tabla(c));
+    this.pintarProblemas(c);
+    if (foco) this.contenedorTabla.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
+  }
+
+  private tabla(c: GrupoParametrosVia): HTMLTableElement {
+    const d = disposicion(c);
+    const niveles = Math.max(1, d.cabeceras.length);
+    const columnas = d.columnas.length;
+    const filasCabecera = d.cabeceras.length > 0
+      ? d.cabeceras.map((fila, nivel) => el('tr', {},
+          nivel === 0 && el('th', { class: 'th-descripcion', rowspan: niveles, colspan: 2 }, t('tabla.descripcion')),
+          nivel === 0 && el('th', { class: 'th-parametro', rowspan: niveles }, t('tabla.parametro')),
+          nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${x.nombre} (${x.unidad})`).join(', ')),
+          ...fila.map((celda) => el('th', { colspan: celda.columnas }, celda.nombre))))
+      : [el('tr', {}, el('th', { class: 'th-descripcion', colspan: 2 }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
+    const cuerpo = el('tbody');
+    const criterios = d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id));
+    const ordenados = [...d.parametros].sort((a, b) => ordenEnCatalogo(a.parametro.id) - ordenEnCatalogo(b.parametro.id));
+    const descripciones = this.celdasDescripcion(ordenados);
+    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios, descripciones.get(dp.parametro.id) ?? []));
+    const anchoDe = (ancho: number) => el('col', { style: `width: ${ancho}px` });
+    const columnasFijas = el('colgroup', {},
+      anchoDe(ANCHO.grupo), anchoDe(ANCHO.descripcion), anchoDe(ANCHO.parametro), anchoDe(ANCHO.velocidad),
+      ...Array.from({ length: Math.max(1, columnas) }, () => anchoDe(ANCHO.valor)));
+    const ancho = ANCHO.grupo + ANCHO.descripcion + ANCHO.parametro + ANCHO.velocidad + Math.max(1, columnas) * ANCHO.valor;
+    return el('table', { class: 'tabla-parametros', style: `width: ${ancho}px` }, columnasFijas, el('thead', {}, ...filasCabecera), cuerpo);
+  }
+
+  /**
+   * Celdas de descripción de cada parámetro, en dos columnas. Un parámetro sin grupo ocupa las dos con su
+   * descripción. En un grupo (parámetros seguidos del catálogo con una descripción común), el primero lleva
+   * la celda del grupo, que abarca las filas de todos, y cada uno su descripción a la derecha.
+   */
+  private celdasDescripcion(ordenados: readonly DisposicionParametro[]): Map<string, HTMLTableCellElement[]> {
+    const filasDe = (dp: DisposicionParametro) => (dp.problema ? 1 : Math.max(1, dp.filas));
+    const grupoDe = (dp: DisposicionParametro | undefined) => (dp ? definicionDe(dp.parametro.id)?.grupo : undefined);
+    const resultado = new Map<string, HTMLTableCellElement[]>();
+    ordenados.forEach((dp, i) => {
+      const id = dp.parametro.id;
+      const descripcion = t(`parametrosVia.descripcion.${id}`);
+      const grupo = grupoDe(dp);
+      if (!grupo) {
+        resultado.set(id, [el('td', { class: 'descripcion', colspan: 2, rowspan: filasDe(dp) }, descripcion)]);
+        return;
+      }
+      const celdas: HTMLTableCellElement[] = [];
+      if (grupoDe(ordenados[i - 1]) !== grupo) {
+        let filas = 0;
+        for (let j = i; j < ordenados.length && grupoDe(ordenados[j]) === grupo; j++) filas += filasDe(ordenados[j]!);
+        celdas.push(el('td', { class: 'descripcion-grupo', rowspan: filas }, t(`parametrosVia.grupos.${grupo}`)));
+      }
+      celdas.push(el('td', { class: 'descripcion-sub', rowspan: filasDe(dp) }, descripcion));
+      resultado.set(id, celdas);
+    });
+    return resultado;
+  }
+
+  private filasParametro(dp: DisposicionParametro, columnas: number, criterios: readonly string[], descripcion: readonly HTMLTableCellElement[]): HTMLTableRowElement[] {
+    const id = dp.parametro.id;
+    const celdaParametro = this.celdaParametro(dp, criterios);
+    if (dp.problema) {
+      return [el('tr', { class: 'primera' }, ...descripcion, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
+        el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
+    }
+    return Array.from({ length: dp.filas }, (_, f) => {
+      const fila = el('tr', { class: f === 0 ? 'primera' : '' });
+      if (f === 0) fila.append(...descripcion, celdaParametro);
+      fila.append(this.celdaTramo(dp, f));
+      for (const r of dp.rectangulos.filter((x) => x.fila === f).sort((a, b) => a.columna - b.columna)) fila.append(this.celdaValor(id, r));
+      return fila;
+    });
+  }
+
+  /** El símbolo del parámetro y, debajo, los botones de dependencia. */
+  private celdaParametro(dp: DisposicionParametro, criterios: readonly string[]): HTMLTableCellElement {
+    const p = dp.parametro;
+    const chips = criterios.map((criterio) => {
+      // Etiqueta corta del botón desde las traducciones; si el criterio no la tiene, su nombre en la colección.
+      const clave = `tabla.botonCriterio.${criterio}`;
+      const nombre = t(clave) !== clave ? t(clave) : this.grupo.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
+      const activo = dp.depende.has(criterio);
+      return el('button', {
+        type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,
+        title: t(activo ? 'tabla.dependeDe' : 'tabla.noDependeDe', { criterio: nombre }),
+      }, nombre);
+    });
+    const unidad = definicionDe(p.id)?.unidad;
+    return el('td', { class: 'parametro', rowspan: Math.max(1, dp.filas) },
+      el('div', { class: 'linea-simbolo' },
+        el('span'),
+        el('span', { class: 'simbolo' }, simboloDe(p.id)),
+        el('span', { class: 'unidad' }, unidad ? t(`parametrosVia.unidades.${unidad}`) : '')),
+      el('div', { class: 'dependencias' }, ...chips));
+  }
+
+  private celdaTramo(dp: DisposicionParametro, f: number): HTMLTableCellElement {
+    const criterio = dp.criterioTramos;
+    const tramo: FilaTramo | undefined = dp.tramos[f];
+    if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
+    const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
+    const nombre = this.grupo.criterios.find((x) => x.id === criterio)?.id ?? criterio;
+    const final = tramo.hasta === null
+      ? [el('span', { class: 'op' }, '<'), el('span', { class: 'infinito', title: t('tabla.tramoFinal') }, '∞')]
+      : [
+        el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
+        el('input', {
+          type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numero(tramo.hasta),
+          'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
+        }),
+      ];
+    return el('td', { class: 'v' },
+      el('div', { class: 'intervalo' },
+        el('span', { class: 'num' }, numero(tramo.desde)),
+        el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
+        el('span', { class: 'variable' }, nombre),
+        ...final,
+        el('span', { class: 'acciones-tramo' },
+          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
+          f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−'))));
+  }
+
+  private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
+    const combinada = r.columnas > 1 || r.filas > 1;
+    return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6, separadorDecimal()) },
+      el('input', {
+        type: 'text', inputmode: 'decimal', size: 6, value: numero(r.valor), 'data-accion': 'valor', 'data-param': param,
+        'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
+      }));
+  }
+
+  private pintarProblemas(c: GrupoParametrosVia): void {
+    vaciar(this.problemas);
+    const lista = [...problemasColeccion(this.coleccion), ...problemasGrupo(c)];
+    this.problemas.classList.toggle('sin-problemas', lista.length === 0);
+    this.problemas.append(el('h2', {}, t('problemas.titulo')));
+    if (lista.length === 0) {
+      this.problemas.append(el('p', {}, t('problemas.ninguno')));
+      return;
+    }
+    this.problemas.append(el('p', {}, t('problemas.aviso')), el('ul', {}, ...lista.map((p) => el('li', {}, `${this.ubicacion(c, p)}: ${t(`problemas.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
+  }
+
+  /** Dónde está un problema, en palabras: el parámetro y las celdas o tramos de su camino. */
+  private ubicacion(c: GrupoParametrosVia, p: Problema): string {
+    if (!p.donde.parametro) return t('problemas.enColeccion');
+    const partes = [p.donde.parametro];
+    let n: Nodo | undefined = c.parametros.find((x) => x.id === p.donde.parametro)?.arbol;
+    for (const paso of p.donde.camino) {
+      const criterio = c.criterios.find((x) => x.id === paso.criterio);
+      if ('rama' in paso && n && esNodoLista(n)) {
+        const rama = n.ramas[paso.rama];
+        const nombres = (rama?.valores ?? []).map((v) => (criterio?.tipo === 'lista' ? criterio.valores.find((x) => x.id === v)?.nombre ?? v : v));
+        partes.push(nombres.join(' + '));
+        n = rama?.arbol;
+      } else if ('tramo' in paso) {
+        partes.push(`${criterio?.nombre ?? paso.criterio} ${paso.tramo + 1}`);
+        n = n && 'tramos' in n ? n.tramos[paso.tramo] : undefined;
+      }
+    }
+    return partes.join(' › ');
+  }
+}
