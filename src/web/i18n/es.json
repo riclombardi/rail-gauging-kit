@@ -37,6 +37,7 @@
   },
   "fichero": {
     "filtro": "Colección de parámetros de vía",
+    "filtroJson": "Cualquier JSON",
     "tituloAbrir": "Abrir una colección de parámetros de vía",
     "tituloGuardar": "Guardar la colección de parámetros de vía",
     "noSePudoAbrir": "No se pudo abrir el fichero:",

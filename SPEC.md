@@ -81,7 +81,7 @@ Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e
 
 ### Colecciones de parámetros de vía
 
-La biblioteca de parámetros de vía guarda **colecciones**, como se cargaban normativas distintas en alineaciones-planta: por ejemplo "standard" u otras experimentales. Cada colección es un fichero JSON (`src/core/parametrosVia/`) con:
+La biblioteca de parámetros de vía guarda **colecciones**, como se cargaban normativas distintas en alineaciones-planta: por ejemplo "standard" u otras experimentales. Cada colección es un fichero JSON con la doble extensión `.track.json` (`src/core/parametrosVia/`), que el diálogo de guardar propone y filtra; si el nombre elegido no la tiene, se añade (y un `.json` suelto pasa a `.track.json`). Al abrir se puede elegir también cualquier JSON, para las colecciones guardadas antes, que conservan su nombre al volver a guardarlas. Contiene:
 
 - **Criterios**, declarados una vez para toda la colección y en un orden fijo: de **lista**, con valores cerrados (tipo de vía: sin balasto, balasto en mal estado, balasto en buen estado; lado: interior, exterior), y de **intervalos**, para magnitudes numéricas como la velocidad, con un mínimo desde el que empieza el primer tramo.
 - **Parámetros** (`T_voie`, `T_D`, `T_osc`...), fijos: son los del catálogo de la aplicación (`catalogo.ts`), con su símbolo, y sus descripciones están en los ficheros de traducción. Una colección no puede añadir, quitar ni renombrar parámetros: guarda, para cada uno, sus tramos y un **árbol** que usa solo los criterios de los que depende, siempre en el orden de la colección y una sola vez por camino. Un criterio que no aparece en el árbol de un parámetro vale para todos sus valores: un parámetro sin criterios es un único valor.

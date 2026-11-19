@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
-import { leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
+import { conExtensionColeccion, leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
 import type { ColeccionParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion } from '../src/core/parametrosVia/validacion';
 
-const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.json', import.meta.url), 'utf8');
+const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8');
 
 function standard(): ColeccionParametrosVia {
   const l = leerColeccion(TEXTO_STANDARD);
@@ -292,5 +292,14 @@ describe('fichero', () => {
   it('indica la ruta de un valor con el tipo equivocado', () => {
     const texto = standardCambiado((j) => (j.parametros[7].arbol.valor = '0,77'));
     expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[7].arbol.valor', esperado: 'número' }] });
+  });
+});
+
+describe('doble extensión de las colecciones', () => {
+  it('se añade al guardar si falta, y un .json suelto pasa a .track.json', () => {
+    expect(conExtensionColeccion('C:\\obras\\standard')).toBe('C:\\obras\\standard.track.json');
+    expect(conExtensionColeccion('C:\\obras\\standard.json')).toBe('C:\\obras\\standard.track.json');
+    expect(conExtensionColeccion('C:\\obras\\standard.TRACK.json')).toBe('C:\\obras\\standard.TRACK.json');
+    expect(conExtensionColeccion('C:\\obras\\v1.2')).toBe('C:\\obras\\v1.2.track.json');
   });
 });

@@ -1,6 +1,6 @@
 // Arranque de la interfaz. Dentro de la aplicación de escritorio usa la plataforma de Tauri; en un
 // navegador, una plataforma sin ficheros que sirve para desarrollar y probar la interfaz.
-import ejemplo from '../../datos/coleccion-standard.json';
+import ejemplo from '../../datos/coleccion-standard.track.json';
 import { leerColeccion } from '../core/parametrosVia/fichero';
 import { plataformaNavegador } from '../plataforma/navegador';
 import { enTauri, plataformaTauri } from '../plataforma/tauri';

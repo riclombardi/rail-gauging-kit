@@ -28,7 +28,7 @@ import {
   unirRamaConSiguiente,
   unirTramoConAnterior,
 } from '../../core/parametrosVia/edicion';
-import { leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
+import { conExtensionColeccion, EXTENSION_COLECCION, leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
 import { esNodoLista, type ColeccionParametrosVia, type Nodo, type NodoLista } from '../../core/parametrosVia/modelo';
 import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo } from '../../core/parametrosVia/rejilla';
 import { problemasColeccion, type Paso, type Problema } from '../../core/parametrosVia/validacion';
@@ -46,7 +46,9 @@ interface OpcionMenu {
 }
 
 /** Tipos de fichero de los diálogos, en el idioma actual. */
-const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: ['json'] }];
+const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: [EXTENSION_COLECCION] }];
+/** Al abrir, también cualquier JSON, para las colecciones guardadas antes de la doble extensión. */
+const filtrosAbrir = (): FiltroFicheros[] => [...filtros(), { nombre: t('fichero.filtroJson'), extensiones: ['json'] }];
 
 /** Número de una celda o de un tramo, con el separador decimal del idioma. */
 const numero = (valor: number | null) => numeroCompleto(valor, separadorDecimal());
@@ -230,7 +232,7 @@ export class EditorParametrosVia implements Seccion {
   private async abrir(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
     try {
-      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), filtros());
+      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), filtrosAbrir());
       if (!ruta) return;
       const lectura = leerColeccion(await this.plataforma.leer(ruta));
       if (!lectura.ok) {
@@ -249,8 +251,10 @@ export class EditorParametrosVia implements Seccion {
 
   private async guardar(comoNuevo: boolean): Promise<void> {
     try {
-      const sugerido = `${this.coleccion.nombre.trim() || 'coleccion'}.json`;
-      const ruta = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : this.e.ruta;
+      const sugerido = conExtensionColeccion(this.coleccion.nombre.trim() || 'coleccion');
+      // La doble extensión se asegura en el nombre elegido en el diálogo; un fichero ya abierto conserva el suyo.
+      const elegida = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : null;
+      const ruta = elegida ? conExtensionColeccion(elegida) : comoNuevo ? null : this.e.ruta;
       if (!ruta) return;
       const contenido = serializarColeccion(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);

@@ -37,6 +37,7 @@
   },
   "fichero": {
     "filtro": "Track parameter collection",
+    "filtroJson": "Any JSON file",
     "tituloAbrir": "Open a track parameter collection",
     "tituloGuardar": "Save the track parameter collection",
     "noSePudoAbrir": "The file could not be opened:",

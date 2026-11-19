@@ -167,3 +167,17 @@ export function leerColeccion(texto: string): LecturaColeccion {
 export function serializarColeccion(c: ColeccionParametrosVia): string {
   return JSON.stringify(c, null, 2) + '\n';
 }
+
+/** Doble extensión de los ficheros de colecciones de parámetros de vía: siguen siendo JSON, pero se distinguen. */
+export const EXTENSION_COLECCION = 'track.json';
+
+/**
+ * Ruta de guardado con la doble extensión: se deja como está si ya la tiene, cambia un `.json` suelto por
+ * `.track.json` y, si no tiene ninguna de las dos, la añade.
+ */
+export function conExtensionColeccion(ruta: string): string {
+  const doble = `.${EXTENSION_COLECCION}`;
+  if (ruta.toLowerCase().endsWith(doble)) return ruta;
+  if (ruta.toLowerCase().endsWith('.json')) return `${ruta.slice(0, -'.json'.length)}${doble}`;
+  return `${ruta}${doble}`;
+}
