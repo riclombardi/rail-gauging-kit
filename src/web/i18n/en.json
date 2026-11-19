@@ -5,7 +5,8 @@
   "secciones": {
     "menu": "Sections",
     "parametrosVia": "Track parameters",
-    "configuracion": "Settings"
+    "configuracion": "Settings",
+    "galibos": "Gauges"
   },
   "configuracion": {
     "idioma": "Language",
@@ -213,5 +214,53 @@
   },
   "formato": {
     "separadorDecimal": "."
+  },
+  "galibos": {
+    "galibo": "Gauge",
+    "nombre": "Gauge name",
+    "lista": "Gauges",
+    "duplicar": "Duplicate this gauge",
+    "quitar": "Remove this gauge",
+    "inicial": "Gauge 1",
+    "descripcionGalibo": "Gauge description",
+    "preguntaQuitar": "Remove the gauge “{galibo}” with all its points?",
+    "dibujo": "Drawing of gauge {galibo}",
+    "fichero": {
+      "filtro": "Gauge collection",
+      "tituloAbrir": "Open a gauge collection",
+      "tituloGuardar": "Save the gauge collection"
+    },
+    "tabla": {
+      "numero": "#",
+      "b": "b [m]",
+      "h": "h [m]",
+      "nombrePunto": "Point name",
+      "sinNombre": "-",
+      "insertar": "Insert a point below this one",
+      "quitar": "Remove this point",
+      "valorDe": "{coordenada} of point {n}",
+      "punto": "point {n}",
+      "ejeB": "b [m]",
+      "ejeH": "h [m]"
+    }
+  },
+  "edicionGalibos": {
+    "galibo_inexistente": "That gauge does not exist.",
+    "galibo_sin_nombre": "The gauge needs a name.",
+    "galibo_repetido": "There is already a gauge called “{detalle}”.",
+    "ultimo_galibo": "The collection needs at least one gauge.",
+    "punto_inexistente": "That point does not exist.",
+    "puntos_minimos": "A gauge needs at least two points.",
+    "valor_no_valido": "The value must be a number.",
+    "valor_negativo": "The value cannot be negative."
+  },
+  "problemasGalibos": {
+    "sin_galibos": "The collection has no gauges.",
+    "galibo_sin_nombre": "Gauge {detalle} has no name.",
+    "galibo_repetido": "Several gauges are called “{detalle}”.",
+    "pocos_puntos": "The gauge “{detalle}” needs at least two points.",
+    "valor_no_valido": "A value is not a number.",
+    "valor_negativo": "A value is negative.",
+    "punto_repetido": "This point is the same as the previous one."
   }
 }

@@ -1,6 +1,8 @@
 // Arranque de la interfaz. Dentro de la aplicación de escritorio usa la plataforma de Tauri; en un
 // navegador, una plataforma sin ficheros que sirve para desarrollar y probar la interfaz.
+import ejemploGalibos from '../../datos/coleccion-galibos.gauge.json';
 import ejemplo from '../../datos/coleccion-standard.track.json';
+import { leerColeccionGalibos } from '../core/galibos/fichero';
 import { leerColeccion } from '../core/parametrosVia/fichero';
 import { plataformaNavegador } from '../plataforma/navegador';
 import { enTauri, plataformaTauri } from '../plataforma/tauri';
@@ -8,12 +10,16 @@ import { Aplicacion } from './aplicacion';
 import { SeccionConfiguracion } from './configuracion/configuracion';
 import './estilos.css';
 import { establecerIdioma, esIdioma, t, type Idioma } from './i18n/i18n';
+import { EditorGalibos, estadoInicialGalibos } from './galibos/editor';
 import { EditorParametrosVia, estadoInicialEditor } from './parametrosVia/editor';
-import { iconoConfiguracion, iconoParametrosVia } from './secciones/iconos';
+import { iconoConfiguracion, iconoGalibos, iconoParametrosVia } from './secciones/iconos';
 import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
 
 const lectura = leerColeccion(JSON.stringify(ejemplo));
 if (!lectura.ok) throw new Error(`La colección de ejemplo no es válida: ${JSON.stringify(lectura.errores)}`);
+
+const lecturaGalibos = leerColeccionGalibos(JSON.stringify(ejemploGalibos));
+if (!lecturaGalibos.ok) throw new Error(`La colección de gálibos de ejemplo no es válida: ${JSON.stringify(lecturaGalibos.errores)}`);
 
 const raiz = document.getElementById('app');
 if (!raiz) throw new Error('Falta el elemento #app');
@@ -43,6 +49,7 @@ let tema: Tema = temaGuardado && esTema(temaGuardado) ? temaGuardado : 'sistema'
 
 const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ si: t('preguntas.si'), no: t('preguntas.no') }));
 const estadoEditor = estadoInicialEditor(lectura.coleccion);
+const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion);
 
 function cambiarTema(nuevo: Tema): void {
   tema = nuevo;
@@ -53,6 +60,7 @@ cambiarTema(tema);
 
 const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
   { id: 'parametrosVia', texto: 'secciones.parametrosVia', icono: iconoParametrosVia, crear: (c) => new EditorParametrosVia(c, plataforma, estadoEditor) },
+  { id: 'galibos', texto: 'secciones.galibos', icono: iconoGalibos, crear: (c) => new EditorGalibos(c, plataforma, estadoGalibos) },
   { id: 'configuracion', texto: 'secciones.configuracion', icono: iconoConfiguracion, crear: (c) => new SeccionConfiguracion(c, {
     alCambiarIdioma: (i) => aplicacion.cambiarIdioma(i),
     tema: () => tema,

@@ -50,6 +50,17 @@ export function iconoConfiguracion(): SVGSVGElement {
 }
 
 /**
+ * Contorno de un gálibo: la silueta simétrica de un vehículo (laterales verticales, hombros achaflanados y techo
+ * plano) sobre el plano de rodadura. Los gálibos.
+ */
+export function iconoGalibos(): SVGSVGElement {
+  return svg(
+    trazo('M5 20.5V15.5H3.5V9L7.5 4.5H16.5L20.5 9V15.5H19V20.5', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    trazo('M2 20.5H22', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+  );
+}
+
+/**
  * Vía vista en perspectiva, como una A mayúscula: dos carriles que convergen hacia arriba y traviesas
  * cada vez más largas y separadas hacia abajo. Los parámetros de vía.
  */

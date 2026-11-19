@@ -1,11 +1,11 @@
-// Desplegable de los grupos de una colección, con el aspecto de los demás desplegables (estilo Teams),
-// pero editable: la caja es un campo con el nombre del grupo elegido, que se cambia escribiendo en él
-// (Enter o salir del campo lo confirma, Escape lo deja como estaba). La flecha abre la lista de grupos,
-// con la marca ✓ en el elegido, y debajo las acciones de duplicar y quitar el grupo.
+// Desplegable editable de los elementos de una colección (los grupos de parámetros de vía, los gálibos...), con
+// el aspecto de los demás desplegables (estilo Teams): la caja es un campo con el nombre del elemento elegido,
+// que se cambia escribiendo en él (Enter o salir del campo lo confirma, Escape lo deja como estaba). La flecha
+// abre la lista, con la marca ✓ en el elegido, y debajo las acciones de duplicar y quitar.
 //
-// El componente solo pinta y avisa: las ediciones las hace el editor con las funciones del núcleo.
+// El componente solo pinta y avisa: las ediciones las hace el editor con las funciones del núcleo. Cada
+// editor le da un `id` propio, porque todas las secciones están en el documento a la vez, y sus textos.
 import { el, vaciar } from '../dom';
-import { t } from '../i18n/i18n';
 
 export interface AccionesGrupo {
   elegir(i: number): void;
@@ -14,17 +14,34 @@ export interface AccionesGrupo {
   quitar(): void;
 }
 
+/** Textos del desplegable, ya en el idioma actual. */
+export interface EtiquetasSelector {
+  nombre: string;
+  lista: string;
+  duplicar: string;
+  quitar: string;
+}
+
 export class SelectorGrupo {
-  readonly campo = el('input', { type: 'text', id: 'nombre-grupo', class: 'combo-texto', autocomplete: 'off', spellcheck: false, 'aria-label': t('barra.nombreGrupo') });
-  private readonly lista = el('div', { id: 'lista-grupos', class: 'combo-lista', popover: 'auto', role: 'listbox', 'aria-label': t('barra.listaGrupos') });
-  private readonly flecha = el('button', {
-    type: 'button', class: 'combo-flecha', popovertarget: 'lista-grupos', 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
-    title: t('barra.listaGrupos'), 'aria-label': t('barra.listaGrupos'),
-  });
-  readonly elemento = el('div', { class: 'combo' }, this.campo, this.flecha, this.lista);
+  readonly campo: HTMLInputElement;
+  private readonly lista: HTMLElement;
+  private readonly flecha: HTMLButtonElement;
+  readonly elemento: HTMLElement;
   private nombreActual = '';
 
-  constructor(private readonly acciones: AccionesGrupo) {
+  /** El campo del nombre tiene el identificador `nombre-<id>`, para su etiqueta. */
+  constructor(
+    private readonly acciones: AccionesGrupo,
+    id: string,
+    private readonly etiquetas: EtiquetasSelector,
+  ) {
+    this.campo = el('input', { type: 'text', id: `nombre-${id}`, class: 'combo-texto', autocomplete: 'off', spellcheck: false, 'aria-label': etiquetas.nombre });
+    this.lista = el('div', { id: `lista-${id}`, class: 'combo-lista', popover: 'auto', role: 'listbox', 'aria-label': etiquetas.lista });
+    this.flecha = el('button', {
+      type: 'button', class: 'combo-flecha', popovertarget: `lista-${id}`, 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
+      title: etiquetas.lista, 'aria-label': etiquetas.lista,
+    });
+    this.elemento = el('div', { class: 'combo' }, this.campo, this.flecha, this.lista);
     this.campo.addEventListener('change', () => this.acciones.renombrar(this.campo.value));
     this.campo.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') this.campo.blur();
@@ -65,8 +82,8 @@ export class SelectorGrupo {
     };
     this.lista.append(
       el('hr'),
-      accion(t('barra.duplicarGrupo'), () => this.acciones.duplicar()),
-      accion(t('barra.quitarGrupo'), () => this.acciones.quitar(), nombres.length < 2),
+      accion(this.etiquetas.duplicar, () => this.acciones.duplicar()),
+      accion(this.etiquetas.quitar, () => this.acciones.quitar(), nombres.length < 2),
     );
   }
 

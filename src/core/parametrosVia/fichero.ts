@@ -6,6 +6,7 @@
 //
 // Solo se lee la versión actual. Las anteriores guardaban también los criterios (tipo de vía, lado y velocidad
 // con sus nombres), que ahora son fijos y no se guardan.
+import { conExtension, Lector, type ErrorFichero, type Objeto } from '../ficheroJson';
 import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
@@ -21,50 +22,9 @@ import {
   PUNTOS_K,
 } from './modelo';
 
-export type ErrorFichero =
-  | { codigo: 'json_no_valido' }
-  | { codigo: 'version_no_admitida'; detalle: string }
-  | { codigo: 'forma_no_valida'; ruta: string; esperado: string }
-  | { codigo: 'clave_desconocida'; ruta: string };
+export type { ErrorFichero };
 
 export type LecturaColeccion = { ok: true; coleccion: ColeccionParametrosVia } | { ok: false; errores: ErrorFichero[] };
-
-type Objeto = Record<string, unknown>;
-
-class Lector {
-  readonly errores: ErrorFichero[] = [];
-
-  forma(ruta: string, esperado: string): null {
-    this.errores.push({ codigo: 'forma_no_valida', ruta, esperado });
-    return null;
-  }
-
-  /** Un objeto con exactamente las claves dadas (las opcionales pueden faltar). */
-  objeto(x: unknown, ruta: string, claves: readonly string[]): Objeto | null {
-    if (typeof x !== 'object' || x === null || Array.isArray(x)) return this.forma(ruta, 'objeto');
-    const o = x as Objeto;
-    for (const k of Object.keys(o)) if (!claves.includes(k)) this.errores.push({ codigo: 'clave_desconocida', ruta: `${ruta}.${k}` });
-    return o;
-  }
-
-  texto(x: unknown, ruta: string): string | null {
-    return typeof x === 'string' ? x : this.forma(ruta, 'texto');
-  }
-
-  numero(x: unknown, ruta: string): number | null {
-    return typeof x === 'number' && Number.isFinite(x) ? x : this.forma(ruta, 'número');
-  }
-
-  logico(x: unknown, ruta: string): boolean | null {
-    return typeof x === 'boolean' ? x : this.forma(ruta, 'verdadero o falso');
-  }
-
-  lista<T>(x: unknown, ruta: string, leer: (e: unknown, ruta: string) => T | null): T[] | null {
-    if (!Array.isArray(x)) return this.forma(ruta, 'lista');
-    const leidos = x.map((e, i) => leer(e, `${ruta}[${i}]`));
-    return leidos.every((e): e is T => e !== null) ? leidos : null;
-  }
-}
 
 function leerNodo(l: Lector, x: unknown, ruta: string): Nodo | null {
   if (typeof x === 'object' && x !== null && 'valor' in x) {
@@ -174,13 +134,7 @@ export function serializarColeccion(c: ColeccionParametrosVia): string {
 /** Doble extensión de los ficheros de colecciones de parámetros de vía: siguen siendo JSON, pero se distinguen. */
 export const EXTENSION_COLECCION = 'track.json';
 
-/**
- * Ruta de guardado con la doble extensión: se deja como está si ya la tiene, cambia un `.json` suelto por
- * `.track.json` y, si no tiene ninguna de las dos, la añade.
- */
+/** Ruta de guardado con la doble extensión `.track.json` (ver `conExtension`). */
 export function conExtensionColeccion(ruta: string): string {
-  const doble = `.${EXTENSION_COLECCION}`;
-  if (ruta.toLowerCase().endsWith(doble)) return ruta;
-  if (ruta.toLowerCase().endsWith('.json')) return `${ruta.slice(0, -'.json'.length)}${doble}`;
-  return `${ruta}${doble}`;
+  return conExtension(ruta, EXTENSION_COLECCION);
 }

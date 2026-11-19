@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
+Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`), el editor de colecciones de gálibos con su dibujo (`src/core/galibos/`; las reglas asociadas a cada gálibo faltan) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo y el resto de opciones.
 
 ## Restricciones de despliegue
 
@@ -27,7 +27,7 @@ src/export/       DXF, texto para el portapapeles e informe: funciones puras
 src/web/          interfaz: secciones, formularios, dibujo SVG, traducciones
 src/plataforma/   acceso de la interfaz a la parte de escritorio (comandos de Tauri)
 src-tauri/        parte de escritorio en Rust: diálogos, ficheros, configuración, instancia única, actualizaciones
-datos/            colecciones de ejemplo (la "standard" la usan las pruebas y es la que abre la aplicación)
+datos/            colecciones de ejemplo (las "standard" y de gálibos las usan las pruebas y son las que abre la aplicación)
 tests/
 ```
 

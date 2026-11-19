@@ -229,3 +229,33 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .combo-opcion[aria-selected="true"]::before { visibility: visible; }
 .combo-accion { padding-left: 34px !important; color: var(--suave) !important; }
 .combo-lista hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 0; }
+
+/* Editor de gálibos: el dibujo a la izquierda y la tabla de puntos a la derecha, en un ancho fijo como la tabla
+   de parámetros, para que la barra de arriba (que mide lo mismo) y el cuerpo vayan alineados. */
+.cuerpo-galibos { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; width: 1180px; max-width: 100%; align-items: start; }
+.marco-dibujo { margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; display: grid; place-items: center; }
+.dibujo-galibo { width: 100%; height: auto; max-height: 640px; }
+.dibujo-galibo line, .dibujo-galibo polyline, .dibujo-galibo polygon, .dibujo-galibo circle { vector-effect: non-scaling-stroke; }
+.dibujo-galibo .linea-rejilla { stroke: var(--borde); stroke-width: 1; }
+.dibujo-galibo .eje-via { stroke: var(--suave); stroke-width: 1; stroke-dasharray: 6 4; }
+.dibujo-galibo .plano-rodadura { stroke: var(--texto); stroke-width: 1.6; }
+.dibujo-galibo .relleno-galibo { fill: var(--acento); fill-opacity: .08; stroke: none; }
+.dibujo-galibo .contorno-galibo { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-linejoin: round; }
+.dibujo-galibo .punto { fill: var(--superficie); stroke: var(--acento); stroke-width: 1.4; }
+.dibujo-galibo .punto-nombrado { fill: var(--acento); }
+.dibujo-galibo .punto-seleccionado { fill: none; stroke: var(--peligro); stroke-width: 2; }
+.dibujo-galibo text { font-family: var(--fuente); fill: var(--suave); font-size: 0.1px; }
+.dibujo-galibo .numero { font-size: 0.1px; }
+.dibujo-galibo .titulo-eje { font-size: 0.1px; font-style: italic; }
+.dibujo-galibo .indice { font-size: 0.09px; fill: var(--suave); }
+.dibujo-galibo .indice-seleccionado { fill: var(--peligro); font-weight: 700; }
+.dibujo-galibo .nombre-punto-dibujo { font-size: 0.11px; font-weight: 700; fill: var(--acento); }
+
+.marco-puntos { justify-self: stretch; max-height: 640px; }
+.tabla-puntos { width: 100%; }
+.tabla-puntos tbody tr.seleccionada { background: var(--combinada); }
+.tabla-puntos td.numero-punto { text-align: center; color: var(--suave); font-size: 12.5px; }
+.tabla-puntos td.nombre-punto { text-align: center; color: var(--suave); font-weight: 400; }
+.tabla-puntos td.nombre-punto.con-nombre { color: var(--acento); font-weight: 700; }
+.tabla-puntos td.acciones-punto { text-align: center; white-space: nowrap; }
+.tabla-puntos td.acciones-punto .boton-icono + .boton-icono { margin-left: 4px; }

@@ -54,7 +54,7 @@ import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../p
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
-import { SelectorGrupo } from './selectorGrupo';
+import { SelectorGrupo } from '../componentes/selectorGrupo';
 import { simboloDe, simboloK, simboloKPantografo } from './simbolo';
 
 type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
@@ -117,7 +117,7 @@ export class EditorParametrosVia implements Seccion {
     renombrar: (nombre) => this.aplicarColeccion((c) => renombrarGrupo(c, this.indiceGrupo, nombre)),
     duplicar: () => this.duplicarGrupo(),
     quitar: () => void this.quitarGrupo(),
-  });
+  }, 'grupo', { nombre: t('barra.nombreGrupo'), lista: t('barra.listaGrupos'), duplicar: t('barra.duplicarGrupo'), quitar: t('barra.quitarGrupo') });
   private readonly descripcion = el('input', { type: 'text', id: 'descripcion-grupo', class: 'descripcion-grupo', 'aria-label': t('barra.descripcionGrupo') });
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
