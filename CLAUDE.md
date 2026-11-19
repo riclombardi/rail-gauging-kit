@@ -49,11 +49,9 @@ prueba-tauri/     aplicación mínima de referencia (temporal)
 10. Una función hace una cosa. Si una regla depende de un tipo, se resuelve con una función por tipo y no con una cadena larga de condiciones.
 11. Al quitar o sustituir una funcionalidad se elimina todo lo que queda sin uso, incluidos sus textos en `SPEC.md` y en este fichero.
 
-## Derechos de autor y datos
+## Datos
 
-- No se transcriben al repositorio texto, tablas ni figuras de EN 15273, que está protegida por derechos de autor. Se implementan los métodos de cálculo.
-- La aplicación se distribuye sin datos protegidos: los contornos de referencia, sus reglas y los parámetros de vía los introduce o importa cada usuario en las bibliotecas. Solo se incluyen datos de ejemplo de fuentes de libre acceso.
-- No se suben datos de proyectos reales ni de clientes, porque el historial se hará público.
+No se suben datos de proyectos reales ni de clientes, porque el historial se hará público.
 
 ## Idioma
 

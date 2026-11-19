@@ -21,7 +21,7 @@ La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
 
 **Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales.
 
-Las bibliotecas son editables para que la aplicación pueda publicarse sin datos protegidos por derechos de autor: se distribuye sin los contornos y reglas de EN 15273 transcritos, y cada usuario los introduce o importa desde un fichero propio (sección 6).
+Las bibliotecas son editables: cada usuario puede añadir y modificar contornos, reglas y parámetros de vía, e importarlos o exportarlos como ficheros (sección 6).
 
 ## 3. Alcance de la primera versión
 
@@ -73,7 +73,6 @@ Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e
 - Viven en el perfil del usuario, fuera de la carpeta de instalación, para que sobrevivan a las actualizaciones.
 - Se editan en sus secciones de la aplicación, con validación, y se pueden exportar e importar como ficheros para compartirlas o hacer copia.
 - Cada elemento de biblioteca tiene un identificador estable y una versión; su huella permite detectar cambios.
-- La aplicación se distribuye sin datos protegidos por derechos de autor. Podrá incluir, como ejemplo, datos de fuentes de libre acceso.
 - Nunca se escriben valores normativos en el código: todos salen de las bibliotecas.
 
 ### Fórmulas
@@ -129,9 +128,9 @@ El autoguardado es una escritura atómica (fichero temporal y renombrado), con r
 
 Interfaz en español en la primera versión, con todos los textos en ficheros de traducción. La parte de escritorio devuelve códigos de error, no textos. Números según el idioma. Terminología oficial de EN 15273 en cada idioma.
 
-## 12. Licencia y derechos de autor
+## 12. Licencia
 
-AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se transcriben al repositorio texto, tablas ni figuras de EN 15273; se implementan sus métodos de cálculo, y los datos de referencia van en bibliotecas que cada usuario carga (sección 6). No se suben datos de proyectos reales.
+AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se suben datos de proyectos reales ni de clientes.
 
 ## 13. Pruebas de entorno
 
@@ -153,6 +152,6 @@ Antes de escribir la aplicación se probó la arquitectura en un equipo personal
 - Alcance de la primera versión (sección 3).
 - Formato de las bibliotecas: estructura de los contornos de referencia y sus reglas, y de los parámetros de vía.
 - Extensiones de los ficheros de trabajo y de biblioteca.
-- Origen de los datos de ejemplo de libre acceso, si se incluyen.
+- Qué contornos, reglas y parámetros de vía se distribuyen con la aplicación.
 - Framework de interfaz.
 - Firma del código (sección 10).
