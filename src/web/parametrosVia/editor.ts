@@ -49,7 +49,7 @@ import {
   type PuntoK,
 } from '../../core/parametrosVia/modelo';
 import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo } from '../../core/parametrosVia/rejilla';
-import { problemasColeccion, problemasGrupo, type Paso, type Problema } from '../../core/parametrosVia/validacion';
+import { esValorValido, PROBLEMAS_EN_CELDA, problemasColeccion, problemasGrupo, type Paso, type Problema } from '../../core/parametrosVia/validacion';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
@@ -108,6 +108,8 @@ export class EditorParametrosVia implements Seccion {
   private menu: HTMLElement | null = null;
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
+  /** Los tramos de velocidad con problemas del grupo a la vista, como `parámetro|criterio|tramo`, para pintarlos en rojo. */
+  private tramosConProblemas = new Set<string>();
 
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
   private readonly selectorGrupo = new SelectorGrupo({
@@ -496,13 +498,15 @@ export class EditorParametrosVia implements Seccion {
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
     vaciar(this.contenedorTabla);
+    const problemas = [...problemasColeccion(this.coleccion), ...problemasGrupo(c)];
+    this.tramosConProblemas = this.tramosDe(problemas);
     const tabla = this.tabla(c);
     this.contenedorTabla.append(tabla);
     // Las tablas de seguridad, juntas, ocupan exactamente el ancho de la de parámetros (más sus dos bordes).
     this.contenedorSeguridad.style.width = `calc(${tabla.style.width} + 2px)`;
     vaciar(this.contenedorSeguridad);
     this.contenedorSeguridad.append(this.tablaK(c), this.tablaKPantografo(c));
-    this.pintarProblemas(c);
+    this.pintarProblemas(c, problemas.filter((p) => !PROBLEMAS_EN_CELDA.has(p.codigo)));
     if (foco) raizFoco.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
 
@@ -546,7 +550,8 @@ export class EditorParametrosVia implements Seccion {
   }
 
   private campoSeguridad(valor: number, datos: Record<string, string>, etiqueta: string): HTMLTableCellElement {
-    return el('td', { class: 'valor', title: formatearNumero(valor, 6, separadorDecimal()) },
+    const invalido = !esValorValido(valor);
+    return el('td', { class: `valor${invalido ? ' invalida' : ''}`, title: invalido ? t('edicion.valor_no_positivo') : formatearNumero(valor, 6, separadorDecimal()) },
       el('input', { type: 'text', inputmode: 'decimal', size: 6, value: numero(valor), 'aria-label': etiqueta, ...datos }));
   }
 
@@ -674,7 +679,8 @@ export class EditorParametrosVia implements Seccion {
           'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
         }),
       ];
-    return el('td', { class: 'v' },
+    const conProblema = this.tramosConProblemas.has(`${dp.parametro.id}|${criterio}|${f}`);
+    return el('td', { class: `v${conProblema ? ' invalida' : ''}` },
       el('div', { class: 'intervalo' },
         el('span', { class: 'num' }, numero(tramo.desde)),
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
@@ -692,23 +698,36 @@ export class EditorParametrosVia implements Seccion {
 
   private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
     const combinada = r.columnas > 1 || r.filas > 1;
-    return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6, separadorDecimal()) },
+    const invalido = !esValorValido(r.valor);
+    return el('td', { class: `valor${combinada ? ' combinada' : ''}${invalido ? ' invalida' : ''}`, colspan: r.columnas, rowspan: r.filas, title: invalido ? t('edicion.valor_no_positivo') : formatearNumero(r.valor, 6, separadorDecimal()) },
       el('input', {
         type: 'text', inputmode: 'decimal', size: 6, value: this.valorDeCelda(param, r.valor), 'data-accion': 'valor', 'data-param': param,
         'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
       }));
   }
 
-  private pintarProblemas(c: GrupoParametrosVia): void {
-    vaciar(this.problemas);
-    const lista = [...problemasColeccion(this.coleccion), ...problemasGrupo(c)];
-    this.problemas.classList.toggle('sin-problemas', lista.length === 0);
-    this.problemas.append(el('h2', {}, t('problemas.titulo')));
-    if (lista.length === 0) {
-      this.problemas.append(el('p', {}, t('problemas.ninguno')));
-      return;
+  /** Los tramos de velocidad que tienen un problema, para marcarlos en su celda. */
+  private tramosDe(problemas: readonly Problema[]): Set<string> {
+    const tramos = new Set<string>();
+    for (const p of problemas) {
+      const paso = p.donde.camino.at(-1);
+      if (PROBLEMAS_EN_CELDA.has(p.codigo) && p.donde.parametro && paso && 'tramo' in paso) tramos.add(`${p.donde.parametro}|${paso.criterio}|${paso.tramo}`);
     }
-    this.problemas.append(el('p', {}, t('problemas.aviso')), el('ul', {}, ...lista.map((p) => el('li', {}, `${this.ubicacion(c, p)}: ${t(`problemas.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
+    return tramos;
+  }
+
+  /**
+   * Los problemas que no tienen celda donde señalarse (un grupo sin nombre, un valor sin celda...): solo salen
+   * si los hay, con el fondo rojo. Los de una celda se ven en la propia celda.
+   */
+  private pintarProblemas(c: GrupoParametrosVia, sinCelda: readonly Problema[]): void {
+    vaciar(this.problemas);
+    this.problemas.hidden = sinCelda.length === 0;
+    if (sinCelda.length === 0) return;
+    this.problemas.append(
+      el('h2', {}, t('problemas.titulo')),
+      el('p', {}, t('problemas.aviso')),
+      el('ul', {}, ...sinCelda.map((p) => el('li', {}, `${this.ubicacion(c, p)}: ${t(`problemas.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
   }
 
   /** Dónde está un problema, en palabras: el parámetro y las celdas o tramos de su camino. */

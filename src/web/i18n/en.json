@@ -118,7 +118,6 @@
   },
   "problemas": {
     "titulo": "Problems in the collection",
-    "ninguno": "No problems: the collection can be used in calculations.",
     "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
     "enColeccion": "Collection",
     "criterio_repetido": "Criterion {detalle} is repeated.",

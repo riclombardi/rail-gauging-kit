@@ -110,11 +110,27 @@ function problemasTramificacion(t: Tramificacion, donde: Ubicacion, ctx: Context
   })];
 }
 
+/** Un valor de las tablas es válido si es un número positivo. */
+export const esValorValido = (valor: number): boolean => Number.isFinite(valor) && valor > 0;
+
+/**
+ * Problemas que el editor señala en la propia celda (con un fondo rojo) y no repite en la lista: valores que
+ * no son positivos y tramos de velocidad mal puestos. El resto no tiene celda, y va en la lista.
+ */
+export const PROBLEMAS_EN_CELDA: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>([
+  'valor_no_valido',
+  'valor_no_positivo',
+  'seguridad_no_positiva',
+  'tramo_no_creciente',
+  'tramo_no_entero',
+  'tramo_abierto_no_final',
+]);
+
 /** Un valor de las tablas es un número positivo. */
 function problemasValor(valor: number, donde: Ubicacion, detalle?: string): Problema[] {
   const con = detalle === undefined ? {} : { detalle };
   if (!Number.isFinite(valor)) return [{ codigo: 'valor_no_valido', donde, ...con }];
-  return valor > 0 ? [] : [{ codigo: detalle === undefined ? 'valor_no_positivo' : 'seguridad_no_positiva', donde, ...con }];
+  return esValorValido(valor) ? [] : [{ codigo: detalle === undefined ? 'valor_no_positivo' : 'seguridad_no_positiva', donde, ...con }];
 }
 
 /** Los factores de seguridad K y k' son números positivos; el detalle dice cuál (`K.lateral.pt`, `k_pantografo`). */

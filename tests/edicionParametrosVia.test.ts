@@ -22,7 +22,7 @@ import {
 } from '../src/core/parametrosVia/edicion';
 import { leerColeccion } from '../src/core/parametrosVia/fichero';
 import type { GrupoParametrosVia, NodoLista } from '../src/core/parametrosVia/modelo';
-import { problemasGrupo } from '../src/core/parametrosVia/validacion';
+import { esValorValido, PROBLEMAS_EN_CELDA, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
 function standard(): GrupoParametrosVia {
   const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
@@ -49,7 +49,7 @@ const codigoDe = (f: () => unknown) => {
 describe('escribir valores', () => {
   it('escribe en la hoja a la que lleva el camino y no toca la colección de partida', () => {
     const c = standard();
-    const camino = [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'V', tramo: 0 }];
+    const camino = [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 0 }];
     const nueva = escribirValor(c, 'T_D', camino, 0.03);
     expect(valor(nueva, 'T_D', { tipo_via: 'balasto_bueno', V: 50 })).toBe(0.03);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_bueno', V: 50 })).toBe(0.02);
@@ -57,7 +57,7 @@ describe('escribir valores', () => {
 
   it('rechaza un camino que no lleva a un valor, o un valor no numérico', () => {
     const c = standard();
-    expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'tipo_via', rama: 1 }], 1))).toBe('no_es_valor');
+    expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'tipo_via', rama: 0 }], 1))).toBe('no_es_valor');
     expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'lado', rama: 0 }], 1))).toBe('camino_no_valido');
     expect(codigoDe(() => escribirValor(c, 'T_charge', [], Number.NaN))).toBe('valor_no_valido');
     expect(codigoDe(() => escribirValor(c, 'X', [], 1))).toBe('parametro_desconocido');
@@ -69,7 +69,7 @@ describe('dependencias', () => {
     const c = activarDependencia(standard(), 'T_voie', 'lado');
     sinProblemas(c);
     expect(valor(c, 'T_voie', { tipo_via: 'balasto_mal', lado: 'exterior' })).toBe(0.025);
-    const balasto = nodoEn(parametro(c, 'T_voie').arbol, [{ criterio: 'tipo_via', rama: 1 }]) as NodoLista;
+    const balasto = nodoEn(parametro(c, 'T_voie').arbol, [{ criterio: 'tipo_via', rama: 0 }]) as NodoLista;
     expect(balasto.ramas.map((r) => r.valores)).toEqual([['interior'], ['exterior']]);
   });
 
@@ -83,7 +83,7 @@ describe('dependencias', () => {
     // T_D ya depende de V por debajo del tipo de vía: el lado se inserta entre los dos.
     const td = activarDependencia(standard(), 'T_D', 'lado');
     sinProblemas(td);
-    expect(nodoEn(parametro(td, 'T_D').arbol, [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'lado', rama: 1 }])).toMatchObject({ criterio: 'V' });
+    expect(nodoEn(parametro(td, 'T_D').arbol, [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'lado', rama: 1 }])).toMatchObject({ criterio: 'V' });
     expect(valor(td, 'T_D', { tipo_via: 'balasto_mal', lado: 'interior', V: 300 })).toBe(0.015);
   });
 
@@ -97,7 +97,7 @@ describe('dependencias', () => {
     expect(quitarDependenciaPierdeValores(c, 'T_voie', 'tipo_via')).toBe(true);
     const sin = quitarDependencia(c, 'T_voie', 'tipo_via');
     sinProblemas(sin);
-    expect(parametro(sin, 'T_voie').arbol).toEqual({ valor: 0.005 });
+    expect(parametro(sin, 'T_voie').arbol).toEqual({ valor: 0.025 });
     const igual = activarDependencia(c, 'T_charge', 'lado');
     expect(quitarDependenciaPierdeValores(igual, 'T_charge', 'lado')).toBe(false);
   });
@@ -113,37 +113,37 @@ describe('dependencias', () => {
 
 describe('celdas combinadas', () => {
   it('separar una celda da una por valor y unirla de nuevo conserva el valor de la izquierda', () => {
-    const c = separarRama(standard(), 'T_voie', [], 1);
+    const c = separarRama(standard(), 'T_voie', [], 0);
     sinProblemas(c);
-    expect((parametro(c, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto'], ['balasto_mal'], ['balasto_bueno']]);
-    const cambiada = escribirValor(c, 'T_voie', [{ criterio: 'tipo_via', rama: 2 }], 0.03);
-    const unida = unirRamaConSiguiente(cambiada, 'T_voie', [], 1);
+    expect((parametro(c, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['balasto_mal'], ['balasto_bueno'], ['sin_balasto']]);
+    const cambiada = escribirValor(c, 'T_voie', [{ criterio: 'tipo_via', rama: 1 }], 0.03);
+    const unida = unirRamaConSiguiente(cambiada, 'T_voie', [], 0);
     sinProblemas(unida);
     expect(valor(unida, 'T_voie', { tipo_via: 'balasto_bueno' })).toBe(0.025);
   });
 
   it('las ramas siguen ordenadas de izquierda a derecha', () => {
-    const separada = separarRama(standard(), 'T_voie', [], 1);
-    const unida = unirRamaConSiguiente(separada, 'T_voie', [], 1);
-    expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['sin_balasto'], ['balasto_mal', 'balasto_bueno']]);
+    const separada = separarRama(standard(), 'T_voie', [], 0);
+    const unida = unirRamaConSiguiente(separada, 'T_voie', [], 0);
+    expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['balasto_mal', 'balasto_bueno'], ['sin_balasto']]);
   });
 
   it('al unir todas las celdas de un criterio, la dependencia desaparece', () => {
     const unida = unirRamaConSiguiente(standard(), 'T_voie', [], 0);
     sinProblemas(unida);
-    expect(parametro(unida, 'T_voie').arbol).toEqual({ valor: 0.005 });
+    expect(parametro(unida, 'T_voie').arbol).toEqual({ valor: 0.025 });
   });
 
   it('al unir los dos lados en un tipo de vía, el lado desaparece solo ahí', () => {
     const c = unirRamaConSiguiente(standard(), 'T_osc', [{ criterio: 'tipo_via', rama: 0 }], 0);
     sinProblemas(c);
     const arbol = parametro(c, 'T_osc').arbol as NodoLista;
-    expect(arbol.ramas[0]!.arbol).toEqual({ valor: 0.007 });
+    expect(arbol.ramas[0]!.arbol).toEqual({ valor: 0.013 });
     expect(arbol.ramas[1]!.arbol).toMatchObject({ criterio: 'lado' });
   });
 
   it('no separa una celda de un solo valor ni une la última', () => {
-    expect(codigoDe(() => separarRama(standard(), 'T_voie', [], 0))).toBe('rama_de_un_valor');
+    expect(codigoDe(() => separarRama(standard(), 'T_voie', [], 1))).toBe('rama_de_un_valor');
     expect(codigoDe(() => unirRamaConSiguiente(standard(), 'T_voie', [], 1))).toBe('sin_rama_siguiente');
     const arbol = parametro(standard(), 'T_voie').arbol as NodoLista;
     expect(puedeUnirConSiguiente(standard(), arbol, 0)).toBe(true);
@@ -287,5 +287,25 @@ describe('valores positivos', () => {
       { codigo: 'seguridad_no_positiva', donde: { camino: [] }, detalle: 'K.vertical.pt' },
       { codigo: 'seguridad_no_positiva', donde: { camino: [] }, detalle: 'k_pantografo' },
     ]);
+  });
+});
+
+describe('problemas que se señalan en la celda', () => {
+  it('un valor es válido si es un número positivo', () => {
+    expect([0.001, 1, 1e9].every(esValorValido)).toBe(true);
+    expect([0, -1, Number.NaN, Number.POSITIVE_INFINITY].some(esValorValido)).toBe(false);
+  });
+
+  it('los problemas de valores no positivos y de tramos tienen celda; los demás van en la lista', () => {
+    expect(PROBLEMAS_EN_CELDA.has('valor_no_positivo')).toBe(true);
+    expect(PROBLEMAS_EN_CELDA.has('seguridad_no_positiva')).toBe(true);
+    expect(PROBLEMAS_EN_CELDA.has('tramo_no_creciente')).toBe(true);
+    expect(PROBLEMAS_EN_CELDA.has('valor_sin_rama')).toBe(false);
+    expect(PROBLEMAS_EN_CELDA.has('falta_parametro')).toBe(false);
+  });
+
+  it('un grupo nuevo solo tiene problemas de celda hasta que se escriben los valores', () => {
+    const nuevo = grupoNuevo(standard(), 'experimental');
+    expect(problemasGrupo(nuevo).every((p) => PROBLEMAS_EN_CELDA.has(p.codigo))).toBe(true);
   });
 });

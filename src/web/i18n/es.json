@@ -118,7 +118,6 @@
   },
   "problemas": {
     "titulo": "Problemas de la colección",
-    "ninguno": "Sin problemas: la colección se puede usar en los cálculos.",
     "aviso": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
     "enColeccion": "Colección",
     "criterio_repetido": "El criterio {detalle} está repetido.",

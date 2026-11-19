@@ -19,8 +19,8 @@ describe('columnas y cabeceras', () => {
   it('seis columnas: tres tipos de vía por dos lados', () => {
     const d = disposicion(standard());
     expect(d.columnas).toHaveLength(6);
-    expect(d.columnas[3]).toEqual(['balasto_mal', 'exterior']);
-    expect(d.cabeceras[0]!.map((c) => [c.nombre, c.columnas])).toEqual([['Sin balasto', 2], ['Balasto mal estado', 2], ['Balasto buen estado', 2]]);
+    expect(d.columnas[3]).toEqual(['balasto_bueno', 'exterior']);
+    expect(d.cabeceras[0]!.map((c) => [c.nombre, c.columnas])).toEqual([['Balasto mal estado', 2], ['Balasto buen estado', 2], ['Sin balasto', 2]]);
     expect(d.cabeceras[1]!.map((c) => c.nombre)).toEqual(['Interior', 'Exterior', 'Interior', 'Exterior', 'Interior', 'Exterior']);
   });
 });
@@ -31,15 +31,15 @@ describe('celdas combinadas', () => {
     expect(deParametro(standard(), 'T_charge').depende).toEqual(new Set());
   });
 
-  it('T_voie: una celda para sin balasto y otra para las dos clases de balasto', () => {
-    expect(cajas(standard(), 'T_voie')).toEqual([[0, 0, 1, 2, 0.005], [0, 2, 1, 4, 0.025]]);
+  it('T_voie: una celda para las dos clases de balasto y otra, a la derecha, para sin balasto', () => {
+    expect(cajas(standard(), 'T_voie')).toEqual([[0, 0, 1, 4, 0.025], [0, 4, 1, 2, 0.005]]);
   });
 
   it('T_osc: una celda por columna', () => {
-    expect(cajas(standard(), 'T_osc').map((c) => c[4])).toEqual([0.007, 0.039, 0.013, 0.065, 0.007, 0.039]);
+    expect(cajas(standard(), 'T_osc').map((c) => c[4])).toEqual([0.013, 0.065, 0.007, 0.039, 0.007, 0.039]);
   });
 
-  it('T_D: dos filas de tramos y sin balasto combinado en vertical', () => {
+  it('T_D: dos filas de tramos y sin balasto, a la derecha, combinado en vertical', () => {
     const d = deParametro(standard(), 'T_D');
     expect(d.filas).toBe(2);
     expect(d.criterioTramos).toBe('V');
@@ -47,7 +47,7 @@ describe('celdas combinadas', () => {
       { desde: 0, desdeIncluido: true, hasta: 80, incluido: true },
       { desde: 80, desdeIncluido: false, hasta: null, incluido: true },
     ]);
-    expect(cajas(standard(), 'T_D')).toEqual([[0, 0, 2, 2, 0.005], [0, 2, 1, 4, 0.02], [1, 2, 1, 4, 0.015]]);
+    expect(cajas(standard(), 'T_D')).toEqual([[0, 0, 1, 4, 0.02], [0, 4, 2, 2, 0.005], [1, 0, 1, 4, 0.015]]);
     expect(d.depende).toEqual(new Set(['tipo_via', 'V']));
   });
 
@@ -59,7 +59,7 @@ describe('celdas combinadas', () => {
   });
 
   it('cada rectángulo lleva el camino de su hoja, para editarla', () => {
-    expect(deParametro(standard(), 'T_D').rectangulos[2]!.camino).toEqual([{ criterio: 'tipo_via', rama: 1 }, { criterio: 'V', tramo: 1 }]);
+    expect(deParametro(standard(), 'T_D').rectangulos[2]!.camino).toEqual([{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 1 }]);
   });
 });
 

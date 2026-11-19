@@ -11,16 +11,16 @@
           "tipo": "lista",
           "valores": [
             {
-              "id": "sin_balasto",
-              "nombre": "Sin balasto"
-            },
-            {
               "id": "balasto_mal",
               "nombre": "Balasto mal estado"
             },
             {
               "id": "balasto_bueno",
               "nombre": "Balasto buen estado"
+            },
+            {
+              "id": "sin_balasto",
+              "nombre": "Sin balasto"
             }
           ]
         },
@@ -56,19 +56,19 @@
             "ramas": [
               {
                 "valores": [
-                  "sin_balasto"
-                ],
-                "arbol": {
-                  "valor": 0.005
-                }
-              },
-              {
-                "valores": [
                   "balasto_mal",
                   "balasto_bueno"
                 ],
                 "arbol": {
                   "valor": 0.025
+                }
+              },
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
                 }
               }
             ]
@@ -82,19 +82,19 @@
             "ramas": [
               {
                 "valores": [
-                  "sin_balasto"
-                ],
-                "arbol": {
-                  "valor": 0.005
-                }
-              },
-              {
-                "valores": [
                   "balasto_mal",
                   "balasto_bueno"
                 ],
                 "arbol": {
                   "valor": 0.021
+                }
+              },
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
                 }
               }
             ]
@@ -115,19 +115,19 @@
             "ramas": [
               {
                 "valores": [
-                  "sin_balasto"
-                ],
-                "arbol": {
-                  "valor": 0.005
-                }
-              },
-              {
-                "valores": [
                   "balasto_mal",
                   "balasto_bueno"
                 ],
                 "arbol": {
                   "valor": 0.021
+                }
+              },
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
                 }
               }
             ]
@@ -155,14 +155,6 @@
             "ramas": [
               {
                 "valores": [
-                  "sin_balasto"
-                ],
-                "arbol": {
-                  "valor": 0.005
-                }
-              },
-              {
-                "valores": [
                   "balasto_mal",
                   "balasto_bueno"
                 ],
@@ -177,6 +169,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "valores": [
+                  "sin_balasto"
+                ],
+                "arbol": {
+                  "valor": 0.005
+                }
               }
             ]
           }
@@ -187,32 +187,6 @@
           "arbol": {
             "criterio": "tipo_via",
             "ramas": [
-              {
-                "valores": [
-                  "sin_balasto"
-                ],
-                "arbol": {
-                  "criterio": "lado",
-                  "ramas": [
-                    {
-                      "valores": [
-                        "interior"
-                      ],
-                      "arbol": {
-                        "valor": 0.007
-                      }
-                    },
-                    {
-                      "valores": [
-                        "exterior"
-                      ],
-                      "arbol": {
-                        "valor": 0.039
-                      }
-                    }
-                  ]
-                }
-              },
               {
                 "valores": [
                   "balasto_mal"
@@ -264,16 +238,7 @@
                     }
                   ]
                 }
-              }
-            ]
-          }
-        },
-        {
-          "id": "T_osc_alfa",
-          "tramificaciones": [],
-          "arbol": {
-            "criterio": "tipo_via",
-            "ramas": [
+              },
               {
                 "valores": [
                   "sin_balasto"
@@ -286,7 +251,7 @@
                         "interior"
                       ],
                       "arbol": {
-                        "valor": 0.1
+                        "valor": 0.007
                       }
                     },
                     {
@@ -294,12 +259,21 @@
                         "exterior"
                       ],
                       "arbol": {
-                        "valor": 0.6
+                        "valor": 0.039
                       }
                     }
                   ]
                 }
-              },
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_osc_alfa",
+          "tramificaciones": [],
+          "arbol": {
+            "criterio": "tipo_via",
+            "ramas": [
               {
                 "valores": [
                   "balasto_mal"
@@ -329,6 +303,32 @@
               {
                 "valores": [
                   "balasto_bueno"
+                ],
+                "arbol": {
+                  "criterio": "lado",
+                  "ramas": [
+                    {
+                      "valores": [
+                        "interior"
+                      ],
+                      "arbol": {
+                        "valor": 0.1
+                      }
+                    },
+                    {
+                      "valores": [
+                        "exterior"
+                      ],
+                      "arbol": {
+                        "valor": 0.6
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "valores": [
+                  "sin_balasto"
                 ],
                 "arbol": {
                   "criterio": "lado",

@@ -66,7 +66,7 @@ describe('colección standard', () => {
 
   it('devuelve el camino del que sale el valor', () => {
     const r = prepararConsulta(standard()).resolver('T_D', { tipo_via: 'balasto_mal', V: 120 });
-    expect(r).toEqual({ ok: true, valor: 0.015, camino: [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'V', tramo: 1 }] });
+    expect(r).toEqual({ ok: true, valor: 0.015, camino: [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 1 }] });
   });
 });
 
@@ -138,13 +138,13 @@ describe('problemas de las ramas', () => {
     const c = conArbol('T_voie', {
       criterio: 'tipo_via',
       ramas: [
-        { valores: ['sin_balasto', 'balasto_mal'], arbol: { valor: 1 } },
-        { valores: ['balasto_mal'], arbol: { valor: 2 } },
+        { valores: ['balasto_mal', 'balasto_bueno'], arbol: { valor: 1 } },
+        { valores: ['balasto_bueno'], arbol: { valor: 2 } },
       ],
     });
     expect(problemasGrupo(c)).toEqual([
-      { codigo: 'valor_en_varias_ramas', donde: { parametro: 'T_voie', camino: [{ criterio: 'tipo_via', rama: 1 }] }, detalle: 'balasto_mal' },
-      { codigo: 'valor_sin_rama', donde: { parametro: 'T_voie', camino: [] }, detalle: 'balasto_bueno' },
+      { codigo: 'valor_en_varias_ramas', donde: { parametro: 'T_voie', camino: [{ criterio: 'tipo_via', rama: 1 }] }, detalle: 'balasto_bueno' },
+      { codigo: 'valor_sin_rama', donde: { parametro: 'T_voie', camino: [] }, detalle: 'sin_balasto' },
     ]);
   });
 
@@ -172,14 +172,14 @@ describe('problemas de las ramas', () => {
       criterio: 'tipo_via',
       ramas: [
         { valores: [], arbol: { valor: 1 } },
-        { valores: ['sin_balasto', 'balasto_mal', 'balasto_bueno', 'placa'], arbol: { valor: 2 } },
+        { valores: ['balasto_mal', 'balasto_bueno', 'sin_balasto', 'placa'], arbol: { valor: 2 } },
       ],
     });
     expect(codigos(c)).toEqual(['rama_vacia', 'valor_desconocido']);
   });
 
   it('los criterios van en el orden de la colección y una sola vez por camino', () => {
-    const todos = ['sin_balasto', 'balasto_mal', 'balasto_bueno'];
+    const todos = ['balasto_mal', 'balasto_bueno', 'sin_balasto'];
     const lado: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { valor: 1 } }] };
     const ladoAntesQueTipo: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { criterio: 'tipo_via', ramas: [{ valores: todos, arbol: { valor: 1 } }] } }] };
     expect(codigos(conArbol('T_voie', ladoAntesQueTipo))).toEqual(['criterio_fuera_de_orden']);
