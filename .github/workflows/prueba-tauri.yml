@@ -2,10 +2,8 @@
 # (etiqueta prueba-tauri-vX.Y.Z) cuando la versión de tauri.conf.json aún no está publicada.
 name: Prueba con Tauri
 
+# Solo se lanza a mano (pestaña Actions de GitHub): es una prueba de referencia.
 on:
-  push:
-    branches: [prueba-tauri]
-    paths: ['prueba-tauri/**', '.github/workflows/prueba-tauri.yml']
   workflow_dispatch:
 
 permissions:

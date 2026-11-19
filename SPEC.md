@@ -2,154 +2,146 @@
 
 ## 1. Objetivo
 
-Calcular gálibos ferroviarios según EN 15273, para infraestructura y para material rodante, a partir de varias decenas de parámetros de vía y de vehículo. Los resultados se ven de forma gráfica e interactiva: contornos superpuestos, información al pasar el ratón por cada punto y rotación del contorno para la situación con peralte y sin peralte. Los contornos se exportan a DXF o se copian al portapapeles para pegarlos en AutoCAD.
+Calcular gálibos ferroviarios según EN 15273, para infraestructura y para material rodante, a partir de varias decenas de parámetros de vía y de vehículo. Los resultados se ven de forma gráfica e interactiva: contornos superpuestos, información al pasar el ratón por cada punto y paso del plano horizontal al plano de rodadura (con peralte) y viceversa. Los contornos se exportan a DXF o se copian al portapapeles para pegarlos en AutoCAD.
 
-## 2. Alcance de la primera versión
+## 2. Estructura de la aplicación
 
-Pendiente de definir:
+La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
 
-- qué contornos de referencia se incluyen (G1, G2, GA, GB, GC, nacionales);
-- qué métodos se implementan (estático, cinemático, dinámico) y en qué orden;
-- si la primera versión cubre infraestructura, material rodante o ambos.
+**Ambientes de cálculo.** Cada uno corresponde a un método y un ámbito, con sus propios trabajos:
 
-## 3. Arquitectura
+- **Material rodante**, método cinemático.
+- **Infraestructura**, método cinemático.
+- En el futuro, otros métodos distintos del cinemático, como el *absolute gauging* y el *comparative gauging*. Se añadirán como ambientes nuevos, sin cambiar los existentes, así que nada en el código debe suponer que solo existe el método cinemático.
 
-Tres piezas en TypeScript, todas en el equipo del usuario:
+**Bibliotecas.** Datos de referencia que el usuario puede editar:
+
+- **Contornos de referencia y reglas asociadas.** Los contornos (G1, GA, GB, GC, nacionales...) y las reglas que los acompañan.
+- **Parámetros de vía.** Valores como el ancho, la distancia entre carriles o las tolerancias que usan los cálculos.
+
+**Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales.
+
+Las bibliotecas son editables para que la aplicación pueda publicarse sin datos protegidos por derechos de autor: se distribuye sin los contornos y reglas de EN 15273 transcritos, y cada usuario los introduce o importa desde un fichero propio (sección 6).
+
+## 3. Alcance de la primera versión
+
+Los dos ambientes del método cinemático (material rodante e infraestructura), las dos bibliotecas y la configuración. Pendiente de definir:
+
+- qué cálculos del método cinemático entran primero en cada ambiente;
+- qué contornos de referencia y reglas hay que poder representar en la biblioteca;
+- qué parámetros de vía hacen falta.
+
+## 4. Arquitectura
+
+Una aplicación de escritorio con Tauri 2. La interfaz se escribe con tecnología web (HTML, TypeScript, SVG) y se muestra en una ventana propia de la aplicación, con el motor de Edge (WebView2) que trae Windows. No se usa el navegador ni hay servidor local.
 
 ```
- Navegador (http://127.0.0.1:puerto)          Servidor local (node.exe)
- ┌──────────────────────────────┐             ┌──────────────────────────────┐
- │ web: formularios, dibujo SVG │   API HTTP  │ server: sirve la interfaz,   │
- │ core: cálculo en cada cambio │ ◄─────────► │ lee y escribe ficheros,      │
- │ export: DXF, portapapeles    │             │ diálogos, actualizaciones    │
- └──────────────────────────────┘             └──────────────────────────────┘
+ Ventana de la aplicación (WebView2)            Parte de escritorio (Rust)
+ ┌──────────────────────────────┐               ┌──────────────────────────────┐
+ │ web: secciones, formularios, │   comandos    │ diálogos de abrir y guardar, │
+ │      dibujo SVG              │   de Tauri    │ lectura y escritura atómica, │
+ │ core: cálculo en cada cambio │ ◄───────────► │ configuración, instancia     │
+ │ export: DXF, portapapeles    │               │ única, actualizaciones       │
+ └──────────────────────────────┘               └──────────────────────────────┘
 ```
 
-El cálculo se ejecuta en el navegador porque así el dibujo responde al instante mientras el usuario cambia un parámetro o arrastra el peralte, sin coordinar peticiones asíncronas. La velocidad no es un criterio: un contorno de unos cien puntos se calcula en menos de un milisegundo.
+- El cálculo se ejecuta en la ventana, en TypeScript, para que el dibujo responda al instante al cambiar un parámetro o el peralte sin viajes de ida y vuelta. Un contorno de unos cien puntos se calcula en menos de un milisegundo, así que no hay motivo para llevarlo a Rust.
+- La parte en Rust es una capa fina para lo que la ventana no puede hacer sola. Se comunica con la ventana mediante comandos de Tauri, mensajes internos del propio programa.
+- Los diálogos de abrir y guardar los abre la propia ventana, que es la que tiene el foco: aparecen delante, nítidos y con el retraso normal de Windows (sección 13).
 
-El servidor existe para tener acceso normal al disco, con rutas reales y sin permisos que caducan, y para leer los datos normativos sin trucos de empaquetado.
+## 5. Módulos
 
-## 4. Módulos
+- **core** (TypeScript). Modelos de datos y procedimientos de EN 15273: desplazamientos cuasiestáticos, salientes, tolerancias, cambio entre el plano horizontal y el de rodadura, y detección de conflictos entre contornos (intersecciones, punto dentro de polígono, distancia mínima). Funciones puras, probadas con Vitest contra casos resueltos. Cada contorno lleva su sistema de referencia, y todo cálculo entre dos contornos se hace después de llevarlos al mismo. Si hace falta desplazar contornos (offset) o calcular áreas de invasión, se valorará Clipper2.
+- **export** (TypeScript). Recibe contornos calculados y devuelve texto: DXF con una capa por contorno, texto para el portapapeles, informe. Funciones puras. Se ejecuta en la ventana, así lo que se exporta coincide siempre con lo que se ve.
+- **web** (TypeScript). Secciones de la aplicación, formularios, deshacer y rehacer, traducciones. Dibujo en SVG con un módulo propio de vista: coordenadas reales en milímetros con origen en el eje de vía, una única transformación a pantalla (incluida la inversión del eje vertical), zoom y desplazamiento, y grosor de línea constante al hacer zoom. Para el zoom se puede usar `d3-zoom`. El framework de interfaz se decidirá al diseñar las pantallas; con varias decenas de parámetros se valorará uno ligero (Preact o Svelte).
+- **plataforma** (TypeScript). Lo único de la interfaz que llama a la parte de escritorio: diálogos, ficheros, configuración. Detrás de una interfaz que se sustituye por dobles en las pruebas.
+- **src-tauri** (Rust). Diálogos con `tauri-plugin-dialog`, lectura y escritura atómica, configuración, instancia única con `tauri-plugin-single-instance` y actualizaciones. No contiene lógica de cálculo.
 
-- **core.** Modelos de datos y procedimientos de EN 15273: desplazamientos cuasiestáticos, salientes, tolerancias, rotación por peralte. Funciones puras, probadas contra casos resueltos.
-- **export.** Recibe contornos calculados y devuelve texto: DXF con una capa por contorno, texto para el portapapeles, informe. Funciones puras. Se ejecuta en el navegador, así lo que se exporta coincide siempre con lo que se ve.
-- **web.** Interfaz. Dibujo en SVG (hover, zoom y desplazamiento). Deshacer y rehacer. Traducciones. El framework de interfaz se decidirá al diseñar las pantallas; con varias decenas de parámetros se valorará uno ligero (Preact o Svelte).
-- **server.** Un único fichero JavaScript empaquetado con esbuild, sin carpeta `node_modules` en la distribución. Sirve la interfaz, lee y escribe proyectos, abre los diálogos nativos de Windows y comprueba actualizaciones. No importa `core` ni `export`.
+La interfaz se compila con Vite. Vitest prueba `core` y `export`.
 
-## 5. Trabajos del usuario
+## 6. Datos
 
-Dos tipos de documento, con extensión propia:
+### Trabajos del usuario
 
-- **material rodante:** el vehículo, sus dimensiones y su gálibo;
-- **infraestructura:** la vía, sus parámetros y el gálibo resultante.
+Un tipo de documento por ambiente, con extensión propia: de momento, material rodante e infraestructura. Son JSON con `version_esquema` y contienen solo datos del usuario, nunca resultados calculados. Se validan al cargar, y un fichero inválido nunca sustituye al estado actual.
 
-Ambos son JSON con `version_esquema` y contienen solo datos del usuario. Cuando un trabajo de infraestructura usa un vehículo, copia sus datos e indica de qué fichero salieron, en lugar de enlazarlo, para que cada proyecto sea autónomo al moverlo, enviarlo o abrirlo desde OneDrive. La aplicación avisa si el fichero de origen ha cambiado desde la copia.
+Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e indica de dónde salieron con su versión y su huella, en lugar de enlazarlos. Así cada trabajo es autónomo al moverlo, enviarlo o abrirlo desde OneDrive, y se puede volver a calcular igual aunque la biblioteca cambie. La aplicación avisa si el origen ha cambiado desde la copia y deja actualizarlo. Por ejemplo, un trabajo de infraestructura que usa un vehículo copia sus datos del trabajo de material rodante.
 
-El autoguardado es una única escritura atómica en disco. La configuración (idioma, proyectos recientes) es un JSON en el perfil del usuario, fuera de la carpeta de instalación, para que sobreviva a las actualizaciones.
+### Bibliotecas
 
-## 6. Normativa
+- Dos bibliotecas: contornos de referencia con sus reglas, y parámetros de vía.
+- Viven en el perfil del usuario, fuera de la carpeta de instalación, para que sobrevivan a las actualizaciones.
+- Se editan en sus secciones de la aplicación, con validación, y se pueden exportar e importar como ficheros para compartirlas o hacer copia.
+- Cada elemento de biblioteca tiene un identificador estable y una versión; su huella permite detectar cambios.
+- La aplicación se distribuye sin datos protegidos por derechos de autor. Podrá incluir, como ejemplo, datos de fuentes de libre acceso.
+- Nunca se escriben valores normativos en el código: todos salen de las bibliotecas.
 
-- Vive en `normativa/` como ficheros de texto que solo edita el desarrollador y que Git versiona.
-- La compilación los valida y los incorpora a la aplicación. No hay ninguna pantalla para editarlos.
-- La aplicación calcula la huella de la normativa al arrancar y la compara con la publicada. Cada proyecto e informe registra la versión y la huella. Si un proyecto se calculó con otra versión, se avisa de que los resultados pueden diferir.
-- No se usa SQLite mientras los datos de referencia quepan cómodamente en memoria.
+### Configuración
 
-## 7. Ficheros y diálogos
+Un JSON en el perfil del usuario: idioma, carpeta de trabajo, trabajos recientes, opciones de actualización.
 
-Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor mediante PowerShell. El servidor recibe la ruta elegida y lee y escribe el fichero directamente.
+### Escrituras
 
-**Cómo se abre el diálogo.** El servidor lanza `powershell.exe` oculto, y Windows oculta también la primera ventana que muestre ese proceso. Por eso, antes del diálogo se muestra y se oculta un formulario transparente que "gasta" esa orden. Sin él, el diálogo queda invisible (prueba 0.1.0).
+El autoguardado es una escritura atómica (fichero temporal y renombrado), con reintentos si OneDrive o el antivirus bloquean el fichero un instante.
 
-**Siempre delante (opción por defecto).** El formulario transparente se vuelve a mostrar siempre encima y hace de propietario del diálogo. Así el diálogo aparece delante del navegador, aunque Windows no deje que un proceso en segundo plano se ponga delante de la aplicación activa.
+## 7. Exportación y AutoCAD
 
-**Alternativa sin ventana siempre delante.** El diálogo se abre sin propietario. Puede quedar detrás del navegador, con su botón parpadeando en la barra de tareas. Se activa desde las opciones de la aplicación si un antivirus o una política del equipo pone problemas a la ventana siempre delante.
-
-**Limitaciones aceptadas.**
-
-- El diálogo se ve algo borroso con escalado de pantalla, porque PowerShell no declara que lo admite.
-- Lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan algunos antivirus corporativos.
-- En el equipo corporativo, el diálogo de guardar tarda 3 o 4 segundos en abrirse. La prueba 0.9.0 mide cada fase (arranque de PowerShell, carga de Windows Forms, preparación del diálogo) y compara el método actual con un PowerShell en reserva: siempre hay uno ya arrancado y con Windows Forms cargado esperando la orden, y tras cada diálogo termina y se prepara otro.
-
-**Descartados.**
-
-- Zenity (prueba 0.3.0): no evita el problema del segundo plano, porque intenta traer al frente la consola del servidor y Windows lo impide, y también se ve borroso.
-- Un ejecutable propio: tendría el mismo problema de segundo plano.
-- Un protocolo propio registrado en Windows (`frg://`), lanzado desde el navegador: el diálogo aparecería delante, pero el navegador pregunta antes de abrirlo y añade bastante complejidad.
-
-## 8. Exportación y AutoCAD
-
-- DXF con una capa por contorno (referencia, estático, cinemático, con y sin peralte).
-- Copiar al portapapeles un texto estructurado que el comando AutoLISP `PEGAGALIBO`, incluido en la distribución, lee para dibujar las polilíneas en coordenadas originales y en sus capas. El LISP se carga desde el "Startup Suite" de AutoCAD, sin administrador.
+- DXF con una capa por contorno (referencia, estático, cinemático, plano horizontal o de rodadura).
+- Copiar al portapapeles un texto estructurado que el comando AutoLISP `PEGAGALIBO`, incluido en la distribución, lee para dibujar las polilíneas en coordenadas originales y en sus capas. El LISP se carga desde el "Startup Suite" de AutoCAD, sin administrador. El pegado de comandos en la línea de comandos de AutoCAD se ha validado.
 - El formato nativo del portapapeles de AutoCAD no está documentado y no se intenta replicar.
 
-## 9. Instalación y actualizaciones
+## 8. Ventana e instancia única
 
-- Instalador NSIS por usuario (`RequestExecutionLevel user`) en `%LOCALAPPDATA%\Programs`, sin páginas de opciones, con accesos directos y desinstalación desde Configuración > Aplicaciones.
-- Distribución: `node.exe` oficial, servidor, interfaz, normativa y el LISP de AutoCAD. Los binarios se descargan o compilan al construir, nunca desde el repositorio.
-- Actualizaciones: la aplicación consulta GitHub Releases al arrancar, descarga el paquete, comprueba su integridad y se reinicia. Cada versión se instala en su propia carpeta, para no sobrescribir el `node.exe` en ejecución. Sin conexión, la aplicación funciona igual.
-- Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales, y no se incluye ningún token en la aplicación. Las actualizaciones automáticas se activarán al hacerlo público.
-- Firma de código: de momento no se firma, y la decisión queda pendiente (sección 13). En el equipo corporativo, el instalador sin firmar muestra el aviso de SmartScreen "Windows protegió su PC" con "Unknown publisher"; tras "More info" permite "Run anyway", así que la política de la empresa no lo bloquea.
-  - SmartScreen se basa en la reputación. Sin firma, la reputación va ligada a cada fichero y cada versión nueva empieza de cero. Con firma, va ligada al certificado y se conserva entre versiones, aunque un certificado nuevo puede mostrar el aviso hasta acumular descargas.
-  - Las actualizaciones que descarga la propia aplicación no pasan por SmartScreen; el aviso afecta a la primera instalación en cada equipo.
+- La aplicación tiene una sola ventana. Si se abre con otra ya en marcha, la existente vuelve al frente y no se abre otra.
+- Al cerrar la ventana se cierra la aplicación.
+
+## 9. Seguridad
+
+- La ventana solo tiene los permisos que concede explícitamente la configuración de Tauri (capabilities): los diálogos y los comandos propios de la aplicación.
+- La política de seguridad de contenidos solo permite recursos de la propia aplicación. No se carga nada desde internet.
+- Sin llamadas a internet salvo la comprobación de actualizaciones.
+
+## 10. Instalación, versiones y actualizaciones
+
+- **Instalador NSIS por usuario**, generado por Tauri, en la carpeta del usuario (`%LOCALAPPDATA%`), sin preguntas ni derechos de administrador, con acceso directo y desinstalación desde Configuración > Aplicaciones. Si el equipo no tiene WebView2, el instalador lo descarga; Windows 10 y 11 ya lo traen.
+- **Versiones.** Compilaciones de desarrollo en cada cambio (`1.0.0-dev.<fecha>.<commit>`), alfas en los hitos (`v1.0.0-alpha.N`), betas (`v1.0.0-beta.N`) y estables (`v1.0.0`). Las alfas y betas se publican como pre-release. El trabajo diario se hace en ramas que se integran en `main`; una rama `release/X.Y` solo si hay que estabilizar una beta mientras sigue el desarrollo.
+- **Publicación.** GitHub Actions compila el instalador en Windows y crea la Release; esta sesión no puede crear Releases ni subir etiquetas.
+- **Actualizaciones** con el actualizador de Tauri desde GitHub Releases, con canales: estable por defecto, beta opcional y desarrollo solo para el desarrollador. El actualizador exige firmar los paquetes con una clave propia, distinta de la firma de código, que se guardará como secreto de GitHub. Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales y no se incluye ningún token en la aplicación, así que las actualizaciones automáticas se activarán al hacerlo público.
+- **Firma de código**, pendiente (sección 14). Sin firma, SmartScreen muestra "Windows protegió su PC" con "Unknown publisher" en la primera instalación, y en el equipo corporativo permite continuar con "Run anyway".
+  - La firma afecta al instalador y al ejecutable de la aplicación, que se ejecuta en cada arranque.
+  - SmartScreen se basa en la reputación. Sin firma, va ligada a cada fichero y cada versión nueva empieza de cero. Con firma, va ligada al certificado y se conserva entre versiones, aunque un certificado nuevo puede mostrar el aviso hasta acumular descargas.
+  - Las actualizaciones que descarga la propia aplicación no pasan por SmartScreen.
   - Opciones: firma gratuita de SignPath Foundation, que exige repositorio público y su certificado probablemente ya tiene reputación (a comprobar); certificado de Certum para código abierto, de pago pero barato (condiciones a confirmar); Azure Artifact Signing, unos 10 dólares al mes, descartado por coste; envío del instalador a Microsoft para retirar el aviso de un fichero concreto; autorización del departamento de IT por huella o certificado, para uso dentro de una empresa.
-  - Plan: sin firma durante las pruebas; al hacer público el repositorio se solicita SignPath, y si el aviso persiste se valora Certum.
-
-## 10. Seguridad del servidor local
-
-- Escucha solo en `127.0.0.1`, en un puerto fijo.
-- Token aleatorio por sesión en la dirección inicial y en cada petición a la API.
-- Rechaza las cabeceras `Host` y `Origin` que no sean las suyas, para que ninguna web abierta en otra pestaña pueda usar la API.
-
-### Arranque y cierre
-
-- **Proceso oculto.** El acceso directo lanza `node.exe`, que se relanza a sí mismo como proceso oculto e independiente y termina. El servidor no aparece en la barra de tareas, solo en "Procesos en segundo plano" del Administrador de tareas. Al arrancar puede verse un instante la consola minimizada del primer proceso. No se usan VBScript, `powershell -WindowStyle Hidden` ni `conhost --headless`, porque los vigilan los antivirus, ni se modifica `node.exe`, porque se perdería su firma.
-- **Instancia única.** El puerto fijo hace de cerrojo: Windows solo deja que un proceso escuche en él, y la reserva es atómica. Al arrancar se comprueba si ya hay un servidor que responde, y si lo hay solo se abre el navegador. Si varios clics arrancan a la vez, solo uno consigue el puerto; los demás esperan a que ese servidor responda, abren el navegador y terminan. Así nunca se acumulan servidores. Si otra aplicación ocupara el puerto, el servidor no arranca y lo anota en el registro.
-- **Cierre.** El servidor sigue en marcha hasta que se cierra desde la interfaz, desde el desinstalador o al cerrar la sesión de Windows. Si se deja de trabajar puede quedar ese único proceso, lo que se acepta.
-- **Ventana única.** Solo una pestaña o ventana de la aplicación está activa, como en WhatsApp Web. Cada pestaña pide el mismo cerrojo del navegador (Web Locks API) quitándoselo a quien lo tenga; la que lo pierde se tapa con el aviso "La app está abierta en otra ventana" y un botón "Usar aquí" para recuperarlo. Como dos navegadores distintos no comparten cerrojos, el servidor hace además de árbitro: la pestaña activa se lo comunica, y el servidor rechaza los diálogos y la lectura y escritura de ficheros que lleguen de cualquier otra, que entonces se desactiva. Así nunca hay dos ventanas editando y guardando a la vez.
-- **Registro.** Sin consola visible, los mensajes y errores del servidor, incluido el motivo de cada cierre, van a un fichero en `%LOCALAPPDATA%`.
-- **Consumo.** En reposo, `node.exe` apenas usa CPU y ocupa unas decenas de megas de memoria.
+  - Plan: sin firma durante el desarrollo; al hacer público el repositorio se solicita SignPath, y si el aviso persiste se valora Certum.
 
 ## 11. Idiomas
 
-Interfaz en español en la primera versión, con todos los textos en ficheros de traducción. El servidor devuelve códigos, no textos. Números según el idioma. Terminología oficial de EN 15273 en cada idioma.
+Interfaz en español en la primera versión, con todos los textos en ficheros de traducción. La parte de escritorio devuelve códigos de error, no textos. Números según el idioma. Terminología oficial de EN 15273 en cada idioma.
 
-## 12. Prueba de entorno
+## 12. Licencia y derechos de autor
 
-`prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos de Windows mediante PowerShell (con y sin ventana siempre delante), portapapeles y conexión con GitHub. La página genera un informe para copiar.
+AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se transcriben al repositorio texto, tablas ni figuras de EN 15273; se implementan sus métodos de cálculo, y los datos de referencia van en bibliotecas que cada usuario carga (sección 6). No se suben datos de proyectos reales.
 
-Resultados (de la 0.1.0 a la 0.7.0, en un equipo personal con Windows 11 y derechos de administrador):
+## 13. Pruebas de entorno
 
-| Versión | Resultado |
-|---|---|
-| 0.1.0 | Instalador por usuario sin avisos de SmartScreen ni del antivirus. Servidor, portapapeles, pegado en AutoCAD y GitHub (navegador y Node) correctos. El diálogo de PowerShell no aparece: Node lo lanza oculto y Windows oculta también la primera ventana del proceso, que es el diálogo. |
-| 0.2.0 | PowerShell con ventana señuelo funciona, pero se ve borroso. PowerShell sin ocultar no funciona. |
-| 0.3.0 | Zenity abre el diálogo detrás del navegador, con la consola del servidor parpadeando en la barra de tareas, y también se ve borroso. Se descarta y se elige PowerShell. |
-| 0.4.0 | Sustituida por la 0.5.0 sin probarse. |
-| 0.5.0 | PowerShell con y sin ventana siempre delante, para la prueba en el equipo corporativo. |
-| 0.6.0 | Servidor oculto, instancia única con fichero de bloqueo y cierre automático al cerrar la última pestaña. Sustituida por la 0.7.0 sin probarse. |
-| 0.7.0 | Servidor oculto e instancia única con el puerto fijo como cerrojo, sin cierre automático. Solo instalador. |
-| 0.8.0 | Añade la ventana única. Probada en el equipo corporativo, con el instalador descargado de GitHub: SmartScreen avisa de editor desconocido y permite continuar con "Run anyway" (sección 9). El resto de pruebas, correctas. |
-| 0.9.0 | Mide el tiempo de apertura de los diálogos por fases y añade el método de PowerShell en reserva para compararlo. |
+Antes de escribir la aplicación se probó la arquitectura en un equipo personal y en el equipo corporativo, con kits publicados como pre-release en GitHub. El código de los kits está en el historial de Git (ramas `prueba-entorno` y `prueba-tauri`, ya integradas y eliminadas).
 
-La prueba en el equipo corporativo confirma la arquitectura. Solo queda pendiente el aviso de SmartScreen en la primera instalación (sección 9).
+**Servidor local con Node y la interfaz en el navegador** (kits `prueba-entorno` 0.1.0 a 0.9.0):
 
-### Prueba con Tauri (rama `prueba-tauri`)
+- Funcionaron, también en el equipo corporativo: instalador por usuario, `node.exe` oficial como servidor oculto, instancia única con el puerto como cerrojo, ventana única con Web Locks, portapapeles y pegado en AutoCAD, y conexión con GitHub desde el navegador y desde Node.
+- Los diálogos de abrir y guardar fueron el problema. Los abría el servidor, en segundo plano, y Windows no deja que un proceso en segundo plano se ponga delante de la aplicación activa. Con PowerShell hizo falta una ventana transparente siempre encima para que salieran delante, se veían borrosos con escalado de pantalla, lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan los antivirus, y en el equipo corporativo tardaban unos 4 s (unos 2 s con un PowerShell ya arrancado en reserva; los otros 2 s eran del propio diálogo, que cada proceso nuevo carga desde cero). Zenity tenía el mismo problema de segundo plano.
 
-En el equipo corporativo, la apertura de un diálogo tarda unos 4 s con el método actual y unos 2 s con PowerShell en reserva; las mediciones atribuyen unos 2 s al propio diálogo de Windows, que cada proceso nuevo carga desde cero. Casi todos los rodeos de los diálogos (ventana transparente, PowerShell, aspecto borroso, control de pestañas) vienen de que los abre un servidor en segundo plano mientras el usuario trabaja en el navegador.
+**Aplicación de escritorio con Tauri 2** (kit `prueba-tauri` 0.1.0): probada en el equipo corporativo. Diálogos nativos, instancia única y ficheros funcionan; el instalador ocupa 1,9 MB. Solo queda el aviso de SmartScreen por no estar firmada (sección 10).
 
-La alternativa en estudio es una aplicación de escritorio con Tauri 2: la misma interfaz web dentro de una ventana propia, con el motor de Edge (WebView2) que trae Windows. La ventana de la aplicación es la que tiene el foco, así que sus diálogos nativos se abren delante y nítidos, la instancia única la da un módulo de Tauri que trae al frente la ventana existente, y desaparecen el servidor, el puerto, el token y PowerShell. `core`, `export` y la interfaz no cambiarían. A cambio, la aplicación tendría su propio ejecutable sin firmar, que se ejecuta en cada arranque, y la parte de escritorio se escribe en Rust.
+**Decisión:** Tauri. Elimina de raíz los problemas de los diálogos y, con ellos, el servidor, el puerto, el token, PowerShell y el control de pestañas, y mantiene la interfaz web, `core` y `export` en TypeScript. El coste es un ejecutable propio que conviene firmar y algo de Rust en la parte de escritorio.
 
-`prueba-tauri/` contiene una aplicación mínima: ventana con guardar y abrir mediante los diálogos nativos, escritura atómica en Rust, instancia única e informe para copiar. Se publica con `.github/workflows/prueba-tauri.yml`, que la compila en una máquina Windows de GitHub Actions y crea la pre-release `prueba-tauri-vX.Y.Z` cuando la versión de `tauri.conf.json` aún no está publicada.
+`prueba-tauri/` se conserva temporalmente en `main` como referencia para empezar la aplicación. Su flujo de publicación solo se lanza a mano.
 
-| Versión | Resultado |
-|---|---|
-| 0.1.0 | Pendiente de probar en el equipo corporativo. |
+## 14. Decisiones pendientes
 
-## 13. Decisiones pendientes
-
-- Alcance de la primera versión (sección 2).
-- Origen de los datos de referencia y qué parte puede publicarse.
+- Alcance de la primera versión (sección 3).
+- Formato de las bibliotecas: estructura de los contornos de referencia y sus reglas, y de los parámetros de vía.
+- Extensiones de los ficheros de trabajo y de biblioteca.
+- Origen de los datos de ejemplo de libre acceso, si se incluyen.
 - Framework de interfaz.
-- Qué hace la aplicación si PowerShell no está disponible o está en modo de lenguaje restringido.
-- Firma del instalador (sección 9).
-- Servidor local con Node o aplicación de escritorio con Tauri, según la prueba de la rama `prueba-tauri` (sección 12).
+- Firma del código (sección 10).

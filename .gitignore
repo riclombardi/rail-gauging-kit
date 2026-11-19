@@ -3,11 +3,6 @@ node_modules/
 dist/
 coverage/
 
-# Kit de prueba de entorno: descargas y resultados de construir.sh
-prueba-entorno/.cache/
-prueba-entorno/build/
-prueba-entorno/salida/
-
 # Binarios: nunca en el repositorio
 *.exe
 *.zip
