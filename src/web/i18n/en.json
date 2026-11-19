@@ -1,0 +1,144 @@
+{
+  "app": {
+    "nombre": "free-rail-gauging",
+    "seccionParametrosVia": "Track parameters"
+  },
+  "barra": {
+    "coleccion": "Collection",
+    "nombreColeccion": "Collection name",
+    "nueva": "New",
+    "abrir": "Open…",
+    "guardar": "Save",
+    "guardarComo": "Save as…",
+    "deshacer": "Undo",
+    "rehacer": "Redo",
+    "atajoDeshacer": "Ctrl+Z",
+    "atajoRehacer": "Ctrl+Y",
+    "atajoGuardar": "Ctrl+S",
+    "sinFichero": "Not saved to any file",
+    "cambiosSinGuardar": "Unsaved changes",
+    "guardado": "Saved",
+    "ejemplo": "Example collection",
+    "idioma": "Language"
+  },
+  "fichero": {
+    "filtro": "Track parameter collection",
+    "tituloAbrir": "Open a track parameter collection",
+    "tituloGuardar": "Save the track parameter collection",
+    "noSePudoAbrir": "The file could not be opened:",
+    "noSePudoGuardar": "The file could not be saved: {detalle}",
+    "noSePudoLeer": "The file could not be read: {detalle}",
+    "guardadoEn": "Saved to {ruta}",
+    "sinFicheros": "Files cannot be opened or saved in the browser: use the desktop application.",
+    "json_no_valido": "The file is not valid JSON.",
+    "version_no_admitida": "The file uses a schema version this application does not know ({detalle}).",
+    "forma_no_valida": "{esperado} was expected at {ruta}.",
+    "clave_desconocida": "{ruta} is not part of a track parameter collection."
+  },
+  "tabla": {
+    "parametro": "Parameter",
+    "descripcion": "Description",
+    "sinTramos": "—",
+    "dividirTramo": "Split this range in two",
+    "unirTramo": "Merge this range with the previous one",
+    "incluido": "The upper limit belongs to this range (≤). Click to move it to the next one (<).",
+    "noIncluido": "The upper limit belongs to the next range (<). Click to keep it in this one (≤).",
+    "abierto": "∞",
+    "finalTramo": "Upper limit of range {n}",
+    "dependeDe": "The parameter depends on {criterio}. Click to remove the dependency.",
+    "noDependeDe": "The parameter does not depend on {criterio}. Click to add the dependency.",
+    "valorDe": "Value of {parametro}",
+    "mas_de_un_criterio_de_tramos": "This parameter depends on more than one range criterion and the table cannot show it.",
+    "arbol_no_representable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
+    "ayudaCelda": "Right-click a cell to split it or merge it with the next one."
+  },
+  "menu": {
+    "separar": "Split by {criterio}",
+    "unir": "Merge with the next cell ({criterio})",
+    "ninguna": "This cell cannot be split or merged"
+  },
+  "preguntas": {
+    "titulo": "free-rail-gauging",
+    "perderValores": "When the dependency on {criterio} is removed, parameter {parametro} keeps only the value of its first {criterio} cell. Continue?",
+    "descartarCambios": "The collection has unsaved changes. Discard them?",
+    "cerrar": "The collection has unsaved changes. Close without saving?",
+    "si": "Yes",
+    "no": "No"
+  },
+  "valores": {
+    "noEsNumero": "Enter a number, with a decimal point or comma.",
+    "vacio": "Every cell needs a value.",
+    "tramoEntero": "The upper limit of a range must be a whole number, without decimals."
+  },
+  "edicion": {
+    "parametro_desconocido": "Parameter {detalle} does not exist.",
+    "camino_no_valido": "That cell no longer exists.",
+    "no_es_valor": "That cell has no value to write.",
+    "valor_no_valido": "The value must be a number.",
+    "criterio_desconocido": "Criterion {detalle} does not exist.",
+    "ya_depende": "The parameter already depends on that criterion.",
+    "no_depende": "The parameter does not depend on that criterion.",
+    "rama_de_un_valor": "That cell already covers a single value.",
+    "sin_rama_siguiente": "There is no cell to the right to merge it with.",
+    "tramo_inexistente": "That range does not exist.",
+    "tramo_unico": "The first range has no previous range to merge with.",
+    "hasta_no_valido": "The upper limit must be above the start of the range and below the upper limit of the next one; only the last range can be left open.",
+    "hasta_no_entero": "The upper limit of a range must be a whole number.",
+    "tramo_demasiado_corto": "The range is too short to split into two whole-number ranges."
+  },
+  "problemas": {
+    "titulo": "Problems in the collection",
+    "ninguno": "No problems: the collection can be used in calculations.",
+    "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
+    "enColeccion": "Collection",
+    "nombre_vacio": "The collection has no name.",
+    "criterio_repetido": "Criterion {detalle} is repeated.",
+    "criterio_sin_valores": "Criterion {detalle} has no values.",
+    "valor_de_lista_repetido": "Value {detalle} is repeated.",
+    "minimo_no_valido": "The minimum of criterion {detalle} is not a number.",
+    "parametro_repetido": "Symbol {detalle} is repeated.",
+    "parametro_fuera_de_catalogo": "{detalle} is not one of the application's track parameters.",
+    "falta_parametro": "Parameter {detalle} is missing.",
+    "criterio_desconocido": "Criterion {detalle} does not exist.",
+    "criterio_fuera_de_orden": "Criterion {detalle} is out of the collection's order.",
+    "criterio_de_otro_tipo": "Criterion {detalle} is of another type.",
+    "rama_vacia": "There is a cell with no criterion values.",
+    "rama_no_contigua": "A merged cell covers values that are not adjacent.",
+    "valor_desconocido": "Value {detalle} does not exist in its criterion.",
+    "valor_en_varias_ramas": "Value {detalle} is in two cells.",
+    "valor_sin_rama": "The cell for {detalle} is missing.",
+    "tramificacion_repetida": "The ranges of {detalle} are repeated.",
+    "tramificacion_sin_uso": "The ranges of {detalle} are not used.",
+    "tramificacion_ausente": "The ranges of {detalle} are missing.",
+    "sin_tramos": "{detalle} has no ranges.",
+    "tramo_no_creciente": "The upper limit of the range ({detalle}) is not above its start.",
+    "tramo_no_entero": "The upper limit of the range ({detalle}) is not a whole number.",
+    "tramo_abierto_no_final": "Only the last range can be left open.",
+    "numero_de_tramos": "The number of values does not match the number of ranges ({detalle}).",
+    "valor_no_valido": "There is a value that is not a number."
+  },
+  "parametrosVia": {
+    "descripcion": {
+      "T_voie": "Lateral track position",
+      "T_No": "Vertical track position",
+      "T_Nu_a": "Vertical track position",
+      "T_Nu_na": "Vertical track position",
+      "T_D": "Cross level variation",
+      "T_osc": "Oscillations",
+      "T_osc_alfa": "Oscillations",
+      "T_charge": "Loading dissymmetry",
+      "T_susp": "Suspension adjustment dissymmetry"
+    },
+    "notas": {
+      "solidario": "attached",
+      "no_solidario": "not attached"
+    }
+  },
+  "idiomas": {
+    "es": "Español",
+    "en": "English"
+  },
+  "formato": {
+    "separadorDecimal": "."
+  }
+}

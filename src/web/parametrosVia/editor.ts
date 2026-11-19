@@ -28,7 +28,7 @@ import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo
 import { problemasColeccion, type Paso, type Problema } from '../../core/parametrosVia/validacion';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { el, vaciar } from '../dom';
-import { t } from '../i18n/i18n';
+import { IDIOMAS, idiomaActual, separadorDecimal, t } from '../i18n/i18n';
 import { simboloDe } from './simbolo';
 
 type Cambio = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
@@ -38,7 +38,11 @@ interface OpcionMenu {
   cambio: Cambio;
 }
 
-const FILTROS: FiltroFicheros[] = [{ nombre: t('fichero.filtro'), extensiones: ['json'] }];
+/** Tipos de fichero de los diálogos, en el idioma actual. */
+const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: ['json'] }];
+
+/** Número de una celda o de un tramo, con el separador decimal del idioma. */
+const numero = (valor: number | null) => numeroCompleto(valor, separadorDecimal());
 
 function nombreDeFichero(ruta: string): string {
   return ruta.split(/[\\/]/).at(-1) ?? ruta;
@@ -66,10 +70,15 @@ export class EditorParametrosVia {
   private readonly contenedorTabla = el('div', { class: 'marco-tabla' });
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
 
+  /**
+   * `alCambiarIdioma` lo da el arranque: el selector de idioma es provisional, hasta que exista la
+   * sección de configuración.
+   */
   constructor(
     private readonly raiz: HTMLElement,
     private readonly plataforma: Plataforma,
     inicial: ColeccionParametrosVia,
+    private readonly alCambiarIdioma: (idioma: string) => void,
   ) {
     this.historial = new Historial(inicial);
     this.guardada = serializarColeccion(inicial);
@@ -99,6 +108,7 @@ export class EditorParametrosVia {
       this.botonRehacer,
       el('span', { class: 'hueco' }),
       this.estado,
+      this.selectorIdioma(),
     );
     this.raiz.append(
       el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('app.seccionParametrosVia')), el('p', { class: 'ayuda' }, t('tabla.ayudaCelda'))),
@@ -118,6 +128,13 @@ export class EditorParametrosVia {
     });
     this.plataforma.alCerrar(async () => !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo')));
     this.pintar();
+  }
+
+  private selectorIdioma(): HTMLSelectElement {
+    const selector = el('select', { id: 'idioma', 'aria-label': t('barra.idioma') },
+      ...IDIOMAS.map((i) => el('option', { value: i, selected: i === idiomaActual() }, t(`idiomas.${i}`))));
+    selector.addEventListener('change', () => this.alCambiarIdioma(selector.value));
+    return selector;
   }
 
   // --- Cambios ---
@@ -172,7 +189,7 @@ export class EditorParametrosVia {
   private async abrir(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
     try {
-      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), FILTROS);
+      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), filtros());
       if (!ruta) return;
       const lectura = leerColeccion(await this.plataforma.leer(ruta));
       if (!lectura.ok) {
@@ -192,7 +209,7 @@ export class EditorParametrosVia {
   private async guardar(comoNuevo: boolean): Promise<void> {
     try {
       const sugerido = `${this.coleccion.nombre.trim() || 'coleccion'}.json`;
-      const ruta = comoNuevo || !this.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, FILTROS) : this.ruta;
+      const ruta = comoNuevo || !this.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : this.ruta;
       if (!ruta) return;
       const contenido = serializarColeccion(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);
@@ -411,12 +428,12 @@ export class EditorParametrosVia {
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
     const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.id ?? criterio;
     const hasta = el('input', {
-      type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numeroCompleto(tramo.hasta), placeholder: t('tabla.abierto'),
+      type: 'text', inputmode: 'numeric', maxlength: 3, size: 3, class: 'campo-hasta', value: numero(tramo.hasta), placeholder: t('tabla.abierto'),
       'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
     });
     return el('td', { class: 'v' },
       el('div', { class: 'intervalo' },
-        el('span', { class: 'num' }, numeroCompleto(tramo.desde)),
+        el('span', { class: 'num' }, numero(tramo.desde)),
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
         el('span', { class: 'variable' }, nombre),
         el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
@@ -428,9 +445,9 @@ export class EditorParametrosVia {
 
   private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
     const combinada = r.columnas > 1 || r.filas > 1;
-    return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6) },
+    return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6, separadorDecimal()) },
       el('input', {
-        type: 'text', inputmode: 'decimal', size: 6, value: numeroCompleto(r.valor), 'data-accion': 'valor', 'data-param': param,
+        type: 'text', inputmode: 'decimal', size: 6, value: numero(r.valor), 'data-accion': 'valor', 'data-param': param,
         'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
       }));
   }

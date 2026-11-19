@@ -57,10 +57,10 @@ No se suben datos de proyectos reales ni de clientes, porque el historial se har
 
 ## Idioma
 
-- La interfaz y los textos al usuario están en español, pero desde el primer día van en ficheros de traducción (`es.json`), nunca escritos directamente en el código.
+- La interfaz y los textos al usuario están en español (idioma de partida) e inglés, en ficheros de traducción (`src/web/i18n/es.json`, `en.json`), nunca escritos directamente en el código. Todo texto nuevo va en todos los idiomas: `tests/traducciones.test.ts` falla si a uno le falta una clave.
 - La parte de escritorio devuelve códigos de error, que traduce la interfaz.
-- Los números se presentan y se leen según el idioma (coma decimal en español).
-- Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma.
+- Los números se presentan con el separador decimal del idioma (`formato.separadorDecimal`: coma en español, punto en inglés) y se leen con cualquiera de los dos.
+- Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma: en español, la de la versión UNE-EN.
 - Identificadores del código en español sin tildes ni eñes. Documentación en español, salvo `README.md`, que va en inglés.
 
 ## Comandos

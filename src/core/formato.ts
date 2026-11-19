@@ -1,4 +1,5 @@
-// Lectura y presentación de números con coma decimal. El redondeo es solo de presentación.
+// Lectura y presentación de números. Se leen con coma o punto decimal; se presentan con el separador del
+// idioma (coma por defecto). El redondeo es solo de presentación.
 
 export type Lectura = number | null | 'invalido';
 
@@ -12,14 +13,14 @@ export function leerNumero(texto: string): Lectura {
   return Number(limpio.replace(',', '.'));
 }
 
-/** Número redondeado para mostrar, con coma decimal. */
-export function formatearNumero(valor: number | null, decimales = 3): string {
+/** Número redondeado para mostrar, con el separador decimal dado. */
+export function formatearNumero(valor: number | null, decimales = 3, separador = ','): string {
   if (valor === null || !Number.isFinite(valor)) return '';
   const texto = valor.toFixed(decimales);
-  return (texto.startsWith('-') && Number(texto) === 0 ? texto.slice(1) : texto).replace('.', ',');
+  return (texto.startsWith('-') && Number(texto) === 0 ? texto.slice(1) : texto).replace('.', separador);
 }
 
 /** Número con toda su precisión, para un campo editable o un fichero exportado. */
-export function numeroCompleto(valor: number | null): string {
-  return valor === null ? '' : String(valor).replace('.', ',');
+export function numeroCompleto(valor: number | null, separador = ','): string {
+  return valor === null ? '' : String(valor).replace('.', separador);
 }

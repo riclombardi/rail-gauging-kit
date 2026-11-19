@@ -146,7 +146,15 @@ El autoguardado es una escritura atómica (fichero temporal y renombrado), con r
 
 ## 11. Idiomas
 
-Interfaz en español en la primera versión, con todos los textos en ficheros de traducción. La parte de escritorio devuelve códigos de error, no textos. Números según el idioma. Terminología oficial de EN 15273 en cada idioma.
+La interfaz empieza en español, pero ya es multi-idioma (`src/web/i18n/`):
+
+- **Un fichero de traducción por idioma**, con las mismas claves: `es.json` (idioma de partida) y `en.json`. El código solo usa claves (`t('barra.guardar')`); si a un idioma le falta un texto, se usa el español.
+- **Terminología oficial de EN 15273 en cada idioma.** En español, la de la versión UNE-EN (por ejemplo, «Desplazamiento de vía», «Desviación del peralte», «Oscilaciones por irregularidades»); en inglés, la de EN 15273 («Lateral track position», «Cross level variation», «Oscillations»). Las descripciones de los parámetros y las notas de sus símbolos («solidario», *attached*) están en `parametrosVia`.
+- **Números según el idioma**: el separador decimal es un texto más de la traducción (`formato.separadorDecimal`). Se leen siempre con coma o con punto.
+- **Los códigos de error y de problema** del núcleo y de la parte de escritorio se traducen en la interfaz.
+- **`tests/traducciones.test.ts`** exige que todos los idiomas tengan las mismas claves, los mismos datos entre llaves y ningún texto vacío, y que cada parámetro del catálogo y cada código del núcleo tenga texto. Un texto nuevo sin traducir hace fallar las pruebas.
+- **Idioma elegido**: de momento, un selector provisional en la barra del editor que lo recuerda en el almacenamiento de la ventana; pasará a la sección de configuración.
+- **Pendiente:** los nombres de los criterios y de sus valores (tipo de vía, lado, velocidad) son datos de cada colección, no textos de la interfaz, así que hoy no se traducen.
 
 ## 12. Licencia
 

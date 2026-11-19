@@ -18,7 +18,8 @@
     "sinFichero": "Sin guardar en ningún fichero",
     "cambiosSinGuardar": "Cambios sin guardar",
     "guardado": "Guardado",
-    "ejemplo": "Colección de ejemplo"
+    "ejemplo": "Colección de ejemplo",
+    "idioma": "Idioma"
   },
   "fichero": {
     "filtro": "Colección de parámetros de vía",
@@ -118,19 +119,26 @@
   },
   "parametrosVia": {
     "descripcion": {
-      "T_voie": "Posición lateral de la vía",
-      "T_No": "Posición vertical de la vía",
-      "T_Nu_a": "Posición vertical de la vía",
-      "T_Nu_na": "Posición vertical de la vía",
-      "T_D": "Variación del peralte",
-      "T_osc": "Oscilaciones",
-      "T_osc_alfa": "Oscilaciones",
-      "T_charge": "Disimetría de carga",
-      "T_susp": "Disimetría por reglaje de la suspensión"
+      "T_voie": "Desplazamiento de vía",
+      "T_No": "Desplazamiento vertical de la vía",
+      "T_Nu_a": "Desplazamiento vertical de la vía",
+      "T_Nu_na": "Desplazamiento vertical de la vía",
+      "T_D": "Desviación del peralte",
+      "T_osc": "Oscilaciones por irregularidades",
+      "T_osc_alfa": "Oscilaciones por irregularidades",
+      "T_charge": "Disimetría debida al reparto de cargas",
+      "T_susp": "Disimetría debida al reglaje de las suspensiones"
     },
     "notas": {
       "solidario": "solidario",
       "no_solidario": "no solidario"
     }
+  },
+  "idiomas": {
+    "es": "Español",
+    "en": "English"
+  },
+  "formato": {
+    "separadorDecimal": ","
   }
 }

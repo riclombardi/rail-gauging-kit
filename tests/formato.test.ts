@@ -35,3 +35,11 @@ describe('numeroCompleto', () => {
     expect(numeroCompleto(null)).toBe('');
   });
 });
+
+describe('separador decimal del idioma', () => {
+  it('presenta con el separador dado, coma por defecto', () => {
+    expect(numeroCompleto(0.025, '.')).toBe('0.025');
+    expect(formatearNumero(1.5, 2, '.')).toBe('1.50');
+    expect(numeroCompleto(0.025)).toBe('0,025');
+  });
+});
