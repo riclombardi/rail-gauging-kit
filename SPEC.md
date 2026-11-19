@@ -10,6 +10,8 @@ La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
 
 Todas las secciones se crean al arrancar y solo se ve la elegida, así que al volver a una sección está como se dejó, con sus cambios sin guardar y su historial de deshacer. El teclado (Ctrl+S, Ctrl+Z, Ctrl+Y) solo actúa sobre la sección a la vista, que también da el título de la ventana. Al cerrar la aplicación se pregunta a cada sección, empezando por la visible. Cada sección es independiente (`src/web/secciones/seccion.ts`): el marco (`src/web/aplicacion.ts`) no sabe lo que hay dentro.
 
+Los desplegables siguen el estilo de Teams: una caja con línea inferior de acento y una flecha que gira al abrirse, y una lista flotante con sombra en la que la opción elegida lleva una marca ✓ y la que tiene el foco, un recuadro. Son el `<select>` del sistema con `appearance: base-select`, que WebView2 admite, solo con CSS: el teclado y la accesibilidad no cambian, y donde no se admite se ve el desplegable normal.
+
 **Ambientes de cálculo.** Cada uno corresponde a un método y un ámbito, con sus propios trabajos:
 
 - **Material rodante**, método cinemático.

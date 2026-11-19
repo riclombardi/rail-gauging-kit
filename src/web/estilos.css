@@ -75,6 +75,43 @@ button { font: inherit; color: var(--texto); background: var(--superficie); bord
 button:hover:not(:disabled) { border-color: var(--acento); }
 button:disabled { opacity: .45; cursor: default; }
 input { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 3px; padding: 2px 6px; }
+
+/* Desplegables al estilo de Teams: caja con línea inferior de acento, flecha que gira al abrir y lista
+   flotante con sombra, una marca ✓ junto a la opción elegida y un recuadro en la opción con el foco.
+   Es el <select> del sistema con `appearance: base-select` (WebView2 y Chromium recientes), así que el
+   teclado y la accesibilidad son los de siempre; donde no se admite, se ve el desplegable normal. */
+select { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px; padding: 3px 8px; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 200px;
+    padding: 5px 10px 4px 12px; border: 1px solid var(--borde); border-bottom: 1px solid var(--suave); border-radius: 4px;
+    background: var(--superficie); cursor: pointer; transition: border-color .1s;
+  }
+  select:hover { border-color: var(--suave); }
+  select:focus-visible, select:open { outline: none; border-bottom: 2px solid var(--acento); padding-bottom: 3px; }
+  select::picker-icon {
+    content: ""; width: 7px; height: 7px; margin: -4px 2px 0; border: solid var(--suave); border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg; transition: rotate .15s, margin .15s;
+  }
+  select:open::picker-icon { rotate: 225deg; margin-top: 4px; }
+  ::picker(select) {
+    margin-top: 4px; padding: 4px; border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie);
+    box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+  }
+  option { display: flex; align-items: center; padding: 7px 14px 7px 12px; border-radius: 4px; color: var(--texto); background: transparent; cursor: pointer; }
+  option:hover { background: var(--menu-hover); }
+  option:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
+  option:checked { font-weight: inherit; }
+  /* La marca ✓ se dibuja con dos bordes, como la flecha, para no depender de la codificación del CSS. Todas
+     las opciones reservan su hueco, para que los textos queden alineados, y solo la elegida la muestra. */
+  option::checkmark { display: none; }
+  option::before {
+    content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--texto);
+    border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+  }
+  option:checked::before { visibility: visible; }
+}
 :focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
 
 .barra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
