@@ -2,7 +2,7 @@
 // simétrica respecto al eje de vía) y el rango del dibujo. El dibujo en SVG (src/web/galibos/) solo traduce
 // esto a elementos. Todo en metros; el eje vertical es la altura `h`, hacia arriba.
 import type { PuntoGalibo, TipoGalibo } from './modelo';
-import { RANGO_B, RANGOS_H } from './rangos';
+import { ALTURA_DE_SEPARACION, RANGO_B, RANGOS_H } from './rangos';
 import { puntosCompletos } from './reglas';
 
 export interface PuntoPlano {
@@ -38,6 +38,14 @@ const ALTO_MINIMO = 5;
  */
 export function rangoDeDibujo(tipo: TipoGalibo): RangoDibujo {
   return { semiancho: RANGO_B.max, alto: Math.max(ALTO_MINIMO, RANGOS_H[tipo].max) };
+}
+
+/**
+ * La altura que se marca en el dibujo, además de la cuadrícula: la que separa las partes bajas de las altas, que es
+ * el límite de las dos. El pantógrafo no la tiene.
+ */
+export function alturaMarcada(tipo: TipoGalibo): number | null {
+  return tipo === 'pantografo' ? null : ALTURA_DE_SEPARACION;
 }
 
 /** Valores de una cuadrícula cada `paso`, de 0 a `hasta` (incluido si cae justo). */

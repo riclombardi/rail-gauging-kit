@@ -251,7 +251,8 @@
     "zoom": {
       "ampliar": "Ampliar",
       "reducir": "Reducir"
-    }
+    },
+    "preguntaCambiarTipo": "Cambiar el tipo de «{galibo}» borra sus puntos, porque no valen para el tipo nuevo. ¿Continuar?"
   },
   "edicionGalibos": {
     "galibo_inexistente": "Ese gálibo no existe.",

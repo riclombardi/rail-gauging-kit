@@ -7,8 +7,8 @@
 // demás se da en píxeles de pantalla en la hoja de estilos, multiplicando por `--u` (metros por píxel), que el
 // editor actualiza al cambiar la vista (`metrosPorPixel`). Los desplazamientos de las etiquetas respecto a su punto
 // también van en píxeles (`transform`), para que no se alejen del punto al ampliar.
-import { contornoCompleto, marcas, type RangoDibujo } from '../../core/galibos/geometria';
-import type { PuntoGalibo } from '../../core/galibos/modelo';
+import { alturaMarcada, contornoCompleto, marcas, type RangoDibujo } from '../../core/galibos/geometria';
+import type { PuntoGalibo, TipoGalibo } from '../../core/galibos/modelo';
 import { nombresDePuntos, puntosCompletos } from '../../core/galibos/reglas';
 import { viewBoxDe, type Vista } from '../../core/galibos/vista';
 
@@ -40,11 +40,11 @@ const marca = (valor: number) => (Number.isInteger(valor) ? String(valor) : valo
 
 /**
  * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre
- * una cuadrícula cada 0,5 m, con el eje de vía, el plano de rodadura (h = 0) y los puntos numerados como en la
+ * una cuadrícula cada 0,5 m, con el eje de vía, la altura marcada (h = 0,4, en las partes altas y bajas) y los puntos numerados como en la
  * tabla. `rango` es lo que abarca el dibujo y `vista` la parte que se ve (el zoom). `seleccionado` es el punto de la
  * tabla en el que está la persona; los puntos con nombre (P, PT, que dan las reglas de `reglas.ts`) se rotulan.
  */
-export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, vista: Vista, rango: RangoDibujo, etiquetas: EtiquetasDibujo): SVGSVGElement {
+export function dibujarGalibo(puntos: readonly PuntoGalibo[], tipo: TipoGalibo, seleccionado: number | null, vista: Vista, rango: RangoDibujo, etiquetas: EtiquetasDibujo): SVGSVGElement {
   const { semiancho, alto } = rango;
   const svg = nodo('svg', { viewBox: viewBoxDe(vista), class: 'dibujo-galibo', role: 'img', 'aria-label': etiquetas.titulo });
 
@@ -62,7 +62,13 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: numb
   numeros.append(nodo('text', { x: -semiancho, y: -alto, class: 'titulo-eje titulo-eje-h' }, etiquetas.ejeH));
   svg.append(numeros);
 
-  svg.append(linea(0, 0, 0, -alto, 'eje-via'), linea(-semiancho, 0, semiancho, 0, 'plano-rodadura'));
+  // El eje horizontal (h = 0) es una línea más de la cuadrícula. El eje de vía va discontinuo, y la altura que separa
+  // las partes bajas de las altas, marcada y rotulada, en los tipos que la tienen.
+  svg.append(linea(0, 0, 0, -alto, 'eje-via'));
+  const marcada = alturaMarcada(tipo);
+  if (marcada !== null) {
+    svg.append(linea(-semiancho, -marcada, semiancho, -marcada, 'altura-marcada'), nodo('text', { x: semiancho, y: -marcada, class: 'titulo-altura' }, marca(marcada)));
+  }
 
   if (puntos.length > 0) {
     const contorno = contornoCompleto(puntos);

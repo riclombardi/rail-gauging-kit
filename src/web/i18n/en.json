@@ -251,7 +251,8 @@
     "zoom": {
       "ampliar": "Zoom in",
       "reducir": "Zoom out"
-    }
+    },
+    "preguntaCambiarTipo": "Changing the type of “{galibo}” deletes its points, because they do not fit the new type. Continue?"
   },
   "edicionGalibos": {
     "galibo_inexistente": "That gauge does not exist.",

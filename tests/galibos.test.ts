@@ -11,14 +11,15 @@ import {
   nombreLibre,
   quitarGalibo,
   quitarUltimoPunto,
+  tienePuntosEscritos,
   renombrarGalibo,
 } from '../src/core/galibos/edicion';
 import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
-import { contornoCompleto, marcas, rangoDeDibujo } from '../src/core/galibos/geometria';
+import { alturaMarcada, contornoCompleto, marcas, rangoDeDibujo } from '../src/core/galibos/geometria';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
 import { CONDICIONES_ORDEN, respetaOrden, rompeOrden } from '../src/core/galibos/orden';
 import { nombresDePuntos, posicionP, posicionPT, puntoDelEje, puntosCompletos } from '../src/core/galibos/reglas';
-import { enRango, rangoDe, RANGO_B, RANGOS_H } from '../src/core/galibos/rangos';
+import { ALTURA_DE_SEPARACION, enRango, rangoDe, RANGO_B, RANGOS_H } from '../src/core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta } from '../src/core/galibos/vista';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
 
@@ -242,14 +243,14 @@ describe('rangos de las coordenadas según el tipo', () => {
     expect(escribirCoordenada(pantografo, 0, 0, 'h', 6.4).galibos[0]!.puntos[0]!.h).toBe(6.4);
   });
 
-  it('cambiar el tipo se permite aunque los puntos no encajen, y la validación los señala', () => {
-    const c = cambiarTipo(coleccion(), 0, 'partes_bajas');
-    const problemas = problemasColeccion(c);
-    const fuera = problemas.filter((p) => p.codigo === 'fuera_de_rango');
-    expect(fuera.every((p) => p.donde.galibo === 0 && p.donde.coordenada === 'h')).toBe(true);
-    expect(fuera.map((p) => p.donde.punto)).toEqual([1, 2, 3, 4, 5, 6]);
-    // En partes bajas la b no puede crecer, y en G1 pasa de 1,62 a 1,645 en el punto 3.
-    expect(problemas.filter((p) => p.codigo === 'orden_b').map((p) => p.donde.punto)).toEqual([2]);
+  it('cambiar de tipo borra los puntos, que no valdrían: el gálibo vuelve a empezar con dos a 0, que se señalan si no caben en el tipo nuevo', () => {
+    const c = coleccion();
+    const bajas = cambiarTipo(c, 0, 'partes_bajas');
+    expect(bajas.galibos[0]!.puntos).toEqual([{ b: 0, h: 0 }, { b: 0, h: 0 }]);
+    expect(problemasColeccion(bajas).map((p) => p.codigo)).toEqual(['punto_repetido']); // 0 está en el rango de las partes bajas
+    const altas = cambiarTipo(bajas, 0, 'partes_altas');
+    expect(problemasColeccion(altas).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']); // h = 0 < 0,4
+    expect(problemasColeccion(cambiarTipo(c, 0, 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
   });
 
 });
@@ -320,15 +321,27 @@ describe('condiciones de orden de los puntos según el tipo', () => {
 });
 
 describe('tipo de gálibo', () => {
-  it('se cambia entre los tres tipos, sin tocar el resto, y no admite otro', () => {
+  it('se cambia entre los tres tipos, que borra los puntos de ese gálibo y no toca los demás, y no admite otro', () => {
     const c = coleccion();
     const bajas = cambiarTipo(c, 1, 'partes_bajas');
-    expect(bajas.galibos[1]!.tipo).toBe('partes_bajas');
-    expect(bajas.galibos[1]!.puntos).toBe(c.galibos[1]!.puntos);
+    expect(bajas.galibos[1]).toEqual({ nombre: 'G2', tipo: 'partes_bajas', puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] });
     expect(bajas.galibos[0]).toBe(c.galibos[0]);
     expect(cambiarTipo(c, 0, 'pantografo').galibos[0]!.tipo).toBe('pantografo');
     expect(codigoDe(() => cambiarTipo(c, 0, 'otro' as never))).toBe('tipo_no_valido');
     expect(codigoDe(() => cambiarTipo(c, 99, 'pantografo'))).toBe('galibo_inexistente');
+  });
+
+  it('con el mismo tipo no hace nada y no borra los puntos', () => {
+    const c = coleccion();
+    expect(cambiarTipo(c, 0, 'partes_altas')).toBe(c);
+  });
+
+  it('un gálibo tiene puntos escritos si no es el que empieza con dos puntos a 0', () => {
+    const c = coleccion();
+    expect(tienePuntosEscritos(c.galibos[0]!)).toBe(true);
+    expect(tienePuntosEscritos(galiboNuevo('X'))).toBe(false);
+    expect(tienePuntosEscritos(anadirPunto(anadirGalibo({ ...c, galibos: [] }, 'X'), 0).galibos[0]!)).toBe(true);
+    expect(tienePuntosEscritos(escribirCoordenada(cambiarTipo(c, 0, 'pantografo'), 0, 0, 'h', 5).galibos[0]!)).toBe(true);
   });
 
   it('un gálibo nuevo es de partes altas, y un duplicado conserva el tipo', () => {
@@ -425,6 +438,15 @@ describe('geometría del dibujo', () => {
     expect(c.map((p) => [p.x, p.h])).toEqual([[-1, 1], [-0.5, 2], [0, 2], [0.5, 2], [1, 1]]);
     const cambiado = contornoCompleto([{ b: 0.5, h: 2 }, { b: 1, h: 1 }]);
     expect(cambiado.map((p) => [p.x, p.h])).toEqual([[-0.5, 2], [-1, 1], [0, 2], [1, 1], [0.5, 2]]);
+  });
+
+  it('la altura marcada es la que separa las partes bajas de las altas, h = 0,4, y el pantógrafo no la tiene', () => {
+    expect(ALTURA_DE_SEPARACION).toBe(0.4);
+    expect(RANGOS_H.partes_altas.min).toBe(ALTURA_DE_SEPARACION);
+    expect(RANGOS_H.partes_bajas.max).toBe(ALTURA_DE_SEPARACION);
+    expect(alturaMarcada('partes_altas')).toBe(0.4);
+    expect(alturaMarcada('partes_bajas')).toBe(0.4);
+    expect(alturaMarcada('pantografo')).toBeNull();
   });
 
   it('las marcas de la cuadrícula van de 0 a donde llega, cada paso', () => {

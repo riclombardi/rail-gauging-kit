@@ -12,13 +12,16 @@ export interface Rango {
 
 const cerrado = (min: number, max: number): Rango => ({ min, max, minIncluido: true, maxIncluido: true });
 
+/** La altura que separa las partes bajas (por debajo) de las altas (por encima), en metros. */
+export const ALTURA_DE_SEPARACION = 0.4;
+
 /** La anchura `b` de cualquier gálibo, en metros. */
 export const RANGO_B: Rango = cerrado(0, 2);
 
 /** La altura `h` de cada tipo de gálibo, en metros. */
 export const RANGOS_H: Readonly<Record<TipoGalibo, Rango>> = {
-  partes_altas: cerrado(0.4, 5),
-  partes_bajas: cerrado(0, 0.4),
+  partes_altas: cerrado(ALTURA_DE_SEPARACION, 5),
+  partes_bajas: cerrado(0, ALTURA_DE_SEPARACION),
   pantografo: { min: 4, max: 6.5, minIncluido: false, maxIncluido: false },
 };
 

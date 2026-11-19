@@ -3,7 +3,7 @@
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
 import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
-import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from './modelo';
+import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
 
 export type CodigoEdicion =
   | 'galibo_inexistente'
@@ -53,10 +53,23 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   return cambiarGalibo(c, i, (g) => ({ ...g, nombre: limpio }));
 }
 
-/** Cambia el tipo del gálibo `i`. */
+/** Los dos puntos con los que empieza un gálibo, a 0: la persona los escribe, y `validacion.ts` los señala hasta entonces. */
+function puntosIniciales(): PuntoGalibo[] {
+  return [{ b: 0, h: 0 }, { b: 0, h: 0 }];
+}
+
+/** ¿Tiene el gálibo puntos escritos, es decir, algo más que los dos puntos a 0 con los que empieza? */
+export function tienePuntosEscritos(g: Galibo): boolean {
+  return g.puntos.length !== PUNTOS_MINIMOS || g.puntos.some((p) => p.b !== 0 || p.h !== 0);
+}
+
+/**
+ * Cambia el tipo del gálibo `i` y **borra sus puntos**, que no valdrían para el tipo nuevo (cada tipo tiene sus
+ * rangos y su orden): el gálibo vuelve a empezar con los dos puntos a 0. Con el mismo tipo no hace nada.
+ */
 export function cambiarTipo(c: ColeccionGalibos, i: number, tipo: TipoGalibo): ColeccionGalibos {
   if (!TIPOS_GALIBO.includes(tipo)) throw new ErrorEdicionGalibos('tipo_no_valido', String(tipo));
-  return cambiarGalibo(c, i, (g) => ({ ...g, tipo }));
+  return c.galibos[i]?.tipo === tipo ? c : cambiarGalibo(c, i, (g) => ({ ...g, tipo, puntos: puntosIniciales() }));
 }
 
 /** `base` si ningún gálibo se llama así; si no, `base 2`, `base 3`... */
@@ -69,7 +82,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string): string {
 
 /** Gálibo nuevo, de partes altas, con dos puntos a 0 que la persona escribe (y que `validacion.ts` señala hasta entonces). */
 export function galiboNuevo(nombre: string): Galibo {
-  return { nombre, tipo: 'partes_altas', puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] };
+  return { nombre, tipo: 'partes_altas', puntos: puntosIniciales() };
 }
 
 /** Añade al final de la colección un gálibo nuevo. */

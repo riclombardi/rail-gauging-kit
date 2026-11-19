@@ -15,6 +15,7 @@ import {
   PUNTOS_MINIMOS,
   quitarGalibo,
   quitarUltimoPunto,
+  tienePuntosEscritos,
   renombrarGalibo,
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
@@ -178,7 +179,7 @@ export class EditorGalibos implements Seccion {
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
-    this.tipo.addEventListener('change', () => this.aplicarColeccion((c) => cambiarTipo(c, this.indice, this.tipo.value as TipoGalibo)));
+    this.tipo.addEventListener('change', () => void this.cambiarTipo(this.tipo.value as TipoGalibo));
     this.dibujo.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
     this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
     this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
@@ -213,6 +214,16 @@ export class EditorGalibos implements Seccion {
     }
     this.programarPintado();
     return hecho;
+  }
+
+  /** Cambia el tipo del gálibo elegido, que borra sus puntos: si los tiene escritos, antes pregunta. */
+  private async cambiarTipo(tipo: TipoGalibo): Promise<void> {
+    const g = this.galibo;
+    if (tipo !== g.tipo && tienePuntosEscritos(g) && !(await this.plataforma.preguntar(t('galibos.preguntaCambiarTipo', { galibo: g.nombre }), t('preguntas.titulo')))) {
+      this.pintar(); // el desplegable vuelve al tipo de antes
+      return;
+    }
+    if (this.aplicarColeccion((c) => cambiarTipo(c, this.indice, tipo))) this.seleccionado = null;
   }
 
   /** El rango de la coordenada (`b` o `h`) en el gálibo elegido, en texto; vacío si no se pide ninguna. */
@@ -484,7 +495,7 @@ export class EditorGalibos implements Seccion {
       this.vista = completa;
     }
     vaciar(this.lienzo);
-    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
+    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
     this.aplicarVista(this.vista);
   }
 
