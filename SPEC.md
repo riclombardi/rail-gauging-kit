@@ -87,7 +87,11 @@ Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor me
 - Distribución: `node.exe` oficial, servidor, interfaz, normativa y el LISP de AutoCAD. Los binarios se descargan o compilan al construir, nunca desde el repositorio.
 - Actualizaciones: la aplicación consulta GitHub Releases al arrancar, descarga el paquete, comprueba su integridad y se reinicia. Cada versión se instala en su propia carpeta, para no sobrescribir el `node.exe` en ejecución. Sin conexión, la aplicación funciona igual.
 - Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales, y no se incluye ningún token en la aplicación. Las actualizaciones automáticas se activarán al hacerlo público.
-- Firma de código: de momento no se firma. Al hacer público el repositorio se solicitará la firma gratuita de SignPath Foundation para proyectos de código abierto.
+- Firma de código: de momento no se firma, y la decisión queda pendiente (sección 13). En el equipo corporativo, el instalador sin firmar muestra el aviso de SmartScreen "Windows protegió su PC" con "Unknown publisher"; tras "More info" permite "Run anyway", así que la política de la empresa no lo bloquea.
+  - SmartScreen se basa en la reputación. Sin firma, la reputación va ligada a cada fichero y cada versión nueva empieza de cero. Con firma, va ligada al certificado y se conserva entre versiones, aunque un certificado nuevo puede mostrar el aviso hasta acumular descargas.
+  - Las actualizaciones que descarga la propia aplicación no pasan por SmartScreen; el aviso afecta a la primera instalación en cada equipo.
+  - Opciones: firma gratuita de SignPath Foundation, que exige repositorio público y su certificado probablemente ya tiene reputación (a comprobar); certificado de Certum para código abierto, de pago pero barato (condiciones a confirmar); Azure Artifact Signing, unos 10 dólares al mes, descartado por coste; envío del instalador a Microsoft para retirar el aviso de un fichero concreto; autorización del departamento de IT por huella o certificado, para uso dentro de una empresa.
+  - Plan: sin firma durante las pruebas; al hacer público el repositorio se solicita SignPath, y si el aviso persiste se valora Certum.
 
 ## 10. Seguridad del servidor local
 
@@ -112,7 +116,7 @@ Interfaz en español en la primera versión, con todos los textos en ficheros de
 
 `prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos de Windows mediante PowerShell (con y sin ventana siempre delante), portapapeles y conexión con GitHub. La página genera un informe para copiar.
 
-Resultados en un equipo con Windows 11 y derechos de administrador:
+Resultados (de la 0.1.0 a la 0.7.0, en un equipo personal con Windows 11 y derechos de administrador):
 
 | Versión | Resultado |
 |---|---|
@@ -123,9 +127,9 @@ Resultados en un equipo con Windows 11 y derechos de administrador:
 | 0.5.0 | PowerShell con y sin ventana siempre delante, para la prueba en el equipo corporativo. |
 | 0.6.0 | Servidor oculto, instancia única con fichero de bloqueo y cierre automático al cerrar la última pestaña. Sustituida por la 0.7.0 sin probarse. |
 | 0.7.0 | Servidor oculto e instancia única con el puerto fijo como cerrojo, sin cierre automático. Solo instalador. |
-| 0.8.0 | Añade la ventana única. |
+| 0.8.0 | Añade la ventana única. Probada en el equipo corporativo, con el instalador descargado de GitHub: SmartScreen avisa de editor desconocido y permite continuar con "Run anyway" (sección 9). El resto de pruebas, correctas. |
 
-Falta repetir la prueba en un equipo corporativo sin derechos de administrador, con el instalador descargado de internet, porque la ausencia de SmartScreen solo es concluyente en ese caso.
+La prueba en el equipo corporativo confirma la arquitectura. Solo queda pendiente el aviso de SmartScreen en la primera instalación (sección 9).
 
 ## 13. Decisiones pendientes
 
@@ -133,3 +137,4 @@ Falta repetir la prueba en un equipo corporativo sin derechos de administrador, 
 - Origen de los datos de referencia y qué parte puede publicarse.
 - Framework de interfaz.
 - Qué hace la aplicación si PowerShell no está disponible o está en modo de lenguaje restringido.
+- Firma del instalador (sección 9).

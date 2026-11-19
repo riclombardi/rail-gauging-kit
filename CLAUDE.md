@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Fase de prueba de entorno. Todavía no hay código de la aplicación: solo el kit de `prueba-entorno/`, que comprueba en un equipo corporativo que la arquitectura prevista funciona (ver `SPEC.md`, sección 12).
+La prueba de entorno en el equipo corporativo ha confirmado la arquitectura (ver `SPEC.md`, sección 12). Todavía no hay código de la aplicación: solo el kit de `prueba-entorno/`. El siguiente paso es definir el alcance de la primera versión.
 
 ## Restricciones de despliegue
 
