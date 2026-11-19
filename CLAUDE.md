@@ -34,7 +34,7 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 - El navegador ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y envía el texto ya generado al servidor, que solo lo escribe en disco.
 - `server` no importa ni `core` ni `export`.
-- Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor con PowerShell, que recibe la ruta y trabaja con ella. El diálogo del navegador es la alternativa, seleccionable en las opciones y automática si PowerShell falla (ver `SPEC.md`, sección 7).
+- Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor con PowerShell, que recibe la ruta y trabaja con ella. Por defecto se muestran siempre delante; una opción los abre sin ventana siempre delante si un antivirus o una política pone problemas (ver `SPEC.md`, sección 7).
 - `export` depende de los tipos de `core`, pero no de sus procedimientos.
 
 ## Reglas del proyecto

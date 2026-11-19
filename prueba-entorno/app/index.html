@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gálibos · prueba de entorno 0.4</title>
+<title>Gálibos · prueba de entorno 0.5</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
@@ -76,7 +76,8 @@
     <div class="cabecera"><h2>3. Diálogos de Windows para guardar y abrir</h2><span class="estado">pendiente</span></div>
     <p class="ayuda">Hay dos métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
       <b>Abrir…</b> y elige ese mismo fichero. Prueba al menos una vez a guardar en OneDrive.
-      Si en 2 minutos no ves el diálogo, la página lo marca como invisible.</p>
+      Si el diálogo se abre detrás, búscalo en la barra de tareas. Si en 2 minutos no aparece, la página
+      lo marca como invisible.</p>
     <div class="metodos" id="metodos"></div>
   </section>
 
@@ -191,11 +192,9 @@ function contenidoPrueba() {
                           texto: TEXTO_ACENTOS }, null, 2);
 }
 const TEXTO_ACENTOS = 'Acentos y eñes: áéíóú ñ Ñ ü';
-const OPCIONES_NAVEGADOR = { types: [{ description: 'Proyecto de prueba',
-                                       accept: { 'application/json': ['.galprueba'] } }] };
 const METODOS = [
-  ['A', 'PowerShell', 'Método elegido para la app: el servidor abre el diálogo de Windows y recibe la ruta.'],
-  ['C', 'Diálogo del navegador', 'Alternativa si un antivirus o una política bloquea PowerShell.'],
+  ['A', 'Siempre delante', 'Método principal: el diálogo debería aparecer delante del navegador.'],
+  ['B', 'Sin ventana siempre delante', 'Alternativa si un antivirus o una política pone problemas al método A. Puede abrirse detrás.'],
 ];
 const dialogos = Object.fromEntries(METODOS.map(([m]) => [m, []]));
 
@@ -229,39 +228,27 @@ function anotar(metodo, linea) {
     .join('\n');
 }
 
-/** Pide al servidor un diálogo de PowerShell (método A). Devuelve la ruta, o null si se canceló. */
-async function dialogoServidor(tipo) {
-  const d = await api('/api/dialogo', { tipo });
+/** Pide al servidor un diálogo de Windows. Devuelve la ruta, o null si se canceló. */
+async function dialogoServidor(tipo, metodo) {
+  const d = await api('/api/dialogo', { tipo, siempreDelante: metodo === 'A' });
   if (d.error) throw new Error(d.error);
   return d.ruta ? d : null;
 }
 
 async function guardarCon(metodo) {
-  const contenido = contenidoPrueba();
-  if (metodo === 'C') {
-    const h = await showSaveFilePicker({ ...OPCIONES_NAVEGADOR, suggestedName: 'prueba-C.galprueba' });
-    const w = await h.createWritable(); await w.write(contenido); await w.close();
-    const leido = await (await h.getFile()).text();
-    return `${leido === contenido ? 'OK ' : 'MAL'}  guardar  ${h.name} (el navegador no da la ruta)`;
-  }
-  const d = await dialogoServidor('guardar');
+  const d = await dialogoServidor('guardar', metodo);
   if (!d) return null;
+  const contenido = contenidoPrueba();
   const w = await api('/api/escribir', { ruta: d.ruta, contenido });
   return `${w.verificado ? 'OK ' : 'MAL'}  guardar  ${d.rutaAbreviada}` + (w.intentos > 1 ? ` (${w.intentos} intentos)` : '');
 }
 
 async function abrirCon(metodo) {
-  let contenido, nombre;
-  if (metodo === 'C') {
-    const [h] = await showOpenFilePicker(OPCIONES_NAVEGADOR);
-    contenido = await (await h.getFile()).text(); nombre = h.name;
-  } else {
-    const d = await dialogoServidor('abrir');
-    if (!d) return null;
-    contenido = (await api('/api/leer', { ruta: d.ruta })).contenido; nombre = d.rutaAbreviada;
-  }
+  const d = await dialogoServidor('abrir', metodo);
+  if (!d) return null;
+  const { contenido } = await api('/api/leer', { ruta: d.ruta });
   const ok = JSON.parse(contenido).texto === TEXTO_ACENTOS;
-  return `${ok ? 'OK ' : 'MAL'}  abrir    ${nombre}${ok ? '' : ' (acentos alterados)'}`;
+  return `${ok ? 'OK ' : 'MAL'}  abrir    ${d.rutaAbreviada}${ok ? '' : ' (acentos alterados)'}`;
 }
 
 async function usarDialogo(boton, tipo) {
@@ -273,8 +260,7 @@ async function usarDialogo(boton, tipo) {
     const linea = await (tipo === 'guardar' ? guardarCon(metodo) : abrirCon(metodo));
     anotar(metodo, linea ?? `--   ${tipo}: cancelado`);
   } catch (e) {
-    if (e.name === 'AbortError') anotar(metodo, `--   ${tipo}: cancelado`);
-    else anotar(metodo, `MAL  ${tipo}: ${e.message}`);
+    anotar(metodo, `MAL  ${tipo}: ${e.message}`);
   } finally {
     botones.forEach((b) => (b.disabled = false));
   }
@@ -335,7 +321,7 @@ function construirInforme() {
     'p-servidor': '1. Servidor', 'p-powershell': '2. PowerShell', 'p-dialogos': '3. Diálogos',
     'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub',
   };
-  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.4', ''];
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.5', ''];
   for (const [id, titulo] of Object.entries(titulos)) {
     const r = resultados[id];
     lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);

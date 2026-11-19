@@ -27,7 +27,7 @@ Tres piezas en TypeScript, todas en el equipo del usuario:
 
 El cálculo se ejecuta en el navegador porque así el dibujo responde al instante mientras el usuario cambia un parámetro o arrastra el peralte, sin coordinar peticiones asíncronas. La velocidad no es un criterio: un contorno de unos cien puntos se calcula en menos de un milisegundo.
 
-El servidor existe para tener acceso normal al disco, con rutas reales y sin los permisos que caducan de la File System Access API, y para leer los datos normativos sin trucos de empaquetado.
+El servidor existe para tener acceso normal al disco, con rutas reales y sin permisos que caducan, y para leer los datos normativos sin trucos de empaquetado.
 
 ## 4. Módulos
 
@@ -58,23 +58,22 @@ El autoguardado es una única escritura atómica en disco. La configuración (id
 
 Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor mediante PowerShell. El servidor recibe la ruta elegida y lee y escribe el fichero directamente.
 
-**Cómo se abre el diálogo.** El servidor lanza `powershell.exe` oculto, con un formulario transparente que primero "gasta" la orden de ocultar que Windows aplica a la primera ventana del proceso y luego hace de propietario siempre encima. Sin él, el diálogo queda invisible (prueba 0.1.0) o detrás del navegador, porque Windows no deja que un proceso en segundo plano se ponga delante de la aplicación activa.
+**Cómo se abre el diálogo.** El servidor lanza `powershell.exe` oculto, y Windows oculta también la primera ventana que muestre ese proceso. Por eso, antes del diálogo se muestra y se oculta un formulario transparente que "gasta" esa orden. Sin él, el diálogo queda invisible (prueba 0.1.0).
+
+**Siempre delante (opción por defecto).** El formulario transparente se vuelve a mostrar siempre encima y hace de propietario del diálogo. Así el diálogo aparece delante del navegador, aunque Windows no deje que un proceso en segundo plano se ponga delante de la aplicación activa.
+
+**Alternativa sin ventana siempre delante.** El diálogo se abre sin propietario. Puede quedar detrás del navegador, con su botón parpadeando en la barra de tareas. Se activa desde las opciones de la aplicación si un antivirus o una política del equipo pone problemas a la ventana siempre delante.
 
 **Limitaciones aceptadas.**
 
 - El diálogo se ve algo borroso con escalado de pantalla, porque PowerShell no declara que lo admite.
 - Lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan algunos antivirus corporativos.
 
-**Alternativa: el diálogo del navegador** (File System Access API). Es nítido y aparece delante, pero entrega al navegador un acceso al fichero, no su ruta, y ese acceso no se puede pasar al servidor. Con él, el navegador lee y escribe los proyectos, y el permiso puede volver a pedirse al reabrir la aplicación. La aplicación lo usa:
-
-- si el usuario lo elige en las opciones;
-- automáticamente, si PowerShell no está disponible, está en modo de lenguaje restringido o el diálogo no responde.
-
 **Descartados.**
 
 - Zenity (prueba 0.3.0): no evita el problema del segundo plano, porque intenta traer al frente la consola del servidor y Windows lo impide, y también se ve borroso.
 - Un ejecutable propio: tendría el mismo problema de segundo plano.
-- Un protocolo propio registrado en Windows (`frg://`), lanzado desde el navegador: el diálogo aparecería delante, pero el navegador pregunta antes de abrirlo y añade bastante complejidad. Queda como opción si las dos anteriores resultan insuficientes.
+- Un protocolo propio registrado en Windows (`frg://`), lanzado desde el navegador: el diálogo aparecería delante, pero el navegador pregunta antes de abrirlo y añade bastante complejidad.
 
 ## 8. Exportación y AutoCAD
 
@@ -104,16 +103,17 @@ Interfaz en español en la primera versión, con todos los textos en ficheros de
 
 ## 12. Prueba de entorno
 
-`prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos de Windows (PowerShell y el del navegador), portapapeles y conexión con GitHub. La página genera un informe para copiar.
+`prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos de Windows mediante PowerShell (con y sin ventana siempre delante), portapapeles y conexión con GitHub. La página genera un informe para copiar.
 
 Resultados en un equipo con Windows 11 y derechos de administrador:
 
 | Versión | Resultado |
 |---|---|
 | 0.1.0 | Instalador por usuario sin avisos de SmartScreen ni del antivirus. Servidor, portapapeles, pegado en AutoCAD y GitHub (navegador y Node) correctos. El diálogo de PowerShell no aparece: Node lo lanza oculto y Windows oculta también la primera ventana del proceso, que es el diálogo. |
-| 0.2.0 | PowerShell con ventana señuelo funciona, pero se ve borroso. PowerShell sin ocultar no funciona. El diálogo del navegador es nítido. |
+| 0.2.0 | PowerShell con ventana señuelo funciona, pero se ve borroso. PowerShell sin ocultar no funciona. |
 | 0.3.0 | Zenity abre el diálogo detrás del navegador, con la consola del servidor parpadeando en la barra de tareas, y también se ve borroso. Se descarta y se elige PowerShell. |
-| 0.4.0 | Solo PowerShell y el diálogo del navegador, para la prueba en el equipo corporativo. |
+| 0.4.0 | Sustituida por la 0.5.0 sin probarse. |
+| 0.5.0 | PowerShell con y sin ventana siempre delante, para la prueba en el equipo corporativo. |
 
 Falta repetir la prueba en un equipo corporativo sin derechos de administrador, con el instalador descargado de internet, porque la ausencia de SmartScreen solo es concluyente en ese caso.
 
@@ -122,3 +122,4 @@ Falta repetir la prueba en un equipo corporativo sin derechos de administrador, 
 - Alcance de la primera versión (sección 2).
 - Origen de los datos de referencia y qué parte puede publicarse.
 - Framework de interfaz.
+- Qué hace la aplicación si PowerShell no está disponible o está en modo de lenguaje restringido.

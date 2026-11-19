@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const HOST = '127.0.0.1';
 const PUERTO_BASE = 47815;
 const PUERTOS_A_PROBAR = 20;
@@ -120,16 +120,22 @@ function powershell(script, opciones = {}) {
     { ocultar: true, ...opciones });
 }
 
-// PowerShell oculto, con un formulario transparente que "gasta" la orden de ocultar y sirve de
-// propietario siempre encima, para que el diálogo aparezca delante del navegador aunque el servidor
-// esté en segundo plano. Se ve algo borroso con escalado de pantalla. Si un antivirus o una política
-// del equipo lo bloquea, la aplicación usará el diálogo del navegador.
-function scriptPowershell(tipo) {
+// PowerShell se lanza oculto, y Windows oculta también la primera ventana que muestre el proceso.
+// Por eso, antes del diálogo se muestra y se oculta un formulario transparente que "gasta" esa orden;
+// sin él, el diálogo quedaría invisible (prueba 0.1.0).
+// Con `siempreDelante`, ese formulario se vuelve a mostrar siempre encima y hace de propietario del
+// diálogo, para que aparezca delante del navegador aunque el servidor esté en segundo plano.
+// Sin él, el diálogo se abre sin propietario y puede quedar detrás, parpadeando en la barra de tareas.
+function scriptPowershell(tipo, siempreDelante) {
   const clase = tipo === 'guardar' ? 'SaveFileDialog' : 'OpenFileDialog';
   const titulo = tipo === 'guardar' ? 'Guardar proyecto de prueba' : 'Abrir proyecto de prueba';
   const extra = tipo === 'guardar'
     ? `$d.FileName = 'prueba${EXTENSION}'; $d.OverwritePrompt = $true`
     : `$d.Filter = $d.Filter + '|Todos los ficheros (*.*)|*.*'`;
+  const mostrar = siempreDelante
+    ? `$senuelo.TopMost = $true; $senuelo.Show(); $senuelo.Activate()
+$resultado = $d.ShowDialog($senuelo)`
+    : `$resultado = $d.ShowDialog()`;
   return `
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
@@ -140,13 +146,14 @@ $d.Title = '${titulo}'
 $d.Filter = 'Proyecto de prueba (*${EXTENSION})|*${EXTENSION}'
 $d.InitialDirectory = [Environment]::GetFolderPath('MyDocuments')
 ${extra}
-$propietario = New-Object System.Windows.Forms.Form -Property @{
-  TopMost = $true; ShowInTaskbar = $false; FormBorderStyle = 'None'; Opacity = 0
+$senuelo = New-Object System.Windows.Forms.Form -Property @{
+  ShowInTaskbar = $false; FormBorderStyle = 'None'; Opacity = 0
   StartPosition = 'CenterScreen'; Size = New-Object System.Drawing.Size(1, 1)
 }
-$propietario.Show(); $propietario.Hide(); $propietario.Show(); $propietario.Activate()
-if ($d.ShowDialog($propietario) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }
-$propietario.Dispose()
+$senuelo.Show(); $senuelo.Hide()
+${mostrar}
+if ($resultado -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }
+$senuelo.Dispose()
 `;
 }
 
@@ -204,11 +211,12 @@ const rutas = {
     return { modo: r.salida || null, error: null };
   },
 
-  'POST /api/dialogo': async ({ tipo }) => {
+  'POST /api/dialogo': async ({ tipo, siempreDelante }) => {
     if (tipo !== 'guardar' && tipo !== 'abrir') throw new Error('Tipo de diálogo desconocido');
+    if (typeof siempreDelante !== 'boolean') throw new Error('Falta siempreDelante');
     if (dialogoAbierto) throw new Error('Ya hay un diálogo abierto');
     dialogoAbierto = true;
-    const r = await powershell(scriptPowershell(tipo), { limiteMs: LIMITE_DIALOGO_MS })
+    const r = await powershell(scriptPowershell(tipo, siempreDelante), { limiteMs: LIMITE_DIALOGO_MS })
       .finally(() => { dialogoAbierto = false; });
     if (r.error) return { ruta: null, error: r.error };
     return { ruta: r.salida || null, rutaAbreviada: abreviar(r.salida) || null };
