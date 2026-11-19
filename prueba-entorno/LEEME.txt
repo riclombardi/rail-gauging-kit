@@ -37,11 +37,8 @@ EN LA PÁGINA
    "Copiar informe". Pega el informe en la conversación.
 
 CONTENIDO
-   node\node.exe     Node.js oficial (nodejs.org), sin modificar y con su
-                     firma digital. Licencia en node\LICENSE.
-   zenity\zenity.exe Zenity (github.com/ncruces/zenity), compilado desde su
-                     código fuente. Muestra los diálogos de Windows para
-                     abrir y guardar. Licencia MIT en zenity\LICENSE.
-   app\              servidor.mjs e index.html de la prueba.
+   node\node.exe  Node.js oficial (nodejs.org), sin modificar y con su
+                  firma digital. Licencia en node\LICENSE.
+   app\           servidor.mjs e index.html de la prueba.
    La prueba guarda su registro en %LOCALAPPDATA%\GalibosPrueba.
    Solo lee y escribe ficheros .galprueba que elijas tú en los diálogos.

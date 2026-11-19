@@ -56,7 +56,25 @@ El autoguardado es una única escritura atómica en disco. La configuración (id
 
 ## 7. Ficheros y diálogos
 
-Los diálogos de abrir y guardar son los nativos de Windows, abiertos por el servidor, que recibe la ruta elegida y trabaja con ella. El candidato es Zenity (github.com/ncruces/zenity, MIT), un ejecutable que muestra el diálogo moderno de Windows con escalado de pantalla nítido. Se descartó PowerShell porque se ve borroso con escalado y porque lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan los antivirus corporativos. El diálogo del navegador (File System Access API) queda como alternativa, porque no da la ruta del fichero al servidor.
+Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor mediante PowerShell. El servidor recibe la ruta elegida y lee y escribe el fichero directamente.
+
+**Cómo se abre el diálogo.** El servidor lanza `powershell.exe` oculto, con un formulario transparente que primero "gasta" la orden de ocultar que Windows aplica a la primera ventana del proceso y luego hace de propietario siempre encima. Sin él, el diálogo queda invisible (prueba 0.1.0) o detrás del navegador, porque Windows no deja que un proceso en segundo plano se ponga delante de la aplicación activa.
+
+**Limitaciones aceptadas.**
+
+- El diálogo se ve algo borroso con escalado de pantalla, porque PowerShell no declara que lo admite.
+- Lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan algunos antivirus corporativos.
+
+**Alternativa: el diálogo del navegador** (File System Access API). Es nítido y aparece delante, pero entrega al navegador un acceso al fichero, no su ruta, y ese acceso no se puede pasar al servidor. Con él, el navegador lee y escribe los proyectos, y el permiso puede volver a pedirse al reabrir la aplicación. La aplicación lo usa:
+
+- si el usuario lo elige en las opciones;
+- automáticamente, si PowerShell no está disponible, está en modo de lenguaje restringido o el diálogo no responde.
+
+**Descartados.**
+
+- Zenity (prueba 0.3.0): no evita el problema del segundo plano, porque intenta traer al frente la consola del servidor y Windows lo impide, y también se ve borroso.
+- Un ejecutable propio: tendría el mismo problema de segundo plano.
+- Un protocolo propio registrado en Windows (`frg://`), lanzado desde el navegador: el diálogo aparecería delante, pero el navegador pregunta antes de abrirlo y añade bastante complejidad. Queda como opción si las dos anteriores resultan insuficientes.
 
 ## 8. Exportación y AutoCAD
 
@@ -67,7 +85,7 @@ Los diálogos de abrir y guardar son los nativos de Windows, abiertos por el ser
 ## 9. Instalación y actualizaciones
 
 - Instalador NSIS por usuario (`RequestExecutionLevel user`) en `%LOCALAPPDATA%\Programs`, sin páginas de opciones, con accesos directos y desinstalación desde Configuración > Aplicaciones.
-- Distribución: `node.exe` oficial, servidor, interfaz, normativa, Zenity y el LISP de AutoCAD. Los binarios se descargan o compilan al construir, nunca desde el repositorio.
+- Distribución: `node.exe` oficial, servidor, interfaz, normativa y el LISP de AutoCAD. Los binarios se descargan o compilan al construir, nunca desde el repositorio.
 - Actualizaciones: la aplicación consulta GitHub Releases al arrancar, descarga el paquete, comprueba su integridad y se reinicia. Cada versión se instala en su propia carpeta, para no sobrescribir el `node.exe` en ejecución. Sin conexión, la aplicación funciona igual.
 - Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales, y no se incluye ningún token en la aplicación. Las actualizaciones automáticas se activarán al hacerlo público.
 - Firma de código: de momento no se firma. Al hacer público el repositorio se solicitará la firma gratuita de SignPath Foundation para proyectos de código abierto.
@@ -86,7 +104,7 @@ Interfaz en español en la primera versión, con todos los textos en ficheros de
 
 ## 12. Prueba de entorno
 
-`prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos nativos (Zenity, PowerShell como referencia y el del navegador), portapapeles y conexión con GitHub. La página genera un informe para copiar.
+`prueba-entorno/` contiene un kit que se instala en un equipo y comprueba la arquitectura: servidor local, PowerShell, diálogos de Windows (PowerShell y el del navegador), portapapeles y conexión con GitHub. La página genera un informe para copiar.
 
 Resultados en un equipo con Windows 11 y derechos de administrador:
 
@@ -94,7 +112,8 @@ Resultados en un equipo con Windows 11 y derechos de administrador:
 |---|---|
 | 0.1.0 | Instalador por usuario sin avisos de SmartScreen ni del antivirus. Servidor, portapapeles, pegado en AutoCAD y GitHub (navegador y Node) correctos. El diálogo de PowerShell no aparece: Node lo lanza oculto y Windows oculta también la primera ventana del proceso, que es el diálogo. |
 | 0.2.0 | PowerShell con ventana señuelo funciona, pero se ve borroso. PowerShell sin ocultar no funciona. El diálogo del navegador es nítido. |
-| 0.3.0 | Pendiente: Zenity. |
+| 0.3.0 | Zenity abre el diálogo detrás del navegador, con la consola del servidor parpadeando en la barra de tareas, y también se ve borroso. Se descarta y se elige PowerShell. |
+| 0.4.0 | Solo PowerShell y el diálogo del navegador, para la prueba en el equipo corporativo. |
 
 Falta repetir la prueba en un equipo corporativo sin derechos de administrador, con el instalador descargado de internet, porque la ausencia de SmartScreen solo es concluyente en ese caso.
 
@@ -103,4 +122,3 @@ Falta repetir la prueba en un equipo corporativo sin derechos de administrador, 
 - Alcance de la primera versión (sección 2).
 - Origen de los datos de referencia y qué parte puede publicarse.
 - Framework de interfaz.
-- Método definitivo para los diálogos, según la prueba 0.3.0.

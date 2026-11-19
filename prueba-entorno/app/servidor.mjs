@@ -2,14 +2,13 @@
 // Sin dependencias: solo módulos de Node. Escucha únicamente en 127.0.0.1.
 import http from 'node:http';
 import { readFile, writeFile, rename, mkdir, unlink } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const HOST = '127.0.0.1';
 const PUERTO_BASE = 47815;
 const PUERTOS_A_PROBAR = 20;
@@ -92,17 +91,15 @@ async function apagarInstancia() {
   await espera(800);
 }
 
-// ---------- diálogos nativos: PowerShell (referencia) y Zenity ----------
+// ---------- diálogos nativos de Windows mediante PowerShell ----------
 
-const ZENITY = path.join(DIR_APP, '..', 'zenity', 'zenity.exe');
 const LIMITE_DIALOGO_MS = 120000;
 
 /**
  * Ejecuta un programa y recoge su salida. Con `ocultar`, Node pide a Windows que la primera ventana
  * del proceso se muestre oculta; si esa ventana es un diálogo, queda invisible (fallo de la 0.1.0).
- * `cancelado` es el código de salida con el que el programa indica que el usuario canceló.
  */
-function ejecutar(programa, args, { ocultar, limiteMs = 30000, cancelado = null }) {
+function ejecutar(programa, args, { ocultar, limiteMs = 30000 }) {
   return new Promise((resolve) => {
     if (!ES_WINDOWS) return resolve({ error: 'Los diálogos nativos solo existen en Windows' });
     execFile(programa, args,
@@ -110,7 +107,6 @@ function ejecutar(programa, args, { ocultar, limiteMs = 30000, cancelado = null 
       (err, stdout, stderr) => {
         const salida = (stdout ?? '').trim();
         if (!err) return resolve({ salida });
-        if (cancelado !== null && err.code === cancelado && !stderr) return resolve({ salida: '' });
         const agotado = err.killed ? `Sin respuesta en ${limiteMs / 1000} s: el diálogo no llegó a verse. ` : '';
         resolve({ error: (agotado + (stderr || err.message)).trim() });
       });
@@ -124,9 +120,10 @@ function powershell(script, opciones = {}) {
     { ocultar: true, ...opciones });
 }
 
-// Método A (referencia de la 0.2.0): PowerShell oculto, con un formulario transparente que "gasta"
-// la orden de ocultar y sirve de propietario siempre encima. Funciona, pero se ve borroso con escalado
-// de pantalla y lanzar PowerShell con un script codificado puede alertar a un antivirus corporativo.
+// PowerShell oculto, con un formulario transparente que "gasta" la orden de ocultar y sirve de
+// propietario siempre encima, para que el diálogo aparezca delante del navegador aunque el servidor
+// esté en segundo plano. Se ve algo borroso con escalado de pantalla. Si un antivirus o una política
+// del equipo lo bloquea, la aplicación usará el diálogo del navegador.
 function scriptPowershell(tipo) {
   const clase = tipo === 'guardar' ? 'SaveFileDialog' : 'OpenFileDialog';
   const titulo = tipo === 'guardar' ? 'Guardar proyecto de prueba' : 'Abrir proyecto de prueba';
@@ -152,22 +149,6 @@ if ($d.ShowDialog($propietario) -eq [System.Windows.Forms.DialogResult]::OK) { W
 $propietario.Dispose()
 `;
 }
-
-// Métodos Z1 y Z2: Zenity (github.com/ncruces/zenity), que muestra el diálogo moderno de Windows
-// con escalado de pantalla nítido. Z1 lo lanza sin ocultar (comparte la consola del servidor) y Z2 oculto.
-function argumentosZenity(tipo) {
-  const filtro = `--file-filter=Proyecto de prueba | *${EXTENSION}`;
-  return tipo === 'guardar'
-    ? ['--file-selection', '--save', '--confirm-overwrite', '--title=Guardar proyecto de prueba',
-       `--filename=prueba${EXTENSION}`, filtro]
-    : ['--file-selection', '--title=Abrir proyecto de prueba', filtro, '--file-filter=Todos los ficheros | *'];
-}
-
-const METODOS_DIALOGO = {
-  A: (tipo) => powershell(scriptPowershell(tipo), { limiteMs: LIMITE_DIALOGO_MS }),
-  Z1: (tipo) => ejecutar(ZENITY, argumentosZenity(tipo), { ocultar: false, limiteMs: LIMITE_DIALOGO_MS, cancelado: 1 }),
-  Z2: (tipo) => ejecutar(ZENITY, argumentosZenity(tipo), { ocultar: true, limiteMs: LIMITE_DIALOGO_MS, cancelado: 1 }),
-};
 
 // ---------- ficheros ----------
 
@@ -213,7 +194,6 @@ const rutas = {
     carpetaApp: abreviar(DIR_APP),
     carpetaDatos: abreviar(DIR_DATOS),
     sistema: `${os.version()} (${os.release()}, ${process.arch})`,
-    zenity: existsSync(ZENITY) ? abreviar(ZENITY) : null,
     oneDrive: process.env.OneDrive ? abreviar(process.env.OneDrive) : null,
     proxyEnVariables: Boolean(process.env.HTTPS_PROXY || process.env.HTTP_PROXY),
   }),
@@ -224,13 +204,12 @@ const rutas = {
     return { modo: r.salida || null, error: null };
   },
 
-  'POST /api/dialogo': async ({ tipo, metodo }) => {
+  'POST /api/dialogo': async ({ tipo }) => {
     if (tipo !== 'guardar' && tipo !== 'abrir') throw new Error('Tipo de diálogo desconocido');
-    const abrir = METODOS_DIALOGO[metodo];
-    if (!abrir) throw new Error('Método de diálogo desconocido');
     if (dialogoAbierto) throw new Error('Ya hay un diálogo abierto');
     dialogoAbierto = true;
-    const r = await abrir(tipo).finally(() => { dialogoAbierto = false; });
+    const r = await powershell(scriptPowershell(tipo), { limiteMs: LIMITE_DIALOGO_MS })
+      .finally(() => { dialogoAbierto = false; });
     if (r.error) return { ruta: null, error: r.error };
     return { ruta: r.salida || null, rutaAbreviada: abreviar(r.salida) || null };
   },

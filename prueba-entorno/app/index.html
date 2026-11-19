@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gálibos · prueba de entorno 0.3</title>
+<title>Gálibos · prueba de entorno 0.4</title>
 <style>
   :root {
     --fondo: #f6f7f9; --tarjeta: #ffffff; --texto: #1d2329; --suave: #5b6670; --borde: #dde2e7;
@@ -74,7 +74,7 @@
 
   <section id="p-dialogos">
     <div class="cabecera"><h2>3. Diálogos de Windows para guardar y abrir</h2><span class="estado">pendiente</span></div>
-    <p class="ayuda">Hay cuatro métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
+    <p class="ayuda">Hay dos métodos. Con cada uno, pulsa <b>Guardar…</b>, guarda el fichero y luego pulsa
       <b>Abrir…</b> y elige ese mismo fichero. Prueba al menos una vez a guardar en OneDrive.
       Si en 2 minutos no ves el diálogo, la página lo marca como invisible.</p>
     <div class="metodos" id="metodos"></div>
@@ -168,7 +168,7 @@ async function probarServidor() {
     const i = await api('/api/info');
     marcar('p-servidor', 'ok', 'correcto',
       `Node ${i.node}\nEjecutable: ${i.ejecutable}\nApp: ${i.carpetaApp}\nDatos: ${i.carpetaDatos}\n` +
-      `Sistema: ${i.sistema}\nZenity: ${i.zenity ?? 'no encontrado'}\nOneDrive: ${i.oneDrive ?? 'no detectado'}\n` +
+      `Sistema: ${i.sistema}\nOneDrive: ${i.oneDrive ?? 'no detectado'}\n` +
       `Proxy en variables de entorno: ${i.proxyEnVariables ? 'sí' : 'no'}\nNavegador: ${navigator.userAgent}`);
   } catch (e) {
     marcar('p-servidor', 'mal', 'fallo', e.message);
@@ -194,10 +194,8 @@ const TEXTO_ACENTOS = 'Acentos y eñes: áéíóú ñ Ñ ü';
 const OPCIONES_NAVEGADOR = { types: [{ description: 'Proyecto de prueba',
                                        accept: { 'application/json': ['.galprueba'] } }] };
 const METODOS = [
-  ['Z1', 'Zenity', 'Diálogo moderno de Windows mediante Zenity. Es el candidato para la app.'],
-  ['Z2', 'Zenity oculto', 'Igual que Z1, pero lanzado como proceso oculto.'],
-  ['A', 'PowerShell (referencia)', 'El método que funcionó en la 0.2.0, aunque se veía borroso.'],
-  ['C', 'Diálogo del navegador', 'Nítido, pero no da la ruta del fichero al servidor.'],
+  ['A', 'PowerShell', 'Método elegido para la app: el servidor abre el diálogo de Windows y recibe la ruta.'],
+  ['C', 'Diálogo del navegador', 'Alternativa si un antivirus o una política bloquea PowerShell.'],
 ];
 const dialogos = Object.fromEntries(METODOS.map(([m]) => [m, []]));
 
@@ -231,9 +229,9 @@ function anotar(metodo, linea) {
     .join('\n');
 }
 
-/** Pide al servidor un diálogo de PowerShell (métodos A y B). Devuelve la ruta, o null si se canceló. */
-async function dialogoServidor(tipo, metodo) {
-  const d = await api('/api/dialogo', { tipo, metodo });
+/** Pide al servidor un diálogo de PowerShell (método A). Devuelve la ruta, o null si se canceló. */
+async function dialogoServidor(tipo) {
+  const d = await api('/api/dialogo', { tipo });
   if (d.error) throw new Error(d.error);
   return d.ruta ? d : null;
 }
@@ -246,7 +244,7 @@ async function guardarCon(metodo) {
     const leido = await (await h.getFile()).text();
     return `${leido === contenido ? 'OK ' : 'MAL'}  guardar  ${h.name} (el navegador no da la ruta)`;
   }
-  const d = await dialogoServidor('guardar', metodo);
+  const d = await dialogoServidor('guardar');
   if (!d) return null;
   const w = await api('/api/escribir', { ruta: d.ruta, contenido });
   return `${w.verificado ? 'OK ' : 'MAL'}  guardar  ${d.rutaAbreviada}` + (w.intentos > 1 ? ` (${w.intentos} intentos)` : '');
@@ -258,7 +256,7 @@ async function abrirCon(metodo) {
     const [h] = await showOpenFilePicker(OPCIONES_NAVEGADOR);
     contenido = await (await h.getFile()).text(); nombre = h.name;
   } else {
-    const d = await dialogoServidor('abrir', metodo);
+    const d = await dialogoServidor('abrir');
     if (!d) return null;
     contenido = (await api('/api/leer', { ruta: d.ruta })).contenido; nombre = d.rutaAbreviada;
   }
@@ -337,7 +335,7 @@ function construirInforme() {
     'p-servidor': '1. Servidor', 'p-powershell': '2. PowerShell', 'p-dialogos': '3. Diálogos',
     'p-portapapeles': '4. Portapapeles', 'p-internet': '5. GitHub',
   };
-  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.3', ''];
+  const lineas = ['PRUEBA DE ENTORNO · GÁLIBOS 0.4', ''];
   for (const [id, titulo] of Object.entries(titulos)) {
     const r = resultados[id];
     lineas.push(`${titulo}: ${r?.estado ?? 'no realizada'}`);

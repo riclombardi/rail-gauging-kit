@@ -4,7 +4,7 @@ Unicode true
 
 !define NOMBRE "Gálibos (prueba de entorno)"
 !define CLAVE "GalibosPrueba"
-; VERSION, CARGA (carpeta con node, zenity y app) y SALIDA llegan desde construir.sh con -D.
+; VERSION, CARGA (carpeta con node y app) y SALIDA llegan desde construir.sh con -D.
 !macro Requiere NOMBRE
   !ifndef ${NOMBRE}
     !error "Falta ${NOMBRE}: construye el kit con construir.sh"
@@ -51,6 +51,8 @@ FunctionEnd
 
 Section "Instalar"
   !insertmacro DetenerServidor
+  ; Instalación limpia: no quedan ficheros de versiones anteriores.
+  RMDir /r "$INSTDIR"
   SetOutPath "$INSTDIR"
   File /r "${CARGA}/*"
   WriteUninstaller "$INSTDIR\desinstalar.exe"

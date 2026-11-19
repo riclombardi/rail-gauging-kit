@@ -17,7 +17,7 @@ Fase de prueba de entorno. Todavía no hay código de la aplicación: solo el ki
 - El servidor es el `node.exe` oficial de nodejs.org, sin modificar, para conservar su firma digital. No se fusiona con el código de la aplicación en un único ejecutable, porque eso invalida la firma.
 - El servidor escucha solo en `127.0.0.1` y exige un token por sesión. Rechaza las peticiones con otra cabecera `Host` u `Origin`.
 - Sin llamadas a internet en tiempo de ejecución, salvo la comprobación de actualizaciones. Ninguna dependencia se carga desde un CDN.
-- Cualquier ejecutable de terceros que se distribuya (como Zenity) se compila desde su código fuente en una versión fijada, o se descarga de su origen oficial verificando su suma de comprobación. Ningún binario se guarda en el repositorio.
+- Cualquier ejecutable de terceros que se distribuya se compila desde su código fuente en una versión fijada, o se descarga de su origen oficial verificando su suma de comprobación. Ningún binario se guarda en el repositorio.
 
 ## Arquitectura
 
@@ -34,6 +34,7 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 - El navegador ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y envía el texto ya generado al servidor, que solo lo escribe en disco.
 - `server` no importa ni `core` ni `export`.
+- Los diálogos de abrir y guardar son los de Windows, abiertos por el servidor con PowerShell, que recibe la ruta y trabaja con ella. El diálogo del navegador es la alternativa, seleccionable en las opciones y automática si PowerShell falla (ver `SPEC.md`, sección 7).
 - `export` depende de los tipos de `core`, pero no de sus procedimientos.
 
 ## Reglas del proyecto
@@ -66,7 +67,7 @@ prueba-entorno/  kit de prueba de entorno (temporal)
 
 ## Prueba de entorno
 
-`prueba-entorno/construir.sh` genera el kit en `prueba-entorno/salida/`: instalador NSIS por usuario, zip portable y kit completo. Necesita bash, curl, unzip, zip, go y makensis. La versión del kit es la constante `VERSION` de `prueba-entorno/app/servidor.mjs`.
+`prueba-entorno/construir.sh` genera el kit en `prueba-entorno/salida/`: instalador NSIS por usuario, zip portable y kit completo. Necesita bash, curl, unzip, zip y makensis. La versión del kit es la constante `VERSION` de `prueba-entorno/app/servidor.mjs`.
 
 ## Git
 
