@@ -121,17 +121,21 @@
     "descripcion": {
       "T_voie": "Desplazamiento lateral de la vía",
       "T_No": "Hacia arriba",
-      "T_Nu_a": "Hacia abajo (solidario)",
-      "T_Nu_na": "Hacia abajo (no solidario)",
+      "T_Nu_a": "Hacia abajo\n(solidario)",
+      "T_Nu_na": "Hacia abajo\n(no solidario)",
       "T_D": "Desviación del peralte",
-      "T_osc": "Expresado como insuficiencia de peralte",
-      "T_osc_alfa": "Expresado como ángulo de oscilación",
+      "T_osc": "Expresado como\nins. de peralte",
+      "T_osc_alfa": "Expresado como\nángulo",
       "T_charge": "Disimetría debida al reparto de cargas",
       "T_susp": "Disimetría debida al reglaje de las suspensiones"
     },
     "grupos": {
       "desplazamientoVertical": "Desplazamiento vertical de la vía",
       "oscilaciones": "Oscilaciones por irregularidades"
+    },
+    "unidades": {
+      "m": "[m]",
+      "deg": "[deg]"
     }
   },
   "idiomas": {

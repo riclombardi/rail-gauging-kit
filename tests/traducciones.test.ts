@@ -32,8 +32,9 @@ describe('traducciones', () => {
   });
 
   it('cada parámetro del catálogo tiene descripción, y cada grupo la suya', () => {
-    for (const { id, grupo } of CATALOGO_PARAMETROS_VIA) {
+    for (const { id, grupo, unidad } of CATALOGO_PARAMETROS_VIA) {
       expect(PARTIDA.has(`parametrosVia.descripcion.${id}`)).toBe(true);
+      expect(PARTIDA.has(`parametrosVia.unidades.${unidad}`)).toBe(true);
       if (grupo) expect(PARTIDA.has(`parametrosVia.grupos.${grupo}`)).toBe(true);
     }
   });

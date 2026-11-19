@@ -1,5 +1,5 @@
 // Símbolo de un parámetro en notación matemática (MathML, que WebView2 dibuja sin librerías): la base,
-// su subíndice en cursiva y, si lo hay, el añadido detrás, como en T_osc(α).
+// su subíndice en cursiva, como en T_osc(α).
 import { definicionDe } from '../../core/parametrosVia/catalogo';
 import { el } from '../dom';
 
@@ -23,9 +23,9 @@ function cursiva(texto: string): Element {
 export function simboloDe(id: string): HTMLElement {
   const definicion = definicionDe(id);
   if (!definicion) return el('span', {}, id);
-  const { base, subindice, sufijo } = definicion.simbolo;
+  const { base, subindice } = definicion.simbolo;
   const principal = mathml('msub', undefined, mathml('mi', base), cursiva(subindice));
-  const math = mathml('math', undefined, mathml('mrow', undefined, principal, ...(sufijo ? [mathml('mtext', sufijo)] : [])));
+  const math = mathml('math', undefined, mathml('mrow', undefined, principal));
   math.setAttribute('aria-label', id);
   return el('span', { class: 'simbolo-parametro' }, math);
 }

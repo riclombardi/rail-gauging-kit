@@ -5,6 +5,12 @@
 import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
+
+/**
+ * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
+ * La descripción de un grupo es 3/2 de la de sus parámetros.
+ */
+const ANCHO = { grupo: 165, descripcion: 110, parametro: 160, velocidad: 172, valor: 80 } as const;
 import {
   activarDependencia,
   cambiarHasta,
@@ -385,7 +391,12 @@ export class EditorParametrosVia {
     const ordenados = [...d.parametros].sort((a, b) => ordenEnCatalogo(a.parametro.id) - ordenEnCatalogo(b.parametro.id));
     const descripciones = this.celdasDescripcion(ordenados);
     for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios, descripciones.get(dp.parametro.id) ?? []));
-    return el('table', { class: 'tabla-parametros' }, el('thead', {}, ...filasCabecera), cuerpo);
+    const anchoDe = (ancho: number) => el('col', { style: `width: ${ancho}px` });
+    const columnasFijas = el('colgroup', {},
+      anchoDe(ANCHO.grupo), anchoDe(ANCHO.descripcion), anchoDe(ANCHO.parametro), anchoDe(ANCHO.velocidad),
+      ...Array.from({ length: Math.max(1, columnas) }, () => anchoDe(ANCHO.valor)));
+    const ancho = ANCHO.grupo + ANCHO.descripcion + ANCHO.parametro + ANCHO.velocidad + Math.max(1, columnas) * ANCHO.valor;
+    return el('table', { class: 'tabla-parametros', style: `width: ${ancho}px` }, columnasFijas, el('thead', {}, ...filasCabecera), cuerpo);
   }
 
   /**
@@ -444,8 +455,12 @@ export class EditorParametrosVia {
         title: t(activo ? 'tabla.dependeDe' : 'tabla.noDependeDe', { criterio: nombre }),
       }, nombre);
     });
+    const unidad = definicionDe(p.id)?.unidad;
     return el('td', { class: 'parametro', rowspan: Math.max(1, dp.filas) },
-      el('div', { class: 'simbolo' }, simboloDe(p.id)),
+      el('div', { class: 'linea-simbolo' },
+        el('span'),
+        el('span', { class: 'simbolo' }, simboloDe(p.id)),
+        el('span', { class: 'unidad' }, unidad ? t(`parametrosVia.unidades.${unidad}`) : '')),
       el('div', { class: 'dependencias' }, ...chips));
   }
 

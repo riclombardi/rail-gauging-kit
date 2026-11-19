@@ -35,7 +35,8 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 var(--fuente); }
-main { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; }
+/* Columna central del ancho de la tabla: al ampliar la ventana, todo queda centrado y la tabla no cambia. */
+main { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
@@ -56,8 +57,8 @@ input { font: inherit; color: var(--texto); background: var(--superficie); borde
 .estado-fichero.con-cambios { color: var(--aviso); background: var(--aviso-fondo); border-radius: 999px; padding: 1px 10px; }
 .aviso { margin: 0; min-height: 1.45em; color: var(--aviso); font-size: 13px; }
 
-.marco-tabla { overflow: auto; justify-self: start; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
-.tabla-parametros { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.marco-tabla { overflow: auto; justify-self: center; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.tabla-parametros { border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .tabla-parametros th, .tabla-parametros td { border: 1px solid var(--borde); padding: 3px 5px; }
 .tabla-parametros thead th { background: var(--cabecera); color: var(--cabecera-texto); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; padding: 4px 8px; }
 .tabla-parametros thead tr + tr th { background: var(--subcabecera); color: var(--texto); font-size: 13px; top: 30px; }
@@ -66,11 +67,13 @@ input { font: inherit; color: var(--texto); background: var(--superficie); borde
 .th-v { width: 1%; }
 tr.primera > td { border-top: 2px solid var(--cabecera); }
 
-td.descripcion { vertical-align: middle; color: var(--texto); font-size: 13px; max-width: 240px; }
-td.descripcion-grupo { vertical-align: middle; font-size: 13px; max-width: 160px; background: var(--superficie); }
-td.descripcion-sub { vertical-align: middle; font-size: 13px; color: var(--texto); max-width: 220px; }
+td.descripcion { vertical-align: middle; color: var(--texto); font-size: 13px; }
+td.descripcion-grupo { vertical-align: middle; font-size: 13px; background: var(--superficie); }
+td.descripcion-sub { vertical-align: middle; font-size: 12.5px; color: var(--texto); white-space: pre-line; line-height: 1.25; }
 td.parametro { vertical-align: middle; text-align: center; background: var(--superficie); }
+.linea-simbolo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .simbolo { font-size: 17px; line-height: 1.2; }
+.unidad { justify-self: end; font-size: 11.5px; color: var(--suave); }
 .simbolo math { font-family: "Cambria Math", "STIX Two Math", math; }
 .dependencias { display: flex; flex-wrap: nowrap; justify-content: center; gap: 3px; margin-top: 4px; }
 .chip { font-size: 10.5px; white-space: nowrap; border-radius: 999px; padding: 0 5px; color: var(--suave); background: var(--fondo); }
@@ -82,7 +85,7 @@ td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fu
 .intervalo { display: flex; align-items: center; justify-content: center; gap: 3px; }
 .intervalo .num { min-width: 3ch; text-align: right; }
 .op-boton { font-family: var(--mono); padding: 0 4px; }
-.campo-hasta { width: calc(3ch + 14px); font-family: var(--mono); text-align: center; padding: 1px 4px; }
+.campo-hasta { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
 .acciones-tramo { display: inline-flex; gap: 2px; margin-left: 4px; min-width: 42px; }
 
 td.valor { padding: 0; }
