@@ -1,6 +1,7 @@
 // Problemas de una colección de gálibos. Un gálibo sin problemas se puede dibujar y usar en los cálculos. Los
 // problemas son códigos con su ubicación, y los traduce la interfaz.
 import { PUNTOS_MINIMOS } from './edicion';
+import { rompeOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo } from './modelo';
 
@@ -11,6 +12,8 @@ export type CodigoProblema =
   | 'pocos_puntos'
   | 'valor_no_valido'
   | 'fuera_de_rango'
+  | 'orden_h'
+  | 'orden_b'
   | 'punto_repetido';
 
 export interface Ubicacion {
@@ -29,17 +32,18 @@ export interface Problema {
 }
 
 /** Problemas que el editor señala en la propia celda o fila de la tabla de puntos, y no repite en la lista. */
-export const PROBLEMAS_EN_PUNTO: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>(['valor_no_valido', 'fuera_de_rango', 'punto_repetido']);
+export const PROBLEMAS_EN_PUNTO: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>(['valor_no_valido', 'fuera_de_rango', 'orden_h', 'orden_b', 'punto_repetido']);
 
 function problemasPunto(g: Galibo, i: number): Problema[] {
   const problemas: Problema[] = [];
   g.puntos.forEach((p, k) => {
+    const anterior = g.puntos[k - 1];
     for (const coordenada of COORDENADAS) {
       const valor = p[coordenada];
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { galibo: i, punto: k, coordenada } });
       else if (!enRango(valor, rangoDe(g.tipo, coordenada))) problemas.push({ codigo: 'fuera_de_rango', donde: { galibo: i, punto: k, coordenada } });
+      else if (anterior && rompeOrden(g.tipo, coordenada, anterior[coordenada], valor)) problemas.push({ codigo: coordenada === 'b' ? 'orden_b' : 'orden_h', donde: { galibo: i, punto: k, coordenada } });
     }
-    const anterior = g.puntos[k - 1];
     if (anterior && anterior.b === p.b && anterior.h === p.h) problemas.push({ codigo: 'punto_repetido', donde: { galibo: i, punto: k } });
   });
   return problemas;

@@ -7,15 +7,14 @@ import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales }
 import { Historial } from '../../core/historial';
 import {
   anadirGalibo,
+  anadirPunto,
   cambiarTipo,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
-  insertarPuntoDespues,
-  moverPunto,
   PUNTOS_MINIMOS,
   quitarGalibo,
-  quitarPunto,
+  quitarUltimoPunto,
   renombrarGalibo,
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
@@ -23,7 +22,7 @@ import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type
 import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
-import { nombresDePuntos } from '../../core/galibos/reglas';
+import { nombresDePuntos, puntoDelEje } from '../../core/galibos/reglas';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
@@ -43,6 +42,9 @@ function textoRango(rango: Rango, coordenada: Coordenada): string {
 
 /** Decimales mínimos de las coordenadas, en metros: 1,62 se ve «1,620», y 1,6205 conserva todos los suyos. */
 const DECIMALES = 3;
+
+/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b, h y los botones de añadir y quitar. */
+const ANCHOS_TABLA = [40, 52, 104, 104, 72] as const;
 
 const filtros = (): FiltroFicheros[] => [{ nombre: t('galibos.fichero.filtro'), extensiones: [EXTENSION_GALIBOS] }];
 /** Al abrir, también cualquier JSON. */
@@ -357,16 +359,9 @@ export class EditorGalibos implements Seccion {
   private alPulsarTabla(destino: HTMLElement): void {
     const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
     if (!boton) return;
-    const punto = Number(boton.dataset.punto);
     const accion = boton.dataset.accion;
-    if (accion === 'insertar') this.aplicarColeccion((c) => insertarPuntoDespues(c, this.indice, punto));
-    else if (accion === 'quitar') this.aplicarColeccion((c) => quitarPunto(c, this.indice, punto));
-    else if (accion === 'subir' || accion === 'bajar') this.mover(punto, accion === 'subir' ? -1 : 1);
-  }
-
-  /** Sube o baja un punto en la lista; el resaltado lo sigue. */
-  private mover(punto: number, sentido: -1 | 1): void {
-    if (this.aplicarColeccion((c) => moverPunto(c, this.indice, punto, sentido))) this.seleccionado = punto + sentido;
+    if (accion === 'anadir') this.aplicarColeccion((c) => anadirPunto(c, this.indice));
+    else if (accion === 'quitar') this.aplicarColeccion((c) => quitarUltimoPunto(c, this.indice));
   }
 
   // --- Zoom ---
@@ -472,7 +467,7 @@ export class EditorGalibos implements Seccion {
     this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
-    if (this.seleccionado !== null && this.seleccionado >= this.galibo.puntos.length) this.seleccionado = null;
+    if (this.seleccionado !== null && this.seleccionado > this.galibo.puntos.length) this.seleccionado = null; // el último es el punto del eje, deducido
     this.tipo.value = this.galibo.tipo;
     this.pintarDibujo();
     vaciar(this.tabla);
@@ -515,16 +510,23 @@ export class EditorGalibos implements Seccion {
         el('td', { class: 'numero-punto' }, String(k + 1)),
         el('td', { class: `nombre-punto${(nombres[k] ?? []).length > 0 ? ' con-nombre' : ''}` }, (nombres[k] ?? []).join('/') || t('galibos.tabla.sinNombre')),
         ...COORDENADAS.map(celda),
-        el('td', { class: 'acciones-punto' },
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'subir', 'data-punto': k, disabled: k === 0, title: t('galibos.tabla.subir'), 'aria-label': t('galibos.tabla.subir') }, '↑'),
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'bajar', 'data-punto': k, disabled: k === puntos.length - 1, title: t('galibos.tabla.bajar'), 'aria-label': t('galibos.tabla.bajar') }, '↓'),
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'insertar', 'data-punto': k, title: t('galibos.tabla.insertar'), 'aria-label': t('galibos.tabla.insertar') }, '+'),
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', 'data-punto': k, disabled: puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−')));
+        el('td', {}));
     });
+    // El punto del eje, que cierra el contorno, se deduce del PT: se ve, pero no se edita.
+    const eje = puntoDelEje(puntos);
+    if (eje) {
+      const k = puntos.length;
+      const fijo = (valor: number) => el('td', { class: 'valor derivado', title: t('galibos.tabla.derivado') }, numeroConMinimoDecimales(valor, DECIMALES, separadorDecimal()));
+      filas.push(el('tr', { 'data-punto': k, class: `punto-eje${k === this.seleccionado ? ' seleccionada' : ''}` },
+        el('td', { class: 'numero-punto' }, String(k + 1)), el('td', { class: 'nombre-punto' }, t('galibos.tabla.sinNombre')), fijo(eje.b), fijo(eje.h), el('td', {})));
+    }
+    const botones = el('div', { class: 'botones-puntos' },
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', title: t('galibos.tabla.anadir'), 'aria-label': t('galibos.tabla.anadir') }, '+'),
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', disabled: puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−'));
     return el('table', { class: 'tabla-parametros tabla-puntos' },
-      el('colgroup', {}, ...[40, 52, 100, 100, 130].map((a) => el('col', { style: `width: ${a}px` }))),
+      el('colgroup', {}, ...ANCHOS_TABLA.map((a) => el('col', { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {},
-        el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')), el('th', {}))),
+        el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')), el('th', {}, botones))),
       el('tbody', {}, ...filas));
   }
 

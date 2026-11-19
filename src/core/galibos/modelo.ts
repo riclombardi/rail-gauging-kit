@@ -2,11 +2,11 @@
 // varios gálibos ("G1", "GA", "GB"...). Cada gálibo es la mitad derecha de un contorno simétrico respecto al eje
 // de vía: una lista de puntos (b, h), donde `b` es la distancia lateral al eje y `h` la altura sobre el plano de
 // rodadura, ambas en metros. El contorno se dibuja uniendo los puntos en el orden de la lista, de abajo arriba, y
-// el último se une con su simétrico. Suele estar en el eje (b = 0), y aunque no hace falta, se conserva: en el
-// cálculo se mueve menos que el punto de b > 0 de su altura.
+// se cierra con un último punto en el eje de vía (b = 0) a la altura del punto PT, que no se guarda: se deduce
+// (`puntoDelEje`, en `reglas.ts`).
 //
-// El nombre de un punto (P o PT) no se guarda: lo da la aplicación cada vez que cambia el gálibo, con las reglas
-// de `reglas.ts`.
+// Tampoco se guarda el nombre de un punto (P o PT): lo da la aplicación cada vez que cambia el gálibo, con las
+// reglas de `reglas.ts`.
 
 export const VERSION_ESQUEMA = 1;
 

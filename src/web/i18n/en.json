@@ -234,14 +234,13 @@
       "b": "b [m]",
       "h": "h [m]",
       "sinNombre": "-",
-      "insertar": "Insert a point below this one",
-      "quitar": "Remove this point",
+      "quitar": "Remove the last point",
       "valorDe": "{coordenada} of point {n}",
       "punto": "point {n}",
       "ejeB": "b [m]",
       "ejeH": "h [m]",
-      "subir": "Move this point up",
-      "bajar": "Move this point down"
+      "anadir": "Add a point at the end",
+      "derivado": "Track axis point: deduced by the application, at the height of PT"
     },
     "tipo": "Type",
     "tipos": {
@@ -263,7 +262,9 @@
     "puntos_minimos": "A gauge needs at least two points.",
     "valor_no_valido": "The value must be a number.",
     "tipo_no_valido": "That gauge type does not exist.",
-    "fuera_de_rango": "Outside the range of this gauge type: {rango}."
+    "fuera_de_rango": "Outside the range of this gauge type: {rango}.",
+    "orden_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
+    "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -272,6 +273,8 @@
     "pocos_puntos": "The gauge “{detalle}” needs at least two points.",
     "valor_no_valido": "A value is not a number.",
     "punto_repetido": "This point is the same as the previous one.",
-    "fuera_de_rango": "A value is outside the range of its gauge type: {rango}."
+    "fuera_de_rango": "A value is outside the range of its gauge type: {rango}.",
+    "orden_h": "An h is lower than the previous point’s.",
+    "orden_b": "A b is greater than the previous point’s."
   }
 }

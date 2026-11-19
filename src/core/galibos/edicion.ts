@@ -1,6 +1,7 @@
 // Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
+import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from './modelo';
 
@@ -13,6 +14,8 @@ export type CodigoEdicion =
   | 'puntos_minimos'
   | 'valor_no_valido'
   | 'fuera_de_rango'
+  | 'orden_h'
+  | 'orden_b'
   | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {
@@ -94,48 +97,38 @@ function puntoEn(g: Galibo, k: number): void {
   if (!g.puntos[k]) throw new ErrorEdicionGalibos('punto_inexistente', String(k));
 }
 
-/** Una coordenada es un número dentro del rango que le corresponde al tipo del gálibo (`rangos.ts`). */
-function exigirCoordenada(tipo: TipoGalibo, coordenada: Coordenada, valor: number): void {
+/**
+ * Una coordenada es un número dentro del rango que le corresponde al tipo del gálibo (`rangos.ts`) y respeta el orden
+ * de los puntos de ese tipo con sus vecinos (`orden.ts`).
+ */
+function exigirCoordenada(g: Galibo, k: number, coordenada: Coordenada, valor: number): void {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
-  if (!enRango(valor, rangoDe(tipo, coordenada))) throw new ErrorEdicionGalibos('fuera_de_rango', coordenada);
+  if (!enRango(valor, rangoDe(g.tipo, coordenada))) throw new ErrorEdicionGalibos('fuera_de_rango', coordenada);
+  if (!respetaOrden(g.tipo, g.puntos, k, coordenada, valor)) throw new ErrorEdicionGalibos(coordenada === 'b' ? 'orden_b' : 'orden_h');
 }
 
-/** Escribe una coordenada (`b` o `h`) del punto `k` del gálibo `i`, que debe estar en el rango de su tipo. */
+/** Escribe una coordenada (`b` o `h`) del punto `k` del gálibo `i`, que debe estar en el rango de su tipo y respetar su orden. */
 export function escribirCoordenada(c: ColeccionGalibos, i: number, k: number, coordenada: Coordenada, valor: number): ColeccionGalibos {
   if (!COORDENADAS.includes(coordenada)) throw new ErrorEdicionGalibos('valor_no_valido', coordenada);
   return cambiarGalibo(c, i, (g) => {
     puntoEn(g, k);
-    exigirCoordenada(g.tipo, coordenada, valor);
+    exigirCoordenada(g, k, coordenada, valor);
     return { ...g, puntos: g.puntos.map((p, j) => (j === k ? { ...p, [coordenada]: valor } : p)) };
   });
 }
 
-/** Inserta, justo después del punto `k`, otro con sus mismas coordenadas. */
-export function insertarPuntoDespues(c: ColeccionGalibos, i: number, k: number): ColeccionGalibos {
+/** Añade al final un punto con las coordenadas del último, que la persona escribe después. */
+export function anadirPunto(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
-    puntoEn(g, k);
-    const p = g.puntos[k]!;
-    return { ...g, puntos: [...g.puntos.slice(0, k + 1), { b: p.b, h: p.h }, ...g.puntos.slice(k + 1)] };
+    const ultimo = g.puntos.at(-1);
+    return { ...g, puntos: [...g.puntos, { b: ultimo?.b ?? 0, h: ultimo?.h ?? 0 }] };
   });
 }
 
-/** Quita el punto `k`; un gálibo conserva al menos dos. */
-export function quitarPunto(c: ColeccionGalibos, i: number, k: number): ColeccionGalibos {
+/** Quita el último punto; un gálibo conserva al menos dos. */
+export function quitarUltimoPunto(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
-    puntoEn(g, k);
     if (g.puntos.length <= PUNTOS_MINIMOS) throw new ErrorEdicionGalibos('puntos_minimos');
-    return { ...g, puntos: g.puntos.filter((_, j) => j !== k) };
-  });
-}
-
-/** Sube (`-1`) o baja (`1`) el punto `k` una posición en la lista, que es el orden en que se unen para dibujar. */
-export function moverPunto(c: ColeccionGalibos, i: number, k: number, sentido: -1 | 1): ColeccionGalibos {
-  return cambiarGalibo(c, i, (g) => {
-    puntoEn(g, k);
-    const destino = k + sentido;
-    if (!g.puntos[destino]) throw new ErrorEdicionGalibos('punto_inexistente', String(destino));
-    const puntos = [...g.puntos];
-    [puntos[k], puntos[destino]] = [puntos[destino]!, puntos[k]!];
-    return { ...g, puntos };
+    return { ...g, puntos: g.puntos.slice(0, -1) };
   });
 }

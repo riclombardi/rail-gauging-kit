@@ -9,7 +9,7 @@
 // también van en píxeles (`transform`), para que no se alejen del punto al ampliar.
 import { contornoCompleto, marcas, type RangoDibujo } from '../../core/galibos/geometria';
 import type { PuntoGalibo } from '../../core/galibos/modelo';
-import { nombresDePuntos } from '../../core/galibos/reglas';
+import { nombresDePuntos, puntosCompletos } from '../../core/galibos/reglas';
 import { viewBoxDe, type Vista } from '../../core/galibos/vista';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -69,18 +69,17 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: numb
     svg.append(nodo('polygon', { points: lista(contorno), class: 'relleno-galibo' }), nodo('polyline', { points: lista(contorno), class: 'contorno-galibo' }));
   }
 
+  // Todos los puntos son círculos huecos; los que tienen nombre (P, PT), algo más grandes. A la derecha de cada uno,
+  // su número en la tabla y, si lo tiene, su nombre, con el mismo color y grosor. El último es el punto del eje.
   const marcados = nodo('g', { class: 'puntos' });
   const nombres = nombresDePuntos(puntos);
-  puntos.forEach((p, k) => {
+  puntosCompletos(puntos).forEach((p, k) => {
     const nombre = (nombres[k] ?? []).join('/');
-    const nombrado = nombre !== '';
     for (const x of p.b === 0 ? [0] : [-p.b, p.b]) {
-      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.03, class: nombrado ? 'punto punto-nombrado' : 'punto' }));
+      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.03, class: nombre !== '' ? 'punto punto-nombrado' : 'punto' }));
       if (k === seleccionado) marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.07, class: 'punto-seleccionado' }));
     }
-    // En la mitad derecha, el número de la fila de la tabla y, si lo tiene, el nombre del punto.
-    marcados.append(nodo('text', { x: p.b, y: -p.h, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, String(k + 1)));
-    if (nombrado) marcados.append(nodo('text', { x: p.b, y: -p.h, class: 'nombre-punto-dibujo' }, nombre));
+    marcados.append(nodo('text', { x: p.b, y: -p.h, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, nombre === '' ? String(k + 1) : `${k + 1} ${nombre}`));
   });
   svg.append(marcados);
   return svg;

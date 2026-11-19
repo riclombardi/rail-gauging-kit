@@ -42,3 +42,19 @@ export function nombresDePuntos(puntos: readonly PuntoGalibo[]): NombrePunto[][]
   const pt = posicionPT(puntos);
   return puntos.map((_, k): NombrePunto[] => [...(k === p ? (['P'] as const) : []), ...(k === pt ? (['PT'] as const) : [])]);
 }
+
+/**
+ * El punto del eje de vía, que cierra el contorno: de b = 0 y a la altura del punto PT, la máxima del gálibo. No lo
+ * escribe nadie ni se guarda: se deduce de los demás puntos. null si no hay ninguno válido.
+ */
+export function puntoDelEje(puntos: readonly PuntoGalibo[]): PuntoGalibo | null {
+  const pt = posicionPT(puntos);
+  const punto = pt === null ? undefined : puntos[pt];
+  return punto ? { b: 0, h: punto.h } : null;
+}
+
+/** Los puntos del gálibo, los guardados y, al final, el del eje deducido (que es el último de la tabla y del contorno). */
+export function puntosCompletos(puntos: readonly PuntoGalibo[]): PuntoGalibo[] {
+  const eje = puntoDelEje(puntos);
+  return eje ? [...puntos, eje] : [...puntos];
+}

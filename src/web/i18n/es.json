@@ -234,14 +234,13 @@
       "b": "b [m]",
       "h": "h [m]",
       "sinNombre": "-",
-      "insertar": "Insertar un punto debajo de este",
-      "quitar": "Quitar este punto",
+      "quitar": "Quitar el último punto",
       "valorDe": "{coordenada} del punto {n}",
       "punto": "punto {n}",
       "ejeB": "b [m]",
       "ejeH": "h [m]",
-      "subir": "Subir este punto una posición",
-      "bajar": "Bajar este punto una posición"
+      "anadir": "Añadir un punto al final",
+      "derivado": "Punto del eje de vía: lo deduce la aplicación, a la altura del PT"
     },
     "tipo": "Tipo",
     "tipos": {
@@ -263,7 +262,9 @@
     "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
     "valor_no_valido": "El valor debe ser un número.",
     "tipo_no_valido": "Ese tipo de gálibo no existe.",
-    "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}."
+    "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}.",
+    "orden_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
+    "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -272,6 +273,8 @@
     "pocos_puntos": "El gálibo «{detalle}» necesita al menos dos puntos.",
     "valor_no_valido": "Hay un valor que no es un número.",
     "punto_repetido": "Este punto coincide con el anterior.",
-    "fuera_de_rango": "Hay un valor fuera del rango de su tipo de gálibo: {rango}."
+    "fuera_de_rango": "Hay un valor fuera del rango de su tipo de gálibo: {rango}.",
+    "orden_h": "Hay una h que baja respecto a la del punto anterior.",
+    "orden_b": "Hay una b que crece respecto a la del punto anterior."
   }
 }

@@ -3,6 +3,7 @@
 // esto a elementos. Todo en metros; el eje vertical es la altura `h`, hacia arriba.
 import type { PuntoGalibo, TipoGalibo } from './modelo';
 import { RANGO_B, RANGOS_H } from './rangos';
+import { puntosCompletos } from './reglas';
 
 export interface PuntoPlano {
   /** Posición lateral respecto al eje de vía: negativa a la izquierda. */
@@ -12,11 +13,10 @@ export interface PuntoPlano {
 
 /**
  * El contorno completo, siguiendo los puntos en el orden de la lista: sube por la mitad izquierda (la simétrica),
- * pasa del último punto a su simétrico y baja por la derecha. Si el último punto está en el eje (b = 0), no se
- * repite en el centro; si no lo está, se une directamente con su simétrico.
+ * llega al punto del eje (`puntoDelEje`, deducido) y baja por la derecha.
  */
 export function contornoCompleto(puntos: readonly PuntoGalibo[]): PuntoPlano[] {
-  const derecha = puntos.map((p): PuntoPlano => ({ x: p.b, h: p.h }));
+  const derecha = puntosCompletos(puntos).map((p): PuntoPlano => ({ x: p.b, h: p.h }));
   const izquierda = derecha.map((p): PuntoPlano => ({ x: p.x === 0 ? 0 : -p.x, h: p.h }));
   const bajada = [...derecha].reverse();
   const enElEje = derecha.at(-1)?.x === 0;
