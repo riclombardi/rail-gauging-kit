@@ -1,6 +1,6 @@
 # free-rail-gauging
 
-Free and open-source desktop application to calculate railway gauges (clearance gauges for infrastructure and rolling stock) according to the European standard EN 15273.
+Free, open-source, agentic coded desktop application to calculate railway gauges according to the formulae of the European standard EN 15273.
 
 It runs on Windows without administrator rights. The interface is built with web technology (TypeScript, SVG) inside its own window, using Tauri and the WebView2 engine included in Windows. Contours are drawn interactively, in the horizontal plane or in the running plane (with cant), and can be exported to DXF or pasted into AutoCAD.
 
