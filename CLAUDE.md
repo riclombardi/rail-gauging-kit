@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Todavía no hay código de la aplicación. `prueba-tauri/` es una aplicación mínima que sirve de referencia para empezarla. El siguiente paso es definir el alcance de la primera versión y el formato de las bibliotecas.
+Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: el editor de colecciones de parámetros de vía, sobre el núcleo de `src/core/parametrosVia/`. Faltan los ambientes de cálculo, la biblioteca de contornos y la configuración.
 
 ## Restricciones de despliegue
 
@@ -27,9 +27,11 @@ src/export/       DXF, texto para el portapapeles e informe: funciones puras
 src/web/          interfaz: secciones, formularios, dibujo SVG, traducciones
 src/plataforma/   acceso de la interfaz a la parte de escritorio (comandos de Tauri)
 src-tauri/        parte de escritorio en Rust: diálogos, ficheros, configuración, instancia única, actualizaciones
+datos/            colecciones de ejemplo (la "standard" la usan las pruebas y es la que abre la aplicación)
 tests/
-prueba-tauri/     aplicación mínima de referencia (temporal)
 ```
+
+La interfaz está en TypeScript sin framework, con un pequeño `el()` para crear elementos, como en alineaciones-planta. Vite la compila a `dist/`, que Tauri incorpora.
 
 - La ventana ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y pasa el texto ya generado a la parte de escritorio, que solo lo escribe en disco.
 - La parte en Rust es una capa fina: no contiene lógica de cálculo.
@@ -67,15 +69,16 @@ No se suben datos de proyectos reales ni de clientes, porque el historial se har
 npm install        # con legacy-peer-deps (ver .npmrc)
 npm test           # Vitest
 npm run typecheck  # tsc --noEmit
+npm run dev        # la interfaz en el navegador (http://localhost:1420), sin ficheros
+npm run tauri dev  # la aplicación de escritorio en desarrollo (necesita Windows o las librerías de WebView)
+npm run tauri build
 ```
 
-## Prueba con Tauri
-
-`prueba-tauri/` contiene la aplicación mínima con la que se validó Tauri en el equipo corporativo: diálogos nativos, escritura atómica en Rust, instancia única e informe. La parte de escritorio está en `src-tauri/` y la página en `ui/`, sin compilación de JavaScript. Se comprueba en Linux con `cargo check --target x86_64-pc-windows-msvc`. `.github/workflows/prueba-tauri.yml` la compila en Windows y publica la pre-release `prueba-tauri-vX.Y.Z`; solo se lanza a mano. Se eliminará cuando exista la aplicación.
+Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la parte en Rust se comprueba para Windows con `cargo check --target x86_64-pc-windows-msvc` dentro de `src-tauri/`.
 
 ## Publicación
 
-GitHub Actions compila en Windows y crea las Releases. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
+`.github/workflows/app.yml` compila la aplicación en Windows (tras pasar las pruebas) y publica su instalador como pre-release `app-vX.Y.Z` cuando la versión de `src-tauri/tauri.conf.json` aún no está publicada. Se lanza al subir cambios a `main` o a `parametros-via`. Para publicar una versión nueva hay que subir la versión en `tauri.conf.json`, `Cargo.toml` y `package.json`. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
 
 ## Git
 

@@ -1,0 +1,104 @@
+/* Herramienta de ingeniería: una hoja de cálculo sobria, cabeceras en azul de plano, números en
+   monoespaciada alineados, y el color solo para lo combinado, lo que depende o lo que requiere atención.
+   Fuentes del sistema: la aplicación no carga nada de internet. */
+:root {
+  --fondo: #f3f5f8;
+  --superficie: #ffffff;
+  --texto: #18212c;
+  --suave: #5a6878;
+  --borde: #d3dae3;
+  --cabecera: #1f4a78;
+  --cabecera-texto: #ffffff;
+  --subcabecera: #dbe6f2;
+  --acento: #1f6fb8;
+  --acento-texto: #ffffff;
+  --combinada: #eef4fb;
+  --peligro: #b3261e;
+  --aviso: #8a5300;
+  --aviso-fondo: #fff4dc;
+  --ok: #1d7a46;
+  --ok-fondo: #e3f4ea;
+  --foco: #1f6fb8;
+  --fuente: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
+    --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
+    --foco: #6aa9e6; color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 var(--fuente); }
+main { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; }
+h1 { font-size: 18px; font-weight: 600; margin: 0; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.ayuda { margin: 0; color: var(--suave); font-size: 13px; }
+
+button { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--acento); }
+button:disabled { opacity: .45; cursor: default; }
+input { font: inherit; color: var(--texto); background: var(--superficie); border: 1px solid var(--borde); border-radius: 3px; padding: 2px 6px; }
+:focus-visible { outline: 2px solid var(--foco); outline-offset: 1px; }
+
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px 10px; }
+.barra label { color: var(--suave); }
+.nombre-coleccion { width: 220px; font-weight: 600; }
+.separador { width: 1px; align-self: stretch; background: var(--borde); margin: 0 4px; }
+.hueco { flex: 1; }
+.estado-fichero { font-size: 12px; color: var(--suave); }
+.estado-fichero.con-cambios { color: var(--aviso); background: var(--aviso-fondo); border-radius: 999px; padding: 1px 10px; }
+.aviso { margin: 0; min-height: 1.45em; color: var(--aviso); font-size: 13px; }
+
+.marco-tabla { overflow: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.tabla-parametros { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.tabla-parametros th, .tabla-parametros td { border: 1px solid var(--borde); padding: 4px 6px; }
+.tabla-parametros thead th { background: var(--cabecera); color: var(--cabecera-texto); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; }
+.tabla-parametros thead tr + tr th { background: var(--subcabecera); color: var(--texto); font-size: 13px; top: 30px; }
+.th-parametro { text-align: left !important; min-width: 230px; }
+.th-v { min-width: 170px; }
+tr.primera > td { border-top: 2px solid var(--cabecera); }
+
+td.parametro { vertical-align: top; background: var(--superficie); }
+.linea-parametro { display: flex; gap: 4px; align-items: center; }
+.campo-simbolo { font-family: var(--mono); font-weight: 600; width: 110px; }
+.campo-unidad { width: 64px; font-size: 12px; }
+.campo-descripcion { width: 100%; margin-top: 4px; font-size: 12px; color: var(--suave); }
+.acciones-parametro { margin-left: auto; display: flex; gap: 2px; }
+.boton-icono { width: 22px; height: 22px; padding: 0; line-height: 1; border-radius: 50%; color: var(--acento); }
+.boton-icono.peligro { color: var(--peligro); }
+.dependencias { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { font-size: 11px; border-radius: 999px; padding: 0 8px; color: var(--suave); background: var(--fondo); }
+.chip[aria-pressed="true"] { border-color: var(--acento); color: var(--acento); background: var(--combinada); font-weight: 600; }
+
+td.v { background: var(--fondo); white-space: nowrap; font-family: var(--mono); font-size: 13px; }
+td.v.sin-tramos { color: var(--suave); text-align: center; font-family: var(--fuente); }
+.intervalo { display: flex; align-items: center; gap: 4px; }
+.op-boton { font-family: var(--mono); padding: 0 5px; }
+.campo-hasta { width: 64px; font-family: var(--mono); text-align: right; }
+.acciones-tramo { display: flex; gap: 2px; margin-top: 3px; }
+
+td.valor { padding: 0; }
+td.valor input { width: 100%; min-width: 72px; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: right; padding: 6px 8px; }
+td.valor.combinada { background: var(--combinada); }
+td.valor.combinada input { text-align: center; }
+td.valor input:focus { background: var(--superficie); outline: 2px solid var(--foco); outline-offset: -2px; }
+td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
+.fila-anadir td { border: 0; padding: 8px 6px; }
+.boton-secundario { color: var(--acento); border-style: dashed; }
+
+.problemas { background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--aviso); border-radius: 6px; padding: 10px 14px; }
+.problemas.sin-problemas { border-left-color: var(--ok); }
+.problemas p { margin: 0 0 4px; color: var(--suave); }
+.problemas ul { margin: 4px 0 0; padding-left: 18px; }
+
+.menu { position: fixed; z-index: 10; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); padding: 4px; display: grid; min-width: 220px; }
+.menu button { border: 0; text-align: left; padding: 6px 10px; }
+.menu button:hover, .menu button:focus { background: var(--combinada); }
+.menu-vacio { margin: 0; padding: 6px 10px; color: var(--suave); }

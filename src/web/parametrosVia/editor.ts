@@ -1,0 +1,487 @@
+// Editor de una colección de parámetros de vía (SPEC.md, sección 6): una tabla con un parámetro por fila,
+// el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
+// calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
+// cada cambio, recuperando el foco del campo en el que se estaba.
+import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
+import { Historial } from '../../core/historial';
+import {
+  activarDependencia,
+  anadirParametro,
+  cambiarHasta,
+  cambiarIdentificador,
+  cambiarIncluido,
+  cambiarNombreColeccion,
+  cambiarNombreParametro,
+  cambiarUnidad,
+  coleccionNueva,
+  dividirTramo,
+  eliminarParametro,
+  ErrorEdicion,
+  escribirValor,
+  nodoEn,
+  puedeUnirConSiguiente,
+  quitarDependencia,
+  quitarDependenciaPierdeValores,
+  separarRama,
+  unirRamaConSiguiente,
+  unirTramoConAnterior,
+} from '../../core/parametrosVia/edicion';
+import { leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
+import { esNodoLista, type ColeccionParametrosVia, type Nodo, type NodoLista } from '../../core/parametrosVia/modelo';
+import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo } from '../../core/parametrosVia/rejilla';
+import { problemasColeccion, type Paso, type Problema } from '../../core/parametrosVia/validacion';
+import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
+import { el, vaciar } from '../dom';
+import { t } from '../i18n/i18n';
+
+type Cambio = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
+
+interface OpcionMenu {
+  texto: string;
+  cambio: Cambio;
+}
+
+const FILTROS: FiltroFicheros[] = [{ nombre: t('fichero.filtro'), extensiones: ['json'] }];
+
+function nombreDeFichero(ruta: string): string {
+  return ruta.split(/[\\/]/).at(-1) ?? ruta;
+}
+
+function textoErrorFichero(e: ErrorFichero): string {
+  return t(`fichero.${e.codigo}`, e as unknown as Record<string, string>);
+}
+
+export class EditorParametrosVia {
+  private readonly historial: Historial<ColeccionParametrosVia>;
+  private ruta: string | null = null;
+  /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
+  private guardada: string;
+  private esEjemplo = true;
+  private menu: HTMLElement | null = null;
+  private temporizadorAviso: number | undefined;
+  private pintadoPendiente = false;
+
+  private readonly nombre = el('input', { type: 'text', id: 'nombre-coleccion', class: 'nombre-coleccion', 'aria-label': t('barra.nombreColeccion') });
+  private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
+  private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
+  private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
+  private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  private readonly contenedorTabla = el('div', { class: 'marco-tabla' });
+  private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
+
+  constructor(
+    private readonly raiz: HTMLElement,
+    private readonly plataforma: Plataforma,
+    inicial: ColeccionParametrosVia,
+  ) {
+    this.historial = new Historial(inicial);
+    this.guardada = serializarColeccion(inicial);
+  }
+
+  private get coleccion(): ColeccionParametrosVia {
+    return this.historial.valor;
+  }
+
+  private get modificada(): boolean {
+    return serializarColeccion(this.coleccion) !== this.guardada;
+  }
+
+  montar(): void {
+    const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
+    const barra = el(
+      'div',
+      { class: 'barra', role: 'toolbar', 'aria-label': t('barra.coleccion') },
+      el('label', { for: 'nombre-coleccion' }, t('barra.coleccion')),
+      this.nombre,
+      boton('nueva', t('barra.nueva')),
+      boton('abrir', t('barra.abrir')),
+      boton('guardar', t('barra.guardar'), t('barra.atajoGuardar')),
+      boton('guardarComo', t('barra.guardarComo')),
+      el('span', { class: 'separador' }),
+      this.botonDeshacer,
+      this.botonRehacer,
+      el('span', { class: 'hueco' }),
+      this.estado,
+    );
+    this.raiz.append(
+      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('app.seccionParametrosVia')), el('p', { class: 'ayuda' }, t('tabla.ayudaCelda'))),
+      barra,
+      this.aviso,
+      this.contenedorTabla,
+      this.problemas,
+    );
+    barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
+    this.nombre.addEventListener('change', () => this.aplicar((c) => cambiarNombreColeccion(c, this.nombre.value.trim())));
+    this.contenedorTabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
+    this.contenedorTabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
+    this.contenedorTabla.addEventListener('contextmenu', (ev) => this.alMenuContextual(ev));
+    document.addEventListener('keydown', (ev) => this.alTeclear(ev));
+    document.addEventListener('pointerdown', (ev) => {
+      if (this.menu && !this.menu.contains(ev.target as Node)) this.cerrarMenu();
+    });
+    this.plataforma.alCerrar(async () => !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo')));
+    this.pintar();
+  }
+
+  // --- Cambios ---
+
+  /** Aplica una edición; si no es válida, avisa y deja todo como estaba. */
+  private aplicar(cambio: Cambio): void {
+    try {
+      this.historial.hacer(cambio(this.coleccion));
+    } catch (e) {
+      if (!(e instanceof ErrorEdicion)) throw e;
+      this.avisar(t(`edicion.${e.codigo}`, { detalle: e.detalle ?? '' }));
+    }
+    this.programarPintado();
+  }
+
+  /** El repintado espera a que el foco llegue a su destino (al pasar de un campo a otro con Tab o el ratón). */
+  private programarPintado(): void {
+    if (this.pintadoPendiente) return;
+    this.pintadoPendiente = true;
+    window.setTimeout(() => {
+      this.pintadoPendiente = false;
+      this.pintar();
+    }, 0);
+  }
+
+  private avisar(texto: string): void {
+    this.aviso.textContent = texto;
+    window.clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = window.setTimeout(() => (this.aviso.textContent = ''), 8000);
+  }
+
+  // --- Ficheros ---
+
+  private async seguirSiHayCambios(): Promise<boolean> {
+    return !this.modificada || this.plataforma.preguntar(t('preguntas.descartarCambios'), t('preguntas.titulo'));
+  }
+
+  private errorDePlataforma(e: unknown, clave: string): void {
+    if (esErrorPlataforma(e) && e.codigo === 'sin_ficheros') this.avisar(t('fichero.sinFicheros'));
+    else this.avisar(t(clave, { detalle: esErrorPlataforma(e) ? e.detalle : String(e) }));
+  }
+
+  private async nueva(): Promise<void> {
+    if (!(await this.seguirSiHayCambios())) return;
+    this.historial.reiniciar(coleccionNueva(this.coleccion));
+    this.ruta = null;
+    this.esEjemplo = false;
+    this.guardada = '';
+    this.pintar();
+  }
+
+  private async abrir(): Promise<void> {
+    if (!(await this.seguirSiHayCambios())) return;
+    try {
+      const ruta = await this.plataforma.elegirParaAbrir(t('fichero.tituloAbrir'), FILTROS);
+      if (!ruta) return;
+      const lectura = leerColeccion(await this.plataforma.leer(ruta));
+      if (!lectura.ok) {
+        this.avisar([t('fichero.noSePudoAbrir'), ...lectura.errores.map(textoErrorFichero)].join(' '));
+        return;
+      }
+      this.historial.reiniciar(lectura.coleccion);
+      this.ruta = ruta;
+      this.esEjemplo = false;
+      this.guardada = serializarColeccion(lectura.coleccion);
+      this.pintar();
+    } catch (e) {
+      this.errorDePlataforma(e, 'fichero.noSePudoLeer');
+    }
+  }
+
+  private async guardar(comoNuevo: boolean): Promise<void> {
+    try {
+      const sugerido = `${this.coleccion.nombre.trim() || 'coleccion'}.json`;
+      const ruta = comoNuevo || !this.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, FILTROS) : this.ruta;
+      if (!ruta) return;
+      const contenido = serializarColeccion(this.coleccion);
+      await this.plataforma.escribir(ruta, contenido);
+      this.ruta = ruta;
+      this.esEjemplo = false;
+      this.guardada = contenido;
+      this.avisar(t('fichero.guardadoEn', { ruta }));
+      this.pintar();
+    } catch (e) {
+      this.errorDePlataforma(e, 'fichero.noSePudoGuardar');
+    }
+  }
+
+  // --- Eventos ---
+
+  private alPulsarBarra(destino: HTMLElement): void {
+    const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
+    if (accion === 'nueva') void this.nueva();
+    else if (accion === 'abrir') void this.abrir();
+    else if (accion === 'guardar') void this.guardar(false);
+    else if (accion === 'guardarComo') void this.guardar(true);
+    else if (accion === 'deshacer' && this.historial.deshacer()) this.pintar();
+    else if (accion === 'rehacer' && this.historial.rehacer()) this.pintar();
+  }
+
+  private alTeclear(ev: KeyboardEvent): void {
+    if (ev.key === 'Escape') this.cerrarMenu();
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    const enCampo = ev.target instanceof HTMLInputElement;
+    const tecla = ev.key.toLowerCase();
+    if (tecla === 's') {
+      ev.preventDefault();
+      void this.guardar(false);
+    } else if (!enCampo && tecla === 'z' && this.historial.deshacer()) {
+      ev.preventDefault();
+      this.pintar();
+    } else if (!enCampo && tecla === 'y' && this.historial.rehacer()) {
+      ev.preventDefault();
+      this.pintar();
+    }
+  }
+
+  private alCambiarCampo(destino: HTMLElement): void {
+    if (!(destino instanceof HTMLInputElement)) return;
+    const { accion, param = '' } = destino.dataset;
+    const texto = destino.value;
+    if (accion === 'id') this.aplicar((c) => cambiarIdentificador(c, param, texto));
+    else if (accion === 'nombre') this.aplicar((c) => cambiarNombreParametro(c, param, texto.trim()));
+    else if (accion === 'unidad') this.aplicar((c) => cambiarUnidad(c, param, texto.trim()));
+    else if (accion === 'valor') this.alCambiarValor(destino, param);
+    else if (accion === 'hasta') this.alCambiarHasta(destino, param);
+  }
+
+  private alCambiarValor(campo: HTMLInputElement, param: string): void {
+    const numero = leerNumero(campo.value);
+    if (numero === 'invalido' || numero === null) {
+      this.avisar(t(numero === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.programarPintado();
+      return;
+    }
+    const camino = JSON.parse(campo.dataset.camino ?? '[]') as Paso[];
+    this.aplicar((c) => escribirValor(c, param, camino, numero));
+  }
+
+  private alCambiarHasta(campo: HTMLInputElement, param: string): void {
+    const numero = leerNumero(campo.value);
+    if (numero === 'invalido') {
+      this.avisar(t('valores.noEsNumero'));
+      this.programarPintado();
+      return;
+    }
+    const { criterio = '', tramo = '0' } = campo.dataset;
+    this.aplicar((c) => cambiarHasta(c, param, criterio, Number(tramo), numero));
+  }
+
+  private alPulsarTabla(destino: HTMLElement): void {
+    const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
+    if (!boton) return;
+    const { accion, param = '', criterio = '', tramo = '0', indice = '0' } = boton.dataset;
+    const k = Number(tramo);
+    if (accion === 'dependencia') void this.alternarDependencia(param, criterio);
+    else if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
+    else if (accion === 'dividir') this.aplicar((c) => dividirTramo(c, param, criterio, k));
+    else if (accion === 'unirTramo') this.aplicar((c) => unirTramoConAnterior(c, param, criterio, k));
+    else if (accion === 'anadir') this.aplicar((c) => anadirParametro(c, Number(indice)));
+    else if (accion === 'eliminar') void this.eliminar(param);
+  }
+
+  private async alternarDependencia(param: string, criterio: string): Promise<void> {
+    const p = this.coleccion.parametros.find((x) => x.id === param);
+    const depende = disposicion(this.coleccion).parametros.find((d) => d.parametro.id === param)?.depende.has(criterio);
+    if (!p) return;
+    if (!depende) return this.aplicar((c) => activarDependencia(c, param, criterio));
+    if (quitarDependenciaPierdeValores(this.coleccion, param, criterio)) {
+      const nombre = this.coleccion.criterios.find((c) => c.id === criterio)?.nombre ?? criterio;
+      if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
+    }
+    this.aplicar((c) => quitarDependencia(c, param, criterio));
+  }
+
+  private async eliminar(param: string): Promise<void> {
+    if (!(await this.plataforma.preguntar(t('preguntas.eliminarParametro', { parametro: param }), t('preguntas.titulo')))) return;
+    this.aplicar((c) => eliminarParametro(c, param));
+  }
+
+  // --- Menú de una celda ---
+
+  private opcionesDeCelda(param: string, camino: readonly Paso[]): OpcionMenu[] {
+    const p = this.coleccion.parametros.find((x) => x.id === param);
+    if (!p) return [];
+    return camino.flatMap((paso, i): OpcionMenu[] => {
+      if (!('rama' in paso)) return [];
+      const prefijo = camino.slice(0, i);
+      const nodo = nodoEn(p.arbol, prefijo) as NodoLista;
+      const rama = nodo.ramas[paso.rama];
+      const criterio = this.coleccion.criterios.find((c) => c.id === paso.criterio)?.nombre ?? paso.criterio;
+      const opciones: OpcionMenu[] = [];
+      if (rama && rama.valores.length > 1) opciones.push({ texto: t('menu.separar', { criterio }), cambio: (c) => separarRama(c, param, prefijo, paso.rama) });
+      if (puedeUnirConSiguiente(this.coleccion, nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
+      return opciones;
+    });
+  }
+
+  private alMenuContextual(ev: MouseEvent): void {
+    const celda = (ev.target as HTMLElement).closest<HTMLElement>('td.valor');
+    if (!celda) return;
+    ev.preventDefault();
+    const campo = celda.querySelector<HTMLInputElement>('input');
+    const opciones = campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
+    this.cerrarMenu();
+    const menu = el('div', { class: 'menu', role: 'menu' });
+    if (opciones.length === 0) menu.append(el('p', { class: 'menu-vacio' }, t('menu.ninguna')));
+    for (const opcion of opciones) {
+      const boton = el('button', { type: 'button', role: 'menuitem' }, opcion.texto);
+      boton.addEventListener('click', () => {
+        this.cerrarMenu();
+        this.aplicar(opcion.cambio);
+      });
+      menu.append(boton);
+    }
+    menu.style.left = `${ev.clientX}px`;
+    menu.style.top = `${ev.clientY}px`;
+    document.body.append(menu);
+    this.menu = menu;
+    menu.querySelector('button')?.focus();
+  }
+
+  private cerrarMenu(): void {
+    this.menu?.remove();
+    this.menu = null;
+  }
+
+  // --- Pintado ---
+
+  private pintar(): void {
+    const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
+    const c = this.coleccion;
+    if (document.activeElement !== this.nombre) this.nombre.value = c.nombre;
+    const fichero = this.ruta ? nombreDeFichero(this.ruta) : this.esEjemplo ? t('barra.ejemplo') : t('barra.sinFichero');
+    this.estado.textContent = this.modificada ? `${fichero} · ${t('barra.cambiosSinGuardar')}` : fichero;
+    this.estado.classList.toggle('con-cambios', this.modificada);
+    this.botonDeshacer.disabled = !this.historial.puedeDeshacer;
+    this.botonRehacer.disabled = !this.historial.puedeRehacer;
+    document.title = `${c.nombre || t('app.seccionParametrosVia')} · ${t('app.nombre')}`;
+    vaciar(this.contenedorTabla);
+    this.contenedorTabla.append(this.tabla(c));
+    this.pintarProblemas(c);
+    if (foco) this.contenedorTabla.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
+  }
+
+  private tabla(c: ColeccionParametrosVia): HTMLTableElement {
+    const d = disposicion(c);
+    const niveles = Math.max(1, d.cabeceras.length);
+    const columnas = d.columnas.length;
+    const filasCabecera = d.cabeceras.length > 0
+      ? d.cabeceras.map((fila, nivel) => el('tr', {},
+          nivel === 0 && el('th', { class: 'th-parametro', rowspan: niveles }, t('tabla.parametro')),
+          nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${x.nombre} (${x.unidad})`).join(', ')),
+          ...fila.map((celda) => el('th', { colspan: celda.columnas }, celda.nombre))))
+      : [el('tr', {}, el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
+    const cuerpo = el('tbody');
+    d.parametros.forEach((dp, i) => cuerpo.append(...this.filasParametro(dp, i, columnas, d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id)))));
+    cuerpo.append(el('tr', { class: 'fila-anadir' }, el('td', { colspan: columnas + 2 },
+      el('button', { type: 'button', class: 'boton-secundario', 'data-accion': 'anadir', 'data-indice': c.parametros.length }, `+ ${t('tabla.anadirAlPrincipio')}`))));
+    return el('table', { class: 'tabla-parametros' }, el('thead', {}, ...filasCabecera), cuerpo);
+  }
+
+  private filasParametro(dp: DisposicionParametro, indice: number, columnas: number, criterios: readonly string[]): HTMLTableRowElement[] {
+    const id = dp.parametro.id;
+    const celdaParametro = this.celdaParametro(dp, indice, criterios);
+    if (dp.problema) {
+      return [el('tr', { class: 'primera' }, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
+        el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
+    }
+    return Array.from({ length: dp.filas }, (_, f) => {
+      const fila = el('tr', { class: f === 0 ? 'primera' : '' });
+      if (f === 0) fila.append(celdaParametro);
+      fila.append(this.celdaTramo(dp, f));
+      for (const r of dp.rectangulos.filter((x) => x.fila === f).sort((a, b) => a.columna - b.columna)) fila.append(this.celdaValor(id, r));
+      return fila;
+    });
+  }
+
+  private celdaParametro(dp: DisposicionParametro, indice: number, criterios: readonly string[]): HTMLTableCellElement {
+    const p = dp.parametro;
+    const campo = (accion: string, valor: string, etiqueta: string, clase: string) =>
+      el('input', { type: 'text', class: clase, value: valor, 'data-accion': accion, 'data-param': p.id, 'data-foco': `${accion}:${p.id}`, 'aria-label': etiqueta, placeholder: etiqueta });
+    const chips = criterios.map((criterio) => {
+      const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
+      const activo = dp.depende.has(criterio);
+      return el('button', {
+        type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,
+        title: t(activo ? 'tabla.dependeDe' : 'tabla.noDependeDe', { criterio: nombre }),
+      }, nombre);
+    });
+    return el('td', { class: 'parametro', rowspan: Math.max(1, dp.filas) },
+      el('div', { class: 'linea-parametro' },
+        campo('id', p.id, t('tabla.simbolo'), 'campo-simbolo'),
+        campo('unidad', p.unidad, t('tabla.unidad'), 'campo-unidad'),
+        el('span', { class: 'acciones-parametro' },
+          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', 'data-indice': indice + 1, title: t('tabla.anadirParametro'), 'aria-label': t('tabla.anadirParametro') }, '+'),
+          el('button', { type: 'button', class: 'boton-icono peligro', 'data-accion': 'eliminar', 'data-param': p.id, title: t('tabla.eliminarParametro'), 'aria-label': t('tabla.eliminarParametro') }, '−'))),
+      campo('nombre', p.nombre, t('tabla.descripcion'), 'campo-descripcion'),
+      el('div', { class: 'dependencias' }, ...chips));
+  }
+
+  private celdaTramo(dp: DisposicionParametro, f: number): HTMLTableCellElement {
+    const criterio = dp.criterioTramos;
+    const tramo: FilaTramo | undefined = dp.tramos[f];
+    if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
+    const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
+    const nombre = this.coleccion.criterios.find((x) => x.id === criterio)?.id ?? criterio;
+    const hasta = el('input', {
+      type: 'text', inputmode: 'decimal', class: 'campo-hasta', value: numeroCompleto(tramo.hasta), placeholder: t('tabla.abierto'),
+      'data-accion': 'hasta', 'data-foco': `hasta:${dp.parametro.id}:${f}`, 'aria-label': t('tabla.finalTramo', { n: f + 1 }), ...datos,
+    });
+    return el('td', { class: 'v' },
+      el('div', { class: 'intervalo' },
+        el('span', { class: 'num' }, numeroCompleto(tramo.desde)),
+        el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
+        el('span', { class: 'variable' }, nombre),
+        el('button', { type: 'button', class: 'op op-boton', 'data-accion': 'incluido', 'data-incluido': String(tramo.incluido), title: t(tramo.incluido ? 'tabla.incluido' : 'tabla.noIncluido'), ...datos }, tramo.incluido ? '≤' : '<'),
+        hasta),
+      el('div', { class: 'acciones-tramo' },
+        el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
+        f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−')));
+  }
+
+  private celdaValor(param: string, r: Rectangulo): HTMLTableCellElement {
+    const combinada = r.columnas > 1 || r.filas > 1;
+    return el('td', { class: `valor${combinada ? ' combinada' : ''}`, colspan: r.columnas, rowspan: r.filas, title: formatearNumero(r.valor, 6) },
+      el('input', {
+        type: 'text', inputmode: 'decimal', value: numeroCompleto(r.valor), 'data-accion': 'valor', 'data-param': param,
+        'data-camino': JSON.stringify(r.camino), 'data-foco': `valor:${param}:${r.fila}:${r.columna}`, 'aria-label': t('tabla.valorDe', { parametro: param }),
+      }));
+  }
+
+  private pintarProblemas(c: ColeccionParametrosVia): void {
+    vaciar(this.problemas);
+    const lista = problemasColeccion(c);
+    this.problemas.classList.toggle('sin-problemas', lista.length === 0);
+    this.problemas.append(el('h2', {}, t('problemas.titulo')));
+    if (lista.length === 0) {
+      this.problemas.append(el('p', {}, t('problemas.ninguno')));
+      return;
+    }
+    this.problemas.append(el('p', {}, t('problemas.aviso')), el('ul', {}, ...lista.map((p) => el('li', {}, `${this.ubicacion(c, p)}: ${t(`problemas.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
+  }
+
+  /** Dónde está un problema, en palabras: el parámetro y las celdas o tramos de su camino. */
+  private ubicacion(c: ColeccionParametrosVia, p: Problema): string {
+    if (!p.donde.parametro) return t('problemas.enColeccion');
+    const partes = [p.donde.parametro];
+    let n: Nodo | undefined = c.parametros.find((x) => x.id === p.donde.parametro)?.arbol;
+    for (const paso of p.donde.camino) {
+      const criterio = c.criterios.find((x) => x.id === paso.criterio);
+      if ('rama' in paso && n && esNodoLista(n)) {
+        const rama = n.ramas[paso.rama];
+        const nombres = (rama?.valores ?? []).map((v) => (criterio?.tipo === 'lista' ? criterio.valores.find((x) => x.id === v)?.nombre ?? v : v));
+        partes.push(nombres.join(' + '));
+        n = rama?.arbol;
+      } else if ('tramo' in paso) {
+        partes.push(`${criterio?.nombre ?? paso.criterio} ${paso.tramo + 1}`);
+        n = n && 'tramos' in n ? n.tramos[paso.tramo] : undefined;
+      }
+    }
+    return partes.join(' › ');
+  }
+}

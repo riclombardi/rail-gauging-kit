@@ -6,7 +6,7 @@ import type { ColeccionParametrosVia } from '../src/core/parametrosVia/modelo';
 import { disposicion } from '../src/core/parametrosVia/rejilla';
 
 function standard(): ColeccionParametrosVia {
-  const l = leerColeccion(readFileSync(new URL('./datos/coleccion-standard.json', import.meta.url), 'utf8'));
+  const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion;
 }

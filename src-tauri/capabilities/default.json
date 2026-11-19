@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "La ventana principal: diálogos de abrir y guardar, preguntas y avisos, y cerrarse tras confirmar.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-ask",
+    "dialog:allow-message"
+  ]
+}

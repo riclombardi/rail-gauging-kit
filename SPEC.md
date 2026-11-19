@@ -165,13 +165,13 @@ Antes de escribir la aplicación se probó la arquitectura en un equipo personal
 
 **Decisión:** Tauri. Elimina de raíz los problemas de los diálogos y, con ellos, el servidor, el puerto, el token, PowerShell y el control de pestañas, y mantiene la interfaz web, `core` y `export` en TypeScript. El coste es un ejecutable propio que conviene firmar y algo de Rust en la parte de escritorio.
 
-`prueba-tauri/` se conserva temporalmente en `main` como referencia para empezar la aplicación. Su flujo de publicación solo se lanza a mano.
+`prueba-tauri/` se retiró al empezar la aplicación, que parte de ella.
 
 ## 14. Decisiones pendientes
 
 - Alcance de la primera versión (sección 3).
 - Formato de la biblioteca de contornos de referencia y sus reglas, y de la tabla de `K` y `k`.
-- Extensiones de los ficheros de trabajo y de biblioteca.
+- Extensiones de los ficheros de trabajo y de biblioteca (de momento, las colecciones de parámetros de vía se guardan como `.json`).
 - Qué contornos, reglas y parámetros de vía se distribuyen con la aplicación.
-- Framework de interfaz.
+- Framework de interfaz: de momento TypeScript sin framework, como alineaciones-planta; se revisará si la interfaz crece.
 - Firma del código (sección 10).

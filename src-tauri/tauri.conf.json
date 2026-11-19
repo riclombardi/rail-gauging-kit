@@ -1,19 +1,23 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Galibos prueba Tauri",
+  "productName": "free-rail-gauging",
   "version": "0.1.0",
-  "identifier": "org.free-rail-gauging.prueba-tauri",
+  "identifier": "org.free-rail-gauging.app",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
   },
   "app": {
-    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
-        "title": "Gálibos · prueba con Tauri",
-        "width": 920,
-        "height": 820
+        "title": "free-rail-gauging",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600
       }
     ],
     "security": {

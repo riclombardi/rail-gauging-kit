@@ -372,3 +372,8 @@ export function cambiarUnidad(c: ColeccionParametrosVia, id: string, unidad: str
 export function cambiarNombreColeccion(c: ColeccionParametrosVia, nombre: string): ColeccionParametrosVia {
   return { ...c, nombre };
 }
+
+/** Colección nueva con los mismos criterios que otra y un único parámetro, para empezar a escribir. */
+export function coleccionNueva(base: ColeccionParametrosVia): ColeccionParametrosVia {
+  return anadirParametro({ version_esquema: base.version_esquema, nombre: '', criterios: copia(base.criterios), parametros: [] }, 0);
+}
