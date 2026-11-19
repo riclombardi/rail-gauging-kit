@@ -9,6 +9,7 @@ import {
   type ColeccionParametrosVia,
   type Criterio,
   type Nodo,
+  type LimiteTramo,
   type NodoIntervalos,
   type NodoLista,
 } from './modelo';
@@ -39,18 +40,24 @@ export interface ConsultaParametrosVia {
 
 type Resolutor = (escenario: Escenario, camino: Paso[]) => Resolucion;
 
-function preparar(n: Nodo, criterios: ReadonlyMap<string, Criterio>): Resolutor {
+/** Lo que necesita preparar el árbol de un parámetro: los criterios de la colección y las tramificaciones del parámetro. */
+interface Contexto {
+  criterios: ReadonlyMap<string, Criterio>;
+  tramificaciones: ReadonlyMap<string, readonly LimiteTramo[]>;
+}
+
+function preparar(n: Nodo, ctx: Contexto): Resolutor {
   if (esHoja(n)) {
     const valor = n.valor;
     return (_, camino) => ({ ok: true, valor, camino });
   }
-  return esNodoIntervalos(n) ? prepararTramos(n, criterios) : prepararRamas(n as NodoLista, criterios);
+  return esNodoIntervalos(n) ? prepararTramos(n, ctx) : prepararRamas(n as NodoLista, ctx);
 }
 
-function prepararRamas(n: NodoLista, criterios: ReadonlyMap<string, Criterio>): Resolutor {
+function prepararRamas(n: NodoLista, ctx: Contexto): Resolutor {
   const indice = new Map<string, { rama: number; resolver: Resolutor }>();
   n.ramas.forEach((rama, k) => {
-    const resolver = preparar(rama.arbol, criterios);
+    const resolver = preparar(rama.arbol, ctx);
     for (const v of rama.valores) indice.set(v, { rama: k, resolver });
   });
   const criterio = n.criterio;
@@ -64,28 +71,42 @@ function prepararRamas(n: NodoLista, criterios: ReadonlyMap<string, Criterio>): 
   };
 }
 
-function prepararTramos(n: NodoIntervalos, criterios: ReadonlyMap<string, Criterio>): Resolutor {
-  const definicion = criterios.get(n.criterio);
+/**
+ * Tramo del parámetro en el que cae el valor: el primero cuyo final lo alcanza (si coincide con el final,
+ * solo si lo incluye). -1 si queda por debajo del mínimo o por encima del último tramo cerrado.
+ */
+function tramoDe(limites: readonly LimiteTramo[], minimo: number, valor: number): number {
+  if (valor < desdeDe(limites, 0, minimo)) return -1;
+  return limites.findIndex((t) => t.hasta === null || valor < t.hasta || (valor === t.hasta && t.incluido));
+}
+
+function prepararTramos(n: NodoIntervalos, ctx: Contexto): Resolutor {
+  const definicion = ctx.criterios.get(n.criterio);
   const minimo = definicion?.tipo === 'intervalos' ? definicion.minimo : 0;
-  const tramos = n.tramos.map((t) => ({ hasta: t.hasta, incluido: t.incluido, resolver: preparar(t.arbol, criterios) }));
+  const limites = ctx.tramificaciones.get(n.criterio) ?? [];
+  const resolutores = n.tramos.map((t) => preparar(t, ctx));
   const criterio = n.criterio;
   return (escenario, camino) => {
     const valor = escenario[criterio];
     if (valor === undefined) return { ok: false, error: { codigo: 'falta_criterio', criterio } };
     if (typeof valor !== 'number' || !Number.isFinite(valor)) return { ok: false, error: { codigo: 'valor_no_previsto', criterio, valor } };
-    if (valor < desdeDe(n.tramos, 0, minimo)) return { ok: false, error: { codigo: 'fuera_de_rango', criterio, valor } };
-    // Primer tramo cuyo final alcanza el valor; si coincide con el final, solo si lo incluye.
-    const k = tramos.findIndex((t) => t.hasta === null || valor < t.hasta || (valor === t.hasta && t.incluido));
-    if (k === -1) return { ok: false, error: { codigo: 'fuera_de_rango', criterio, valor } };
+    const k = tramoDe(limites, minimo, valor);
+    const resolver = resolutores[k];
+    if (!resolver) return { ok: false, error: { codigo: 'fuera_de_rango', criterio, valor } };
     camino.push({ criterio, tramo: k });
-    return tramos[k]!.resolver(escenario, camino);
+    return resolver(escenario, camino);
   };
 }
 
 /** Prepara la consulta de una colección. Debe estar sin problemas (ver `problemasColeccion`). */
 export function prepararConsulta(coleccion: ColeccionParametrosVia): ConsultaParametrosVia {
   const criterios = new Map(coleccion.criterios.map((c) => [c.id, c]));
-  const resolutores = new Map(coleccion.parametros.map((p) => [p.id, preparar(p.arbol, criterios)]));
+  const resolutores = new Map(
+    coleccion.parametros.map((p) => {
+      const tramificaciones = new Map(p.tramificaciones.map((t) => [t.criterio, t.tramos]));
+      return [p.id, preparar(p.arbol, { criterios, tramificaciones })];
+    }),
+  );
   const parametros = coleccion.parametros.map((p) => p.id);
 
   function resolver(parametro: string, escenario: Escenario): Resolucion {

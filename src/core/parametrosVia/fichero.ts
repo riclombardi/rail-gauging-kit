@@ -6,10 +6,11 @@ import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
   type Criterio,
+  type LimiteTramo,
   type Nodo,
   type Parametro,
   type Rama,
-  type Tramo,
+  type Tramificacion,
   type ValorLista,
 } from './modelo';
 
@@ -102,7 +103,7 @@ function leerNodo(l: Lector, x: unknown, ruta: string): Nodo | null {
     const o = l.objeto(x, ruta, ['criterio', 'tramos']);
     if (!o) return null;
     const criterio = l.texto(o.criterio, `${ruta}.criterio`);
-    const tramos = l.lista(o.tramos, `${ruta}.tramos`, (e, r) => leerTramo(l, e, r));
+    const tramos = l.lista(o.tramos, `${ruta}.tramos`, (e, r) => leerNodo(l, e, r));
     return criterio !== null && tramos ? { criterio, tramos } : null;
   }
   return l.forma(ruta, 'un valor, unas ramas o unos tramos');
@@ -116,24 +117,32 @@ function leerRama(l: Lector, x: unknown, ruta: string): Rama | null {
   return valores && arbol ? { valores, arbol } : null;
 }
 
-function leerTramo(l: Lector, x: unknown, ruta: string): Tramo | null {
-  const o = l.objeto(x, ruta, ['hasta', 'incluido', 'arbol']);
+function leerLimiteTramo(l: Lector, x: unknown, ruta: string): LimiteTramo | null {
+  const o = l.objeto(x, ruta, ['hasta', 'incluido']);
   if (!o) return null;
   const hasta = o.hasta === null ? null : l.numero(o.hasta, `${ruta}.hasta`);
   const incluido = l.logico(o.incluido, `${ruta}.incluido`);
-  const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
   const hastaLeido = o.hasta === null || hasta !== null;
-  return hastaLeido && incluido !== null && arbol ? { hasta, incluido, arbol } : null;
+  return hastaLeido && incluido !== null ? { hasta, incluido } : null;
+}
+
+function leerTramificacion(l: Lector, x: unknown, ruta: string): Tramificacion | null {
+  const o = l.objeto(x, ruta, ['criterio', 'tramos']);
+  if (!o) return null;
+  const criterio = l.texto(o.criterio, `${ruta}.criterio`);
+  const tramos = l.lista(o.tramos, `${ruta}.tramos`, (e, r) => leerLimiteTramo(l, e, r));
+  return criterio !== null && tramos ? { criterio, tramos } : null;
 }
 
 function leerParametro(l: Lector, x: unknown, ruta: string): Parametro | null {
-  const o = l.objeto(x, ruta, ['id', 'nombre', 'unidad', 'arbol']);
+  const o = l.objeto(x, ruta, ['id', 'nombre', 'unidad', 'tramificaciones', 'arbol']);
   if (!o) return null;
   const id = l.texto(o.id, `${ruta}.id`);
   const nombre = l.texto(o.nombre, `${ruta}.nombre`);
   const unidad = l.texto(o.unidad, `${ruta}.unidad`);
+  const tramificaciones = l.lista(o.tramificaciones, `${ruta}.tramificaciones`, (e, r) => leerTramificacion(l, e, r));
   const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
-  return id !== null && nombre !== null && unidad !== null && arbol ? { id, nombre, unidad, arbol } : null;
+  return id !== null && nombre !== null && unidad !== null && tramificaciones && arbol ? { id, nombre, unidad, tramificaciones, arbol } : null;
 }
 
 export function leerColeccion(texto: string): LecturaColeccion {

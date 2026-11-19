@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
 import { leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
-import type { ColeccionParametrosVia, Nodo } from '../src/core/parametrosVia/modelo';
+import type { ColeccionParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion } from '../src/core/parametrosVia/validacion';
 
 const TEXTO_STANDARD = readFileSync(new URL('./datos/coleccion-standard.json', import.meta.url), 'utf8');
@@ -13,12 +13,16 @@ function standard(): ColeccionParametrosVia {
   return l.coleccion;
 }
 
-/** Una copia de la colección standard con otro árbol para un parámetro, o con otros criterios. */
-function conArbol(id: string, arbol: Nodo, base = standard()): ColeccionParametrosVia {
-  return { ...base, parametros: base.parametros.map((p) => (p.id === id ? { ...p, arbol } : p)) };
+/** Una copia de la colección standard con otro árbol (y, si se dan, otras tramificaciones) para un parámetro. */
+function conArbol(id: string, arbol: Nodo, tramificaciones?: Tramificacion[], base = standard()): ColeccionParametrosVia {
+  const cambiar = (p: Parametro): Parametro => ({ ...p, arbol, tramificaciones: tramificaciones ?? p.tramificaciones });
+  return { ...base, parametros: base.parametros.map((p) => (p.id === id ? cambiar(p) : p)) };
 }
 
 const codigos = (c: ColeccionParametrosVia) => problemasColeccion(c).map((p) => p.codigo);
+
+const V = (...tramos: [number | null, boolean][]): Tramificacion[] => [{ criterio: 'V', tramos: tramos.map(([hasta, incluido]) => ({ hasta, incluido })) }];
+const porV = (...valores: number[]): Nodo => ({ criterio: 'V', tramos: valores.map((valor) => ({ valor })) });
 
 // La tabla de partida, fila a fila: tipo de vía, lado, Vmax y los valores de cada parámetro.
 const COLUMNAS = ['T_voie', 'T_No', 'T_Nu_a', 'T_Nu_na', 'T_D', 'T_osc', 'T_osc_alfa', 'T_charge', 'T_susp'] as const;
@@ -52,7 +56,7 @@ describe('colección standard', () => {
     expect(prepararConsulta(standard()).resolver('T_charge', {})).toEqual({ ok: true, valor: 0.77, camino: [] });
   });
 
-  it('un parámetro solo pide los criterios de su rama', () => {
+  it('un parámetro solo pide los criterios de su rama: sin balasto, T_D no depende de la velocidad', () => {
     const consulta = prepararConsulta(standard());
     expect(consulta.resolver('T_D', { tipo_via: 'sin_balasto' })).toMatchObject({ ok: true, valor: 0.005 });
     expect(consulta.resolver('T_D', { tipo_via: 'balasto_bueno' })).toEqual({ ok: false, error: { codigo: 'falta_criterio', criterio: 'V' } });
@@ -64,7 +68,7 @@ describe('colección standard', () => {
   });
 });
 
-describe('tramos de velocidad', () => {
+describe('tramos de velocidad, únicos para cada parámetro', () => {
   const td = (V: number) => prepararConsulta(standard()).resolver('T_D', { tipo_via: 'balasto_mal', V });
 
   it('el extremo incluido pertenece al tramo; justo por encima, al siguiente', () => {
@@ -74,15 +78,7 @@ describe('tramos de velocidad', () => {
   });
 
   it('un extremo no incluido pasa al tramo siguiente', () => {
-    const base = standard();
-    const coleccion = conArbol('T_D', {
-      criterio: 'V',
-      tramos: [
-        { hasta: 80, incluido: false, arbol: { valor: 1 } },
-        { hasta: 350, incluido: true, arbol: { valor: 2 } },
-      ],
-    }, base);
-    const consulta = prepararConsulta(coleccion);
+    const consulta = prepararConsulta(conArbol('T_D', porV(1, 2), V([80, false], [350, true])));
     expect(consulta.resolver('T_D', { V: 79.999 })).toMatchObject({ valor: 1 });
     expect(consulta.resolver('T_D', { V: 80 })).toMatchObject({ valor: 2 });
   });
@@ -93,9 +89,22 @@ describe('tramos de velocidad', () => {
   });
 
   it('un último tramo abierto abarca todo lo que queda por encima', () => {
-    const coleccion = conArbol('T_D', { criterio: 'V', tramos: [{ hasta: 80, incluido: true, arbol: { valor: 1 } }, { hasta: null, incluido: true, arbol: { valor: 2 } }] });
+    const coleccion = conArbol('T_D', porV(1, 2), V([80, true], [null, true]));
     expect(problemasColeccion(coleccion)).toEqual([]);
     expect(prepararConsulta(coleccion).resolver('T_D', { V: 1000 })).toMatchObject({ valor: 2 });
+  });
+
+  it('todos los nodos de velocidad del parámetro comparten los mismos tramos', () => {
+    const porTipo: Nodo = {
+      criterio: 'tipo_via',
+      ramas: [
+        { valores: ['sin_balasto'], arbol: porV(1, 2) },
+        { valores: ['balasto_mal', 'balasto_bueno'], arbol: porV(3, 4) },
+      ],
+    };
+    const consulta = prepararConsulta(conArbol('T_D', porTipo, V([100, true], [300, true])));
+    expect(consulta.resolver('T_D', { tipo_via: 'sin_balasto', V: 150 })).toMatchObject({ valor: 2 });
+    expect(consulta.resolver('T_D', { tipo_via: 'balasto_bueno', V: 100 })).toMatchObject({ valor: 3 });
   });
 });
 
@@ -122,7 +131,7 @@ describe('errores de consulta', () => {
   });
 });
 
-describe('problemas de una colección', () => {
+describe('problemas de las ramas', () => {
   it('un valor de lista sin rama y otro en dos ramas', () => {
     const c = conArbol('T_voie', {
       criterio: 'tipo_via',
@@ -137,6 +146,25 @@ describe('problemas de una colección', () => {
     ]);
   });
 
+  it('una rama cubre valores contiguos y en el orden del criterio, como una celda combinada', () => {
+    const saltada = conArbol('T_voie', {
+      criterio: 'tipo_via',
+      ramas: [
+        { valores: ['sin_balasto', 'balasto_bueno'], arbol: { valor: 1 } },
+        { valores: ['balasto_mal'], arbol: { valor: 2 } },
+      ],
+    });
+    expect(codigos(saltada)).toEqual(['rama_no_contigua']);
+    const desordenada = conArbol('T_voie', {
+      criterio: 'tipo_via',
+      ramas: [
+        { valores: ['sin_balasto'], arbol: { valor: 1 } },
+        { valores: ['balasto_bueno', 'balasto_mal'], arbol: { valor: 2 } },
+      ],
+    });
+    expect(codigos(desordenada)).toEqual(['rama_no_contigua']);
+  });
+
   it('una rama vacía o con un valor que no existe', () => {
     const c = conArbol('T_voie', {
       criterio: 'tipo_via',
@@ -149,10 +177,11 @@ describe('problemas de una colección', () => {
   });
 
   it('los criterios van en el orden de la colección y una sola vez por camino', () => {
-    const lado = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { valor: 1 } }] };
-    const ladoAntesQueTipo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { criterio: 'tipo_via', ramas: [{ valores: ['sin_balasto', 'balasto_mal', 'balasto_bueno'], arbol: { valor: 1 } }] } }] };
+    const todos = ['sin_balasto', 'balasto_mal', 'balasto_bueno'];
+    const lado: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { valor: 1 } }] };
+    const ladoAntesQueTipo: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { criterio: 'tipo_via', ramas: [{ valores: todos, arbol: { valor: 1 } }] } }] };
     expect(codigos(conArbol('T_voie', ladoAntesQueTipo))).toEqual(['criterio_fuera_de_orden']);
-    const ladoDosVeces = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: lado }] };
+    const ladoDosVeces: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: lado }] };
     expect(codigos(conArbol('T_voie', ladoDosVeces))).toEqual(['criterio_fuera_de_orden']);
   });
 
@@ -161,17 +190,39 @@ describe('problemas de una colección', () => {
     expect(codigos(conArbol('T_voie', { criterio: 'V', ramas: [{ valores: ['x'], arbol: { valor: 1 } }] }))).toEqual(['criterio_de_otro_tipo']);
     expect(codigos(conArbol('T_voie', { criterio: 'lado', tramos: [] }))).toEqual(['criterio_de_otro_tipo']);
   });
+});
 
+describe('problemas de las tramificaciones', () => {
   it('tramos vacíos, decrecientes o abiertos antes del final', () => {
-    expect(codigos(conArbol('T_D', { criterio: 'V', tramos: [] }))).toEqual(['sin_tramos']);
-    const decrecientes = { criterio: 'V', tramos: [{ hasta: 100, incluido: true, arbol: { valor: 1 } }, { hasta: 80, incluido: true, arbol: { valor: 2 } }] };
-    expect(codigos(conArbol('T_D', decrecientes))).toEqual(['tramo_no_creciente']);
-    const abiertoEnMedio = { criterio: 'V', tramos: [{ hasta: null, incluido: true, arbol: { valor: 1 } }, { hasta: 80, incluido: true, arbol: { valor: 2 } }] };
-    expect(codigos(conArbol('T_D', abiertoEnMedio))).toEqual(['tramo_abierto_no_final', 'tramo_no_creciente']);
-    const desdeElMinimo = { criterio: 'V', tramos: [{ hasta: 0, incluido: true, arbol: { valor: 1 } }] };
-    expect(codigos(conArbol('T_D', desdeElMinimo))).toEqual(['tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(), [{ criterio: 'V', tramos: [] }]))).toEqual(['sin_tramos']);
+    expect(codigos(conArbol('T_D', porV(1, 2), V([100, true], [80, true])))).toEqual(['tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(1, 2), V([null, true], [80, true])))).toEqual(['tramo_abierto_no_final', 'tramo_no_creciente']);
+    expect(codigos(conArbol('T_D', porV(1), V([0, true])))).toEqual(['tramo_no_creciente']);
   });
 
+  it('cada nodo de velocidad tiene tantos subárboles como tramos tiene el parámetro', () => {
+    expect(problemasColeccion(conArbol('T_D', porV(1, 2, 3), V([80, true], [350, true])))).toEqual([
+      { codigo: 'numero_de_tramos', donde: { parametro: 'T_D', camino: [] }, detalle: '3/2' },
+    ]);
+  });
+
+  it('un nodo de velocidad sin tramificación en el parámetro', () => {
+    expect(codigos(conArbol('T_voie', porV(1, 2)))).toEqual(['tramificacion_ausente']);
+  });
+
+  it('una tramificación que el árbol no usa, o repetida', () => {
+    expect(codigos(conArbol('T_D', { valor: 1 }))).toEqual(['tramificacion_sin_uso']);
+    const repetida = [...V([80, true], [350, true]), ...V([100, true])];
+    expect(codigos(conArbol('T_D', porV(1, 2), repetida))).toEqual(['tramificacion_repetida']);
+  });
+
+  it('una tramificación de un criterio de lista o desconocido', () => {
+    expect(codigos(conArbol('T_voie', { valor: 1 }, [{ criterio: 'lado', tramos: [{ hasta: 1, incluido: true }] }]))).toEqual(['criterio_de_otro_tipo', 'tramificacion_sin_uso']);
+    expect(codigos(conArbol('T_voie', { valor: 1 }, [{ criterio: 'peralte', tramos: [{ hasta: 1, incluido: true }] }]))).toEqual(['criterio_desconocido', 'tramificacion_sin_uso']);
+  });
+});
+
+describe('problemas de la colección', () => {
   it('identificadores repetidos, criterios sin valores y nombre vacío', () => {
     const base = standard();
     const c: ColeccionParametrosVia = {
@@ -185,6 +236,13 @@ describe('problemas de una colección', () => {
 });
 
 describe('fichero', () => {
+  /** El fichero standard con un cambio hecho sobre su JSON. */
+  function standardCambiado(cambio: (json: any) => void): string {
+    const json = JSON.parse(TEXTO_STANDARD);
+    cambio(json);
+    return JSON.stringify(json);
+  }
+
   it('serializar y volver a leer da la misma colección', () => {
     const c = standard();
     expect(leerColeccion(serializarColeccion(c))).toEqual({ ok: true, coleccion: c });
@@ -192,25 +250,26 @@ describe('fichero', () => {
 
   it('rechaza un JSON mal escrito y una versión de esquema desconocida', () => {
     expect(leerColeccion('{')).toEqual({ ok: false, errores: [{ codigo: 'json_no_valido' }] });
-    const otraVersion = TEXTO_STANDARD.replace('"version_esquema": 1', '"version_esquema": 2');
-    expect(leerColeccion(otraVersion)).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
+    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 2)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
   });
 
   it('rechaza claves desconocidas, como un resultado calculado guardado por error', () => {
-    const conCalculado = TEXTO_STANDARD.replace('"arbol": { "valor": 0.77 }', '"arbol": { "valor": 0.77 }, "resultado": 0.77');
-    expect(leerColeccion(conCalculado)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.parametros[7].resultado' }] });
+    const texto = standardCambiado((j) => (j.parametros[7].resultado = 0.77));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.parametros[7].resultado' }] });
   });
 
   it('rechaza claves de otro tipo de criterio', () => {
-    const lado = TEXTO_STANDARD.replace('"id": "lado",', '"id": "lado", "minimo": 0,');
-    expect(leerColeccion(lado)).toMatchObject({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.criterios[1].minimo' }] });
+    const texto = standardCambiado((j) => (j.criterios[1].minimo = 0));
+    expect(leerColeccion(texto)).toMatchObject({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.criterios[1].minimo' }] });
+  });
+
+  it('exige la tramificación de cada parámetro, aunque esté vacía', () => {
+    const texto = standardCambiado((j) => delete j.parametros[0].tramificaciones);
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[0].tramificaciones', esperado: 'lista' }] });
   });
 
   it('indica la ruta de un valor con el tipo equivocado', () => {
-    const textoEnLugarDeNumero = TEXTO_STANDARD.replace('"arbol": { "valor": 0.77 }', '"arbol": { "valor": "0,77" }');
-    expect(leerColeccion(textoEnLugarDeNumero)).toEqual({
-      ok: false,
-      errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[7].arbol.valor', esperado: 'número' }],
-    });
+    const texto = standardCambiado((j) => (j.parametros[7].arbol.valor = '0,77'));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.parametros[7].arbol.valor', esperado: 'número' }] });
   });
 });
