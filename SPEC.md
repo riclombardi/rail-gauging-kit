@@ -39,6 +39,8 @@ Los dos ambientes del método cinemático (material rodante e infraestructura), 
 
 Una aplicación de escritorio con Tauri 2. La interfaz se escribe con tecnología web (HTML, TypeScript, SVG) y se muestra en una ventana propia de la aplicación, con el motor de Edge (WebView2) que trae Windows. No se usa el navegador ni hay servidor local.
 
+El repositorio sigue la estructura habitual de Tauri, con dos partes que se compilan con herramientas distintas: `src/` es todo el TypeScript de la ventana (`core`, `export`, `web` y `plataforma`), que Vite compila a `dist/`, y `src-tauri/` es el programa en Rust, con su `Cargo.toml`, que incorpora `dist/` en el ejecutable. Node.js y npm solo se usan para desarrollar (Vite, Vitest, la línea de órdenes de Tauri); no se distribuyen ni se ejecutan en el equipo del usuario.
+
 ```
  Ventana de la aplicación (WebView2)            Parte de escritorio (Rust)
  ┌──────────────────────────────┐               ┌──────────────────────────────┐
@@ -57,7 +59,7 @@ Una aplicación de escritorio con Tauri 2. La interfaz se escribe con tecnologí
 
 - **core** (TypeScript). Modelos de datos y procedimientos de EN 15273: desplazamientos cuasiestáticos, salientes, tolerancias, cambio entre el plano horizontal y el de rodadura, y detección de conflictos entre contornos (intersecciones, punto dentro de polígono, distancia mínima). Funciones puras, probadas con Vitest contra casos resueltos. Cada contorno lleva su sistema de referencia, y todo cálculo entre dos contornos se hace después de llevarlos al mismo. Si hace falta desplazar contornos (offset) o calcular áreas de invasión, se valorará Clipper2.
 - **export** (TypeScript). Recibe contornos calculados y devuelve texto: DXF con una capa por contorno, texto para el portapapeles, informe. Funciones puras. Se ejecuta en la ventana, así lo que se exporta coincide siempre con lo que se ve.
-- **web** (TypeScript). Secciones de la aplicación, formularios, deshacer y rehacer, traducciones. Dibujo en SVG con un módulo propio de vista: coordenadas reales en milímetros con origen en el eje de vía, una única transformación a pantalla (incluida la inversión del eje vertical), zoom y desplazamiento, y grosor de línea constante al hacer zoom. Para el zoom se puede usar `d3-zoom`. El framework de interfaz se decidirá al diseñar las pantallas; con varias decenas de parámetros se valorará uno ligero (Preact o Svelte).
+- **web** (TypeScript). Secciones de la aplicación, formularios, deshacer y rehacer, traducciones. Dibujo en SVG con un módulo propio de vista: coordenadas reales en milímetros con origen en el eje de vía, una única transformación a pantalla (incluida la inversión del eje vertical), zoom y desplazamiento, y grosor de línea constante al hacer zoom. Para el zoom se puede usar `d3-zoom`. Sin framework: los elementos se crean con una pequeña función `el()`, como en alineaciones-planta.
 - **plataforma** (TypeScript). Lo único de la interfaz que llama a la parte de escritorio: diálogos, ficheros, configuración. Detrás de una interfaz que se sustituye por dobles en las pruebas.
 - **src-tauri** (Rust). Diálogos con `tauri-plugin-dialog`, lectura y escritura atómica, configuración, instancia única con `tauri-plugin-single-instance` y actualizaciones. No contiene lógica de cálculo.
 
@@ -138,7 +140,7 @@ El autoguardado es una escritura atómica (fichero temporal y renombrado), con r
 ## 10. Instalación, versiones y actualizaciones
 
 - **Instalador NSIS por usuario**, generado por Tauri, en la carpeta del usuario (`%LOCALAPPDATA%`), sin preguntas ni derechos de administrador, con acceso directo y desinstalación desde Configuración > Aplicaciones. Si el equipo no tiene WebView2, el instalador lo descarga; Windows 10 y 11 ya lo traen.
-- **Versiones.** Compilaciones de desarrollo en cada cambio (`1.0.0-dev.<fecha>.<commit>`), alfas en los hitos (`v1.0.0-alpha.N`), betas (`v1.0.0-beta.N`) y estables (`v1.0.0`). Las alfas y betas se publican como pre-release. El trabajo diario se hace en ramas que se integran en `main`; una rama `release/X.Y` solo si hay que estabilizar una beta mientras sigue el desarrollo.
+- **Versiones.** Compilaciones de desarrollo en cada cambio (`1.0.0-dev.<fecha>.<commit>`), alfas en los hitos (`v1.0.0-alpha.N`), betas (`v1.0.0-beta.N`) y estables (`v1.0.0`). Las alfas y betas se publican como pre-release. El trabajo diario se hace directamente en `main`; solo se abre una rama para un experimento que quizá se descarte o un cambio grande que deje la aplicación a medias durante varios commits, o una rama `release/X.Y` si hay que estabilizar una beta mientras sigue el desarrollo.
 - **Publicación.** Las versiones de prueba se compilan para Windows desde Linux en la propia sesión, con cargo-xwin (`scripts/instalador-windows.sh`), sin gastar minutos de GitHub Actions. Las versiones que se publican las compila GitHub Actions en Windows y crea la Release, solo al subir a `main` o a mano; la comprobación de la versión corre en Linux para no arrancar una máquina Windows en vano. Esta sesión no puede crear Releases ni subir etiquetas.
 - **Actualizaciones** con el actualizador de Tauri desde GitHub Releases, con canales: estable por defecto, beta opcional y desarrollo solo para el desarrollador. El actualizador exige firmar los paquetes con una clave propia, distinta de la firma de código, que se guardará como secreto de GitHub. Mientras el repositorio sea privado, sus versiones no se pueden descargar sin credenciales y no se incluye ningún token en la aplicación, así que las actualizaciones automáticas se activarán al hacerlo público.
 - **Firma de código**, pendiente (sección 14). Sin firma, SmartScreen muestra "Windows protegió su PC" con "Unknown publisher" en la primera instalación, y en el equipo corporativo permite continuar con "Run anyway".
@@ -164,26 +166,14 @@ La interfaz empieza en español, pero ya es multi-idioma (`src/web/i18n/`):
 
 AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial. No se suben datos de proyectos reales ni de clientes.
 
-## 13. Pruebas de entorno
+## 13. Por qué Tauri
 
-Antes de escribir la aplicación se probó la arquitectura en un equipo personal y en el equipo corporativo, con kits publicados como pre-release en GitHub. El código de los kits está en el historial de Git de `main`, donde se integraron las ramas `prueba-entorno` y `prueba-tauri`.
-
-**Servidor local con Node y la interfaz en el navegador** (kits `prueba-entorno` 0.1.0 a 0.9.0):
-
-- Funcionaron, también en el equipo corporativo: instalador por usuario, `node.exe` oficial como servidor oculto, instancia única con el puerto como cerrojo, ventana única con Web Locks, portapapeles y pegado en AutoCAD, y conexión con GitHub desde el navegador y desde Node.
-- Los diálogos de abrir y guardar fueron el problema. Los abría el servidor, en segundo plano, y Windows no deja que un proceso en segundo plano se ponga delante de la aplicación activa. Con PowerShell hizo falta una ventana transparente siempre encima para que salieran delante, se veían borrosos con escalado de pantalla, lanzar `powershell.exe -EncodedCommand` es un patrón que vigilan los antivirus, y en el equipo corporativo tardaban unos 4 s (unos 2 s con un PowerShell ya arrancado en reserva; los otros 2 s eran del propio diálogo, que cada proceso nuevo carga desde cero). Zenity tenía el mismo problema de segundo plano.
-
-**Aplicación de escritorio con Tauri 2** (kit `prueba-tauri` 0.1.0): probada en el equipo corporativo. Diálogos nativos, instancia única y ficheros funcionan; el instalador ocupa 1,9 MB. Solo queda el aviso de SmartScreen por no estar firmada (sección 10).
-
-**Decisión:** Tauri. Elimina de raíz los problemas de los diálogos y, con ellos, el servidor, el puerto, el token, PowerShell y el control de pestañas, y mantiene la interfaz web, `core` y `export` en TypeScript. El coste es un ejecutable propio que conviene firmar y algo de Rust en la parte de escritorio.
-
-`prueba-tauri/` se retiró al empezar la aplicación, que parte de ella.
+Antes de escribir la aplicación se probaron dos arquitecturas en un equipo personal y en el corporativo. La primera, un servidor local con la interfaz en el navegador, falló en los diálogos de abrir y guardar: los abría un proceso en segundo plano, y Windows no los dejaba aparecer delante ni con soluciones rebuscadas. Tauri los abre desde la propia ventana, así que funcionan como en cualquier programa, y además evita el servidor, el puerto y el control de pestañas. El coste es un ejecutable propio que conviene firmar y algo de Rust en la parte de escritorio. El código de aquellas pruebas queda solo en el historial de Git.
 
 ## 14. Decisiones pendientes
 
 - Alcance de la primera versión (sección 3).
 - Formato de la biblioteca de contornos de referencia y sus reglas, y de la tabla de `K` y `k`.
-- Extensiones de los ficheros de trabajo y de biblioteca (de momento, las colecciones de parámetros de vía se guardan como `.json`).
+- Extensiones de los ficheros de trabajo y de la biblioteca de contornos (las colecciones de parámetros de vía usan `.track.json`).
 - Qué contornos, reglas y parámetros de vía se distribuyen con la aplicación.
-- Framework de interfaz: de momento TypeScript sin framework, como alineaciones-planta; se revisará si la interfaz crece.
 - Firma del código (sección 10).

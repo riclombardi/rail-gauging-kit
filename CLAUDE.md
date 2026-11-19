@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida tras las pruebas de entorno: Tauri 2 (ver `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
+Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Primera versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan los ambientes de cálculo, la biblioteca de contornos y el resto de opciones.
 
 ## Restricciones de despliegue
 
@@ -31,7 +31,7 @@ datos/            colecciones de ejemplo (la "standard" la usan las pruebas y es
 tests/
 ```
 
-La interfaz está en TypeScript sin framework, con un pequeño `el()` para crear elementos, como en alineaciones-planta. Vite la compila a `dist/`, que Tauri incorpora.
+`src/` y `src-tauri/` es la estructura habitual de Tauri: TypeScript de la ventana por un lado y el programa en Rust (con su `Cargo.toml`) por otro. La interfaz está en TypeScript sin framework, con un pequeño `el()` para crear elementos, como en alineaciones-planta. Vite la compila a `dist/`, que Tauri incorpora. Node.js y npm solo se usan para desarrollar; no se distribuyen.
 
 - La ventana ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y pasa el texto ya generado a la parte de escritorio, que solo lo escribe en disco.
 - La parte en Rust es una capa fina: no contiene lógica de cálculo.
@@ -82,7 +82,7 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 ## Publicación
 
 - **Versiones de prueba**: se compilan en una sesión en la nube del entorno «free-rail-gauging», desde Linux y sin gastar minutos de GitHub Actions. Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra. Los pasos:
-  1. `git pull` de la rama que diga el usuario (por defecto, la de trabajo en curso, hoy `parametros-via`).
+  1. `git pull` de `main`, o de la rama que diga el usuario.
   2. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador y `FreeRailGauging-Setup-X.Y.Z.zip`. La primera compilación de una sesión tarda varios minutos.
   3. Enviar el zip al usuario (la app no ofrece descargar un `.exe` suelto) con su versión y su suma SHA-256.
   Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. No se sube la versión salvo que el usuario lo pida.
@@ -92,4 +92,4 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 ## Git
 
-Commits pequeños, uno por funcionalidad. El trabajo se hace en ramas y se integra en `main` cuando el usuario lo revisa.
+Commits pequeños, uno por funcionalidad, directamente en `main`. Solo se abre una rama para un experimento que quizá se descarte o un cambio grande que deje la aplicación a medias durante varios commits, y antes se explica al usuario por qué.

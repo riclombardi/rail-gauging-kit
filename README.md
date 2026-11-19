@@ -8,9 +8,9 @@ The application is organised in sections: rolling stock and infrastructure (kine
 
 ## Status
 
-Early development. The architecture has been validated on the target machines. The first test version contains the editor for track parameter collections.
+Early development. The first test version contains the editor for track parameter collections and the settings.
 
-The user interface will be in Spanish first, with translations planned. Project documentation (`SPEC.md`, `CLAUDE.md`) is in Spanish.
+The user interface is in Spanish and English. Project documentation (`SPEC.md`, `CLAUDE.md`) is in Spanish.
 
 ## License
 
