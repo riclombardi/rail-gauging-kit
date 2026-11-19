@@ -1,52 +1,9 @@
 {
-  "version_esquema": 3,
+  "version_esquema": 4,
   "grupos": [
     {
       "nombre": "standard",
       "descripcion": "Valores de partida para probar la aplicación",
-      "criterios": [
-        {
-          "id": "tipo_via",
-          "nombre": "Tipo de vía",
-          "tipo": "lista",
-          "valores": [
-            {
-              "id": "balasto_mal",
-              "nombre": "Balasto mal estado"
-            },
-            {
-              "id": "balasto_bueno",
-              "nombre": "Balasto buen estado"
-            },
-            {
-              "id": "sin_balasto",
-              "nombre": "Sin balasto"
-            }
-          ]
-        },
-        {
-          "id": "lado",
-          "nombre": "Lado",
-          "tipo": "lista",
-          "valores": [
-            {
-              "id": "interior",
-              "nombre": "Interior"
-            },
-            {
-              "id": "exterior",
-              "nombre": "Exterior"
-            }
-          ]
-        },
-        {
-          "id": "V",
-          "nombre": "Velocidad",
-          "tipo": "intervalos",
-          "unidad": "km/h",
-          "minimo": 0
-        }
-      ],
       "parametros": [
         {
           "id": "T_voie",

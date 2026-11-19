@@ -4,12 +4,11 @@
 // desordenados, grupos repetidos...) los dan aparte `problemasColeccion` y `problemasGrupo`. Los errores
 // son códigos con la ruta dentro del JSON.
 //
-// La versión 1 guardaba un único grupo, sin descripción, y la 2 no tenía factores de seguridad: se leen
-// como colecciones con sus grupos y los factores a 0.
+// Solo se lee la versión actual. Las anteriores guardaban también los criterios (tipo de vía, lado y velocidad
+// con sus nombres), que ahora son fijos y no se guardan.
 import {
   VERSION_ESQUEMA,
   type ColeccionParametrosVia,
-  type Criterio,
   type GrupoParametrosVia,
   type LimiteTramo,
   type Nodo,
@@ -18,10 +17,8 @@ import {
   type SeguridadParametrosVia,
   type Tramificacion,
   type ValoresK,
-  type ValorLista,
   DIRECCIONES_K,
   PUNTOS_K,
-  seguridadNula,
 } from './modelo';
 
 export type ErrorFichero =
@@ -67,33 +64,6 @@ class Lector {
     const leidos = x.map((e, i) => leer(e, `${ruta}[${i}]`));
     return leidos.every((e): e is T => e !== null) ? leidos : null;
   }
-}
-
-function leerValorLista(l: Lector, x: unknown, ruta: string): ValorLista | null {
-  const o = l.objeto(x, ruta, ['id', 'nombre']);
-  if (!o) return null;
-  const id = l.texto(o.id, `${ruta}.id`);
-  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
-  return id !== null && nombre !== null ? { id, nombre } : null;
-}
-
-function leerCriterio(l: Lector, x: unknown, ruta: string): Criterio | null {
-  const o = l.objeto(x, ruta, ['id', 'nombre', 'tipo', 'valores', 'unidad', 'minimo']);
-  if (!o) return null;
-  const id = l.texto(o.id, `${ruta}.id`);
-  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
-  const ajenas = o.tipo === 'lista' ? ['unidad', 'minimo'] : o.tipo === 'intervalos' ? ['valores'] : [];
-  for (const k of ajenas) if (k in o) l.errores.push({ codigo: 'clave_desconocida', ruta: `${ruta}.${k}` });
-  if (o.tipo === 'lista') {
-    const valores = l.lista(o.valores, `${ruta}.valores`, (e, r) => leerValorLista(l, e, r));
-    return id !== null && nombre !== null && valores ? { id, nombre, tipo: 'lista', valores } : null;
-  }
-  if (o.tipo === 'intervalos') {
-    const unidad = l.texto(o.unidad, `${ruta}.unidad`);
-    const minimo = l.numero(o.minimo, `${ruta}.minimo`);
-    return id !== null && nombre !== null && unidad !== null && minimo !== null ? { id, nombre, tipo: 'intervalos', unidad, minimo } : null;
-  }
-  return l.forma(`${ruta}.tipo`, '"lista" o "intervalos"');
 }
 
 function leerNodo(l: Lector, x: unknown, ruta: string): Nodo | null {
@@ -172,45 +142,15 @@ function leerSeguridad(l: Lector, x: unknown, ruta: string): SeguridadParametros
   return lateral && vertical && kPantografo !== null ? { K: { lateral, vertical }, k_pantografo: kPantografo } : null;
 }
 
-/** Nombre, criterios y parámetros de un grupo; la descripción y los factores los da cada versión. */
-function leerGrupo(l: Lector, o: Objeto, ruta: string, descripcion: string | null, seguridad: SeguridadParametrosVia | null): GrupoParametrosVia | null {
+function leerGrupo(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
+  const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'parametros', 'seguridad']);
+  if (!o) return null;
   const nombre = l.texto(o.nombre, `${ruta}.nombre`);
-  const criterios = l.lista(o.criterios, `${ruta}.criterios`, (e, r) => leerCriterio(l, e, r));
+  const descripcion = l.texto(o.descripcion, `${ruta}.descripcion`);
   const parametros = l.lista(o.parametros, `${ruta}.parametros`, (e, r) => leerParametro(l, e, r));
-  return nombre !== null && descripcion !== null && criterios && parametros && seguridad ? { nombre, descripcion, criterios, parametros, seguridad } : null;
+  const seguridad = leerSeguridad(l, o.seguridad, `${ruta}.seguridad`);
+  return nombre !== null && descripcion !== null && parametros && seguridad ? { nombre, descripcion, parametros, seguridad } : null;
 }
-
-function leerGrupoV3(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
-  const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'criterios', 'parametros', 'seguridad']);
-  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`), leerSeguridad(l, o.seguridad, `${ruta}.seguridad`));
-}
-
-function leerGrupoV2(l: Lector, x: unknown, ruta: string): GrupoParametrosVia | null {
-  const o = l.objeto(x, ruta, ['nombre', 'descripcion', 'criterios', 'parametros']);
-  return o && leerGrupo(l, o, ruta, l.texto(o.descripcion, `${ruta}.descripcion`), seguridadNula());
-}
-
-/** La lista de grupos de las versiones 2 y 3, que solo se distinguen en cómo se lee cada grupo. */
-function leerListaDeGrupos(leerUno: (l: Lector, x: unknown, ruta: string) => GrupoParametrosVia | null) {
-  return (l: Lector, bruto: unknown): ColeccionParametrosVia | null => {
-    const o = l.objeto(bruto, '$', ['version_esquema', 'grupos']);
-    const grupos = o && l.lista(o.grupos, '$.grupos', leerUno.bind(null, l));
-    return grupos ? { version_esquema: VERSION_ESQUEMA, grupos } : null;
-  };
-}
-
-/** Versión 1: un único grupo en la raíz, sin descripción. */
-function leerV1(l: Lector, bruto: unknown): ColeccionParametrosVia | null {
-  const o = l.objeto(bruto, '$', ['version_esquema', 'nombre', 'criterios', 'parametros']);
-  const grupo = o && leerGrupo(l, o, '$', '', seguridadNula());
-  return grupo ? { version_esquema: VERSION_ESQUEMA, grupos: [grupo] } : null;
-}
-
-const LECTORES: Readonly<Record<number, (l: Lector, bruto: unknown) => ColeccionParametrosVia | null>> = {
-  1: leerV1,
-  2: leerListaDeGrupos(leerGrupoV2),
-  3: leerListaDeGrupos(leerGrupoV3),
-};
 
 export function leerColeccion(texto: string): LecturaColeccion {
   let bruto: unknown;
@@ -220,13 +160,12 @@ export function leerColeccion(texto: string): LecturaColeccion {
     return { ok: false, errores: [{ codigo: 'json_no_valido' }] };
   }
   const version = typeof bruto === 'object' && bruto !== null ? (bruto as Objeto).version_esquema : undefined;
-  const leer = typeof version === 'number' ? LECTORES[version] : undefined;
-  if (!leer) return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] };
+  if (version !== VERSION_ESQUEMA) return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] };
   const l = new Lector();
-  const coleccion = leer(l, bruto);
-  return coleccion && l.errores.length === 0 ? { ok: true, coleccion } : { ok: false, errores: l.errores };
+  const o = l.objeto(bruto, '$', ['version_esquema', 'grupos']);
+  const grupos = o && l.lista(o.grupos, '$.grupos', (e, r) => leerGrupo(l, e, r));
+  return grupos && l.errores.length === 0 ? { ok: true, coleccion: { version_esquema: VERSION_ESQUEMA, grupos } } : { ok: false, errores: l.errores };
 }
-
 /** El fichero de una colección: JSON legible, con dos espacios de sangría. */
 export function serializarColeccion(c: ColeccionParametrosVia): string {
   return JSON.stringify(c, null, 2) + '\n';

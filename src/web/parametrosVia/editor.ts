@@ -296,7 +296,7 @@ export class EditorParametrosVia implements Seccion {
 
   private async nueva(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
-    this.e.historial.reiniciar({ version_esquema: VERSION_ESQUEMA, grupos: [grupoNuevo(this.grupo, t('barra.grupoInicial'))] });
+    this.e.historial.reiniciar({ version_esquema: VERSION_ESQUEMA, grupos: [grupoNuevo(t('barra.grupoInicial'))] });
     this.e.grupo = 0;
     this.e.ruta = null;
     this.e.guardada = '';
@@ -430,7 +430,7 @@ export class EditorParametrosVia implements Seccion {
     if (!p) return;
     if (!depende) return this.aplicar((c) => activarDependencia(c, param, criterio));
     if (quitarDependenciaPierdeValores(this.grupo, param, criterio)) {
-      const nombre = this.grupo.criterios.find((c) => c.id === criterio)?.nombre ?? criterio;
+      const nombre = t(`criterios.nombre.${criterio}`);
       if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
     }
     this.aplicar((c) => quitarDependencia(c, param, criterio));
@@ -446,10 +446,10 @@ export class EditorParametrosVia implements Seccion {
       const prefijo = camino.slice(0, i);
       const nodo = nodoEn(p.arbol, prefijo) as NodoLista;
       const rama = nodo.ramas[paso.rama];
-      const criterio = this.grupo.criterios.find((c) => c.id === paso.criterio)?.nombre ?? paso.criterio;
+      const criterio = t(`criterios.nombre.${paso.criterio}`);
       const opciones: OpcionMenu[] = [];
       if (rama && rama.valores.length > 1) opciones.push({ texto: t('menu.separar', { criterio }), cambio: (c) => separarRama(c, param, prefijo, paso.rama) });
-      if (puedeUnirConSiguiente(this.grupo, nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
+      if (puedeUnirConSiguiente(nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
       return opciones;
     });
   }
@@ -518,8 +518,8 @@ export class EditorParametrosVia implements Seccion {
       ? d.cabeceras.map((fila, nivel) => el('tr', {},
           nivel === 0 && el('th', { class: 'th-descripcion', rowspan: niveles, colspan: 2 }, t('tabla.descripcion')),
           nivel === 0 && el('th', { class: 'th-parametro', rowspan: niveles }, t('tabla.parametro')),
-          nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${x.nombre} (${x.unidad})`).join(', ')),
-          ...fila.map((celda) => el('th', { colspan: celda.columnas }, celda.nombre))))
+          nivel === 0 && el('th', { class: 'th-v', rowspan: niveles }, d.criteriosTramos.map((x) => `${t(`criterios.nombre.${x.id}`)} (${x.unidad})`).join(', ')),
+          ...fila.map((celda) => el('th', { colspan: celda.columnas }, t(`criterios.valores.${celda.valor}`)))))
       : [el('tr', {}, el('th', { class: 'th-descripcion', colspan: 2 }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
     const cuerpo = el('tbody');
     const criterios = d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id));
@@ -646,9 +646,8 @@ export class EditorParametrosVia implements Seccion {
   private celdaParametro(dp: DisposicionParametro, criterios: readonly string[]): HTMLTableCellElement {
     const p = dp.parametro;
     const chips = criterios.map((criterio) => {
-      // Etiqueta corta del botón desde las traducciones; si el criterio no la tiene, su nombre en la colección.
-      const clave = `tabla.botonCriterio.${criterio}`;
-      const nombre = t(clave) !== clave ? t(clave) : this.grupo.criterios.find((x) => x.id === criterio)?.nombre ?? criterio;
+      // Etiqueta corta del botón, de las traducciones.
+      const nombre = t(`tabla.botonCriterio.${criterio}`);
       const activo = dp.depende.has(criterio);
       return el('button', {
         type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,
@@ -669,7 +668,6 @@ export class EditorParametrosVia implements Seccion {
     const tramo: FilaTramo | undefined = dp.tramos[f];
     if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
-    const nombre = this.grupo.criterios.find((x) => x.id === criterio)?.id ?? criterio;
     const final = tramo.hasta === null
       ? [el('span', { class: 'op' }, '<'), el('span', { class: 'infinito', title: t('tabla.tramoFinal') }, '∞')]
       : [
@@ -684,7 +682,7 @@ export class EditorParametrosVia implements Seccion {
       el('div', { class: 'intervalo' },
         el('span', { class: 'num' }, numero(tramo.desde)),
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
-        el('span', { class: 'variable' }, nombre),
+        el('span', { class: 'variable' }, criterio),
         ...final,
         el('span', { class: 'acciones-tramo' },
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
@@ -736,14 +734,12 @@ export class EditorParametrosVia implements Seccion {
     const partes = [p.donde.parametro];
     let n: Nodo | undefined = c.parametros.find((x) => x.id === p.donde.parametro)?.arbol;
     for (const paso of p.donde.camino) {
-      const criterio = c.criterios.find((x) => x.id === paso.criterio);
       if ('rama' in paso && n && esNodoLista(n)) {
         const rama = n.ramas[paso.rama];
-        const nombres = (rama?.valores ?? []).map((v) => (criterio?.tipo === 'lista' ? criterio.valores.find((x) => x.id === v)?.nombre ?? v : v));
-        partes.push(nombres.join(' + '));
+        partes.push((rama?.valores ?? []).map((v) => t(`criterios.valores.${v}`)).join(' + '));
         n = rama?.arbol;
       } else if ('tramo' in paso) {
-        partes.push(`${criterio?.nombre ?? paso.criterio} ${paso.tramo + 1}`);
+        partes.push(`${t(`criterios.nombre.${paso.criterio}`)} ${paso.tramo + 1}`);
         n = n && 'tramos' in n ? n.tramos[paso.tramo] : undefined;
       }
     }

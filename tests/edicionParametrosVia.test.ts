@@ -73,7 +73,7 @@ describe('dependencias', () => {
     expect(balasto.ramas.map((r) => r.valores)).toEqual([['interior'], ['exterior']]);
   });
 
-  it('el nodo nuevo se coloca según el orden de los criterios de la colección', () => {
+  it('el nodo nuevo se coloca según el orden del catálogo de criterios', () => {
     const c = activarDependencia(standard(), 'T_osc', 'V');
     sinProblemas(c);
     expect(parametro(c, 'T_osc').tramificaciones).toEqual([{ criterio: 'V', tramos: [{ hasta: 80, incluido: true }, { hasta: null, incluido: true }] }]);
@@ -146,8 +146,8 @@ describe('celdas combinadas', () => {
     expect(codigoDe(() => separarRama(standard(), 'T_voie', [], 1))).toBe('rama_de_un_valor');
     expect(codigoDe(() => unirRamaConSiguiente(standard(), 'T_voie', [], 1))).toBe('sin_rama_siguiente');
     const arbol = parametro(standard(), 'T_voie').arbol as NodoLista;
-    expect(puedeUnirConSiguiente(standard(), arbol, 0)).toBe(true);
-    expect(puedeUnirConSiguiente(standard(), arbol, 1)).toBe(false);
+    expect(puedeUnirConSiguiente(arbol, 0)).toBe(true);
+    expect(puedeUnirConSiguiente(arbol, 1)).toBe(false);
   });
 });
 
@@ -219,7 +219,7 @@ describe('tramos enteros', () => {
 
 describe('grupo nuevo', () => {
   it('tiene todos los parámetros del catálogo, sin dependencias y a 0, que se señalan como problemas hasta escribirlos', () => {
-    const nuevo = grupoNuevo(standard(), 'experimental');
+    const nuevo = grupoNuevo('experimental');
     expect(nuevo.nombre).toBe('experimental');
     expect(nuevo.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
     expect(nuevo.parametros.every((p) => JSON.stringify(p.arbol) === '{"valor":0}')).toBe(true);
@@ -257,7 +257,7 @@ describe('factores de seguridad', () => {
   });
 
   it('un grupo nuevo empieza con todos los factores a 0', () => {
-    expect(grupoNuevo(standard(), 'experimental').seguridad).toEqual({
+    expect(grupoNuevo('experimental').seguridad).toEqual({
       K: { lateral: { pt: 0, otros_altos: 0, otros_bajos: 0 }, vertical: { pt: 0, otros_altos: 0, otros_bajos: 0 } },
       k_pantografo: 0,
     });
@@ -305,7 +305,7 @@ describe('problemas que se señalan en la celda', () => {
   });
 
   it('un grupo nuevo solo tiene problemas de celda hasta que se escriben los valores', () => {
-    const nuevo = grupoNuevo(standard(), 'experimental');
+    const nuevo = grupoNuevo('experimental');
     expect(problemasGrupo(nuevo).every((p) => PROBLEMAS_EN_CELDA.has(p.codigo))).toBe(true);
   });
 });

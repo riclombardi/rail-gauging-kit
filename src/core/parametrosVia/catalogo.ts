@@ -1,7 +1,32 @@
-// Catálogo de los parámetros de vía (SPEC.md, sección 6). Los parámetros son fijos: el cálculo los
-// necesita todos, así que una colección guarda los valores de cada uno pero no puede añadir, quitar ni
-// renombrar parámetros. Aquí solo está su identidad, cómo se escribe su símbolo y su unidad; las
-// descripciones son textos de la interfaz y van en los ficheros de traducción. Ningún valor normativo vive aquí.
+// Catálogo de los parámetros de vía y de los criterios de los que dependen (SPEC.md, sección 6). Ambos son
+// fijos: el cálculo necesita todos los parámetros, y los valores solo se distinguen por el tipo de vía, el
+// lado y la velocidad, así que una colección guarda los valores de cada parámetro pero no puede añadir,
+// quitar ni renombrar parámetros ni criterios. Aquí solo está su identidad, cómo se escribe el símbolo de cada
+// parámetro y su unidad; los nombres son textos de la interfaz y van en los ficheros de traducción. Ningún
+// valor normativo vive aquí.
+import type { Criterio } from './modelo';
+
+/**
+ * Los criterios, en el orden en que aparecen en la tabla y en los árboles (tipo de vía, lado y, por debajo,
+ * velocidad). Los valores de lista se escriben de izquierda a derecha como se ven en las cabeceras.
+ */
+export const CRITERIOS: readonly Criterio[] = [
+  { id: 'tipo_via', tipo: 'lista', valores: ['balasto_mal', 'balasto_bueno', 'sin_balasto'] },
+  { id: 'lado', tipo: 'lista', valores: ['interior', 'exterior'] },
+  { id: 'V', tipo: 'intervalos', unidad: 'km/h', minimo: 0 },
+];
+
+const CRITERIO_POR_ID = new Map(CRITERIOS.map((c) => [c.id, c]));
+
+export function criterioDe(id: string): Criterio | undefined {
+  return CRITERIO_POR_ID.get(id);
+}
+
+/** Posición de un criterio en el catálogo, que es el orden en que aparecen en un árbol. */
+export function ordenDeCriterio(id: string): number {
+  const i = CRITERIOS.findIndex((c) => c.id === id);
+  return i === -1 ? Infinity : i;
+}
 
 /** Cómo se escribe un símbolo en notación matemática: base y subíndice. */
 export interface Simbolo {

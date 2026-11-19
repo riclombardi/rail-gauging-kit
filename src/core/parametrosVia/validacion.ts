@@ -1,7 +1,7 @@
 // Problemas de una colección de parámetros de vía. Una colección sin problemas se puede consultar sin
 // sorpresas: cada parámetro da un valor para cualquier escenario dentro de los rangos declarados. Los
 // problemas son códigos con su ubicación, y los traduce la interfaz.
-import { CATALOGO_PARAMETROS_VIA, definicionDe } from './catalogo';
+import { CATALOGO_PARAMETROS_VIA, criterioDe, definicionDe, ordenDeCriterio } from './catalogo';
 import {
   type ColeccionParametrosVia,
   desdeDe,
@@ -10,7 +10,6 @@ import {
   esHoja,
   esNodoIntervalos,
   type GrupoParametrosVia,
-  type Criterio,
   type CriterioLista,
   type Nodo,
   type NodoIntervalos,
@@ -31,10 +30,6 @@ export type CodigoProblema =
   | 'sin_grupos'
   | 'grupo_sin_nombre'
   | 'grupo_repetido'
-  | 'criterio_repetido'
-  | 'criterio_sin_valores'
-  | 'valor_de_lista_repetido'
-  | 'minimo_no_valido'
   | 'parametro_repetido'
   | 'parametro_fuera_de_catalogo'
   | 'falta_parametro'
@@ -72,17 +67,8 @@ function repetidos(ids: readonly string[]): string[] {
   return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 }
 
-function problemasCriterio(c: Criterio): Problema[] {
-  if (c.tipo === 'lista') {
-    if (c.valores.length === 0) return [{ codigo: 'criterio_sin_valores', donde: EN_LA_COLECCION, detalle: c.id }];
-    return repetidos(c.valores.map((v) => v.id)).map((v) => ({ codigo: 'valor_de_lista_repetido', donde: EN_LA_COLECCION, detalle: `${c.id}.${v}` }));
-  }
-  return Number.isFinite(c.minimo) ? [] : [{ codigo: 'minimo_no_valido', donde: EN_LA_COLECCION, detalle: c.id }];
-}
-
-/** Lo que necesita la revisión de un árbol: los criterios con su posición, y las tramificaciones del parámetro. */
+/** Lo que necesita la revisión de un árbol: las tramificaciones del parámetro. */
 interface Contexto {
-  criterios: ReadonlyMap<string, { criterio: Criterio; orden: number }>;
   tramificaciones: ReadonlyMap<string, Tramificacion>;
   /** Criterios de intervalos que aparecen en el árbol, para detectar tramificaciones sin uso. */
   usados: Set<string>;
@@ -93,10 +79,9 @@ function enPaso(donde: Ubicacion, paso: Paso): Ubicacion {
 }
 
 /** Los tramos de una tramificación son enteros, contiguos y crecientes desde el mínimo, y el último es abierto. */
-function problemasTramificacion(t: Tramificacion, donde: Ubicacion, ctx: Contexto): Problema[] {
-  const encontrado = ctx.criterios.get(t.criterio);
-  if (!encontrado) return [{ codigo: 'criterio_desconocido', donde, detalle: t.criterio }];
-  const { criterio } = encontrado;
+function problemasTramificacion(t: Tramificacion, donde: Ubicacion): Problema[] {
+  const criterio = criterioDe(t.criterio);
+  if (!criterio) return [{ codigo: 'criterio_desconocido', donde, detalle: t.criterio }];
   if (criterio.tipo !== 'intervalos') return [{ codigo: 'criterio_de_otro_tipo', donde, detalle: t.criterio }];
   if (t.tramos.length === 0) return [{ codigo: 'sin_tramos', donde, detalle: t.criterio }];
   const ultimo = t.tramos.length - 1;
@@ -141,10 +126,10 @@ function problemasSeguridad(s: GrupoParametrosVia['seguridad']): Problema[] {
 
 function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Contexto): Problema[] {
   if (esHoja(n)) return problemasValor(n.valor, donde);
-  const encontrado = ctx.criterios.get(n.criterio);
-  if (!encontrado) return [{ codigo: 'criterio_desconocido', donde, detalle: n.criterio }];
-  const { criterio, orden } = encontrado;
-  // En cada camino, los criterios aparecen una sola vez y en el orden de la colección.
+  const criterio = criterioDe(n.criterio);
+  if (!criterio) return [{ codigo: 'criterio_desconocido', donde, detalle: n.criterio }];
+  const orden = ordenDeCriterio(n.criterio);
+  // En cada camino, los criterios aparecen una sola vez y en el orden del catálogo.
   if (orden < ordenMinimo) return [{ codigo: 'criterio_fuera_de_orden', donde, detalle: n.criterio }];
   if ((criterio.tipo === 'intervalos') !== esNodoIntervalos(n)) return [{ codigo: 'criterio_de_otro_tipo', donde, detalle: n.criterio }];
   return esNodoIntervalos(n)
@@ -158,7 +143,7 @@ function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Cont
  */
 function problemasRamas(n: NodoLista, criterio: CriterioLista, donde: Ubicacion, siguiente: number, ctx: Contexto): Problema[] {
   const problemas: Problema[] = [];
-  const posicion = new Map(criterio.valores.map((v, i) => [v.id, i]));
+  const posicion = new Map(criterio.valores.map((v, i) => [v, i]));
   const vistos = new Set<string>();
   n.ramas.forEach((rama, k) => {
     const enRama = enPaso(donde, { criterio: n.criterio, rama: k });
@@ -173,7 +158,7 @@ function problemasRamas(n: NodoLista, criterio: CriterioLista, donde: Ubicacion,
     problemas.push(...problemasNodo(rama.arbol, enRama, siguiente, ctx));
   });
   for (const v of criterio.valores) {
-    if (!vistos.has(v.id)) problemas.push({ codigo: 'valor_sin_rama', donde, detalle: v.id });
+    if (!vistos.has(v)) problemas.push({ codigo: 'valor_sin_rama', donde, detalle: v });
   }
   return problemas;
 }
@@ -189,9 +174,9 @@ function problemasTramos(n: NodoIntervalos, donde: Ubicacion, siguiente: number,
   return n.tramos.flatMap((arbol, k) => problemasNodo(arbol, enPaso(donde, { criterio: n.criterio, tramo: k }), siguiente, ctx));
 }
 
-function problemasParametro(p: Parametro, criterios: Contexto['criterios']): Problema[] {
+function problemasParametro(p: Parametro): Problema[] {
   const donde: Ubicacion = { parametro: p.id, camino: [] };
-  const ctx: Contexto = { criterios, tramificaciones: new Map(), usados: new Set() };
+  const ctx: Contexto = { tramificaciones: new Map(), usados: new Set() };
   const problemas: Problema[] = [];
   for (const t of p.tramificaciones) {
     if (ctx.tramificaciones.has(t.criterio)) {
@@ -199,7 +184,7 @@ function problemasParametro(p: Parametro, criterios: Contexto['criterios']): Pro
       continue;
     }
     (ctx.tramificaciones as Map<string, Tramificacion>).set(t.criterio, t);
-    problemas.push(...problemasTramificacion(t, donde, ctx));
+    problemas.push(...problemasTramificacion(t, donde));
   }
   problemas.push(...problemasNodo(p.arbol, donde, 0, ctx));
   for (const criterio of ctx.tramificaciones.keys()) {
@@ -210,17 +195,10 @@ function problemasParametro(p: Parametro, criterios: Contexto['criterios']): Pro
 
 export function problemasGrupo(c: GrupoParametrosVia): Problema[] {
   const problemas: Problema[] = [];
-  for (const id of repetidos(c.criterios.map((x) => x.id))) problemas.push({ codigo: 'criterio_repetido', donde: EN_LA_COLECCION, detalle: id });
-  for (const criterio of c.criterios) problemas.push(...problemasCriterio(criterio));
   for (const id of repetidos(c.parametros.map((p) => p.id))) problemas.push({ codigo: 'parametro_repetido', donde: EN_LA_COLECCION, detalle: id });
   for (const p of c.parametros) if (!definicionDe(p.id)) problemas.push({ codigo: 'parametro_fuera_de_catalogo', donde: EN_LA_COLECCION, detalle: p.id });
   for (const d of CATALOGO_PARAMETROS_VIA) if (!c.parametros.some((p) => p.id === d.id)) problemas.push({ codigo: 'falta_parametro', donde: EN_LA_COLECCION, detalle: d.id });
-  // Con un criterio repetido vale el primero: el repetido ya es un problema, y así no se multiplican los demás.
-  const criterios = new Map<string, { criterio: Criterio; orden: number }>();
-  c.criterios.forEach((criterio, orden) => {
-    if (!criterios.has(criterio.id)) criterios.set(criterio.id, { criterio, orden });
-  });
-  for (const p of c.parametros) problemas.push(...problemasParametro(p, criterios));
+  for (const p of c.parametros) problemas.push(...problemasParametro(p));
   problemas.push(...problemasSeguridad(c.seguridad));
   return problemas;
 }

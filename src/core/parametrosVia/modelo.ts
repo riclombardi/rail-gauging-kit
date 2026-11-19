@@ -1,33 +1,27 @@
 // Modelo de una colección de parámetros de vía (SPEC.md, sección 6). Una colección es un fichero con uno o
-// varios grupos de valores ("standard", "experimental"...), independientes entre sí. Cada grupo declara sus
-// criterios (listas de valores como el tipo de vía o el lado, e intervalos como la velocidad) y, para cada
-// parámetro, un árbol que usa solo los criterios de los que depende, siempre en el orden en que el grupo los
-// declara. Un criterio que no aparece en el árbol de un parámetro no le afecta: vale para todos sus valores.
+// varios grupos de valores ("standard", "experimental"...), independientes entre sí. Los criterios de los que
+// dependen los parámetros (tipo de vía, lado y velocidad) y los parámetros mismos son fijos (catalogo.ts) y no
+// se guardan: cada grupo guarda, para cada parámetro, un árbol que usa solo los criterios de los que depende,
+// siempre en el orden del catálogo de criterios. Un criterio que no aparece en el árbol de un parámetro no le
+// afecta: vale para todos sus valores.
 //
 // Los tramos de un criterio de intervalos son únicos para cada parámetro: el parámetro declara sus
 // cortes (su tramificación) y, en el árbol, un nodo de ese criterio tiene un subárbol por tramo. Así el
 // editor enseña una fila por tramo, común a todo el parámetro; donde el criterio no aparece, el valor
 // abarca todos los tramos.
 
-export const VERSION_ESQUEMA = 3;
+export const VERSION_ESQUEMA = 4;
 
-export interface ValorLista {
-  id: string;
-  nombre: string;
-}
-
-/** Criterio con una lista cerrada de valores: tipo de vía, lado... */
+/** Criterio con una lista cerrada de valores, en el orden en que se ven en la tabla: tipo de vía, lado. */
 export interface CriterioLista {
   id: string;
-  nombre: string;
   tipo: 'lista';
-  valores: ValorLista[];
+  valores: readonly string[];
 }
 
-/** Criterio numérico dividido en tramos contiguos: la velocidad... El primer tramo empieza en `minimo`. */
+/** Criterio numérico dividido en tramos contiguos: la velocidad. El primer tramo empieza en `minimo`. */
 export interface CriterioIntervalos {
   id: string;
-  nombre: string;
   tipo: 'intervalos';
   unidad: string;
   minimo: number;
@@ -114,11 +108,10 @@ export function seguridadNula(): SeguridadParametrosVia {
   return { K: { lateral: nulos(), vertical: nulos() }, k_pantografo: 0 };
 }
 
-/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus criterios, sus parámetros y sus factores de seguridad. */
+/** Un grupo de valores: su nombre, que lo identifica en la colección, una descripción libre, sus parámetros y sus factores de seguridad. */
 export interface GrupoParametrosVia {
   nombre: string;
   descripcion: string;
-  criterios: Criterio[];
   parametros: Parametro[];
   seguridad: SeguridadParametrosVia;
 }

@@ -7,12 +7,12 @@ import {
   esHoja,
   esNodoIntervalos,
   type GrupoParametrosVia,
-  type Criterio,
   type Nodo,
   type LimiteTramo,
   type NodoIntervalos,
   type NodoLista,
 } from './modelo';
+import { criterioDe } from './catalogo';
 import type { Paso } from './validacion';
 
 /** Valor de cada criterio en el escenario: el identificador del valor en los de lista, un número en los de intervalos. */
@@ -40,9 +40,8 @@ export interface ConsultaParametrosVia {
 
 type Resolutor = (escenario: Escenario, camino: Paso[]) => Resolucion;
 
-/** Lo que necesita preparar el árbol de un parámetro: los criterios de la colección y las tramificaciones del parámetro. */
+/** Lo que necesita preparar el árbol de un parámetro: las tramificaciones del parámetro. */
 interface Contexto {
-  criterios: ReadonlyMap<string, Criterio>;
   tramificaciones: ReadonlyMap<string, readonly LimiteTramo[]>;
 }
 
@@ -81,7 +80,7 @@ function tramoDe(limites: readonly LimiteTramo[], minimo: number, valor: number)
 }
 
 function prepararTramos(n: NodoIntervalos, ctx: Contexto): Resolutor {
-  const definicion = ctx.criterios.get(n.criterio);
+  const definicion = criterioDe(n.criterio);
   const minimo = definicion?.tipo === 'intervalos' ? definicion.minimo : 0;
   const limites = ctx.tramificaciones.get(n.criterio) ?? [];
   const resolutores = n.tramos.map((t) => preparar(t, ctx));
@@ -100,11 +99,10 @@ function prepararTramos(n: NodoIntervalos, ctx: Contexto): Resolutor {
 
 /** Prepara la consulta de una colección. Debe estar sin problemas (ver `problemasGrupo`). */
 export function prepararConsulta(coleccion: GrupoParametrosVia): ConsultaParametrosVia {
-  const criterios = new Map(coleccion.criterios.map((c) => [c.id, c]));
   const resolutores = new Map(
     coleccion.parametros.map((p) => {
       const tramificaciones = new Map(p.tramificaciones.map((t) => [t.criterio, t.tramos]));
-      return [p.id, preparar(p.arbol, { criterios, tramificaciones })];
+      return [p.id, preparar(p.arbol, { tramificaciones })];
     }),
   );
   const parametros = coleccion.parametros.map((p) => p.id);

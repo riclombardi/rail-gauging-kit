@@ -75,6 +75,20 @@
     },
     "tramoFinal": "El último tramo llega siempre hasta el infinito."
   },
+  "criterios": {
+    "nombre": {
+      "tipo_via": "Tipo de vía",
+      "lado": "Lado",
+      "V": "Velocidad"
+    },
+    "valores": {
+      "balasto_mal": "Balasto mal estado",
+      "balasto_bueno": "Balasto buen estado",
+      "sin_balasto": "Sin balasto",
+      "interior": "Interior",
+      "exterior": "Exterior"
+    }
+  },
   "menu": {
     "separar": "Separar por {criterio}",
     "unir": "Unir con la celda siguiente ({criterio})",
@@ -120,10 +134,6 @@
     "titulo": "Problemas de la colección",
     "aviso": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
     "enColeccion": "Colección",
-    "criterio_repetido": "El criterio {detalle} está repetido.",
-    "criterio_sin_valores": "El criterio {detalle} no tiene valores.",
-    "valor_de_lista_repetido": "El valor {detalle} está repetido.",
-    "minimo_no_valido": "El mínimo del criterio {detalle} no es un número.",
     "parametro_repetido": "El símbolo {detalle} está repetido.",
     "parametro_fuera_de_catalogo": "{detalle} no es un parámetro de vía de la aplicación.",
     "falta_parametro": "Falta el parámetro {detalle}.",

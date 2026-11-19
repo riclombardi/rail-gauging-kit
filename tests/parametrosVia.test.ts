@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CRITERIOS } from '../src/core/parametrosVia/catalogo';
 import { prepararConsulta } from '../src/core/parametrosVia/consulta';
 import { conExtensionColeccion, leerColeccion, serializarColeccion } from '../src/core/parametrosVia/fichero';
-import { seguridadNula, type ColeccionParametrosVia, type GrupoParametrosVia, type Nodo, type Parametro, type Tramificacion } from '../src/core/parametrosVia/modelo';
+import type { ColeccionParametrosVia, GrupoParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
 const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8');
@@ -178,7 +179,7 @@ describe('problemas de las ramas', () => {
     expect(codigos(c)).toEqual(['rama_vacia', 'valor_desconocido']);
   });
 
-  it('los criterios van en el orden de la colección y una sola vez por camino', () => {
+  it('los criterios van en el orden del catálogo y una sola vez por camino', () => {
     const todos = ['balasto_mal', 'balasto_bueno', 'sin_balasto'];
     const lado: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { valor: 1 } }] };
     const ladoAntesQueTipo: Nodo = { criterio: 'lado', ramas: [{ valores: ['interior', 'exterior'], arbol: { criterio: 'tipo_via', ramas: [{ valores: todos, arbol: { valor: 1 } }] } }] };
@@ -246,14 +247,24 @@ describe('catálogo de parámetros', () => {
 });
 
 describe('problemas de un grupo', () => {
-  it('identificadores repetidos y criterios sin valores', () => {
+  it('los parámetros son los del catálogo: ni repetidos, ni desconocidos, ni de menos', () => {
     const base = standard();
-    const c: GrupoParametrosVia = {
-      ...base,
-      criterios: [...base.criterios, { id: 'lado', nombre: 'Lado', tipo: 'lista', valores: [] }],
-      parametros: [...base.parametros, base.parametros[0]!],
-    };
-    expect(codigos(c)).toEqual(['criterio_repetido', 'criterio_sin_valores', 'parametro_repetido']);
+    expect(codigos({ ...base, parametros: [...base.parametros, base.parametros[0]!] })).toEqual(['parametro_repetido']);
+    expect(codigos({ ...base, parametros: [...base.parametros, { id: 'T_nuevo', tramificaciones: [], arbol: { valor: 1 } }] })).toEqual(['parametro_fuera_de_catalogo']);
+    expect(codigos({ ...base, parametros: base.parametros.filter((p) => p.id !== 'T_susp') })).toEqual(['falta_parametro']);
+  });
+});
+
+describe('criterios fijos', () => {
+  it('son el tipo de vía, el lado y la velocidad, en ese orden, con los valores de la tabla de izquierda a derecha', () => {
+    expect(CRITERIOS.map((c) => c.id)).toEqual(['tipo_via', 'lado', 'V']);
+    expect(CRITERIOS[0]).toEqual({ id: 'tipo_via', tipo: 'lista', valores: ['balasto_mal', 'balasto_bueno', 'sin_balasto'] });
+    expect(CRITERIOS[1]).toEqual({ id: 'lado', tipo: 'lista', valores: ['interior', 'exterior'] });
+    expect(CRITERIOS[2]).toEqual({ id: 'V', tipo: 'intervalos', unidad: 'km/h', minimo: 0 });
+  });
+
+  it('un grupo no los guarda: un fichero con criterios se rechaza', () => {
+    expect(standard()).not.toHaveProperty('criterios');
   });
 });
 
@@ -286,21 +297,13 @@ describe('fichero', () => {
 
   it('rechaza un JSON mal escrito y una versión de esquema desconocida', () => {
     expect(leerColeccion('{')).toEqual({ ok: false, errores: [{ codigo: 'json_no_valido' }] });
-    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 4)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '4' }] });
+    expect(leerColeccion(standardCambiado((j) => (j.version_esquema = 5)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '5' }] });
   });
 
-  it('lee la versión 1, de un solo grupo en la raíz, como una colección con ese grupo, sin descripción y con los factores de seguridad a 0', () => {
-    const { descripcion: _, seguridad: __, ...grupo } = standard();
-    const v1 = JSON.stringify({ version_esquema: 1, ...grupo });
-    expect(leerColeccion(v1)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), descripcion: '', seguridad: seguridadNula() }] } });
-  });
-
-  it('lee la versión 2, sin factores de seguridad, con todos a 0', () => {
-    const v2 = standardCambiado((j) => {
-      j.version_esquema = 2;
-      delete j.grupos[0].seguridad;
-    });
-    expect(leerColeccion(v2)).toEqual({ ok: true, coleccion: { version_esquema: 3, grupos: [{ ...standard(), seguridad: seguridadNula() }] } });
+  it('solo lee la versión actual: las anteriores guardaban los criterios', () => {
+    for (const version of [1, 2, 3]) {
+      expect(leerColeccion(standardCambiado((j) => (j.version_esquema = version)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] });
+    }
   });
 
   it('lee los factores de seguridad de la colección standard: K por dirección y punto, y k\'', () => {
@@ -324,9 +327,9 @@ describe('fichero', () => {
     expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].parametros[7].resultado' }] });
   });
 
-  it('rechaza claves de otro tipo de criterio', () => {
-    const texto = standardCambiado((j) => (j.grupos[0].criterios[1].minimo = 0));
-    expect(leerColeccion(texto)).toMatchObject({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].criterios[1].minimo' }] });
+  it('rechaza los criterios, que ya no se guardan', () => {
+    const texto = standardCambiado((j) => (j.grupos[0].criterios = []));
+    expect(leerColeccion(texto)).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.grupos[0].criterios' }] });
   });
 
   it('exige la descripción de cada grupo y la tramificación de cada parámetro, aunque estén vacías', () => {

@@ -20,8 +20,8 @@ describe('columnas y cabeceras', () => {
     const d = disposicion(standard());
     expect(d.columnas).toHaveLength(6);
     expect(d.columnas[3]).toEqual(['balasto_bueno', 'exterior']);
-    expect(d.cabeceras[0]!.map((c) => [c.nombre, c.columnas])).toEqual([['Balasto mal estado', 2], ['Balasto buen estado', 2], ['Sin balasto', 2]]);
-    expect(d.cabeceras[1]!.map((c) => c.nombre)).toEqual(['Interior', 'Exterior', 'Interior', 'Exterior', 'Interior', 'Exterior']);
+    expect(d.cabeceras[0]!.map((c) => [c.valor, c.columnas])).toEqual([['balasto_mal', 2], ['balasto_bueno', 2], ['sin_balasto', 2]]);
+    expect(d.cabeceras[1]!.map((c) => c.valor)).toEqual(['interior', 'exterior', 'interior', 'exterior', 'interior', 'exterior']);
   });
 });
 

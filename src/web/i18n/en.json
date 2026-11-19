@@ -75,6 +75,20 @@
     },
     "tramoFinal": "The last range always extends to infinity."
   },
+  "criterios": {
+    "nombre": {
+      "tipo_via": "Track type",
+      "lado": "Side",
+      "V": "Speed"
+    },
+    "valores": {
+      "balasto_mal": "Ballast, poor condition",
+      "balasto_bueno": "Ballast, good condition",
+      "sin_balasto": "Ballastless",
+      "interior": "Inner",
+      "exterior": "Outer"
+    }
+  },
   "menu": {
     "separar": "Split by {criterio}",
     "unir": "Merge with the next cell ({criterio})",
@@ -120,10 +134,6 @@
     "titulo": "Problems in the collection",
     "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
     "enColeccion": "Collection",
-    "criterio_repetido": "Criterion {detalle} is repeated.",
-    "criterio_sin_valores": "Criterion {detalle} has no values.",
-    "valor_de_lista_repetido": "Value {detalle} is repeated.",
-    "minimo_no_valido": "The minimum of criterion {detalle} is not a number.",
     "parametro_repetido": "Symbol {detalle} is repeated.",
     "parametro_fuera_de_catalogo": "{detalle} is not one of the application's track parameters.",
     "falta_parametro": "Parameter {detalle} is missing.",

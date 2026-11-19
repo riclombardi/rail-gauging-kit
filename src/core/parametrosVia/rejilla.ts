@@ -1,8 +1,9 @@
 // Disposición de la tabla del editor de parámetros de vía (SPEC.md, sección 6), como función pura: qué
 // columnas hay, cómo se agrupan sus cabeceras y qué celdas combinadas ocupa cada valor. Las columnas son
-// todas las combinaciones de valores de los criterios de lista, en el orden de la colección (tipo de vía y,
+// todas las combinaciones de valores de los criterios de lista, en el orden del catálogo (tipo de vía y,
 // debajo, lado). Cada parámetro tiene una fila por tramo de su criterio de intervalos, o una sola fila.
 // Un valor ocupa las celdas cuyo escenario lleva a su hoja; las contiguas se combinan en un rectángulo.
+import { CRITERIOS } from './catalogo';
 import {
   desdeDe,
   esHoja,
@@ -16,11 +17,10 @@ import {
 import { dependeDe } from './edicion';
 import type { Paso } from './validacion';
 
-/** Una celda de cabecera: el nombre del valor y cuántas columnas abarca. */
+/** Una celda de cabecera: el valor del criterio (su nombre está en las traducciones) y cuántas columnas abarca. */
 export interface CeldaCabecera {
   criterio: string;
   valor: string;
-  nombre: string;
   columnas: number;
 }
 
@@ -68,14 +68,14 @@ export interface Disposicion {
 }
 
 function combinaciones(criterios: readonly CriterioLista[]): string[][] {
-  return criterios.reduce<string[][]>((acc, c) => acc.flatMap((prefijo) => c.valores.map((v) => [...prefijo, v.id])), [[]]);
+  return criterios.reduce<string[][]>((acc, c) => acc.flatMap((prefijo) => c.valores.map((v) => [...prefijo, v])), [[]]);
 }
 
 function cabecerasDe(criterios: readonly CriterioLista[]): CeldaCabecera[][] {
   return criterios.map((c, nivel) => {
     const repeticiones = criterios.slice(0, nivel).reduce((n, x) => n * x.valores.length, 1);
     const ancho = criterios.slice(nivel + 1).reduce((n, x) => n * x.valores.length, 1);
-    return Array.from({ length: repeticiones }, () => c.valores.map((v) => ({ criterio: c.id, valor: v.id, nombre: v.nombre, columnas: ancho }))).flat();
+    return Array.from({ length: repeticiones }, () => c.valores.map((v) => ({ criterio: c.id, valor: v, columnas: ancho }))).flat();
   });
 }
 
@@ -160,9 +160,12 @@ function disposicionParametro(
   };
 }
 
+const CRITERIOS_COLUMNAS = CRITERIOS.filter((x): x is CriterioLista => x.tipo === 'lista');
+const CRITERIOS_TRAMOS = CRITERIOS.filter((x): x is CriterioIntervalos => x.tipo === 'intervalos');
+
 export function disposicion(c: GrupoParametrosVia): Disposicion {
-  const criteriosColumnas = c.criterios.filter((x): x is CriterioLista => x.tipo === 'lista');
-  const criteriosTramos = c.criterios.filter((x): x is CriterioIntervalos => x.tipo === 'intervalos');
+  const criteriosColumnas = CRITERIOS_COLUMNAS;
+  const criteriosTramos = CRITERIOS_TRAMOS;
   const columnas = combinaciones(criteriosColumnas);
   return {
     criteriosColumnas,
