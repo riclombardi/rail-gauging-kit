@@ -1,0 +1,162 @@
+// Fichero de una colección de parámetros de vía: JSON con `version_esquema`. La lectura comprueba la
+// forma (tipos y claves) y rechaza las claves desconocidas, para que un fichero con datos calculados o de
+// otro programa no se acepte en silencio. Los problemas de contenido (huecos, tramos desordenados...)
+// los da aparte `problemasColeccion`. Los errores son códigos con la ruta dentro del JSON.
+import {
+  VERSION_ESQUEMA,
+  type ColeccionParametrosVia,
+  type Criterio,
+  type Nodo,
+  type Parametro,
+  type Rama,
+  type Tramo,
+  type ValorLista,
+} from './modelo';
+
+export type ErrorFichero =
+  | { codigo: 'json_no_valido' }
+  | { codigo: 'version_no_admitida'; detalle: string }
+  | { codigo: 'forma_no_valida'; ruta: string; esperado: string }
+  | { codigo: 'clave_desconocida'; ruta: string };
+
+export type LecturaColeccion = { ok: true; coleccion: ColeccionParametrosVia } | { ok: false; errores: ErrorFichero[] };
+
+type Objeto = Record<string, unknown>;
+
+class Lector {
+  readonly errores: ErrorFichero[] = [];
+
+  forma(ruta: string, esperado: string): null {
+    this.errores.push({ codigo: 'forma_no_valida', ruta, esperado });
+    return null;
+  }
+
+  /** Un objeto con exactamente las claves dadas (las opcionales pueden faltar). */
+  objeto(x: unknown, ruta: string, claves: readonly string[]): Objeto | null {
+    if (typeof x !== 'object' || x === null || Array.isArray(x)) return this.forma(ruta, 'objeto');
+    const o = x as Objeto;
+    for (const k of Object.keys(o)) if (!claves.includes(k)) this.errores.push({ codigo: 'clave_desconocida', ruta: `${ruta}.${k}` });
+    return o;
+  }
+
+  texto(x: unknown, ruta: string): string | null {
+    return typeof x === 'string' ? x : this.forma(ruta, 'texto');
+  }
+
+  numero(x: unknown, ruta: string): number | null {
+    return typeof x === 'number' && Number.isFinite(x) ? x : this.forma(ruta, 'número');
+  }
+
+  logico(x: unknown, ruta: string): boolean | null {
+    return typeof x === 'boolean' ? x : this.forma(ruta, 'verdadero o falso');
+  }
+
+  lista<T>(x: unknown, ruta: string, leer: (e: unknown, ruta: string) => T | null): T[] | null {
+    if (!Array.isArray(x)) return this.forma(ruta, 'lista');
+    const leidos = x.map((e, i) => leer(e, `${ruta}[${i}]`));
+    return leidos.every((e): e is T => e !== null) ? leidos : null;
+  }
+}
+
+function leerValorLista(l: Lector, x: unknown, ruta: string): ValorLista | null {
+  const o = l.objeto(x, ruta, ['id', 'nombre']);
+  if (!o) return null;
+  const id = l.texto(o.id, `${ruta}.id`);
+  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
+  return id !== null && nombre !== null ? { id, nombre } : null;
+}
+
+function leerCriterio(l: Lector, x: unknown, ruta: string): Criterio | null {
+  const o = l.objeto(x, ruta, ['id', 'nombre', 'tipo', 'valores', 'unidad', 'minimo']);
+  if (!o) return null;
+  const id = l.texto(o.id, `${ruta}.id`);
+  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
+  const ajenas = o.tipo === 'lista' ? ['unidad', 'minimo'] : o.tipo === 'intervalos' ? ['valores'] : [];
+  for (const k of ajenas) if (k in o) l.errores.push({ codigo: 'clave_desconocida', ruta: `${ruta}.${k}` });
+  if (o.tipo === 'lista') {
+    const valores = l.lista(o.valores, `${ruta}.valores`, (e, r) => leerValorLista(l, e, r));
+    return id !== null && nombre !== null && valores ? { id, nombre, tipo: 'lista', valores } : null;
+  }
+  if (o.tipo === 'intervalos') {
+    const unidad = l.texto(o.unidad, `${ruta}.unidad`);
+    const minimo = l.numero(o.minimo, `${ruta}.minimo`);
+    return id !== null && nombre !== null && unidad !== null && minimo !== null ? { id, nombre, tipo: 'intervalos', unidad, minimo } : null;
+  }
+  return l.forma(`${ruta}.tipo`, '"lista" o "intervalos"');
+}
+
+function leerNodo(l: Lector, x: unknown, ruta: string): Nodo | null {
+  if (typeof x === 'object' && x !== null && 'valor' in x) {
+    const o = l.objeto(x, ruta, ['valor']);
+    const valor = o && l.numero(o.valor, `${ruta}.valor`);
+    return valor !== null && valor !== undefined ? { valor } : null;
+  }
+  if (typeof x === 'object' && x !== null && 'ramas' in x) {
+    const o = l.objeto(x, ruta, ['criterio', 'ramas']);
+    if (!o) return null;
+    const criterio = l.texto(o.criterio, `${ruta}.criterio`);
+    const ramas = l.lista(o.ramas, `${ruta}.ramas`, (e, r) => leerRama(l, e, r));
+    return criterio !== null && ramas ? { criterio, ramas } : null;
+  }
+  if (typeof x === 'object' && x !== null && 'tramos' in x) {
+    const o = l.objeto(x, ruta, ['criterio', 'tramos']);
+    if (!o) return null;
+    const criterio = l.texto(o.criterio, `${ruta}.criterio`);
+    const tramos = l.lista(o.tramos, `${ruta}.tramos`, (e, r) => leerTramo(l, e, r));
+    return criterio !== null && tramos ? { criterio, tramos } : null;
+  }
+  return l.forma(ruta, 'un valor, unas ramas o unos tramos');
+}
+
+function leerRama(l: Lector, x: unknown, ruta: string): Rama | null {
+  const o = l.objeto(x, ruta, ['valores', 'arbol']);
+  if (!o) return null;
+  const valores = l.lista(o.valores, `${ruta}.valores`, (e, r) => l.texto(e, r));
+  const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
+  return valores && arbol ? { valores, arbol } : null;
+}
+
+function leerTramo(l: Lector, x: unknown, ruta: string): Tramo | null {
+  const o = l.objeto(x, ruta, ['hasta', 'incluido', 'arbol']);
+  if (!o) return null;
+  const hasta = o.hasta === null ? null : l.numero(o.hasta, `${ruta}.hasta`);
+  const incluido = l.logico(o.incluido, `${ruta}.incluido`);
+  const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
+  const hastaLeido = o.hasta === null || hasta !== null;
+  return hastaLeido && incluido !== null && arbol ? { hasta, incluido, arbol } : null;
+}
+
+function leerParametro(l: Lector, x: unknown, ruta: string): Parametro | null {
+  const o = l.objeto(x, ruta, ['id', 'nombre', 'unidad', 'arbol']);
+  if (!o) return null;
+  const id = l.texto(o.id, `${ruta}.id`);
+  const nombre = l.texto(o.nombre, `${ruta}.nombre`);
+  const unidad = l.texto(o.unidad, `${ruta}.unidad`);
+  const arbol = leerNodo(l, o.arbol, `${ruta}.arbol`);
+  return id !== null && nombre !== null && unidad !== null && arbol ? { id, nombre, unidad, arbol } : null;
+}
+
+export function leerColeccion(texto: string): LecturaColeccion {
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(texto);
+  } catch {
+    return { ok: false, errores: [{ codigo: 'json_no_valido' }] };
+  }
+  const l = new Lector();
+  const o = l.objeto(bruto, '$', ['version_esquema', 'nombre', 'criterios', 'parametros']);
+  if (!o) return { ok: false, errores: l.errores };
+  if (o.version_esquema !== VERSION_ESQUEMA) {
+    return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(o.version_esquema) }] };
+  }
+  const nombre = l.texto(o.nombre, '$.nombre');
+  const criterios = l.lista(o.criterios, '$.criterios', (e, r) => leerCriterio(l, e, r));
+  const parametros = l.lista(o.parametros, '$.parametros', (e, r) => leerParametro(l, e, r));
+  if (l.errores.length > 0 || nombre === null || !criterios || !parametros) return { ok: false, errores: l.errores };
+  return { ok: true, coleccion: { version_esquema: VERSION_ESQUEMA, nombre, criterios, parametros } };
+}
+
+/** El fichero de una colección: JSON legible, con dos espacios de sangría. */
+export function serializarColeccion(c: ColeccionParametrosVia): string {
+  return JSON.stringify(c, null, 2) + '\n';
+}

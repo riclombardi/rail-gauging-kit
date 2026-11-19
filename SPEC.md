@@ -75,6 +75,24 @@ Un trabajo **copia** los datos que usa de otros ficheros o de las bibliotecas, e
 - Cada elemento de biblioteca tiene un identificador estable y una versión; su huella permite detectar cambios.
 - Nunca se escriben valores normativos en el código: todos salen de las bibliotecas.
 
+### Colecciones de parámetros de vía
+
+La biblioteca de parámetros de vía guarda **colecciones**, como se cargaban normativas distintas en alineaciones-planta: por ejemplo "standard" u otras experimentales. Cada colección es un fichero JSON (`src/core/parametrosVia/`) con:
+
+- **Criterios**, declarados una vez para toda la colección y en un orden fijo: de **lista**, con valores cerrados (tipo de vía: sin balasto, balasto en mal estado, balasto en buen estado; lado: interior, exterior), y de **intervalos**, para magnitudes numéricas como la velocidad, con un mínimo desde el que empieza el primer tramo.
+- **Parámetros** (`T_voie`, `T_D`, `T_osc`...), cada uno con su nombre, su unidad y un **árbol** que usa solo los criterios de los que depende, siempre en el orden de la colección y una sola vez por camino. Un criterio que no aparece en el árbol de un parámetro vale para todos sus valores: un parámetro sin criterios es un único valor.
+- En un criterio de lista, cada **rama** cubre uno o varios valores (por ejemplo, las dos clases de balasto a la vez) y entre todas los reparten sin huecos ni repeticiones.
+- En un criterio de intervalos, los **tramos** son contiguos y crecientes desde el mínimo: cada uno acaba en `hasta`, que pertenece a ese tramo si `incluido` y al siguiente si no, como en alineaciones-planta. Solo el último puede quedar abierto y abarcar todo lo que queda por encima. Fuera de los tramos no hay valor.
+- Las hojas del árbol son números.
+
+**Validación** (`problemasColeccion`): identificadores repetidos, criterios desconocidos, fuera de orden o de otro tipo, valores sin rama o en varias, ramas vacías, tramos vacíos, decrecientes o abiertos antes del final, y valores no numéricos. Cada problema es un código con el parámetro y el camino del árbol donde está.
+
+**Consulta** (`prepararConsulta`): cada árbol se convierte una sola vez en una función, con los criterios de lista como índice de acceso directo. Un escenario da el valor de cada criterio (`{ tipo_via: "balasto_mal", lado: "exterior", V: 120 }`), y cada parámetro solo pide los de su camino. `resolverEscenario` resuelve todos los parámetros de una vez y devuelve los valores y los errores por separado. Cada valor viene con el camino del árbol del que sale, para enseñar su origen. Lo previsto es resolver una vez por escenario y lado, no por punto: el tipo de vía es fijo en cada línea y el cálculo reparte el lado al 50 % entre interior y exterior, así que basta con dos resoluciones.
+
+**Fichero** (`leerColeccion`, `serializarColeccion`): JSON legible con `version_esquema`. La lectura comprueba la forma, rechaza las claves desconocidas y da cada error con su ruta dentro del JSON. Los problemas de contenido se comprueban aparte, para que el editor pueda abrir una colección a medio hacer.
+
+`K` y `k` irán en una tabla aparte, porque tienen otras particularidades.
+
 ### Fórmulas
 
 Un valor de biblioteca es un número o una fórmula en las variables que declara su tabla (`src/core/formula.ts`, adaptado del procesador de fórmulas de alineaciones-planta).
@@ -150,7 +168,7 @@ Antes de escribir la aplicación se probó la arquitectura en un equipo personal
 ## 14. Decisiones pendientes
 
 - Alcance de la primera versión (sección 3).
-- Formato de las bibliotecas: estructura de los contornos de referencia y sus reglas, y de los parámetros de vía.
+- Formato de la biblioteca de contornos de referencia y sus reglas, y de la tabla de `K` y `k`.
 - Extensiones de los ficheros de trabajo y de biblioteca.
 - Qué contornos, reglas y parámetros de vía se distribuyen con la aplicación.
 - Framework de interfaz.
