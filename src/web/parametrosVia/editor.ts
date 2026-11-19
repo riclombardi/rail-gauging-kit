@@ -8,9 +8,9 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
 
 /**
  * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
- * La descripción de un grupo es 3/2 de la de sus parámetros.
+ * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
  */
-const ANCHO = { grupo: 165, descripcion: 110, parametro: 160, velocidad: 172, valor: 80 } as const;
+const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 172, valor: 80 } as const;
 import {
   activarDependencia,
   cambiarHasta,
