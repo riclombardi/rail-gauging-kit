@@ -1,11 +1,12 @@
 # Compila free-rail-gauging en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
 # cuando la versión de src-tauri/tauri.conf.json aún no está publicada. Antes pasa las pruebas.
-# Para publicar una versión nueva basta con subir esa versión (y las de Cargo.toml y package.json).
+# Se lanza al subir a main o a mano (pestaña Actions). Las versiones de prueba de la rama de trabajo se
+# compilan en la sesión con cargo-xwin, sin gastar minutos (CLAUDE.md, «Publicación»).
 name: Aplicación
 
 on:
   push:
-    branches: [main, parametros-via]
+    branches: [main]
     paths:
       - 'src/**'
       - 'src-tauri/**'

@@ -23,3 +23,6 @@ desktop.ini
 src-tauri/target/
 src-tauri/gen/
 src-tauri/icons/
+
+# Instaladores compilados en la sesión (scripts/instalador-windows.sh)
+salida/

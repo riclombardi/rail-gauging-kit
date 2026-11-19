@@ -81,7 +81,10 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 ## Publicación
 
-`.github/workflows/app.yml` compila la aplicación en Windows (tras pasar las pruebas) y publica su instalador como pre-release `app-vX.Y.Z` cuando la versión de `src-tauri/tauri.conf.json` aún no está publicada. Se lanza al subir cambios a `main` o a `parametros-via`. Para publicar una versión nueva hay que subir la versión en `tauri.conf.json`, `Cargo.toml` y `package.json`. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
+- **Versiones de prueba**: se compilan en la sesión, desde Linux y sin gastar minutos de GitHub Actions, con `scripts/instalador-windows.sh` (cargo-xwin, LLVM y makensis). Deja el instalador en `salida/`, y se envía al usuario dentro de un zip, porque la app no ofrece descargar un `.exe` suelto. cargo-xwin descarga las librerías de Windows de `aka.ms` y `download.visualstudio.microsoft.com`: el entorno «free-rail-gauging» de las sesiones en la nube permite esos dos servidores.
+- **Versiones publicadas**: `.github/workflows/app.yml` comprueba la versión en Linux y solo si `src-tauri/tauri.conf.json` tiene una versión aún no publicada compila en Windows (tras pasar las pruebas) y crea la pre-release `app-vX.Y.Z`. Se lanza al subir a `main` o a mano.
+- Para una versión nueva hay que subirla en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`).
+- Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
 
 ## Git
 
