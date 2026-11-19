@@ -124,7 +124,7 @@ AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para pr
 
 ## 13. Pruebas de entorno
 
-Antes de escribir la aplicación se probó la arquitectura en un equipo personal y en el equipo corporativo, con kits publicados como pre-release en GitHub. El código de los kits está en el historial de Git (ramas `prueba-entorno` y `prueba-tauri`, ya integradas y eliminadas).
+Antes de escribir la aplicación se probó la arquitectura en un equipo personal y en el equipo corporativo, con kits publicados como pre-release en GitHub. El código de los kits está en el historial de Git de `main`, donde se integraron las ramas `prueba-entorno` y `prueba-tauri`.
 
 **Servidor local con Node y la interfaz en el navegador** (kits `prueba-entorno` 0.1.0 a 0.9.0):
 
