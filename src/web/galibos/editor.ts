@@ -23,7 +23,7 @@ import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type
 import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
-import { nombresDePuntos, puntoDelEje } from '../../core/galibos/reglas';
+import { nombresDePuntos, puntoDelEje, puntosCompletos } from '../../core/galibos/reglas';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
@@ -478,7 +478,7 @@ export class EditorGalibos implements Seccion {
     this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
-    if (this.seleccionado !== null && this.seleccionado > this.galibo.puntos.length) this.seleccionado = null; // el último es el punto del eje, deducido
+    if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // el último puede ser el punto del eje, deducido
     this.tipo.value = this.galibo.tipo;
     this.pintarDibujo();
     vaciar(this.tabla);
@@ -504,7 +504,7 @@ export class EditorGalibos implements Seccion {
     const deEsteGalibo = problemas.filter((p) => p.donde.galibo === this.indice && PROBLEMAS_EN_PUNTO.has(p.codigo));
     const celdaConProblema = (k: number, c: Coordenada) => deEsteGalibo.find((p) => p.donde.punto === k && (p.donde.coordenada === c || p.codigo === 'punto_repetido'));
     const puntos = this.galibo.puntos;
-    const nombres = nombresDePuntos(puntos);
+    const nombres = nombresDePuntos(puntos, this.galibo.tipo);
     const filas = puntos.map((p, k) => {
       const celda = (coordenada: Coordenada) => {
         const problema = celdaConProblema(k, coordenada);
@@ -524,7 +524,7 @@ export class EditorGalibos implements Seccion {
         el('td', {}));
     });
     // El punto del eje, que cierra el contorno, se deduce del PT: se ve, pero no se edita.
-    const eje = puntoDelEje(puntos);
+    const eje = puntoDelEje(puntos, this.galibo.tipo);
     if (eje) {
       const k = puntos.length;
       const fijo = (valor: number) => el('td', { class: 'valor derivado', title: t('galibos.tabla.derivado') }, numeroConMinimoDecimales(valor, DECIMALES, separadorDecimal()));

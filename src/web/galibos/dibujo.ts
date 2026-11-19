@@ -71,21 +71,22 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], tipo: TipoGalibo, 
   }
 
   if (puntos.length > 0) {
-    const contorno = contornoCompleto(puntos);
+    const contorno = contornoCompleto(puntos, tipo);
     svg.append(nodo('polygon', { points: lista(contorno), class: 'relleno-galibo' }), nodo('polyline', { points: lista(contorno), class: 'contorno-galibo' }));
   }
 
-  // Todos los puntos son círculos huecos; los que tienen nombre (P, PT), algo más grandes. A la derecha de cada uno,
-  // su número en la tabla y, si lo tiene, su nombre, con el mismo color y grosor. El último es el punto del eje.
+  // Todos los puntos son círculos huecos del mismo tamaño, tengan nombre o no. A la derecha de cada uno, su número en
+  // la tabla y, si lo tiene, su nombre entre paréntesis (`7 (PT)`), con el mismo color y grosor. Si hay punto del eje,
+  // es el último.
   const marcados = nodo('g', { class: 'puntos' });
-  const nombres = nombresDePuntos(puntos);
-  puntosCompletos(puntos).forEach((p, k) => {
+  const nombres = nombresDePuntos(puntos, tipo);
+  puntosCompletos(puntos, tipo).forEach((p, k) => {
     const nombre = (nombres[k] ?? []).join('/');
     for (const x of p.b === 0 ? [0] : [-p.b, p.b]) {
-      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.03, class: nombre !== '' ? 'punto punto-nombrado' : 'punto' }));
+      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.03, class: 'punto' }));
       if (k === seleccionado) marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.07, class: 'punto-seleccionado' }));
     }
-    marcados.append(nodo('text', { x: p.b, y: -p.h, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, nombre === '' ? String(k + 1) : `${k + 1} ${nombre}`));
+    marcados.append(nodo('text', { x: p.b, y: -p.h, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, nombre === '' ? String(k + 1) : `${k + 1} (${nombre})`));
   });
   svg.append(marcados);
   return svg;

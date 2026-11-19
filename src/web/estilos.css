@@ -250,7 +250,6 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
    editor en el <svg> al cambiar la vista), y `px` en un SVG son sus unidades, es decir, metros. */
 .dibujo-galibo { --u: 0.01; }
 .dibujo-galibo .punto { fill: var(--superficie); stroke: var(--acento); stroke-width: 1.4; r: calc(var(--u) * 3px); }
-.dibujo-galibo .punto-nombrado { r: calc(var(--u) * 5px); }
 .dibujo-galibo .punto-seleccionado { fill: none; stroke: var(--peligro); stroke-width: 2; r: calc(var(--u) * 8px); }
 .dibujo-galibo text { font-family: var(--fuente); fill: var(--suave); font-size: calc(var(--u) * 11px); }
 .dibujo-galibo .numero-b { text-anchor: middle; transform: translate(0, calc(var(--u) * 14px)); }

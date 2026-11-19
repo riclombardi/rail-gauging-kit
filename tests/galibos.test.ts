@@ -18,7 +18,7 @@ import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos }
 import { alturaMarcada, contornoCompleto, marcas, rangoDeDibujo } from '../src/core/galibos/geometria';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
 import { CONDICIONES_ORDEN, respetaOrden, rompeOrden } from '../src/core/galibos/orden';
-import { nombresDePuntos, posicionP, posicionPT, puntoDelEje, puntosCompletos } from '../src/core/galibos/reglas';
+import { nombresDePuntos, posicionP, posicionPT, puntoDelEje, puntosCompletos, tienePuntosPPT } from '../src/core/galibos/reglas';
 import { ALTURA_DE_SEPARACION, enRango, rangoDe, RANGO_B, RANGOS_H } from '../src/core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta } from '../src/core/galibos/vista';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
@@ -59,9 +59,9 @@ describe('colección de gálibos de ejemplo', () => {
   it('el punto del eje se deduce del PT: b = 0 y la altura máxima, la del último punto de la tabla de partida', () => {
     const alturas: Record<string, number> = { G1: 4.31, G2: 4.68, GA: 4.35, GB: 4.35, GC: 4.7, GEA16: 4.35, GEB16: 4.35, GEC16: 4.7, GHE16: 4.33 };
     for (const g of coleccion().galibos) {
-      expect(puntoDelEje(g.puntos), g.nombre).toEqual({ b: 0, h: alturas[g.nombre] });
-      expect(puntosCompletos(g.puntos)).toHaveLength(g.puntos.length + 1);
-      expect(puntosCompletos(g.puntos).at(-1)).toEqual(puntoDelEje(g.puntos));
+      expect(puntoDelEje(g.puntos, g.tipo), g.nombre).toEqual({ b: 0, h: alturas[g.nombre] });
+      expect(puntosCompletos(g.puntos, g.tipo)).toHaveLength(g.puntos.length + 1);
+      expect(puntosCompletos(g.puntos, g.tipo).at(-1)).toEqual(puntoDelEje(g.puntos, g.tipo));
     }
   });
 
@@ -76,16 +76,16 @@ describe('reglas que dan nombre a los puntos', () => {
   });
 
   it('cada punto guardado lleva su nombre: casi todos ninguno, y el del eje tampoco', () => {
-    const nombres = nombresDePuntos(coleccion().galibos[0]!.puntos);
+    const nombres = nombresDePuntos(coleccion().galibos[0]!.puntos, 'partes_altas');
     expect(nombres.map((n) => n.join('/'))).toEqual(['', '', '', 'P', '', '', 'PT']);
   });
 
   it('el punto del eje sigue al PT cuando este cambia, y no existe sin puntos válidos', () => {
     const c = escribirCoordenada(coleccion(), 0, 6, 'h', 4.5);
-    expect(puntoDelEje(c.galibos[0]!.puntos)).toEqual({ b: 0, h: 4.5 });
-    expect(puntoDelEje([])).toBeNull();
-    expect(puntosCompletos([])).toEqual([]);
-    expect(puntoDelEje([{ b: Number.NaN, h: 1 }])).toBeNull();
+    expect(puntoDelEje(c.galibos[0]!.puntos, 'partes_altas')).toEqual({ b: 0, h: 4.5 });
+    expect(puntoDelEje([], 'partes_altas')).toBeNull();
+    expect(puntosCompletos([], 'partes_altas')).toEqual([]);
+    expect(puntoDelEje([{ b: Number.NaN, h: 1 }], 'partes_altas')).toBeNull();
   });
 
   it('se recalculan al cambiar el gálibo: P y PT siguen a los puntos, no a su posición', () => {
@@ -97,14 +97,14 @@ describe('reglas que dan nombre a los puntos', () => {
 
   it('un mismo punto puede ser P y PT, y los empates los gana el primero', () => {
     const rectangulo = [{ b: 1, h: 0 }, { b: 1, h: 2 }, { b: 0, h: 2 }];
-    expect(nombresDePuntos(rectangulo).map((n) => n.join('/'))).toEqual(['', 'P/PT', '']);
+    expect(nombresDePuntos(rectangulo, 'partes_altas').map((n) => n.join('/'))).toEqual(['', 'P/PT', '']);
     expect(posicionP([{ b: 1, h: 2 }, { b: 1, h: 2 }])).toBe(0);
   });
 
   it('sin puntos válidos no hay P ni PT, y los puntos con un valor que no es número se ignoran', () => {
     expect([posicionP([]), posicionPT([])]).toEqual([null, null]);
     expect(posicionP([{ b: Number.NaN, h: 1 }, { b: 1, h: 1 }])).toBe(1);
-    expect(nombresDePuntos([{ b: Number.NaN, h: Number.NaN }])).toEqual([[]]);
+    expect(nombresDePuntos([{ b: Number.NaN, h: Number.NaN }], 'partes_altas')).toEqual([[]]);
   });
 });
 
@@ -253,6 +253,32 @@ describe('rangos de las coordenadas según el tipo', () => {
     expect(problemasColeccion(cambiarTipo(c, 0, 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
   });
 
+});
+
+describe('P y PT solo existen en las partes altas', () => {
+  const puntos = coleccion().galibos[0]!.puntos;
+
+  it('solo las partes altas tienen puntos P y PT', () => {
+    expect(tienePuntosPPT('partes_altas')).toBe(true);
+    expect(tienePuntosPPT('partes_bajas')).toBe(false);
+    expect(tienePuntosPPT('pantografo')).toBe(false);
+  });
+
+  it('en las partes bajas y el pantógrafo ningún punto lleva nombre', () => {
+    for (const tipo of ['partes_bajas', 'pantografo'] as const) {
+      expect(nombresDePuntos(puntos, tipo).every((n) => n.length === 0), tipo).toBe(true);
+    }
+    expect(nombresDePuntos(puntos, 'partes_altas').some((n) => n.length > 0)).toBe(true);
+  });
+
+  it('sin PT no hay punto del eje: en las partes bajas y el pantógrafo el último punto se une con su simétrico', () => {
+    for (const tipo of ['partes_bajas', 'pantografo'] as const) {
+      expect(puntoDelEje(puntos, tipo), tipo).toBeNull();
+      expect(puntosCompletos(puntos, tipo), tipo).toHaveLength(puntos.length);
+    }
+    const c = contornoCompleto([{ b: 1, h: 1 }, { b: 0.5, h: 2 }], 'partes_bajas');
+    expect(c.map((p) => [p.x, p.h])).toEqual([[-1, 1], [-0.5, 2], [0.5, 2], [1, 1]]);
+  });
 });
 
 describe('condiciones de orden de los puntos según el tipo', () => {
@@ -425,7 +451,7 @@ describe('geometría del dibujo', () => {
 
   it('el contorno completo sube por la izquierda y baja por la derecha, pasando por el punto del eje, que no se repite', () => {
     const puntos = coleccion().galibos[4]!.puntos; // GC
-    const c = contornoCompleto(puntos);
+    const c = contornoCompleto(puntos, 'partes_altas');
     expect(puntos).toHaveLength(5);
     expect(c).toHaveLength(2 * puntos.length + 1);
     expect(c[0]).toEqual({ x: -1.62, h: 0.4 });
@@ -434,9 +460,9 @@ describe('geometría del dibujo', () => {
   });
 
   it('sigue los puntos en el orden de la lista y se cierra en el eje, a la altura del PT', () => {
-    const c = contornoCompleto([{ b: 1, h: 1 }, { b: 0.5, h: 2 }]);
+    const c = contornoCompleto([{ b: 1, h: 1 }, { b: 0.5, h: 2 }], 'partes_altas');
     expect(c.map((p) => [p.x, p.h])).toEqual([[-1, 1], [-0.5, 2], [0, 2], [0.5, 2], [1, 1]]);
-    const cambiado = contornoCompleto([{ b: 0.5, h: 2 }, { b: 1, h: 1 }]);
+    const cambiado = contornoCompleto([{ b: 0.5, h: 2 }, { b: 1, h: 1 }], 'partes_altas');
     expect(cambiado.map((p) => [p.x, p.h])).toEqual([[-0.5, 2], [-1, 1], [0, 2], [1, 1], [0.5, 2]]);
   });
 

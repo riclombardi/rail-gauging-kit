@@ -13,10 +13,11 @@ export interface PuntoPlano {
 
 /**
  * El contorno completo, siguiendo los puntos en el orden de la lista: sube por la mitad izquierda (la simétrica),
- * llega al punto del eje (`puntoDelEje`, deducido) y baja por la derecha.
+ * llega al punto del eje (`puntoDelEje`, deducido; las partes bajas y el pantógrafo no lo tienen, y su último punto
+ * se une con su simétrico) y baja por la derecha.
  */
-export function contornoCompleto(puntos: readonly PuntoGalibo[]): PuntoPlano[] {
-  const derecha = puntosCompletos(puntos).map((p): PuntoPlano => ({ x: p.b, h: p.h }));
+export function contornoCompleto(puntos: readonly PuntoGalibo[], tipo: TipoGalibo): PuntoPlano[] {
+  const derecha = puntosCompletos(puntos, tipo).map((p): PuntoPlano => ({ x: p.b, h: p.h }));
   const izquierda = derecha.map((p): PuntoPlano => ({ x: p.x === 0 ? 0 : -p.x, h: p.h }));
   const bajada = [...derecha].reverse();
   const enElEje = derecha.at(-1)?.x === 0;
