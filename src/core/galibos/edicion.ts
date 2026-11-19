@@ -1,6 +1,7 @@
 // Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
+import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from './modelo';
 
 export type CodigoEdicion =
@@ -11,7 +12,7 @@ export type CodigoEdicion =
   | 'punto_inexistente'
   | 'puntos_minimos'
   | 'valor_no_valido'
-  | 'valor_negativo'
+  | 'fuera_de_rango'
   | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {
@@ -93,18 +94,18 @@ function puntoEn(g: Galibo, k: number): void {
   if (!g.puntos[k]) throw new ErrorEdicionGalibos('punto_inexistente', String(k));
 }
 
-/** Las coordenadas son números finitos y no negativas: `b` es una distancia y `h` una altura sobre el plano de rodadura. */
-function exigirCoordenada(valor: number): void {
+/** Una coordenada es un número dentro del rango que le corresponde al tipo del gálibo (`rangos.ts`). */
+function exigirCoordenada(tipo: TipoGalibo, coordenada: Coordenada, valor: number): void {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
-  if (valor < 0) throw new ErrorEdicionGalibos('valor_negativo');
+  if (!enRango(valor, rangoDe(tipo, coordenada))) throw new ErrorEdicionGalibos('fuera_de_rango', coordenada);
 }
 
-/** Escribe una coordenada (`b` o `h`) del punto `k` del gálibo `i`. */
+/** Escribe una coordenada (`b` o `h`) del punto `k` del gálibo `i`, que debe estar en el rango de su tipo. */
 export function escribirCoordenada(c: ColeccionGalibos, i: number, k: number, coordenada: Coordenada, valor: number): ColeccionGalibos {
   if (!COORDENADAS.includes(coordenada)) throw new ErrorEdicionGalibos('valor_no_valido', coordenada);
-  exigirCoordenada(valor);
   return cambiarGalibo(c, i, (g) => {
     puntoEn(g, k);
+    exigirCoordenada(g.tipo, coordenada, valor);
     return { ...g, puntos: g.puntos.map((p, j) => (j === k ? { ...p, [coordenada]: valor } : p)) };
   });
 }

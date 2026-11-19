@@ -262,8 +262,8 @@
     "punto_inexistente": "That point does not exist.",
     "puntos_minimos": "A gauge needs at least two points.",
     "valor_no_valido": "The value must be a number.",
-    "valor_negativo": "The value cannot be negative.",
-    "tipo_no_valido": "That gauge type does not exist."
+    "tipo_no_valido": "That gauge type does not exist.",
+    "fuera_de_rango": "Outside the range of this gauge type: {rango}."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -271,7 +271,7 @@
     "galibo_repetido": "Several gauges are called “{detalle}”.",
     "pocos_puntos": "The gauge “{detalle}” needs at least two points.",
     "valor_no_valido": "A value is not a number.",
-    "valor_negativo": "A value is negative.",
-    "punto_repetido": "This point is the same as the previous one."
+    "punto_repetido": "This point is the same as the previous one.",
+    "fuera_de_rango": "A value is outside the range of its gauge type: {rango}."
   }
 }

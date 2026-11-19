@@ -1,12 +1,16 @@
-// Dibujo de un gálibo en SVG (SPEC.md, sección 6). No es interactivo: se vuelve a dibujar entero con cada
-// cambio. La geometría (el contorno completo y los límites de la vista) viene del núcleo; aquí solo se traduce a
-// elementos. El rango es fijo (`RANGO`: 2 m a cada lado del eje y de 0 a 5 m de alto). Las coordenadas del SVG son
-// metros, con el eje vertical invertido (y = -h), y el grosor de las líneas no depende de la escala
-// (`vector-effect`, en la hoja de estilos).
-import { contornoCompleto, marcas, RANGO } from '../../core/galibos/geometria';
-import { viewBoxDe, type Vista } from '../../core/galibos/vista';
+// Dibujo de un gálibo en SVG (SPEC.md, sección 6). No se edita: se vuelve a dibujar entero con cada cambio. La
+// geometría (el contorno completo, el rango y la vista) viene del núcleo; aquí solo se traduce a elementos. Las
+// coordenadas del SVG son metros, con el eje vertical invertido (y = -h).
+//
+// El zoom cambia el `viewBox`, y con él la escala. Lo que debe verse siempre del mismo tamaño (el grosor de las
+// líneas, los números, las letras y los puntos) no se dimensiona en metros: las líneas llevan `vector-effect`, y lo
+// demás se da en píxeles de pantalla en la hoja de estilos, multiplicando por `--u` (metros por píxel), que el
+// editor actualiza al cambiar la vista (`metrosPorPixel`). Los desplazamientos de las etiquetas respecto a su punto
+// también van en píxeles (`transform`), para que no se alejen del punto al ampliar.
+import { contornoCompleto, marcas, type RangoDibujo } from '../../core/galibos/geometria';
 import type { PuntoGalibo } from '../../core/galibos/modelo';
 import { nombresDePuntos } from '../../core/galibos/reglas';
+import { viewBoxDe, type Vista } from '../../core/galibos/vista';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -37,17 +41,12 @@ const marca = (valor: number) => (Number.isInteger(valor) ? String(valor) : valo
 /**
  * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre
  * una cuadrícula cada 0,5 m, con el eje de vía, el plano de rodadura (h = 0) y los puntos numerados como en la
- * tabla. `vista` es la parte que se ve (el zoom). `seleccionado` es el punto de la tabla en el que está la persona; los puntos con nombre (P, PT, que dan
- * las reglas de `reglas.ts`) se rotulan.
+ * tabla. `rango` es lo que abarca el dibujo y `vista` la parte que se ve (el zoom). `seleccionado` es el punto de la
+ * tabla en el que está la persona; los puntos con nombre (P, PT, que dan las reglas de `reglas.ts`) se rotulan.
  */
-export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, vista: Vista, etiquetas: EtiquetasDibujo): SVGSVGElement {
-  const { semiancho, alto } = RANGO;
-  const svg = nodo('svg', {
-    viewBox: viewBoxDe(vista),
-    class: 'dibujo-galibo',
-    role: 'img',
-    'aria-label': etiquetas.titulo,
-  });
+export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, vista: Vista, rango: RangoDibujo, etiquetas: EtiquetasDibujo): SVGSVGElement {
+  const { semiancho, alto } = rango;
+  const svg = nodo('svg', { viewBox: viewBoxDe(vista), class: 'dibujo-galibo', role: 'img', 'aria-label': etiquetas.titulo });
 
   const verticales = marcas(semiancho, 0.5);
   const horizontales = marcas(alto, 0.5);
@@ -57,10 +56,10 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: numb
   svg.append(rejilla);
 
   const numeros = nodo('g', { class: 'numeros' });
-  for (const b of verticales.filter((v) => Number.isInteger(v))) for (const x of b === 0 ? [0] : [-b, b]) numeros.append(nodo('text', { x, y: 0.2, 'text-anchor': 'middle', class: 'numero' }, marca(b)));
-  for (const h of horizontales.filter((v) => Number.isInteger(v) && v > 0)) numeros.append(nodo('text', { x: -semiancho - 0.06, y: -h + 0.04, 'text-anchor': 'end', class: 'numero' }, marca(h)));
-  numeros.append(nodo('text', { x: semiancho, y: 0.36, 'text-anchor': 'end', class: 'titulo-eje' }, etiquetas.ejeB));
-  numeros.append(nodo('text', { x: -semiancho - 0.06, y: -alto - 0.08, 'text-anchor': 'end', class: 'titulo-eje' }, etiquetas.ejeH));
+  for (const b of verticales.filter((v) => Number.isInteger(v))) for (const x of b === 0 ? [0] : [-b, b]) numeros.append(nodo('text', { x, y: 0, class: 'numero numero-b' }, marca(b)));
+  for (const h of horizontales.filter((v) => Number.isInteger(v) && v > 0)) numeros.append(nodo('text', { x: -semiancho, y: -h, class: 'numero numero-h' }, marca(h)));
+  numeros.append(nodo('text', { x: semiancho, y: 0, class: 'titulo-eje titulo-eje-b' }, etiquetas.ejeB));
+  numeros.append(nodo('text', { x: -semiancho, y: -alto, class: 'titulo-eje titulo-eje-h' }, etiquetas.ejeH));
   svg.append(numeros);
 
   svg.append(linea(0, 0, 0, -alto, 'eje-via'), linea(-semiancho, 0, semiancho, 0, 'plano-rodadura'));
@@ -76,12 +75,12 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: numb
     const nombre = (nombres[k] ?? []).join('/');
     const nombrado = nombre !== '';
     for (const x of p.b === 0 ? [0] : [-p.b, p.b]) {
-      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: nombrado ? 0.04 : 0.025, class: nombrado ? 'punto punto-nombrado' : 'punto' }));
-      if (k === seleccionado) marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.075, class: 'punto-seleccionado' }));
+      marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.03, class: nombrado ? 'punto punto-nombrado' : 'punto' }));
+      if (k === seleccionado) marcados.append(nodo('circle', { cx: x, cy: -p.h, r: 0.07, class: 'punto-seleccionado' }));
     }
     // En la mitad derecha, el número de la fila de la tabla y, si lo tiene, el nombre del punto.
-    marcados.append(nodo('text', { x: p.b + 0.06, y: -p.h - 0.05, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, String(k + 1)));
-    if (nombrado) marcados.append(nodo('text', { x: p.b + 0.06, y: -p.h + 0.15, class: 'nombre-punto-dibujo' }, nombre));
+    marcados.append(nodo('text', { x: p.b, y: -p.h, class: k === seleccionado ? 'indice indice-seleccionado' : 'indice' }, String(k + 1)));
+    if (nombrado) marcados.append(nodo('text', { x: p.b, y: -p.h, class: 'nombre-punto-dibujo' }, nombre));
   });
   svg.append(marcados);
   return svg;

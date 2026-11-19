@@ -1,6 +1,7 @@
 // Problemas de una colección de gálibos. Un gálibo sin problemas se puede dibujar y usar en los cálculos. Los
 // problemas son códigos con su ubicación, y los traduce la interfaz.
 import { PUNTOS_MINIMOS } from './edicion';
+import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo } from './modelo';
 
 export type CodigoProblema =
@@ -9,7 +10,7 @@ export type CodigoProblema =
   | 'galibo_repetido'
   | 'pocos_puntos'
   | 'valor_no_valido'
-  | 'valor_negativo'
+  | 'fuera_de_rango'
   | 'punto_repetido';
 
 export interface Ubicacion {
@@ -28,10 +29,7 @@ export interface Problema {
 }
 
 /** Problemas que el editor señala en la propia celda o fila de la tabla de puntos, y no repite en la lista. */
-export const PROBLEMAS_EN_PUNTO: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>(['valor_no_valido', 'valor_negativo', 'punto_repetido']);
-
-/** Una coordenada es válida si es un número finito y no negativo. */
-export const esCoordenadaValida = (valor: number): boolean => Number.isFinite(valor) && valor >= 0;
+export const PROBLEMAS_EN_PUNTO: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>(['valor_no_valido', 'fuera_de_rango', 'punto_repetido']);
 
 function problemasPunto(g: Galibo, i: number): Problema[] {
   const problemas: Problema[] = [];
@@ -39,7 +37,7 @@ function problemasPunto(g: Galibo, i: number): Problema[] {
     for (const coordenada of COORDENADAS) {
       const valor = p[coordenada];
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { galibo: i, punto: k, coordenada } });
-      else if (valor < 0) problemas.push({ codigo: 'valor_negativo', donde: { galibo: i, punto: k, coordenada } });
+      else if (!enRango(valor, rangoDe(g.tipo, coordenada))) problemas.push({ codigo: 'fuera_de_rango', donde: { galibo: i, punto: k, coordenada } });
     }
     const anterior = g.puntos[k - 1];
     if (anterior && anterior.b === p.b && anterior.h === p.h) problemas.push({ codigo: 'punto_repetido', donde: { galibo: i, punto: k } });

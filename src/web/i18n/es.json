@@ -262,8 +262,8 @@
     "punto_inexistente": "Ese punto no existe.",
     "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
     "valor_no_valido": "El valor debe ser un número.",
-    "valor_negativo": "El valor no puede ser negativo.",
-    "tipo_no_valido": "Ese tipo de gálibo no existe."
+    "tipo_no_valido": "Ese tipo de gálibo no existe.",
+    "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -271,7 +271,7 @@
     "galibo_repetido": "Hay varios gálibos llamados «{detalle}».",
     "pocos_puntos": "El gálibo «{detalle}» necesita al menos dos puntos.",
     "valor_no_valido": "Hay un valor que no es un número.",
-    "valor_negativo": "Hay un valor negativo.",
-    "punto_repetido": "Este punto coincide con el anterior."
+    "punto_repetido": "Este punto coincide con el anterior.",
+    "fuera_de_rango": "Hay un valor fuera del rango de su tipo de gálibo: {rango}."
   }
 }

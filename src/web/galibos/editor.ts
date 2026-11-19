@@ -3,7 +3,7 @@
 // su dibujo (que no se edita) y a la derecha la tabla de sus puntos: las coordenadas b y h se escriben, y el
 // nombre del punto (P, PT) solo se muestra, porque lo dan las reglas de `reglas.ts`. Cada gesto
 // llama a una edición del núcleo y se repinta todo, recuperando el foco del campo en el que se estaba.
-import { formatearNumero, leerNumero, numeroConMinimoDecimales } from '../../core/formato';
+import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import {
   anadirGalibo,
@@ -20,9 +20,11 @@ import {
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
 import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from '../../core/galibos/modelo';
-import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, PASO_ZOOM, VISTA_COMPLETA, viewBoxDe, type Vista } from '../../core/galibos/vista';
+import { rangoDeDibujo } from '../../core/galibos/geometria';
+import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
+import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
 import { nombresDePuntos } from '../../core/galibos/reglas';
-import { esCoordenadaValida, PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
+import { PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
@@ -32,6 +34,12 @@ import type { Seccion } from '../secciones/seccion';
 import { dibujarGalibo } from './dibujo';
 
 type CambioColeccion = (c: ColeccionGalibos) => ColeccionGalibos;
+
+/** El rango como se lee: `0,4 ≤ h ≤ 5 m` o `4 < h < 6,5 m`, con el separador decimal del idioma. */
+function textoRango(rango: Rango, coordenada: Coordenada): string {
+  const n = (valor: number) => numeroCompleto(valor, separadorDecimal());
+  return `${n(rango.min)} ${rango.minIncluido ? '≤' : '<'} ${coordenada} ${rango.maxIncluido ? '≤' : '<'} ${n(rango.max)} m`;
+}
 
 /** Decimales mínimos de las coordenadas, en metros: 1,62 se ve «1,620», y 1,6205 conserva todos los suyos. */
 const DECIMALES = 3;
@@ -66,7 +74,9 @@ export class EditorGalibos implements Seccion {
   /** Punto de la tabla en el que está la persona, que el dibujo resalta. */
   private seleccionado: number | null = null;
   /** La parte del dibujo que se ve (el zoom). Se conserva al cambiar de gálibo, para compararlos. */
-  private vista: Vista = VISTA_COMPLETA;
+  private vista: Vista = vistaCompleta(rangoDeDibujo('partes_altas'));
+  /** La vista completa con la que se calculó `vista`: cambia con el tipo de gálibo, y entonces el zoom vuelve a ver todo. */
+  private completaDeLaVista: Vista = this.vista;
 
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
   private readonly selector = new SelectorGrupo({
@@ -173,7 +183,11 @@ export class EditorGalibos implements Seccion {
     this.lienzo.addEventListener('pointermove', (ev) => this.alArrastrar(ev));
     this.lienzo.addEventListener('pointerup', (ev) => this.alTerminarArrastre(ev));
     this.lienzo.addEventListener('pointercancel', (ev) => this.alTerminarArrastre(ev));
-    this.lienzo.addEventListener('dblclick', () => this.aplicarVista(VISTA_COMPLETA));
+    this.lienzo.addEventListener('dblclick', () => this.aplicarVista(this.completaDeLaVista));
+    // El tamaño de los textos y puntos depende del ancho en pantalla del dibujo, que cambia con la ventana y al mostrar la sección.
+    const observador = new ResizeObserver(() => this.aplicarVista(this.vista));
+    observador.observe(this.lienzo);
+    this.oyentes.signal.addEventListener('abort', () => observador.disconnect());
     this.tabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.tabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
     this.tabla.addEventListener('focusin', (ev) => this.alSeleccionar(ev.target as HTMLElement));
@@ -193,10 +207,15 @@ export class EditorGalibos implements Seccion {
       hecho = true;
     } catch (e) {
       if (!(e instanceof ErrorEdicionGalibos)) throw e;
-      this.avisar(t(`edicionGalibos.${e.codigo}`, { detalle: e.detalle ?? '' }));
+      this.avisar(t(`edicionGalibos.${e.codigo}`, { detalle: e.detalle ?? '', rango: this.rangoEnTexto(e.detalle) }));
     }
     this.programarPintado();
     return hecho;
+  }
+
+  /** El rango de la coordenada (`b` o `h`) en el gálibo elegido, en texto; vacío si no se pide ninguna. */
+  private rangoEnTexto(coordenada: string | undefined, galibo: Galibo | undefined = this.galibo): string {
+    return galibo && (coordenada === 'b' || coordenada === 'h') ? textoRango(rangoDe(galibo.tipo, coordenada), coordenada) : '';
   }
 
   private elegirGalibo(i: number): void {
@@ -359,8 +378,11 @@ export class EditorGalibos implements Seccion {
   /** Muestra esa parte del dibujo, sin repintarlo: solo cambia el `viewBox`. */
   private aplicarVista(vista: Vista): void {
     this.vista = vista;
-    this.svg?.setAttribute('viewBox', viewBoxDe(vista));
-    const ampliacion = ampliacionDe(vista);
+    const svg = this.svg;
+    svg?.setAttribute('viewBox', viewBoxDe(vista));
+    // Textos y puntos con un tamaño fijo en pantalla: la hoja de estilos los da en píxeles por `--u` (metros por píxel).
+    svg?.style.setProperty('--u', String(metrosPorPixel(vista, this.lienzo.getBoundingClientRect().width)));
+    const ampliacion = ampliacionDe(vista, this.completaDeLaVista);
     this.botonAmpliar.disabled = ampliacion >= AMPLIACION_MAXIMA - 1e-9;
     this.botonReducir.disabled = ampliacion <= 1 + 1e-9;
     this.lienzo.classList.toggle('ampliado', ampliacion > 1 + 1e-9);
@@ -376,14 +398,14 @@ export class EditorGalibos implements Seccion {
   private alRodar(ev: WheelEvent): void {
     ev.preventDefault();
     const p = this.puntoDelDibujo(ev);
-    this.aplicarVista(ampliar(this.vista, Math.exp(-ev.deltaY * 0.002), p.x, p.y));
+    this.aplicarVista(ampliar(this.vista, Math.exp(-ev.deltaY * 0.002), p.x, p.y, this.completaDeLaVista));
   }
 
   private alPulsarZoom(destino: HTMLElement): void {
     const accion = destino.closest<HTMLElement>('button[data-zoom]')?.dataset.zoom;
     if (!accion) return;
     const centro = centroDe(this.vista);
-    this.aplicarVista(ampliar(this.vista, accion === 'ampliar' ? PASO_ZOOM : 1 / PASO_ZOOM, centro.x, centro.y));
+    this.aplicarVista(ampliar(this.vista, accion === 'ampliar' ? PASO_ZOOM : 1 / PASO_ZOOM, centro.x, centro.y, this.completaDeLaVista));
   }
 
   /** Último punto del arrastre, en píxeles, o null si no se está arrastrando. */
@@ -403,7 +425,7 @@ export class EditorGalibos implements Seccion {
     const dx = ((ev.clientX - this.arrastre.x) / caja.width) * this.vista.ancho;
     const dy = ((ev.clientY - this.arrastre.y) / caja.height) * this.vista.alto;
     this.arrastre = { x: ev.clientX, y: ev.clientY };
-    this.aplicarVista(desplazar(this.vista, -dx, -dy));
+    this.aplicarVista(desplazar(this.vista, -dx, -dy, this.completaDeLaVista));
   }
 
   private alTerminarArrastre(ev: PointerEvent): void {
@@ -460,8 +482,14 @@ export class EditorGalibos implements Seccion {
   }
 
   private pintarDibujo(): void {
+    const rango = rangoDeDibujo(this.galibo.tipo);
+    const completa = vistaCompleta(rango);
+    if (completa.alto !== this.completaDeLaVista.alto || completa.ancho !== this.completaDeLaVista.ancho) {
+      this.completaDeLaVista = completa;
+      this.vista = completa;
+    }
     vaciar(this.lienzo);
-    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.seleccionado, this.vista, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
+    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
     this.aplicarVista(this.vista);
   }
 
@@ -474,8 +502,8 @@ export class EditorGalibos implements Seccion {
     const filas = puntos.map((p, k) => {
       const celda = (coordenada: Coordenada) => {
         const problema = celdaConProblema(k, coordenada);
-        const invalida = problema !== undefined || !esCoordenadaValida(p[coordenada]);
-        const titulo = problema ? t(problema.codigo === 'punto_repetido' ? 'problemasGalibos.punto_repetido' : `edicionGalibos.${problema.codigo}`) : formatearNumero(p[coordenada], 6, separadorDecimal());
+        const invalida = problema !== undefined || !enRango(p[coordenada], rangoDe(this.galibo.tipo, coordenada));
+        const titulo = problema ? t(problema.codigo === 'punto_repetido' ? 'problemasGalibos.punto_repetido' : `edicionGalibos.${problema.codigo}`, { rango: this.rangoEnTexto(coordenada) }) : formatearNumero(p[coordenada], 6, separadorDecimal());
         return el('td', { class: `valor${invalida ? ' invalida' : ''}`, title: titulo },
           el('input', {
             type: 'text', inputmode: 'decimal', size: 7, value: numeroConMinimoDecimales(p[coordenada], DECIMALES, separadorDecimal()),
@@ -511,7 +539,7 @@ export class EditorGalibos implements Seccion {
     this.problemas.append(
       el('h2', {}, t('problemas.titulo')),
       el('p', {}, t('problemas.aviso')),
-      el('ul', {}, ...sinCelda.map((p) => el('li', {}, `${this.ubicacion(p)}: ${t(`problemasGalibos.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
+      el('ul', {}, ...sinCelda.map((p) => el('li', {}, `${this.ubicacion(p)}: ${t(`problemasGalibos.${p.codigo}`, { detalle: p.detalle ?? '', rango: this.rangoEnTexto(p.donde.coordenada, this.coleccion.galibos[p.donde.galibo ?? -1]) })}`))));
   }
 
   /** Dónde está un problema, en palabras: el gálibo y, si lo hay, el punto. */

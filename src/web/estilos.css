@@ -246,15 +246,21 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .dibujo-galibo .plano-rodadura { stroke: var(--texto); stroke-width: 1.6; }
 .dibujo-galibo .relleno-galibo { fill: var(--acento); fill-opacity: .08; stroke: none; }
 .dibujo-galibo .contorno-galibo { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-linejoin: round; }
-.dibujo-galibo .punto { fill: var(--superficie); stroke: var(--acento); stroke-width: 1.4; }
-.dibujo-galibo .punto-nombrado { fill: var(--acento); }
-.dibujo-galibo .punto-seleccionado { fill: none; stroke: var(--peligro); stroke-width: 2; }
-.dibujo-galibo text { font-family: var(--fuente); fill: var(--suave); font-size: 0.1px; }
-.dibujo-galibo .numero { font-size: 0.1px; }
-.dibujo-galibo .titulo-eje { font-size: 0.1px; font-style: italic; }
-.dibujo-galibo .indice { font-size: 0.09px; fill: var(--suave); }
+/* Tamaños en píxeles de pantalla, que no cambian con el zoom: `--u` son los metros que ocupa un píxel (lo pone el
+   editor en el <svg> al cambiar la vista), y `px` en un SVG son sus unidades, es decir, metros. */
+.dibujo-galibo { --u: 0.01; }
+.dibujo-galibo .punto { fill: var(--superficie); stroke: var(--acento); stroke-width: 1.4; r: calc(var(--u) * 3px); }
+.dibujo-galibo .punto-nombrado { fill: var(--acento); r: calc(var(--u) * 4.5px); }
+.dibujo-galibo .punto-seleccionado { fill: none; stroke: var(--peligro); stroke-width: 2; r: calc(var(--u) * 8px); }
+.dibujo-galibo text { font-family: var(--fuente); fill: var(--suave); font-size: calc(var(--u) * 11px); }
+.dibujo-galibo .numero-b { text-anchor: middle; transform: translate(0, calc(var(--u) * 14px)); }
+.dibujo-galibo .numero-h { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 4px)); }
+.dibujo-galibo .titulo-eje { font-style: italic; text-anchor: end; }
+.dibujo-galibo .titulo-eje-b { transform: translate(0, calc(var(--u) * 30px)); }
+.dibujo-galibo .titulo-eje-h { transform: translate(calc(var(--u) * -6px), calc(var(--u) * -9px)); }
+.dibujo-galibo .indice { font-size: calc(var(--u) * 10px); transform: translate(calc(var(--u) * 7px), calc(var(--u) * -6px)); }
 .dibujo-galibo .indice-seleccionado { fill: var(--peligro); font-weight: 700; }
-.dibujo-galibo .nombre-punto-dibujo { font-size: 0.11px; font-weight: 700; fill: var(--acento); }
+.dibujo-galibo .nombre-punto-dibujo { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--acento); transform: translate(calc(var(--u) * 7px), calc(var(--u) * 15px)); }
 
 .marco-puntos { justify-self: stretch; max-height: 640px; }
 .tabla-puntos { width: 100%; }
