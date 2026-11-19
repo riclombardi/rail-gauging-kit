@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   anadirGalibo,
+  cambiarTipo,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
@@ -17,6 +18,7 @@ import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos }
 import { contornoCompleto, marcas, RANGO } from '../src/core/galibos/geometria';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
 import { nombresDePuntos, posicionP, posicionPT } from '../src/core/galibos/reglas';
+import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, PASO_ZOOM, VISTA_COMPLETA, viewBoxDe } from '../src/core/galibos/vista';
 import { esCoordenadaValida, PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
@@ -107,6 +109,16 @@ describe('fichero de gálibos', () => {
     expect(leerColeccionGalibos(cambiado((j) => (j.version_esquema = 2)))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
   });
 
+  it('el tipo de cada gálibo es uno de los tres fijos', () => {
+    expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);
+    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].tipo = 'pantografo')))).toMatchObject({ ok: true });
+    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].tipo = 'otro')))).toEqual({
+      ok: false,
+      errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].tipo', esperado: '"partes_altas", "partes_bajas", "pantografo"' }],
+    });
+    expect(leerColeccionGalibos(cambiado((j) => delete j.galibos[0].tipo))).toMatchObject({ ok: false });
+  });
+
   it('rechaza claves desconocidas, como el nombre de un punto (que no se guarda) o un resultado, y tipos equivocados', () => {
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].resultado = 1)))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].resultado' }] });
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].puntos[3].nombre_punto = 'P')))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].puntos[3].nombre_punto' }] });
@@ -153,6 +165,25 @@ describe('ediciones de los puntos', () => {
     expect(c.galibos[0]!.puntos[0]!.h).toBe(1.17);
     const minimo = { ...c, galibos: [{ ...c.galibos[0]!, puntos: c.galibos[0]!.puntos.slice(0, 2) }] };
     expect(codigoDe(() => quitarPunto(minimo, 0, 0))).toBe('puntos_minimos');
+  });
+});
+
+describe('tipo de gálibo', () => {
+  it('se cambia entre los tres tipos, sin tocar el resto, y no admite otro', () => {
+    const c = coleccion();
+    const bajas = cambiarTipo(c, 1, 'partes_bajas');
+    expect(bajas.galibos[1]!.tipo).toBe('partes_bajas');
+    expect(bajas.galibos[1]!.puntos).toBe(c.galibos[1]!.puntos);
+    expect(bajas.galibos[0]).toBe(c.galibos[0]);
+    expect(cambiarTipo(c, 0, 'pantografo').galibos[0]!.tipo).toBe('pantografo');
+    expect(codigoDe(() => cambiarTipo(c, 0, 'otro' as never))).toBe('tipo_no_valido');
+    expect(codigoDe(() => cambiarTipo(c, 99, 'pantografo'))).toBe('galibo_inexistente');
+  });
+
+  it('un gálibo nuevo es de partes altas, y un duplicado conserva el tipo', () => {
+    expect(galiboNuevo('X').tipo).toBe('partes_altas');
+    const c = duplicarGalibo(cambiarTipo(coleccion(), 0, 'pantografo'), 0);
+    expect(c.galibos[1]!.tipo).toBe('pantografo');
   });
 });
 
@@ -268,5 +299,59 @@ describe('geometría del dibujo', () => {
   it('las marcas de la cuadrícula van de 0 a donde llega, cada paso', () => {
     expect(marcas(2, 0.5)).toEqual([0, 0.5, 1, 1.5, 2]);
     expect(marcas(1.9, 0.5)).toEqual([0, 0.5, 1, 1.5]);
+  });
+});
+
+describe('zoom del dibujo', () => {
+  const entero = VISTA_COMPLETA;
+
+  it('la vista completa cubre el rango con un margen y su ampliación es 1', () => {
+    expect(entero).toEqual({ x: -2.4, y: -5.25, ancho: 4.8, alto: 5.65 });
+    expect(ampliacionDe(entero)).toBe(1);
+    expect(viewBoxDe(entero)).toBe('-2.4 -5.25 4.8 5.65');
+  });
+
+  it('ampliar deja fijo el punto del dibujo que está bajo el ratón y conserva la proporción', () => {
+    const v = ampliar(entero, 2, 1, -3);
+    expect(ampliacionDe(v)).toBeCloseTo(2);
+    expect(v.alto / v.ancho).toBeCloseTo(entero.alto / entero.ancho);
+    // El punto (1, -3) ocupa la misma fracción de la vista antes y después.
+    expect((1 - v.x) / v.ancho).toBeCloseTo((1 - entero.x) / entero.ancho);
+    expect((-3 - v.y) / v.alto).toBeCloseTo((-3 - entero.y) / entero.alto);
+  });
+
+  it('no se reduce más que la vista completa ni se amplía más que la ampliación máxima', () => {
+    expect(ampliar(entero, 0.5, 0, 0)).toEqual(entero);
+    const mucho = ampliar(entero, 1000, 0, -2);
+    expect(ampliacionDe(mucho)).toBeCloseTo(AMPLIACION_MAXIMA);
+    expect(ampliar(mucho, 2, 0, -2)).toEqual(mucho);
+  });
+
+  it('con el zoom la vista no se sale del dibujo, ni al ampliar cerca del borde ni al desplazar', () => {
+    const borde = ampliar(entero, 4, 2.4, -5.25);
+    expect(borde.x + borde.ancho).toBeLessThanOrEqual(entero.x + entero.ancho + 1e-9);
+    expect(borde.y).toBeGreaterThanOrEqual(entero.y - 1e-9);
+    const lejos = desplazar(borde, 100, 100);
+    expect(lejos.x + lejos.ancho).toBeCloseTo(entero.x + entero.ancho);
+    expect(lejos.y + lejos.alto).toBeCloseTo(entero.y + entero.alto);
+    expect(desplazar(borde, -100, -100)).toMatchObject({ x: entero.x, y: entero.y });
+  });
+
+  it('sin zoom no hay a dónde desplazar; con zoom se desplaza tanto como se pide', () => {
+    expect(desplazar(entero, 1, 1)).toEqual(entero);
+    const v = ampliar(entero, 2, 0, -2.5);
+    const movida = desplazar(v, 0.1, 0);
+    expect(movida.x).toBeCloseTo(v.x + 0.1);
+    expect(movida.ancho).toBe(v.ancho);
+  });
+
+  it('los botones amplían alrededor del centro: ampliar y reducir devuelven la vista de partida', () => {
+    const c = centroDe(entero);
+    const dentro = ampliar(entero, PASO_ZOOM, c.x, c.y);
+    expect(centroDe(dentro).x).toBeCloseTo(c.x);
+    expect(centroDe(dentro).y).toBeCloseTo(c.y);
+    const vuelta = ampliar(dentro, 1 / PASO_ZOOM, centroDe(dentro).x, centroDe(dentro).y);
+    expect(vuelta.ancho).toBeCloseTo(entero.ancho);
+    expect(vuelta.x).toBeCloseTo(entero.x);
   });
 });

@@ -233,7 +233,6 @@
       "numero": "#",
       "b": "b [m]",
       "h": "h [m]",
-      "nombrePunto": "Nombre del punto",
       "sinNombre": "-",
       "insertar": "Insertar un punto debajo de este",
       "quitar": "Quitar este punto",
@@ -243,6 +242,16 @@
       "ejeH": "h [m]",
       "subir": "Subir este punto una posición",
       "bajar": "Bajar este punto una posición"
+    },
+    "tipo": "Tipo",
+    "tipos": {
+      "partes_altas": "Partes altas",
+      "partes_bajas": "Partes bajas",
+      "pantografo": "Pantógrafo"
+    },
+    "zoom": {
+      "ampliar": "Ampliar",
+      "reducir": "Reducir"
     }
   },
   "edicionGalibos": {
@@ -253,7 +262,8 @@
     "punto_inexistente": "Ese punto no existe.",
     "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
     "valor_no_valido": "El valor debe ser un número.",
-    "valor_negativo": "El valor no puede ser negativo."
+    "valor_negativo": "El valor no puede ser negativo.",
+    "tipo_no_valido": "Ese tipo de gálibo no existe."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",

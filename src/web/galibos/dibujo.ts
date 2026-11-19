@@ -4,6 +4,7 @@
 // metros, con el eje vertical invertido (y = -h), y el grosor de las líneas no depende de la escala
 // (`vector-effect`, en la hoja de estilos).
 import { contornoCompleto, marcas, RANGO } from '../../core/galibos/geometria';
+import { viewBoxDe, type Vista } from '../../core/galibos/vista';
 import type { PuntoGalibo } from '../../core/galibos/modelo';
 import { nombresDePuntos } from '../../core/galibos/reglas';
 
@@ -36,16 +37,13 @@ const marca = (valor: number) => (Number.isInteger(valor) ? String(valor) : valo
 /**
  * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre
  * una cuadrícula cada 0,5 m, con el eje de vía, el plano de rodadura (h = 0) y los puntos numerados como en la
- * tabla. `seleccionado` es el punto de la tabla en el que está la persona; los puntos con nombre (P, PT, que dan
+ * tabla. `vista` es la parte que se ve (el zoom). `seleccionado` es el punto de la tabla en el que está la persona; los puntos con nombre (P, PT, que dan
  * las reglas de `reglas.ts`) se rotulan.
  */
-export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, etiquetas: EtiquetasDibujo): SVGSVGElement {
+export function dibujarGalibo(puntos: readonly PuntoGalibo[], seleccionado: number | null, vista: Vista, etiquetas: EtiquetasDibujo): SVGSVGElement {
   const { semiancho, alto } = RANGO;
-  const margenX = 0.4;
-  const arriba = alto + 0.25;
-  const abajo = 0.4;
   const svg = nodo('svg', {
-    viewBox: `${-semiancho - margenX} ${-arriba} ${2 * (semiancho + margenX)} ${arriba + abajo}`,
+    viewBox: viewBoxDe(vista),
     class: 'dibujo-galibo',
     role: 'img',
     'aria-label': etiquetas.titulo,

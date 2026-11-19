@@ -2,7 +2,7 @@
 // la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
-import { VERSION_ESQUEMA, type ColeccionGalibos, type Galibo, type PuntoGalibo } from './modelo';
+import { TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
 
 export type LecturaColeccionGalibos = { ok: true; coleccion: ColeccionGalibos } | { ok: false; errores: ErrorFichero[] };
 
@@ -15,11 +15,13 @@ function leerPunto(l: Lector, x: unknown, ruta: string): PuntoGalibo | null {
 }
 
 function leerGalibo(l: Lector, x: unknown, ruta: string): Galibo | null {
-  const o = l.objeto(x, ruta, ['nombre', 'puntos']);
+  const o = l.objeto(x, ruta, ['nombre', 'tipo', 'puntos']);
   if (!o) return null;
   const nombre = l.texto(o.nombre, `${ruta}.nombre`);
+  const tipo = TIPOS_GALIBO.find((t): t is TipoGalibo => t === o.tipo);
+  if (!tipo) l.forma(`${ruta}.tipo`, TIPOS_GALIBO.map((t) => `"${t}"`).join(', '));
   const puntos = l.lista(o.puntos, `${ruta}.puntos`, (e, r) => leerPunto(l, e, r));
-  return nombre !== null && puntos ? { nombre, puntos } : null;
+  return nombre !== null && tipo && puntos ? { nombre, tipo, puntos } : null;
 }
 
 export function leerColeccionGalibos(texto: string): LecturaColeccionGalibos {

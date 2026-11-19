@@ -232,8 +232,13 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 
 /* Editor de gálibos: el dibujo a la izquierda y la tabla de puntos a la derecha, en un ancho fijo como la tabla
    de parámetros, para que la barra de arriba (que mide lo mismo) y el cuerpo vayan alineados. */
-.cuerpo-galibos { display: grid; grid-template-columns: 540px 470px; gap: 16px; width: 1026px; max-width: 100%; align-items: start; }
-.marco-dibujo { margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; display: grid; place-items: center; }
+.cuerpo-galibos { display: grid; grid-template-columns: 540px 420px; gap: 16px; width: 976px; max-width: 100%; align-items: start; }
+.marco-dibujo { position: relative; margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; }
+.lienzo { overflow: hidden; touch-action: none; }
+.lienzo.ampliado { cursor: grab; }
+.lienzo.arrastrando { cursor: grabbing; }
+.controles-zoom { position: absolute; top: 12px; right: 12px; display: grid; gap: 4px; }
+.controles-zoom button { width: 28px; height: 28px; padding: 0; font-size: 18px; line-height: 1; }
 .dibujo-galibo { width: 100%; height: auto; }
 .dibujo-galibo line, .dibujo-galibo polyline, .dibujo-galibo polygon, .dibujo-galibo circle { vector-effect: non-scaling-stroke; }
 .dibujo-galibo .linea-rejilla { stroke: var(--borde); stroke-width: 1; }
@@ -261,3 +266,4 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .tabla-puntos td.acciones-punto .boton-icono + .boton-icono { margin-left: 3px; }
 /* El desplegable de gálibos solo lleva nombres cortos (G1, GEA16): una caja mucho más estrecha que la de los grupos. */
 .combo-corto { width: 100px; }
+.selector-tipo { min-width: 140px; }

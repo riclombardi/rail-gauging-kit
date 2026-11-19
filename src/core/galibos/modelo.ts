@@ -21,9 +21,14 @@ export interface PuntoGalibo {
 export const COORDENADAS = ['b', 'h'] as const;
 export type Coordenada = (typeof COORDENADAS)[number];
 
-/** Un gálibo: su nombre, que lo identifica en la colección, y sus puntos, en el orden en que se unen para dibujarlo. */
+/** Tipos de gálibo, fijos: las partes altas, las partes bajas y el gálibo del pantógrafo. */
+export const TIPOS_GALIBO = ['partes_altas', 'partes_bajas', 'pantografo'] as const;
+export type TipoGalibo = (typeof TIPOS_GALIBO)[number];
+
+/** Un gálibo: su nombre, que lo identifica en la colección, su tipo y sus puntos, en el orden en que se unen para dibujarlo. */
 export interface Galibo {
   nombre: string;
+  tipo: TipoGalibo;
   puntos: PuntoGalibo[];
 }
 

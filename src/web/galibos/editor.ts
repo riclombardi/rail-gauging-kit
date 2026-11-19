@@ -7,6 +7,7 @@ import { formatearNumero, leerNumero, numeroConMinimoDecimales } from '../../cor
 import { Historial } from '../../core/historial';
 import {
   anadirGalibo,
+  cambiarTipo,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
@@ -18,7 +19,8 @@ import {
   renombrarGalibo,
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
-import { COORDENADAS, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo } from '../../core/galibos/modelo';
+import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from '../../core/galibos/modelo';
+import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, PASO_ZOOM, VISTA_COMPLETA, viewBoxDe, type Vista } from '../../core/galibos/vista';
 import { nombresDePuntos } from '../../core/galibos/reglas';
 import { esCoordenadaValida, PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
@@ -63,6 +65,8 @@ export class EditorGalibos implements Seccion {
   private pintadoPendiente = false;
   /** Punto de la tabla en el que está la persona, que el dibujo resalta. */
   private seleccionado: number | null = null;
+  /** La parte del dibujo que se ve (el zoom). Se conserva al cambiar de gálibo, para compararlos. */
+  private vista: Vista = VISTA_COMPLETA;
 
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
   private readonly selector = new SelectorGrupo({
@@ -71,11 +75,16 @@ export class EditorGalibos implements Seccion {
     duplicar: () => this.duplicarGalibo(),
     quitar: () => void this.quitarGalibo(),
   }, 'galibo', { nombre: t('galibos.nombre'), lista: t('galibos.lista'), duplicar: t('galibos.duplicar'), quitar: t('galibos.quitar') }, 'combo-corto');
+  private readonly tipo = el('select', { id: 'tipo-galibo', class: 'selector-tipo' },
+    ...TIPOS_GALIBO.map((tipo) => el('option', { value: tipo }, t(`galibos.tipos.${tipo}`))));
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
-  private readonly dibujo = el('figure', { class: 'marco-dibujo' });
+  private readonly lienzo = el('div', { class: 'lienzo' });
+  private readonly botonAmpliar = el('button', { type: 'button', 'data-zoom': 'ampliar', title: t('galibos.zoom.ampliar'), 'aria-label': t('galibos.zoom.ampliar') }, '+');
+  private readonly botonReducir = el('button', { type: 'button', 'data-zoom': 'reducir', title: t('galibos.zoom.reducir'), 'aria-label': t('galibos.zoom.reducir') }, '−');
+  private readonly dibujo = el('figure', { class: 'marco-dibujo' }, this.lienzo, el('div', { class: 'controles-zoom' }, this.botonAmpliar, this.botonReducir));
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
 
@@ -145,6 +154,8 @@ export class EditorGalibos implements Seccion {
       { class: 'fila-barra' },
       el('label', { for: 'nombre-galibo' }, t('galibos.galibo')),
       this.selector.elemento,
+      el('label', { for: 'tipo-galibo', class: 'etiqueta-separada' }, t('galibos.tipo')),
+      this.tipo,
     );
     const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
@@ -155,6 +166,14 @@ export class EditorGalibos implements Seccion {
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
+    this.tipo.addEventListener('change', () => this.aplicarColeccion((c) => cambiarTipo(c, this.indice, this.tipo.value as TipoGalibo)));
+    this.dibujo.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
+    this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
+    this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
+    this.lienzo.addEventListener('pointermove', (ev) => this.alArrastrar(ev));
+    this.lienzo.addEventListener('pointerup', (ev) => this.alTerminarArrastre(ev));
+    this.lienzo.addEventListener('pointercancel', (ev) => this.alTerminarArrastre(ev));
+    this.lienzo.addEventListener('dblclick', () => this.aplicarVista(VISTA_COMPLETA));
     this.tabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.tabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
     this.tabla.addEventListener('focusin', (ev) => this.alSeleccionar(ev.target as HTMLElement));
@@ -331,6 +350,68 @@ export class EditorGalibos implements Seccion {
     if (this.aplicarColeccion((c) => moverPunto(c, this.indice, punto, sentido))) this.seleccionado = punto + sentido;
   }
 
+  // --- Zoom ---
+
+  private get svg(): SVGSVGElement | null {
+    return this.lienzo.querySelector('svg');
+  }
+
+  /** Muestra esa parte del dibujo, sin repintarlo: solo cambia el `viewBox`. */
+  private aplicarVista(vista: Vista): void {
+    this.vista = vista;
+    this.svg?.setAttribute('viewBox', viewBoxDe(vista));
+    const ampliacion = ampliacionDe(vista);
+    this.botonAmpliar.disabled = ampliacion >= AMPLIACION_MAXIMA - 1e-9;
+    this.botonReducir.disabled = ampliacion <= 1 + 1e-9;
+    this.lienzo.classList.toggle('ampliado', ampliacion > 1 + 1e-9);
+  }
+
+  /** Punto del dibujo (en metros) bajo el ratón. */
+  private puntoDelDibujo(ev: MouseEvent): { x: number; y: number } {
+    const caja = this.lienzo.getBoundingClientRect();
+    return { x: this.vista.x + ((ev.clientX - caja.left) / caja.width) * this.vista.ancho, y: this.vista.y + ((ev.clientY - caja.top) / caja.height) * this.vista.alto };
+  }
+
+  /** La rueda amplía o reduce alrededor del punto que está bajo el ratón. */
+  private alRodar(ev: WheelEvent): void {
+    ev.preventDefault();
+    const p = this.puntoDelDibujo(ev);
+    this.aplicarVista(ampliar(this.vista, Math.exp(-ev.deltaY * 0.002), p.x, p.y));
+  }
+
+  private alPulsarZoom(destino: HTMLElement): void {
+    const accion = destino.closest<HTMLElement>('button[data-zoom]')?.dataset.zoom;
+    if (!accion) return;
+    const centro = centroDe(this.vista);
+    this.aplicarVista(ampliar(this.vista, accion === 'ampliar' ? PASO_ZOOM : 1 / PASO_ZOOM, centro.x, centro.y));
+  }
+
+  /** Último punto del arrastre, en píxeles, o null si no se está arrastrando. */
+  private arrastre: { x: number; y: number } | null = null;
+
+  private alEmpezarArrastre(ev: PointerEvent): void {
+    if (ev.button !== 0) return;
+    this.arrastre = { x: ev.clientX, y: ev.clientY };
+    this.lienzo.setPointerCapture(ev.pointerId);
+    this.lienzo.classList.add('arrastrando');
+  }
+
+  /** Arrastrar con el ratón desplaza el dibujo: solo tiene efecto con zoom, porque entero no hay a dónde. */
+  private alArrastrar(ev: PointerEvent): void {
+    if (!this.arrastre) return;
+    const caja = this.lienzo.getBoundingClientRect();
+    const dx = ((ev.clientX - this.arrastre.x) / caja.width) * this.vista.ancho;
+    const dy = ((ev.clientY - this.arrastre.y) / caja.height) * this.vista.alto;
+    this.arrastre = { x: ev.clientX, y: ev.clientY };
+    this.aplicarVista(desplazar(this.vista, -dx, -dy));
+  }
+
+  private alTerminarArrastre(ev: PointerEvent): void {
+    this.arrastre = null;
+    this.lienzo.classList.remove('arrastrando');
+    if (this.lienzo.hasPointerCapture(ev.pointerId)) this.lienzo.releasePointerCapture(ev.pointerId);
+  }
+
   // --- Selección de un punto ---
 
   /** El punto de la fila del elemento, si está en una. */
@@ -370,6 +451,7 @@ export class EditorGalibos implements Seccion {
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
     if (this.seleccionado !== null && this.seleccionado >= this.galibo.puntos.length) this.seleccionado = null;
+    this.tipo.value = this.galibo.tipo;
     this.pintarDibujo();
     vaciar(this.tabla);
     this.tabla.append(this.tablaPuntos(problemas));
@@ -378,8 +460,9 @@ export class EditorGalibos implements Seccion {
   }
 
   private pintarDibujo(): void {
-    vaciar(this.dibujo);
-    this.dibujo.append(dibujarGalibo(this.galibo.puntos, this.seleccionado, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
+    vaciar(this.lienzo);
+    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.seleccionado, this.vista, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
+    this.aplicarVista(this.vista);
   }
 
   /** La tabla de puntos del gálibo, con las celdas y filas con problemas marcadas. */
@@ -402,8 +485,8 @@ export class EditorGalibos implements Seccion {
       };
       return el('tr', { 'data-punto': k, class: k === this.seleccionado ? 'seleccionada' : '' },
         el('td', { class: 'numero-punto' }, String(k + 1)),
-        ...COORDENADAS.map(celda),
         el('td', { class: `nombre-punto${(nombres[k] ?? []).length > 0 ? ' con-nombre' : ''}` }, (nombres[k] ?? []).join('/') || t('galibos.tabla.sinNombre')),
+        ...COORDENADAS.map(celda),
         el('td', { class: 'acciones-punto' },
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'subir', 'data-punto': k, disabled: k === 0, title: t('galibos.tabla.subir'), 'aria-label': t('galibos.tabla.subir') }, '↑'),
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'bajar', 'data-punto': k, disabled: k === puntos.length - 1, title: t('galibos.tabla.bajar'), 'aria-label': t('galibos.tabla.bajar') }, '↓'),
@@ -411,10 +494,9 @@ export class EditorGalibos implements Seccion {
           el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', 'data-punto': k, disabled: puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−')));
     });
     return el('table', { class: 'tabla-parametros tabla-puntos' },
-      el('colgroup', {}, ...[40, 100, 100, 100, 130].map((a) => el('col', { style: `width: ${a}px` }))),
+      el('colgroup', {}, ...[40, 52, 100, 100, 130].map((a) => el('col', { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {},
-        el('th', {}, t('galibos.tabla.numero')), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')),
-        el('th', {}, t('galibos.tabla.nombrePunto')), el('th', {}))),
+        el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')), el('th', {}))),
       el('tbody', {}, ...filas));
   }
 

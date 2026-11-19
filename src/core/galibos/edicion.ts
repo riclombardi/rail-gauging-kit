@@ -1,7 +1,7 @@
 // Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
-import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo } from './modelo';
+import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from './modelo';
 
 export type CodigoEdicion =
   | 'galibo_inexistente'
@@ -11,7 +11,8 @@ export type CodigoEdicion =
   | 'punto_inexistente'
   | 'puntos_minimos'
   | 'valor_no_valido'
-  | 'valor_negativo';
+  | 'valor_negativo'
+  | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {
   constructor(
@@ -48,6 +49,12 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   return cambiarGalibo(c, i, (g) => ({ ...g, nombre: limpio }));
 }
 
+/** Cambia el tipo del gálibo `i`. */
+export function cambiarTipo(c: ColeccionGalibos, i: number, tipo: TipoGalibo): ColeccionGalibos {
+  if (!TIPOS_GALIBO.includes(tipo)) throw new ErrorEdicionGalibos('tipo_no_valido', String(tipo));
+  return cambiarGalibo(c, i, (g) => ({ ...g, tipo }));
+}
+
 /** `base` si ningún gálibo se llama así; si no, `base 2`, `base 3`... */
 export function nombreLibre(c: ColeccionGalibos, base: string): string {
   if (!ocupado(c, base, -1)) return base;
@@ -56,9 +63,9 @@ export function nombreLibre(c: ColeccionGalibos, base: string): string {
   return `${base} ${n}`;
 }
 
-/** Gálibo nuevo: dos puntos a 0, que la persona escribe (y que `validacion.ts` señala hasta entonces). */
+/** Gálibo nuevo, de partes altas, con dos puntos a 0 que la persona escribe (y que `validacion.ts` señala hasta entonces). */
 export function galiboNuevo(nombre: string): Galibo {
-  return { nombre, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] };
+  return { nombre, tipo: 'partes_altas', puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] };
 }
 
 /** Añade al final de la colección un gálibo nuevo. */

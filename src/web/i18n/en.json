@@ -233,7 +233,6 @@
       "numero": "#",
       "b": "b [m]",
       "h": "h [m]",
-      "nombrePunto": "Point name",
       "sinNombre": "-",
       "insertar": "Insert a point below this one",
       "quitar": "Remove this point",
@@ -243,6 +242,16 @@
       "ejeH": "h [m]",
       "subir": "Move this point up",
       "bajar": "Move this point down"
+    },
+    "tipo": "Type",
+    "tipos": {
+      "partes_altas": "Upper parts",
+      "partes_bajas": "Lower parts",
+      "pantografo": "Pantograph"
+    },
+    "zoom": {
+      "ampliar": "Zoom in",
+      "reducir": "Zoom out"
     }
   },
   "edicionGalibos": {
@@ -253,7 +262,8 @@
     "punto_inexistente": "That point does not exist.",
     "puntos_minimos": "A gauge needs at least two points.",
     "valor_no_valido": "The value must be a number.",
-    "valor_negativo": "The value cannot be negative."
+    "valor_negativo": "The value cannot be negative.",
+    "tipo_no_valido": "That gauge type does not exist."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",

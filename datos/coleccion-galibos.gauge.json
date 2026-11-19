@@ -3,6 +3,7 @@
   "galibos": [
     {
       "nombre": "G1",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.62,
@@ -40,6 +41,7 @@
     },
     {
       "nombre": "G2",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.62,
@@ -73,6 +75,7 @@
     },
     {
       "nombre": "GA",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.62,
@@ -110,6 +113,7 @@
     },
     {
       "nombre": "GB",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.62,
@@ -143,6 +147,7 @@
     },
     {
       "nombre": "GC",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.62,
@@ -172,6 +177,7 @@
     },
     {
       "nombre": "GEA16",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.695,
@@ -209,6 +215,7 @@
     },
     {
       "nombre": "GEB16",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.695,
@@ -246,6 +253,7 @@
     },
     {
       "nombre": "GEC16",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.695,
@@ -275,6 +283,7 @@
     },
     {
       "nombre": "GHE16",
+      "tipo": "partes_altas",
       "puntos": [
         {
           "b": 1.675,
