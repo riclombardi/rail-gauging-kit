@@ -100,11 +100,6 @@ export class EditorParametrosVia implements Seccion {
     quitar: () => void this.quitarGrupo(),
   });
   private readonly descripcion = el('input', { type: 'text', id: 'descripcion-grupo', class: 'descripcion-grupo', 'aria-label': t('barra.descripcionGrupo') });
-  /**
-   * Colección de factores de seguridad que se usará con estos parámetros. Se editará en su propia
-   * sección; de momento el desplegable solo ofrece «standard» y la elección no se guarda ni se usa.
-   */
-  private readonly factorSeguridad = el('select', { id: 'factor-seguridad', class: 'factor-seguridad' }, el('option', { value: 'standard' }, 'standard'));
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
@@ -164,7 +159,7 @@ export class EditorParametrosVia implements Seccion {
 
   montar(): void {
     const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
-    // Dos líneas: arriba, los botones; abajo, el grupo, su descripción y el factor de seguridad.
+    // Dos líneas: arriba, los botones; abajo, el grupo y su descripción.
     const botones = el(
       'div',
       { class: 'fila-barra', role: 'toolbar', 'aria-label': t('secciones.parametrosVia') },
@@ -185,8 +180,6 @@ export class EditorParametrosVia implements Seccion {
       this.selectorGrupo.elemento,
       el('label', { for: 'descripcion-grupo', class: 'etiqueta-separada' }, t('barra.descripcion')),
       this.descripcion,
-      el('label', { for: 'factor-seguridad', class: 'etiqueta-separada' }, t('barra.factorSeguridad')),
-      this.factorSeguridad,
     );
     const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
