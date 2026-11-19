@@ -1,7 +1,15 @@
 {
   "app": {
-    "nombre": "free-rail-gauging",
-    "seccionParametrosVia": "Parámetros de vía"
+    "nombre": "free-rail-gauging"
+  },
+  "secciones": {
+    "menu": "Secciones",
+    "parametrosVia": "Parámetros de vía",
+    "configuracion": "Configuración"
+  },
+  "configuracion": {
+    "idioma": "Idioma",
+    "ayudaIdioma": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado."
   },
   "barra": {
     "coleccion": "Colección",
@@ -18,8 +26,7 @@
     "sinFichero": "Sin guardar en ningún fichero",
     "cambiosSinGuardar": "Cambios sin guardar",
     "guardado": "Guardado",
-    "ejemplo": "Colección de ejemplo",
-    "idioma": "Idioma"
+    "ejemplo": "Colección de ejemplo"
   },
   "fichero": {
     "filtro": "Colección de parámetros de vía",

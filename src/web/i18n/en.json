@@ -1,7 +1,15 @@
 {
   "app": {
-    "nombre": "free-rail-gauging",
-    "seccionParametrosVia": "Track parameters"
+    "nombre": "free-rail-gauging"
+  },
+  "secciones": {
+    "menu": "Sections",
+    "parametrosVia": "Track parameters",
+    "configuracion": "Settings"
+  },
+  "configuracion": {
+    "idioma": "Language",
+    "ayudaIdioma": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work."
   },
   "barra": {
     "coleccion": "Collection",
@@ -18,8 +26,7 @@
     "sinFichero": "Not saved to any file",
     "cambiosSinGuardar": "Unsaved changes",
     "guardado": "Saved",
-    "ejemplo": "Example collection",
-    "idioma": "Language"
+    "ejemplo": "Example collection"
   },
   "fichero": {
     "filtro": "Track parameter collection",

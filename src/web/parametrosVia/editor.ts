@@ -34,7 +34,8 @@ import { disposicion, type DisposicionParametro, type FilaTramo, type Rectangulo
 import { problemasColeccion, type Paso, type Problema } from '../../core/parametrosVia/validacion';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { el, vaciar } from '../dom';
-import { IDIOMAS, idiomaActual, separadorDecimal, t } from '../i18n/i18n';
+import { separadorDecimal, t } from '../i18n/i18n';
+import type { Seccion } from '../secciones/seccion';
 import { simboloDe } from './simbolo';
 
 type Cambio = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
@@ -58,12 +59,27 @@ function textoErrorFichero(e: ErrorFichero): string {
   return t(`fichero.${e.codigo}`, e as unknown as Record<string, string>);
 }
 
-export class EditorParametrosVia {
-  private readonly historial: Historial<ColeccionParametrosVia>;
-  private ruta: string | null = null;
+/**
+ * Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma): la
+ * colección con su historial y el fichero del que viene.
+ */
+export interface EstadoEditor {
+  historial: Historial<ColeccionParametrosVia>;
+  ruta: string | null;
   /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
-  private guardada: string;
-  private esEjemplo = true;
+  guardada: string;
+  esEjemplo: boolean;
+}
+
+/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios. */
+export function estadoInicialEditor(ejemplo: ColeccionParametrosVia): EstadoEditor {
+  return { historial: new Historial(ejemplo), ruta: null, guardada: serializarColeccion(ejemplo), esEjemplo: true };
+}
+
+export class EditorParametrosVia implements Seccion {
+  readonly id = 'parametrosVia';
+  /** Corta los oyentes del documento al desmontar el editor. */
+  private readonly oyentes = new AbortController();
   private menu: HTMLElement | null = null;
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
@@ -76,26 +92,40 @@ export class EditorParametrosVia {
   private readonly contenedorTabla = el('div', { class: 'marco-tabla' });
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
 
-  /**
-   * `alCambiarIdioma` lo da el arranque: el selector de idioma es provisional, hasta que exista la
-   * sección de configuración.
-   */
   constructor(
     private readonly raiz: HTMLElement,
     private readonly plataforma: Plataforma,
-    inicial: ColeccionParametrosVia,
-    private readonly alCambiarIdioma: (idioma: string) => void,
-  ) {
-    this.historial = new Historial(inicial);
-    this.guardada = serializarColeccion(inicial);
+    /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
+    private readonly e: EstadoEditor,
+  ) {}
+
+  /** Solo con la sección a la vista responde al teclado y pone el título de la ventana. */
+  private get visible(): boolean {
+    return !this.raiz.hidden;
+  }
+
+  tituloVentana(): string {
+    return this.coleccion.nombre || t('secciones.parametrosVia');
+  }
+
+  /** Al cerrar la aplicación, pregunta si hay cambios sin guardar. */
+  async puedeCerrar(): Promise<boolean> {
+    return !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo'));
+  }
+
+  desmontar(): void {
+    this.oyentes.abort();
+    this.cerrarMenu();
+    window.clearTimeout(this.temporizadorAviso);
+    vaciar(this.raiz);
   }
 
   private get coleccion(): ColeccionParametrosVia {
-    return this.historial.valor;
+    return this.e.historial.valor;
   }
 
   private get modificada(): boolean {
-    return serializarColeccion(this.coleccion) !== this.guardada;
+    return serializarColeccion(this.coleccion) !== this.e.guardada;
   }
 
   montar(): void {
@@ -114,10 +144,9 @@ export class EditorParametrosVia {
       this.botonRehacer,
       el('span', { class: 'hueco' }),
       this.estado,
-      this.selectorIdioma(),
     );
     this.raiz.append(
-      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('app.seccionParametrosVia')), el('p', { class: 'ayuda' }, t('tabla.ayudaCelda'))),
+      el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia')), el('p', { class: 'ayuda' }, t('tabla.ayudaCelda'))),
       barra,
       this.aviso,
       this.contenedorTabla,
@@ -128,19 +157,12 @@ export class EditorParametrosVia {
     this.contenedorTabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.contenedorTabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
     this.contenedorTabla.addEventListener('contextmenu', (ev) => this.alMenuContextual(ev));
-    document.addEventListener('keydown', (ev) => this.alTeclear(ev));
+    const { signal } = this.oyentes;
+    document.addEventListener('keydown', (ev) => this.alTeclear(ev), { signal });
     document.addEventListener('pointerdown', (ev) => {
       if (this.menu && !this.menu.contains(ev.target as Node)) this.cerrarMenu();
-    });
-    this.plataforma.alCerrar(async () => !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo')));
+    }, { signal });
     this.pintar();
-  }
-
-  private selectorIdioma(): HTMLSelectElement {
-    const selector = el('select', { id: 'idioma', 'aria-label': t('barra.idioma') },
-      ...IDIOMAS.map((i) => el('option', { value: i, selected: i === idiomaActual() }, t(`idiomas.${i}`))));
-    selector.addEventListener('change', () => this.alCambiarIdioma(selector.value));
-    return selector;
   }
 
   // --- Cambios ---
@@ -148,7 +170,7 @@ export class EditorParametrosVia {
   /** Aplica una edición; si no es válida, avisa y deja todo como estaba. */
   private aplicar(cambio: Cambio): void {
     try {
-      this.historial.hacer(cambio(this.coleccion));
+      this.e.historial.hacer(cambio(this.coleccion));
     } catch (e) {
       if (!(e instanceof ErrorEdicion)) throw e;
       this.avisar(t(`edicion.${e.codigo}`, { detalle: e.detalle ?? '' }));
@@ -185,10 +207,10 @@ export class EditorParametrosVia {
 
   private async nueva(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
-    this.historial.reiniciar(coleccionNueva(this.coleccion));
-    this.ruta = null;
-    this.esEjemplo = false;
-    this.guardada = '';
+    this.e.historial.reiniciar(coleccionNueva(this.coleccion));
+    this.e.ruta = null;
+    this.e.esEjemplo = false;
+    this.e.guardada = '';
     this.pintar();
   }
 
@@ -202,10 +224,10 @@ export class EditorParametrosVia {
         this.avisar([t('fichero.noSePudoAbrir'), ...lectura.errores.map(textoErrorFichero)].join(' '));
         return;
       }
-      this.historial.reiniciar(lectura.coleccion);
-      this.ruta = ruta;
-      this.esEjemplo = false;
-      this.guardada = serializarColeccion(lectura.coleccion);
+      this.e.historial.reiniciar(lectura.coleccion);
+      this.e.ruta = ruta;
+      this.e.esEjemplo = false;
+      this.e.guardada = serializarColeccion(lectura.coleccion);
       this.pintar();
     } catch (e) {
       this.errorDePlataforma(e, 'fichero.noSePudoLeer');
@@ -215,13 +237,13 @@ export class EditorParametrosVia {
   private async guardar(comoNuevo: boolean): Promise<void> {
     try {
       const sugerido = `${this.coleccion.nombre.trim() || 'coleccion'}.json`;
-      const ruta = comoNuevo || !this.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : this.ruta;
+      const ruta = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : this.e.ruta;
       if (!ruta) return;
       const contenido = serializarColeccion(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);
-      this.ruta = ruta;
-      this.esEjemplo = false;
-      this.guardada = contenido;
+      this.e.ruta = ruta;
+      this.e.esEjemplo = false;
+      this.e.guardada = contenido;
       this.avisar(t('fichero.guardadoEn', { ruta }));
       this.pintar();
     } catch (e) {
@@ -237,11 +259,12 @@ export class EditorParametrosVia {
     else if (accion === 'abrir') void this.abrir();
     else if (accion === 'guardar') void this.guardar(false);
     else if (accion === 'guardarComo') void this.guardar(true);
-    else if (accion === 'deshacer' && this.historial.deshacer()) this.pintar();
-    else if (accion === 'rehacer' && this.historial.rehacer()) this.pintar();
+    else if (accion === 'deshacer' && this.e.historial.deshacer()) this.pintar();
+    else if (accion === 'rehacer' && this.e.historial.rehacer()) this.pintar();
   }
 
   private alTeclear(ev: KeyboardEvent): void {
+    if (!this.visible) return;
     if (ev.key === 'Escape') this.cerrarMenu();
     if (!(ev.ctrlKey || ev.metaKey)) return;
     const enCampo = ev.target instanceof HTMLInputElement;
@@ -249,10 +272,10 @@ export class EditorParametrosVia {
     if (tecla === 's') {
       ev.preventDefault();
       void this.guardar(false);
-    } else if (!enCampo && tecla === 'z' && this.historial.deshacer()) {
+    } else if (!enCampo && tecla === 'z' && this.e.historial.deshacer()) {
       ev.preventDefault();
       this.pintar();
-    } else if (!enCampo && tecla === 'y' && this.historial.rehacer()) {
+    } else if (!enCampo && tecla === 'y' && this.e.historial.rehacer()) {
       ev.preventDefault();
       this.pintar();
     }
@@ -363,12 +386,12 @@ export class EditorParametrosVia {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const c = this.coleccion;
     if (document.activeElement !== this.nombre) this.nombre.value = c.nombre;
-    const fichero = this.ruta ? nombreDeFichero(this.ruta) : this.esEjemplo ? t('barra.ejemplo') : t('barra.sinFichero');
+    const fichero = this.e.ruta ? nombreDeFichero(this.e.ruta) : this.e.esEjemplo ? t('barra.ejemplo') : t('barra.sinFichero');
     this.estado.textContent = this.modificada ? `${fichero} · ${t('barra.cambiosSinGuardar')}` : fichero;
     this.estado.classList.toggle('con-cambios', this.modificada);
-    this.botonDeshacer.disabled = !this.historial.puedeDeshacer;
-    this.botonRehacer.disabled = !this.historial.puedeRehacer;
-    document.title = `${c.nombre || t('app.seccionParametrosVia')} · ${t('app.nombre')}`;
+    this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
+    this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
+    if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
     vaciar(this.contenedorTabla);
     this.contenedorTabla.append(this.tabla(c));
     this.pintarProblemas(c);

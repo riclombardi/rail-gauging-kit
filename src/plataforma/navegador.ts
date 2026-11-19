@@ -4,7 +4,10 @@
 // donde se publica la vista previa no funcionan los cuadros de diálogo del navegador.
 import type { Plataforma } from './plataforma';
 
-/** Textos de los botones de las preguntas; los pone la interfaz, que es quien tiene las traducciones. */
+/**
+ * Textos de los botones de las preguntas; los pone la interfaz, que es quien tiene las traducciones. Se
+ * piden en cada pregunta, porque el idioma puede cambiar mientras la aplicación está abierta.
+ */
 export interface TextosNavegador {
   si: string;
   no: string;
@@ -37,14 +40,14 @@ function preguntarEnPagina(texto: string, botones: TextosNavegador): Promise<boo
   });
 }
 
-export function plataformaNavegador(botones: TextosNavegador): Plataforma {
+export function plataformaNavegador(botones: () => TextosNavegador): Plataforma {
   const sinFicheros = () => Promise.reject({ codigo: 'sin_ficheros', detalle: '' });
   return {
     elegirParaAbrir: () => sinFicheros(),
     elegirParaGuardar: () => sinFicheros(),
     leer: () => sinFicheros(),
     escribir: () => sinFicheros(),
-    preguntar: (texto) => preguntarEnPagina(texto, botones),
+    preguntar: (texto) => preguntarEnPagina(texto, botones()),
     alCerrar() {},
   };
 }

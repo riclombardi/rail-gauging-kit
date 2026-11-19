@@ -6,7 +6,9 @@ Calcular gálibos ferroviarios según EN 15273, para infraestructura y para mate
 
 ## 2. Estructura de la aplicación
 
-La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
+La aplicación se organiza en grandes secciones, cada una en su propia pantalla. Como en Teams, un menú fijo a la izquierda tiene un botón por sección, con su icono y un texto corto debajo, y la sección elegida ocupa el resto de la ventana. Hoy hay dos: **Parámetros de vía**, con una vía en perspectiva como icono (dos carriles que convergen como una A mayúscula), y **Configuración**, con la rueda de engranaje.
+
+Todas las secciones se crean al arrancar y solo se ve la elegida, así que al volver a una sección está como se dejó, con sus cambios sin guardar y su historial de deshacer. El teclado (Ctrl+S, Ctrl+Z, Ctrl+Y) solo actúa sobre la sección a la vista, que también da el título de la ventana. Al cerrar la aplicación se pregunta a cada sección, empezando por la visible. Cada sección es independiente (`src/web/secciones/seccion.ts`): el marco (`src/web/aplicacion.ts`) no sabe lo que hay dentro.
 
 **Ambientes de cálculo.** Cada uno corresponde a un método y un ámbito, con sus propios trabajos:
 
@@ -19,7 +21,7 @@ La aplicación se organiza en grandes secciones, cada una en su propia pantalla.
 - **Contornos de referencia y reglas asociadas.** Los contornos (G1, GA, GB, GC, nacionales...) y las reglas que los acompañan.
 - **Parámetros de vía.** Valores como el ancho, la distancia entre carriles o las tolerancias que usan los cálculos.
 
-**Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales.
+**Configuración de la aplicación.** Idioma, carpeta de trabajo, actualizaciones y demás opciones generales. De momento solo tiene el idioma.
 
 Las bibliotecas son editables: cada usuario puede añadir y modificar contornos, reglas y parámetros de vía, e importarlos o exportarlos como ficheros (sección 6).
 
@@ -153,7 +155,7 @@ La interfaz empieza en español, pero ya es multi-idioma (`src/web/i18n/`):
 - **Números según el idioma**: el separador decimal es un texto más de la traducción (`formato.separadorDecimal`). Se leen siempre con coma o con punto.
 - **Los códigos de error y de problema** del núcleo y de la parte de escritorio se traducen en la interfaz.
 - **`tests/traducciones.test.ts`** exige que todos los idiomas tengan las mismas claves, los mismos datos entre llaves y ningún texto vacío, y que cada parámetro del catálogo y cada código del núcleo tenga texto. Un texto nuevo sin traducir hace fallar las pruebas.
-- **Idioma elegido**: de momento, un selector provisional en la barra del editor que lo recuerda en el almacenamiento de la ventana; pasará a la sección de configuración.
+- **Idioma elegido**: se cambia en la sección de configuración y se recuerda en el almacenamiento de la ventana (pasará al JSON de configuración). Al cambiarlo, la aplicación rehace todas las secciones en el idioma nuevo sin recargar la página y vuelve a la que estaba a la vista; lo que una sección no puede perder (en el editor, la colección, su historial y su fichero) vive fuera de ella y pasa a la sección nueva, así que no se pierde nada sin guardar.
 - **Pendiente:** los nombres de los criterios y de sus valores (tipo de vía, lado, velocidad) son datos de cada colección, no textos de la interfaz, así que hoy no se traducen.
 
 ## 12. Licencia

@@ -19,6 +19,8 @@
   --ok: #1d7a46;
   --ok-fondo: #e3f4ea;
   --foco: #1f6fb8;
+  --menu: #e8ecf1;
+  --menu-hover: #dde3ea;
   --fuente: "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   color-scheme: light;
@@ -28,15 +30,35 @@
     --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
     --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
     --combinada: #1e2a37; --peligro: #f2928a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
-    --foco: #6aa9e6; color-scheme: dark;
+    --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
 }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 var(--fuente); }
+/* Marco de la aplicación: el menú de secciones a la izquierda, de lado a lado de la ventana, y la
+   sección elegida a la derecha, con su propio desplazamiento. */
+#app { display: grid; grid-template-columns: 86px minmax(0, 1fr); height: 100%; }
+.menu-secciones { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; background: var(--menu); border-right: 1px solid var(--borde); }
+.boton-seccion {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin: 0 4px; padding: 8px 2px 7px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--suave); font-size: 11px; line-height: 1.2; text-align: center;
+}
+.boton-seccion:hover { background: var(--menu-hover); color: var(--texto); }
+.boton-seccion[aria-current="page"] { color: var(--acento); font-weight: 600; }
+.boton-seccion[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--acento); }
+.boton-seccion .icono { width: 24px; height: 24px; }
+.contenido { overflow: auto; }
 /* Columna central del ancho de la tabla: al ampliar la ventana, todo queda centrado y la tabla no cambia. */
-main { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
+.seccion { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
+.seccion[hidden] { display: none; }
+
+.opciones { width: 560px; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
+.opcion { display: grid; gap: 6px; }
+.opcion .fila { display: flex; align-items: center; gap: 12px; }
+.opcion label { font-weight: 600; min-width: 80px; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
