@@ -19,7 +19,7 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   if (!esReferencia(datos)) {
     for (const { id } of CATALOGO_DATOS) {
       const valor = datos[id];
-      if (valor === undefined && esDatoOpcional(id)) continue; // un dato opcional puede no darse
+      if (valor === undefined && esDatoOpcional(g.tipo, id)) continue; // un dato opcional puede no darse
       const donde = { galibo: i, dato: id };
       if (typeof valor === 'string') {
         if (!compilarFormula(valor, [VARIABLE_KH]).ok) problemas.push({ codigo: 'formula_no_valida', donde });

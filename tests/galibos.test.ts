@@ -353,7 +353,7 @@ describe('tipo de gálibo', () => {
   it('el tipo se fija al crear el gálibo: cada gálibo nuevo es del tipo que se le da, y los de ejemplo, de partes altas', () => {
     const vacia = { ...coleccion(), galibos: [] };
     for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) {
-      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos(), salientes: salientesIniciales() } });
+      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos(tipo), salientes: salientesIniciales() } });
       expect(galiboNuevo('X', tipo).tipo).toBe(tipo);
     }
     expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);

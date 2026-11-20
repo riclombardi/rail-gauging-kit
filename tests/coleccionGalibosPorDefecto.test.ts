@@ -20,6 +20,15 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(serializarColeccionGalibos(coleccion())).toBe(TEXTO);
   });
 
+  it('todos los gálibos de partes altas tienen Ic, propio o por referencia, y ninguno es opcional ahí', () => {
+    const c = coleccion();
+    c.galibos.forEach((g, i) => {
+      if (g.tipo !== 'partes_altas') return;
+      const d = resolverDatos(c, i);
+      expect(d.ok && typeof d.datos.Ic === 'number' && d.datos.Ic > 0, g.nombre).toBe(true);
+    });
+  });
+
   it('no tiene problemas: puntos, datos básicos, salientes y tablas de k_h de todos los gálibos son válidos', () => {
     expect(problemasColeccion(coleccion())).toEqual([]);
   });
@@ -85,14 +94,16 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(c.galibos[i('GEI3')]!.reglas.kh).toEqual(c.galibos[i('GI3')]!.reglas.kh); // la tabla de k_h no se comparte por referencia: GEI3 tiene su copia
   });
 
-  it('GEE10 de partes bajas (tablas 32 y 33) y de partes altas (tablas 56 y 57) tienen los mismos datos, sin Ic, y salientes distintos; GED10 hace referencia a GEE10 de partes altas', () => {
+  it('GEE10 de partes bajas (tablas 32 y 33, sin Ic) y de partes altas (tablas 56 y 57, con Ic de 0,108) tienen los mismos demás datos y salientes distintos; GED10 hace referencia a GEE10 de partes altas', () => {
     const c = coleccion();
     const i = (tipo: string, n: string) => c.galibos.findIndex((g) => g.tipo === tipo && g.nombre === n);
     const datos = { L: 1.055, D0: 0.07, I0: 0.07, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.12, Imax: 0.12, lnom: 1, lmax: 1.03, Rmin: 80, Rvmin: 500 };
-    for (const tipo of ['partes_bajas', 'partes_altas']) {
-      const d = resolverDatos(c, i(tipo, 'GEE10'));
-      expect(d.ok && d.datos, tipo).toEqual(datos);
-    }
+    const bajos = resolverDatos(c, i('partes_bajas', 'GEE10'));
+    const altos = resolverDatos(c, i('partes_altas', 'GEE10'));
+    expect(bajos.ok && bajos.datos).toEqual(datos);
+    expect(altos.ok && altos.datos).toEqual({ ...datos, Ic: 0.108 });
+    const ged10 = resolverDatos(c, i('partes_altas', 'GED10'));
+    expect(ged10.ok && ged10.datos.Ic).toBe(0.108);
     const baja = resolverSalientes(c, i('partes_bajas', 'GEE10'));
     const alta = resolverSalientes(c, i('partes_altas', 'GEE10'));
     if (!baja.ok || !alta.ok) throw new Error('no se resuelven');

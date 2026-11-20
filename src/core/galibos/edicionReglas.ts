@@ -64,7 +64,7 @@ export function usarDatosPropios(c: ColeccionGalibos, i: number): ColeccionGalib
   const galibo = c.galibos[i];
   if (!galibo || !esReferencia(galibo.reglas.datos)) return c;
   const resuelto = resolverDatos(c, i);
-  const datos = resuelto.ok ? structuredClone(resuelto.datos) : datosNulos();
+  const datos = resuelto.ok ? structuredClone(resuelto.datos) : datosNulos(galibo.tipo);
   return normalizarKh(conReglas(c, i, (g) => ({ ...g.reglas, datos })));
 }
 
@@ -98,9 +98,9 @@ function valorDeDato(id: IdDato, valor: Valor): Valor {
   return valor;
 }
 
-/** Los datos del gálibo sin uno opcional (`Ic`); los demás son obligatorios. */
+/** Los datos del gálibo sin uno opcional (`Ic` en las partes bajas); los demás son obligatorios. */
 function sinDato(g: Galibo, id: IdDato): DatosBasicos {
-  if (!esDatoOpcional(id)) throw new ErrorEdicionGalibos('dato_obligatorio', id);
+  if (!esDatoOpcional(g.tipo, id)) throw new ErrorEdicionGalibos('dato_obligatorio', id);
   const { [id]: _, ...resto } = g.reglas.datos as DatosBasicos;
   return resto as DatosBasicos;
 }

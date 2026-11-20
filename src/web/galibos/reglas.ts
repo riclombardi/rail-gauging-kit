@@ -377,7 +377,7 @@ export class PanelReglas {
   }
 
   private alEscribirDato(campo: HTMLInputElement, id: IdDato): void {
-    if (campo.value.trim() === '' && esDatoOpcional(id)) {
+    if (campo.value.trim() === '' && esDatoOpcional(this.galibo.tipo, id)) {
       this.acciones.aplicar((c, i) => escribirDato(c, i, id, null)); // un dato opcional se quita dejándolo en blanco
       return;
     }
