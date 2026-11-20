@@ -298,6 +298,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .tabla-con-botones { display: grid; gap: 6px; width: 600px; max-width: 100%; }
 .nota-salientes { flex: 1 1 190px; margin: 36px 0 0; font-size: 13px; color: var(--suave); }
 .nota-salientes math { font-size: 1.5em; }
+.nota-salientes .simbolo-parametro { display: block; margin-top: 4px; }
 select[hidden] { display: none; }
 .limite-kh input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
 .limite-kh.invalida input { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }

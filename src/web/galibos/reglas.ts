@@ -250,7 +250,7 @@ export class PanelReglas {
     const resuelta = resolverSalientes(this.coleccion, this.indice);
     if (!resuelta.ok) return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.salientes.referenciaRota', { galibo: resuelta.galibo }))];
     const propia = !esReferenciaSalientes(this.galibo.reglas.salientes);
-    const nota = el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), ' ', formulaSobreancho(), '.');
+    const nota = el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), formulaSobreancho());
     const contenido = el('div', { class: 'bloque-salientes' }, el('div', { class: 'tabla-con-botones' }, ...(propia ? [this.botonesSalientes(resuelta.tabla)] : []), this.tablaSalientes(resuelta.tabla, propia)), nota);
     const salientes = this.galibo.reglas.salientes;
     return [cabecera, contenido, ...(esReferenciaSalientes(salientes) ? [el('p', { class: 'ayuda' }, t('reglas.salientes.referenciaSolo', { galibo: salientes.mismos_salientes_que }))] : [])];
