@@ -13,7 +13,8 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
  * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
  */
 // grupo: 4/5 de los 150 px de antes; velocidad: sin los botones de dividir y unir, que están en el menú contextual del tramo; valor: 5/6 de los 100 px de antes.
-const ANCHO = { grupo: 120, descripcion: 110, parametro: 160, velocidad: 118, valor: 83 } as const;
+// parametro: 3/4 de los 160 px de antes, ya sin los botones de dependencia.
+const ANCHO = { grupo: 120, descripcion: 110, parametro: 120, velocidad: 118, valor: 83 } as const;
 /** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
 const ANCHO_SEGURIDAD = { descripcion: 190, simbolo: 90, direccion: 84, valor: 104, descripcionPantografo: 170 } as const;
 import {
