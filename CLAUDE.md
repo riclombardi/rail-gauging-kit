@@ -99,7 +99,7 @@ Se compila en una sesión en la nube del entorno «free-rail-gauging». Hay una 
   1. `git pull` de `main`.
   2. Subir el tercer número en los cinco ficheros, y hacer commit y push a `main`. Este push no lanza ningún workflow.
   3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `FreeRailGauging-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
-  4. Enviar el `.exe` al usuario, sin comprimir, con su versión y su suma SHA-256. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
+  4. Comprimir el instalador en `salida/FreeRailGauging-Setup-X.Y.Z.zip` (`zip` desde dentro de `salida/`, solo con el `.exe`) y enviar ese zip al usuario, con su versión y la suma SHA-256 del `.exe`. El zip es necesario porque la descarga de un `.exe` suelto desde la aplicación se bloquea. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
 - **Modo GitHub** (solo cuando el usuario diga «publica», «sube a GitHub» o similar): publica una release desde GitHub Actions.
   1. Los pasos 1 y 2 del modo local.
   2. Lanzar el workflow `Aplicación` (`.github/workflows/app.yml`) con la herramienta de Actions de la sesión. Solo se lanza a mano, no al subir a `main`. Compila en Windows (unos 10 minutos, que cuentan doble en la cuota de minutos), pasa las pruebas y crea la pre-release `app-vX.Y.Z` con el instalador y su SHA-256 en la descripción.
