@@ -87,12 +87,30 @@ export interface ReferenciaSalientes {
   mismos_salientes_que: string;
 }
 
+/** Los salientes verticales: hacia abajo (S_v,u) y hacia arriba (S_v,o). */
+export const SALIENTES_VERTICALES = ['inferior', 'superior'] as const;
+export type SalienteVertical = (typeof SALIENTES_VERTICALES)[number];
+
+/**
+ * Las fórmulas de los salientes verticales de un gálibo, cada una un número o una fórmula (en forma canónica) cuyas únicas
+ * variables posibles son `Rv` (el radio vertical) y `hCR` (la altura del punto). Qué salientes tiene cada tipo de gálibo lo da
+ * `salientesVerticalesDe`: las partes altas, los dos; las partes bajas, solo el inferior, y el pantógrafo, ninguno.
+ */
+export type TablaVerticales = { [S in SalienteVertical]?: Valor };
+
+/** En lugar de repetir sus fórmulas, una referencia a las de otro gálibo del mismo tipo, por su nombre, que tiene que tenerlas propias. */
+export interface ReferenciaVerticales {
+  mismos_salientes_verticales_que: string;
+}
+
 export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
   /** La tabla de k_h: solo la hay si el s0 de los datos, o algún saliente, lleva k_h. */
   kh?: TablaKh;
   /** La tabla de salientes laterales: propia, o una referencia a la de otro gálibo. */
   salientes: TablaSalientes | ReferenciaSalientes;
+  /** Las fórmulas de los salientes verticales, propias o una referencia: solo las hay en los tipos que los tienen. */
+  salientes_verticales?: TablaVerticales | ReferenciaVerticales;
 }
 
 /** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, que siempre tiene. */

@@ -281,7 +281,9 @@
     "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
     "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
-    "dato_obligatorio": "El dato no se puede quitar: es obligatorio."
+    "dato_obligatorio": "El dato no se puede quitar: es obligatorio.",
+    "verticales_no_propios": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
+    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -315,7 +317,14 @@
     "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
     "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
     "salientes_referencia_inexistente": "El gálibo «{detalle}», del que toma los salientes, no existe.",
-    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos."
+    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
+    "verticales_faltan": "Faltan las fórmulas de los salientes verticales de este gálibo.",
+    "verticales_no_aplicables": "Este tipo de gálibo no tiene salientes verticales.",
+    "verticales_referencia_inexistente": "El gálibo «{detalle}», del que toma las fórmulas de los salientes verticales, no existe.",
+    "verticales_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
+    "saliente_vertical_no_valido": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
+    "saliente_vertical_sin_escribir": "Falta escribir la fórmula de un saliente vertical.",
+    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical."
   },
   "reglas": {
     "titulo": "Reglas asociadas",
@@ -358,6 +367,19 @@
       "referenciaNoValida": "«{galibo}» (no existe o no tiene salientes propios)",
       "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
       "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios."
+    },
+    "verticales": {
+      "titulo": "Salientes verticales",
+      "origen": "Origen de los salientes verticales",
+      "tabla": "Salientes verticales del gálibo",
+      "inferior": "Hacia abajo",
+      "superior": "Hacia arriba",
+      "valorDe": "Fórmula del saliente vertical {saliente}",
+      "ayuda": "Variables de las fórmulas: Rv (radio vertical) y hCR (altura del punto). Se admiten min, max, abs y sqrt, con los argumentos separados por punto y coma.",
+      "referenciaSolo": "Son las fórmulas de «{galibo}»: para cambiarlas, elige «Valores propios» o edítalas en ese gálibo.",
+      "referenciaRota": "No se pueden resolver las fórmulas de «{galibo}»: no existe o no las tiene propias.",
+      "sinReferibles": "No hay otro gálibo de este tipo con fórmulas propias al que hacer referencia, o algún gálibo hace referencia a este.",
+      "referenciaNoValida": "«{galibo}» (no existe o no tiene fórmulas propias)"
     }
   },
   "formulas": {

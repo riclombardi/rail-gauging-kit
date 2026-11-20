@@ -17,6 +17,7 @@ import {
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos } from '../src/core/galibos/modelo';
 import { salientesIniciales } from '../src/core/galibos/salientes';
+import { verticalesIniciales } from '../src/core/galibos/salientesVerticales';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('./datos/galibos-prueba.gauge.json', import.meta.url), 'utf8');
@@ -37,7 +38,7 @@ const CON_SALIENTES = ['G1', 'GA'];
 const problemas = (c: ColeccionGalibos) =>
   problemasColeccion(c).filter((p) => {
     const nombre = c.galibos[p.donde.galibo ?? -1]?.nombre ?? '';
-    return !(p.codigo === 'dato_no_positivo' && SIN_DATOS.includes(nombre)) && !(p.codigo.startsWith('salientes_') && !CON_SALIENTES.includes(nombre));
+    return !(p.codigo === 'dato_no_positivo' && SIN_DATOS.includes(nombre)) && !(p.codigo.startsWith('salientes_') && !CON_SALIENTES.includes(nombre)) && !p.codigo.startsWith('saliente_vertical') && !p.codigo.startsWith('verticales_');
   });
 
 const indiceDe = (c: ColeccionGalibos, nombre: string) => c.galibos.findIndex((g) => g.nombre === nombre);
@@ -96,7 +97,7 @@ describe('reglas de la colección de ejemplo', () => {
 
   it('GC hace referencia a G1; los demás tienen datos propios, a 0 los que aún no se conocen', () => {
     const c = coleccion();
-    expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' }, salientes: salientesIniciales() });
+    expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' }, salientes: salientesIniciales(), salientes_verticales: { mismos_salientes_verticales_que: 'G1' } });
     for (const nombre of SIN_DATOS) expect(datosDe(c, nombre), nombre).toEqual(datosNulos('partes_altas'));
   });
 
@@ -115,7 +116,7 @@ describe('reglas de la colección de ejemplo', () => {
   });
 
   it('todo gálibo tiene reglas: un gálibo nuevo empieza con datos propios a 0, y el fichero las exige', () => {
-    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos('partes_altas'), salientes: salientesIniciales() });
+    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos('partes_altas'), salientes: salientesIniciales(), ...verticalesIniciales('partes_altas') });
     const sin = JSON.parse(TEXTO);
     delete sin.galibos[0].reglas;
     expect(leerColeccionGalibos(JSON.stringify(sin))).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].reglas', esperado: 'objeto' }] });

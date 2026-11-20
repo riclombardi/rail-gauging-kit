@@ -3,6 +3,7 @@
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
 import { datosNulos, esReferencia } from './datosBasicos';
 import { esReferenciaSalientes, salientesIniciales } from './salientes';
+import { esReferenciaVerticales, verticalesIniciales } from './salientesVerticales';
 import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
@@ -20,6 +21,8 @@ export type CodigoEdicion =
   | 'orden_b'
   | 'datos_no_propios'
   | 'salientes_no_propios'
+  | 'verticales_no_propios'
+  | 'saliente_vertical_no_aplicable'
   | 'dato_desconocido'
   | 'dato_obligatorio'
   | 'dato_no_positivo'
@@ -74,13 +77,14 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   const antiguo = galiboEn(c, i).nombre;
   const conReferencia = (g: Galibo): Galibo => {
     if (g.tipo !== tipo) return g;
-    const { datos, salientes } = g.reglas;
+    const { datos, salientes, salientes_verticales: verticales } = g.reglas;
     return {
       ...g,
       reglas: {
         ...g.reglas,
         datos: esReferencia(datos) && datos.mismos_datos_que === antiguo ? { mismos_datos_que: limpio } : datos,
         salientes: esReferenciaSalientes(salientes) && salientes.mismos_salientes_que === antiguo ? { mismos_salientes_que: limpio } : salientes,
+        ...(verticales ? { salientes_verticales: esReferenciaVerticales(verticales) && verticales.mismos_salientes_verticales_que === antiguo ? { mismos_salientes_verticales_que: limpio } : verticales } : {}),
       },
     };
   };
@@ -106,7 +110,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo)
  * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
-  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(tipo), salientes: salientesIniciales() } };
+  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(tipo), salientes: salientesIniciales(), ...verticalesIniciales(tipo) } };
 }
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */

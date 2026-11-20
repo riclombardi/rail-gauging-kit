@@ -3,7 +3,7 @@
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { CATALOGO_DATOS, esDatoOpcional } from './datosBasicos';
-import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TipoGalibo } from './modelo';
+import { CURVAS, IDS_DATOS, SALIENTES_VERTICALES, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReferenciaVerticales, type ReglasGalibo, type TablaVerticales, type TablaKh, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
 export type LecturaColeccionGalibos = { ok: true; coleccion: ColeccionGalibos } | { ok: false; errores: ErrorFichero[] };
@@ -63,13 +63,27 @@ function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salie
   return limites && filas ? { limites, filas } : null;
 }
 
+/** Los salientes verticales: propios (una fórmula por saliente que tenga) o una referencia. Que estén los del tipo lo comprueba la validación. */
+function leerVerticales(l: Lector, x: unknown, ruta: string): TablaVerticales | ReferenciaVerticales | null {
+  if (typeof x === 'object' && x !== null && 'mismos_salientes_verticales_que' in x) {
+    const r = l.objeto(x, ruta, ['mismos_salientes_verticales_que']);
+    const galibo = r && l.texto(r.mismos_salientes_verticales_que, `${ruta}.mismos_salientes_verticales_que`);
+    return galibo !== null && galibo !== undefined ? { mismos_salientes_verticales_que: galibo } : null;
+  }
+  const o = l.objeto(x, ruta, SALIENTES_VERTICALES);
+  if (!o) return null;
+  const leidos = SALIENTES_VERTICALES.filter((s) => o[s] !== undefined).map((s) => [s, leerValorFormula(l, o[s], `${ruta}.${s}`)] as const);
+  return leidos.every(([, v]) => v !== null) ? (Object.fromEntries(leidos) as TablaVerticales) : null;
+}
+
 function leerReglas(l: Lector, x: unknown, ruta: string, tipo: TipoGalibo): ReglasGalibo | null {
-  const o = l.objeto(x, ruta, ['datos', 'kh', 'salientes']);
+  const o = l.objeto(x, ruta, ['datos', 'kh', 'salientes', 'salientes_verticales']);
   if (!o) return null;
   const datos = leerDatos(l, o.datos, `${ruta}.datos`, tipo);
   const kh = o.kh === undefined ? undefined : leerKh(l, o.kh, `${ruta}.kh`);
   const salientes = leerSalientes(l, o.salientes, `${ruta}.salientes`);
-  return datos && kh !== null && salientes ? { datos, ...(kh ? { kh } : {}), salientes } : null;
+  const verticales = o.salientes_verticales === undefined ? undefined : leerVerticales(l, o.salientes_verticales, `${ruta}.salientes_verticales`);
+  return datos && kh !== null && salientes && verticales !== null ? { datos, ...(kh ? { kh } : {}), salientes, ...(verticales ? { salientes_verticales: verticales } : {}) } : null;
 }
 
 function leerGalibo(l: Lector, x: unknown, ruta: string): Galibo | null {

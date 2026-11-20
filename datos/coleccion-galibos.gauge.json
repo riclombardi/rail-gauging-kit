@@ -64,6 +64,10 @@
               "exterior": "3.75/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "inferior": "min(hCR;50/Rv)",
+          "superior": "50/Rv"
         }
       }
     },
@@ -102,6 +106,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "G1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -179,6 +186,9 @@
               "exterior": "3.75/R+16.25*kh/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -228,6 +238,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GA"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -262,6 +275,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "G1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -327,6 +343,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GA"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -380,6 +399,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GA"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -414,6 +436,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "G1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -476,6 +501,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "G1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -530,6 +558,9 @@
               "exterior": "1.5/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -560,6 +591,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GEE10"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
         }
       }
     },
@@ -613,6 +647,9 @@
               "exterior": "2.5/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "inferior": "min(hCR;50/Rv)"
         }
       }
     },
@@ -647,6 +684,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GI1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     },
@@ -694,6 +734,9 @@
               "exterior": "2.5/R-kh*2.5/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     },
@@ -740,6 +783,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GI1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     },
@@ -774,6 +820,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GI1"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     },
@@ -817,6 +866,9 @@
         },
         "salientes": {
           "mismos_salientes_que": "GI3"
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     },
@@ -874,6 +926,9 @@
               "exterior": "1/R"
             }
           ]
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "GI1"
         }
       }
     }

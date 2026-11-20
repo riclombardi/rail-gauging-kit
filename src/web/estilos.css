@@ -302,6 +302,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 /* La tabla de salientes y, a su derecha, la nota del saliente por sobreancho de vía, que tiene una fórmula fija. */
 .bloque-salientes { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
 .tabla-con-botones { display: grid; gap: 6px; width: 600px; max-width: 100%; }
+.marco-verticales { justify-self: start; }
 .nota-salientes { flex: 1 1 190px; margin: 36px 0 0; font-size: 13px; color: var(--suave); }
 .nota-salientes math { font-size: 1.5em; }
 .nota-salientes .simbolo-parametro { display: block; margin-top: 4px; }

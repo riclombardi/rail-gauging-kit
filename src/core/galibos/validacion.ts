@@ -3,7 +3,7 @@
 import { PUNTOS_MINIMOS } from './edicion';
 import { rompeOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
-import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Curva, type Galibo, type IdDato } from './modelo';
+import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Curva, type Galibo, type IdDato, type SalienteVertical } from './modelo';
 import { problemasReglas } from './validacionReglas';
 
 export type CodigoProblema =
@@ -38,7 +38,14 @@ export type CodigoProblema =
   | 'saliente_no_valido'
   | 'saliente_sin_kh'
   | 'salientes_referencia_inexistente'
-  | 'salientes_referencia_no_propia';
+  | 'salientes_referencia_no_propia'
+  | 'verticales_faltan'
+  | 'verticales_no_aplicables'
+  | 'verticales_referencia_inexistente'
+  | 'verticales_referencia_no_propia'
+  | 'saliente_vertical_no_valido'
+  | 'saliente_vertical_sin_escribir'
+  | 'saliente_vertical_no_aplicable';
 
 export interface Ubicacion {
   /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */
@@ -54,6 +61,8 @@ export interface Ubicacion {
   horquilla?: number;
   /** El límite entre horquillas de radio de la tabla de salientes, si el problema es de uno. */
   limiteRadio?: number;
+  /** El saliente vertical, si el problema es de uno. */
+  vertical?: SalienteVertical;
   /** La celda de la tabla de salientes, si el problema es de una: su fila (la horquilla de radio) y la curva. */
   saliente?: { fila: number; curva: Curva };
 }
@@ -98,6 +107,8 @@ export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoPr
   'salientes_limite_fuera_de_rango',
   'saliente_no_valido',
   'saliente_sin_kh',
+  'saliente_vertical_no_valido',
+  'saliente_vertical_sin_escribir',
 ]);
 
 /** Problemas de un gálibo, que está en la posición `i` de su colección. */

@@ -5,7 +5,7 @@
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
-import { dominioKh, resolverDatos, resolverSalientes } from '../../core/galibos/cinematica';
+import { dominioKh, resolverDatos, resolverSalientes, resolverVerticales } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esDatoOpcional, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
 import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../../core/galibos/edicionSalientes';
@@ -19,8 +19,10 @@ import {
   usarDatosDe,
   usarDatosPropios,
 } from '../../core/galibos/edicionReglas';
-import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo, type TablaSalientes } from '../../core/galibos/modelo';
+import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo, type SalienteVertical, type TablaSalientes, type TablaVerticales } from '../../core/galibos/modelo';
 import { esReferenciaSalientes, VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
+import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES } from '../../core/galibos/salientesVerticales';
+import { escribirSalienteVertical, galibosConVerticalesReferibles, usarVerticalesDe, usarVerticalesPropios } from '../../core/galibos/edicionVerticales';
 import type { Problema } from '../../core/galibos/validacion';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
@@ -60,6 +62,9 @@ export class PanelReglas {
   /** Lo mismo para la tabla de salientes, que tiene su propio origen: propia o referencia a la de otro gálibo. */
   private readonly origenSalientes = el('select', { id: 'origen-salientes', class: 'selector-origen', 'aria-label': t('reglas.salientes.origen') });
   private readonly referidoSalientes = el('select', { id: 'galibo-referido-salientes', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
+  /** Y para las fórmulas de los salientes verticales. */
+  private readonly origenVerticales = el('select', { id: 'origen-verticales', class: 'selector-origen', 'aria-label': t('reglas.verticales.origen') });
+  private readonly referidoVerticales = el('select', { id: 'galibo-referido-verticales', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
   private readonly cuerpo = el('div', { class: 'cuerpo-reglas' });
   private coleccion!: ColeccionGalibos;
   private indice = 0;
@@ -86,9 +91,10 @@ export class PanelReglas {
     this.problemas = problemas.filter((p) => p.donde.galibo === i);
     this.pintarOrigen();
     this.pintarOrigenSalientes();
+    this.pintarOrigenVerticales();
     vaciar(this.cuerpo);
     const kh = this.contenidoKh();
-    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), ...this.contenidoSalientes());
+    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), ...this.contenidoSalientes(), ...this.contenidoVerticales());
   }
 
   // --- Origen de los datos ---
@@ -112,6 +118,16 @@ export class PanelReglas {
       origen: this.origenSalientes, referido: this.referidoSalientes, propios: t('reglas.salientes.propios'), sinReferibles: t('reglas.salientes.sinReferibles'),
       referenciaNoValida: 'reglas.salientes.referenciaNoValida', referencia: esReferenciaSalientes(salientes) ? salientes.mismos_salientes_que : null,
       referibles: galibosConSalientesReferibles(this.coleccion, this.indice),
+    });
+  }
+
+  /** Lo mismo para las fórmulas de los salientes verticales, si el tipo de gálibo los tiene. */
+  private pintarOrigenVerticales(): void {
+    const verticales = this.galibo.reglas.salientes_verticales;
+    this.pintarSelectores({
+      origen: this.origenVerticales, referido: this.referidoVerticales, propios: t('reglas.propios'), sinReferibles: t('reglas.verticales.sinReferibles'),
+      referenciaNoValida: 'reglas.verticales.referenciaNoValida', referencia: verticales && esReferenciaVerticales(verticales) ? verticales.mismos_salientes_verticales_que : null,
+      referibles: galibosConVerticalesReferibles(this.coleccion, this.indice),
     });
   }
 
@@ -304,10 +320,55 @@ export class PanelReglas {
         el('tbody', {}, ...cuerpo)));
   }
 
+  // --- Salientes verticales ---
+
+  /**
+   * El bloque de los salientes verticales, solo en los tipos que los tienen: su título con el origen de las fórmulas (propias o
+   * referencia) y una tabla con una columna por saliente del tipo (hacia abajo, S_v,u, y hacia arriba, S_v,o) y una fila con su fórmula.
+   */
+  private contenidoVerticales(): HTMLElement[] {
+    if (!tieneSalientesVerticales(this.galibo.tipo)) return [];
+    const cabecera = el('div', { class: 'fila-barra' }, el('label', { for: 'origen-verticales' }, t('reglas.verticales.titulo')), this.origenVerticales, this.referidoVerticales);
+    const resuelta = resolverVerticales(this.coleccion, this.indice);
+    if (!resuelta.ok) return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.verticales.referenciaRota', { galibo: resuelta.galibo }))];
+    const verticales = this.galibo.reglas.salientes_verticales;
+    const referido = verticales && esReferenciaVerticales(verticales) ? verticales.mismos_salientes_verticales_que : null;
+    return [
+      cabecera,
+      el('div', { class: 'bloque-verticales' }, this.tablaVerticales(resuelta.tabla, referido === null)),
+      el('p', { class: 'ayuda' }, referido === null ? t('reglas.verticales.ayuda') : t('reglas.verticales.referenciaSolo', { galibo: referido })),
+    ];
+  }
+
+  private tablaVerticales(tabla: TablaVerticales, propias: boolean): HTMLElement {
+    const salientes = salientesVerticalesDe(this.galibo.tipo);
+    const simbolo = (cual: SalienteVertical) => (cual === 'inferior' ? simboloMath('S', 'v,u', 'S_v,u') : simboloMath('S', 'v,o', 'S_v,o'));
+    const celda = (cual: SalienteVertical) => {
+      const valor = tabla[cual];
+      const problema = this.problemas.find((p) => p.donde.vertical === cual);
+      return el('td', { class: `valor${problema ? ' invalida' : ''}${propias ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+        el('input', {
+          type: 'text', size: 24, value: valor === undefined ? '' : typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), readonly: !propias,
+          'data-accion': 'vertical', 'data-vertical': cual, 'data-foco': `r:vertical:${cual}`, 'aria-label': t('reglas.verticales.valorDe', { saliente: t(`reglas.verticales.${cual}`) }),
+        }));
+    };
+    return el('div', { class: 'marco-tabla marco-verticales' },
+      el('table', { class: 'tabla-parametros tabla-verticales', 'aria-label': t('reglas.verticales.tabla') },
+        el('colgroup', {}, ...salientes.map(() => el('col', { style: 'width: 280px' }))),
+        el('thead', {}, el('tr', {}, ...salientes.map((cual) => el('th', {}, t(`reglas.verticales.${cual}`), ' ', simbolo(cual))))),
+        el('tbody', {}, el('tr', {}, ...salientes.map(celda)))));
+  }
+
   // --- Eventos ---
 
   private alCambiar(destino: HTMLElement): void {
     if (destino === this.origen) return this.alElegirOrigen(this.origen.value);
+    if (destino === this.origenVerticales) return this.alElegirOrigenVerticales(this.origenVerticales.value);
+    if (destino === this.referidoVerticales) {
+      const nombre = this.referidoVerticales.value;
+      this.acciones.aplicar((c, i) => usarVerticalesDe(c, i, nombre));
+      return;
+    }
     if (destino === this.origenSalientes) return this.alElegirOrigenSalientes(this.origenSalientes.value);
     if (destino === this.referidoSalientes) {
       const nombre = this.referidoSalientes.value;
@@ -325,6 +386,7 @@ export class PanelReglas {
     else if (accion === 'limite-kh') this.alEscribirLimite(destino, Number(destino.dataset.k));
     else if (accion === 'valor-kh') this.alEscribirValorKh(destino, Number(destino.dataset.k));
     else if (accion === 'limite-saliente') this.alEscribirLimiteSaliente(destino, Number(destino.dataset.k));
+    else if (accion === 'vertical') this.alEscribirVertical(destino, destino.dataset.vertical as SalienteVertical);
     else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva);
   }
 
@@ -334,6 +396,15 @@ export class PanelReglas {
     else if (valor === 'referencia') {
       const primero = galibosReferibles(this.coleccion, this.indice)[0];
       if (primero !== undefined) this.acciones.aplicar((c, i) => usarDatosDe(c, i, primero));
+    }
+  }
+
+  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  private alElegirOrigenVerticales(valor: string): void {
+    if (valor === 'propios') this.acciones.aplicar((c, i) => usarVerticalesPropios(c, i));
+    else if (valor === 'referencia') {
+      const primero = galibosConVerticalesReferibles(this.coleccion, this.indice)[0];
+      if (primero !== undefined) this.acciones.aplicar((c, i) => usarVerticalesDe(c, i, primero));
     }
   }
 
@@ -398,6 +469,11 @@ export class PanelReglas {
   private alEscribirLimiteSaliente(campo: HTMLInputElement, k: number): void {
     const valor = this.leerNumeroDe(campo);
     if (valor !== null) this.acciones.aplicar((c, i) => escribirLimiteSaliente(c, i, k, valor));
+  }
+
+  private alEscribirVertical(campo: HTMLInputElement, cual: SalienteVertical): void {
+    const valor = this.leerValorDe(campo, VARIABLES_VERTICALES);
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirSalienteVertical(c, i, cual, valor));
   }
 
   private alEscribirSaliente(campo: HTMLInputElement, fila: number, curva: Curva): void {

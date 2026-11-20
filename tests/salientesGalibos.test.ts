@@ -36,7 +36,7 @@ const codigoDe = (f: () => unknown) => {
 };
 /** Los problemas de los salientes de un gálibo. */
 const problemasDe = (c: ColeccionGalibos, nombre: string) =>
-  problemasColeccion(c).filter((p) => p.donde.galibo === indiceDe(c, nombre) && (p.codigo.startsWith('salientes_') || p.codigo.startsWith('saliente_')));
+  problemasColeccion(c).filter((p) => p.donde.galibo === indiceDe(c, nombre) && (p.codigo.startsWith('salientes_') || (p.codigo.startsWith('saliente_') && !p.codigo.startsWith('saliente_vertical'))));
 
 describe('tabla de salientes: la colección de ejemplo', () => {
   it('las variables de las fórmulas son R y kh, y las curvas, la interior y la exterior', () => {

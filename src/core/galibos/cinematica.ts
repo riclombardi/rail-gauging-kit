@@ -2,10 +2,11 @@
 // de k_h a una altura y el de s0. Funciones puras.
 import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, TablaKh, TablaSalientes } from './modelo';
+import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, SalienteVertical, TablaKh, TablaSalientes, TablaVerticales } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
 import { puntoDelEje } from './reglas';
 import { esReferenciaSalientes, VARIABLE_RADIO } from './salientes';
+import { esReferenciaVerticales, VARIABLE_RADIO_VERTICAL } from './salientesVerticales';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
 export type ErrorReferencia = 'inexistente' | 'no_propios';
@@ -35,6 +36,23 @@ export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResu
   const destino = c.galibos.find((g) => g.tipo === c.galibos[i]!.tipo && g.nombre === salientes.mismos_salientes_que);
   if (!destino) return { ok: false, error: 'inexistente', galibo: salientes.mismos_salientes_que };
   return esReferenciaSalientes(destino.reglas.salientes) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, tabla: destino.reglas.salientes };
+}
+
+export type VerticalesResueltos = { ok: true; tabla: TablaVerticales } | { ok: false; error: ErrorReferencia; galibo: string };
+
+/**
+ * Las fórmulas de los salientes verticales del gálibo `i`: las suyas o, si es una referencia, las del gálibo de su tipo al
+ * que se refiere, que tiene que existir y tenerlas propias. Falla como `inexistente` si el tipo no tiene salientes verticales.
+ */
+export function resolverVerticales(c: ColeccionGalibos, i: number): VerticalesResueltos {
+  const origen = c.galibos[i];
+  const verticales = origen?.reglas.salientes_verticales;
+  if (!origen || !verticales) return { ok: false, error: 'inexistente', galibo: '' };
+  if (!esReferenciaVerticales(verticales)) return { ok: true, tabla: verticales };
+  const destino = c.galibos.find((g) => g.tipo === origen.tipo && g.nombre === verticales.mismos_salientes_verticales_que);
+  if (!destino?.reglas.salientes_verticales) return { ok: false, error: 'inexistente', galibo: verticales.mismos_salientes_verticales_que };
+  const propias = destino.reglas.salientes_verticales;
+  return esReferenciaVerticales(propias) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, tabla: propias };
 }
 
 /** El dominio de una tabla de k_h: las alturas h_CR que abarca. */
@@ -98,4 +116,14 @@ export function valorSaliente(tabla: TablaSalientes, kh: TablaKh | undefined, cu
  */
 export function salienteSobreancho(l: number, lnom: number): number {
   return Math.max(l - lnom, 0) / 2;
+}
+
+/**
+ * El saliente vertical (hacia abajo, S_v,u, o hacia arriba, S_v,o) a un radio vertical Rv y a la altura h_CR del punto: la
+ * fórmula del gálibo con esas dos variables. La del inferior suele llevar el mínimo con h_CR (`min(hCR;50/Rv)`) para que
+ * el punto no baje de cero. NaN si el gálibo no tiene ese saliente o la fórmula no es válida.
+ */
+export function valorSalienteVertical(tabla: TablaVerticales, cual: SalienteVertical, radioVertical: number, hCR: number): number {
+  const valor = tabla[cual];
+  return valor === undefined ? Number.NaN : evaluarValor(valor, { [VARIABLE_RADIO_VERTICAL]: radioVertical, [VARIABLE_ALTURA]: hCR });
 }

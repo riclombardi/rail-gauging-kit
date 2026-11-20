@@ -281,7 +281,9 @@
     "saliente_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next.",
     "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them.",
     "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them.",
-    "dato_obligatorio": "The data item cannot be removed: it is required."
+    "dato_obligatorio": "The data item cannot be removed: it is required.",
+    "verticales_no_propios": "The formulas are those of another gauge: choose “Own values” to change them.",
+    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -315,7 +317,14 @@
     "saliente_no_valido": "A projection is neither a number nor a formula in R and kh.",
     "saliente_sin_kh": "A projection uses kh and this gauge has no k_h table.",
     "salientes_referencia_inexistente": "The gauge “{detalle}”, whose projections are used, does not exist.",
-    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them."
+    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them.",
+    "verticales_faltan": "The vertical projection formulas of this gauge are missing.",
+    "verticales_no_aplicables": "This type of gauge has no vertical projections.",
+    "verticales_referencia_inexistente": "The gauge “{detalle}”, whose vertical projection formulas are used, does not exist.",
+    "verticales_referencia_no_propia": "The gauge “{detalle}”, referred to for the vertical projections, has no own formulas: it must have them.",
+    "saliente_vertical_no_valido": "A vertical projection is neither a number nor a formula in Rv and hCR.",
+    "saliente_vertical_sin_escribir": "The formula of a vertical projection has not been written yet.",
+    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection."
   },
   "reglas": {
     "titulo": "Associated rules",
@@ -358,6 +367,19 @@
       "referenciaNoValida": "“{galibo}” (does not exist or has no own projections)",
       "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
       "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections."
+    },
+    "verticales": {
+      "titulo": "Vertical projections",
+      "origen": "Source of the vertical projections",
+      "tabla": "Vertical projections of the gauge",
+      "inferior": "Downwards",
+      "superior": "Upwards",
+      "valorDe": "Formula of the {saliente} vertical projection",
+      "ayuda": "Variables of the formulas: Rv (vertical radius) and hCR (height of the point). min, max, abs and sqrt are accepted, with arguments separated by semicolons.",
+      "referenciaSolo": "These are the formulas of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
+      "referenciaRota": "The formulas of “{galibo}” cannot be resolved: it does not exist or has no own formulas.",
+      "sinReferibles": "There is no other gauge of this type with its own formulas to refer to, or another gauge refers to this one.",
+      "referenciaNoValida": "“{galibo}” (does not exist or has no own formulas)"
     }
   },
   "formulas": {

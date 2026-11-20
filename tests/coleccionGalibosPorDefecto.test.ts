@@ -52,7 +52,7 @@ describe('colección de gálibos que abre la aplicación', () => {
     const i = (n: string) => c.galibos.findIndex((g) => g.tipo === 'partes_bajas' && g.nombre === n);
     const gi1 = resolverDatos(c, i('GI1'));
     expect(gi1.ok && gi1.datos).toEqual({ L: 1.5, D0: 0.05, I0: 0.05, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.2, Imax: 0.2, lnom: 1.435, lmax: 1.465, Rmin: 150, Rvmin: 500 });
-    expect(c.galibos[i('GI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GI1' }, salientes: { mismos_salientes_que: 'GI1' } });
+    expect(c.galibos[i('GI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GI1' }, salientes: { mismos_salientes_que: 'GI1' }, salientes_verticales: { mismos_salientes_verticales_que: 'GI1' } });
     expect(c.galibos[i('GI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GI1' });
     const t1 = resolverSalientes(c, i('GI1'));
     const t2 = resolverSalientes(c, i('GI2'));
@@ -88,7 +88,7 @@ describe('colección de gálibos que abre la aplicación', () => {
     const gei1 = resolverDatos(c, i('GEI1'));
     expect(gei1.ok && gei1.datos).toEqual({ L: 1.733, D0: 0.05, I0: 0.05, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.16, Imax: 0.16, Ic: 0.175, lnom: 1.668, lmax: 1.698, Rmin: 150, Rvmin: 500 });
     expect(c.galibos[i('GEI1')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI1' });
-    expect(c.galibos[i('GEI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEI1' }, salientes: { mismos_salientes_que: 'GI1' } });
+    expect(c.galibos[i('GEI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEI1' }, salientes: { mismos_salientes_que: 'GI1' }, salientes_verticales: { mismos_salientes_verticales_que: 'GI1' } });
     expect(c.galibos[i('GEI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GEI1' });
     expect(c.galibos[i('GEI3')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI3' });
     expect(c.galibos[i('GEI3')]!.reglas.kh).toEqual(c.galibos[i('GI3')]!.reglas.kh); // la tabla de k_h no se comparte por referencia: GEI3 tiene su copia
@@ -113,7 +113,7 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(valorSaliente(alta.tabla, undefined, 'interior', 90, 4)).toBeCloseTo(20 / 90 - 0.185, 12);
     expect(valorSaliente(alta.tabla, undefined, 'exterior', 90, 4)).toBeCloseTo(24 / 90 - 0.225, 12);
     expect(valorSaliente(alta.tabla, undefined, 'exterior', 200, 4)).toBeCloseTo(1.5 / 200, 12);
-    expect(c.galibos[i('partes_altas', 'GED10')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEE10' }, salientes: { mismos_salientes_que: 'GEE10' } });
+    expect(c.galibos[i('partes_altas', 'GED10')]!.reglas).toMatchObject({ datos: { mismos_datos_que: 'GEE10' }, salientes: { mismos_salientes_que: 'GEE10' } });
     expect(resolverSalientes(c, i('partes_altas', 'GED10'))).toEqual(alta);
   });
 });

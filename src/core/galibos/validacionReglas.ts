@@ -2,9 +2,10 @@
 // datos que» y la tabla de k_h. Son códigos con su ubicación, y los traduce la interfaz. Los que tienen una celda en el
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
-import { dominioKh, resolverDatos, resolverSalientes, type DominioKh } from './cinematica';
+import { dominioKh, resolverDatos, resolverSalientes, resolverVerticales, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esDatoOpcional, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
+import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES } from './salientesVerticales';
 import { esReferenciaSalientes, usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
@@ -42,6 +43,7 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   if (kh && !tieneKh(g.tipo)) problemas.push({ codigo: 'kh_no_aplicable', donde: { galibo: i } });
   if (kh) problemas.push(...problemasKh(i, kh, dominioKh(g)));
   problemas.push(...problemasSalientes(c, i, !!kh, resuelto.ok ? resuelto.datos.Rmin : null));
+  problemas.push(...problemasVerticales(c, i));
   return problemas;
 }
 
@@ -100,5 +102,32 @@ function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | 
       if (typeof valor === 'string' ? !compilarFormula(valor, VARIABLES_SALIENTES).ok : !Number.isFinite(valor)) problemas.push({ codigo: 'saliente_no_valido', donde });
     }
   });
+  return problemas;
+}
+
+/**
+ * Los problemas de los salientes verticales del gálibo `i`: que los tenga si su tipo los tiene (y no si no), que una referencia se
+ * resuelva, y en las fórmulas propias que cada saliente del tipo esté escrito y se lea con `Rv` y `hCR` como únicas variables.
+ */
+function problemasVerticales(c: ColeccionGalibos, i: number): Problema[] {
+  const g = c.galibos[i]!;
+  const verticales = g.reglas.salientes_verticales;
+  if (!tieneSalientesVerticales(g.tipo)) return verticales ? [{ codigo: 'verticales_no_aplicables', donde: { galibo: i } }] : [];
+  if (!verticales) return [{ codigo: 'verticales_faltan', donde: { galibo: i } }];
+  if (esReferenciaVerticales(verticales)) {
+    const resuelta = resolverVerticales(c, i);
+    return resuelta.ok ? [] : [{ codigo: `verticales_referencia_${resuelta.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelta.galibo }];
+  }
+  const aplicables = salientesVerticalesDe(g.tipo);
+  const problemas: Problema[] = [];
+  for (const cual of aplicables) {
+    const valor = verticales[cual];
+    const donde = { galibo: i, vertical: cual };
+    if (valor === undefined || (typeof valor === 'string' ? !compilarFormula(valor, VARIABLES_VERTICALES).ok : !Number.isFinite(valor))) problemas.push({ codigo: 'saliente_vertical_no_valido', donde });
+    else if (valor === 0) problemas.push({ codigo: 'saliente_vertical_sin_escribir', donde });
+  }
+  for (const cual of Object.keys(verticales) as (keyof typeof verticales)[]) {
+    if (!aplicables.includes(cual)) problemas.push({ codigo: 'saliente_vertical_no_aplicable', donde: { galibo: i, vertical: cual } });
+  }
   return problemas;
 }
