@@ -27,7 +27,6 @@ import {
   escribirK,
   escribirKPantografo,
   escribirValor,
-  dependeDe,
   nodoEn,
   puedeUnirConSiguiente,
   separarLado,
@@ -454,13 +453,16 @@ export class EditorParametrosVia implements Seccion {
       const prefijo = camino.slice(0, pasoLado);
       if (puedeUnirConSiguiente(nodoEn(p.arbol, prefijo) as NodoLista, 0)) entradas.push({ texto: t('menu.vincularLado'), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, 0) });
     }
-    if (!dependeDe(p.arbol, 'V')) entradas.push({ texto: t('menu.franjasVelocidad'), cambio: (c) => activarDependencia(c, param, 'V') });
     return entradas;
   }
 
-  /** Dividir el tramo de velocidad de la celda en dos y, si no es el primero, unirlo con el anterior (antes eran dos botones en la celda). */
+  /**
+   * El menú de la celda de velocidad. Si el parámetro no depende de la velocidad, la divide en franjas (dos tramos);
+   * si depende, divide el tramo de la celda en dos y, si no es el primero, lo une con el anterior.
+   */
   private opcionesDeTramo(celda: HTMLElement): EntradaMenu[] {
     const { param = '', criterio = '', tramo = '0' } = celda.dataset;
+    if (criterio === '') return [{ texto: t('menu.franjasVelocidad'), cambio: (c) => activarDependencia(c, param, 'V') }];
     const k = Number(tramo);
     const opciones: OpcionMenu[] = [{ texto: t('tabla.dividirTramo'), cambio: (c) => dividirTramo(c, param, criterio, k) }];
     if (k > 0) opciones.push({ texto: t('tabla.unirTramo'), cambio: (c) => unirTramoConAnterior(c, param, criterio, k) });
@@ -681,7 +683,7 @@ export class EditorParametrosVia implements Seccion {
   private celdaTramo(dp: DisposicionParametro, f: number): HTMLTableCellElement {
     const criterio = dp.criterioTramos;
     const tramo: FilaTramo | undefined = dp.tramos[f];
-    if (!criterio || !tramo) return el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos'));
+    if (!criterio || !tramo) return el('td', { class: 'v sin-tramos', 'data-param': dp.parametro.id }, t('tabla.sinTramos'));
     const datos = { 'data-param': dp.parametro.id, 'data-criterio': criterio, 'data-tramo': f };
     const final = tramo.hasta === null
       ? [el('span', { class: 'op' }, '<'), el('span', { class: 'infinito', title: t('tabla.tramoFinal') }, '∞')]
