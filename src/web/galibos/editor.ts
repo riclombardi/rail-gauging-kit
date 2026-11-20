@@ -44,8 +44,8 @@ function textoRango(rango: Rango, coordenada: Coordenada): string {
 /** Decimales mínimos de las coordenadas, en metros: 1,62 se ve «1,620», y 1,6205 conserva todos los suyos. */
 const DECIMALES = 3;
 
-/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b y h. */
-const ANCHOS_TABLA = [40, 52, 104, 104] as const;
+/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b y h. Las de b y h, sin ancho, se reparten el que queda, para que la tabla quepa justa en su marco. */
+const ANCHOS_TABLA = [40, 52, null, null] as const;
 
 const filtros = (): FiltroFicheros[] => [{ nombre: t('galibos.fichero.filtro'), extensiones: [EXTENSION_GALIBOS] }];
 /** Al abrir, también cualquier JSON. */
@@ -538,7 +538,7 @@ export class EditorGalibos implements Seccion {
         el('td', { class: 'numero-punto' }, String(k + 1)), el('td', { class: 'nombre-punto' }, t('galibos.tabla.sinNombre')), fijo(eje.b), fijo(eje.h)));
     }
     return el('table', { class: 'tabla-parametros tabla-puntos' },
-      el('colgroup', {}, ...ANCHOS_TABLA.map((a) => el('col', { style: `width: ${a}px` }))),
+      el('colgroup', {}, ...ANCHOS_TABLA.map((a) => el('col', a === null ? {} : { style: `width: ${a}px` }))),
       el('thead', {}, el('tr', {},
         el('th', {}, t('galibos.tabla.numero')), el('th', {}), el('th', {}, t('galibos.tabla.b')), el('th', {}, t('galibos.tabla.h')))),
       el('tbody', {}, ...filas));

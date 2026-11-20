@@ -261,7 +261,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .dibujo-galibo .indice { font-size: calc(var(--u) * 11px); font-weight: 700; transform: translate(calc(var(--u) * 8px), calc(var(--u) * -6px)); }
 .dibujo-galibo .indice-seleccionado { fill: var(--peligro); }
 
-.marco-puntos { justify-self: stretch; max-height: 640px; }
+.marco-puntos { justify-self: stretch; max-height: 640px; overflow-x: hidden; }
 .tabla-puntos { width: 100%; }
 .tabla-puntos tbody tr.seleccionada { background: var(--combinada); }
 .tabla-puntos td.numero-punto { text-align: center; color: var(--suave); font-size: 12.5px; }
