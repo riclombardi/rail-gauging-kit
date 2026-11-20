@@ -83,12 +83,13 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 - **Versiones de prueba**: se compilan en una sesión en la nube del entorno «free-rail-gauging», desde Linux y sin gastar minutos de GitHub Actions. Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra. Los pasos:
   1. `git pull` de `main`, o de la rama que diga el usuario.
-  2. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `FreeRailGauging-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
-  3. Enviar el `.exe` al usuario, sin comprimir, con su versión y su suma SHA-256.
-  Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. La versión solo se sube cuando el usuario lo pide.
+  2. Subir el tercer número de la versión (ver **Numeración**) en los cuatro ficheros, y hacer commit.
+  3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `FreeRailGauging-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
+  4. Enviar el `.exe` al usuario, sin comprimir, con su versión y su suma SHA-256.
+  Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows.
 - **Versiones publicadas**: `.github/workflows/app.yml` comprueba la versión en Linux y solo si `src-tauri/tauri.conf.json` tiene una versión aún no publicada compila en Windows (tras pasar las pruebas) y crea la pre-release `app-vX.Y.Z`. Se lanza al subir a `main` o a mano.
-- **Numeración.** Las versiones van de 0.2.0 en adelante subiendo el último número (0.2.1, 0.2.2... hasta 0.2.XXX si hace falta) y no se pasa a 0.3.0 hasta que el usuario lo diga expresamente.
-- Para una versión nueva hay que subirla en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`).
+- **Numeración.** **Cada compilación lleva un número de versión nuevo**: se sube siempre el tercero (0.2.0, 0.2.1, 0.2.2... hasta 0.2.XXX si hace falta), sin que el usuario tenga que pedirlo, y nunca se compila dos veces con el mismo número. Lo único que necesita su autorización expresa es cambiar el segundo número (pasar a 0.3.0, por ejemplo).
+- La versión se sube en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`), y se hace commit en `main`. Como `app.yml` compila y publica en Windows cada versión nueva que llega a `main`, subir ese commit lanza también ese workflow; el usuario debe saberlo.
 - Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
 
 ## Git
