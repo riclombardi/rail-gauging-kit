@@ -32,11 +32,11 @@ export function usarSalientesPropios(c: ColeccionGalibos, i: number): ColeccionG
   return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: tabla } })));
 }
 
-/** Los gálibos a cuya tabla de salientes puede hacer referencia el gálibo `i`: los demás con tabla propia, y ninguno si algún otro se refiere a él. */
+/** Los gálibos a cuya tabla de salientes puede hacer referencia el gálibo `i`: los demás de su tipo con tabla propia, y ninguno si algún otro se refiere a él. */
 export function galibosConSalientesReferibles(c: ColeccionGalibos, i: number): string[] {
-  const nombre = c.galibos[i]?.nombre;
-  const loReferencian = c.galibos.some((g) => esReferenciaSalientes(g.reglas.salientes) && g.reglas.salientes.mismos_salientes_que === nombre);
-  return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && !esReferenciaSalientes(g.reglas.salientes)).map((g) => g.nombre);
+  const origen = c.galibos[i];
+  const loReferencian = c.galibos.some((g) => g.tipo === origen?.tipo && esReferenciaSalientes(g.reglas.salientes) && g.reglas.salientes.mismos_salientes_que === origen?.nombre);
+  return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && g.tipo === origen?.tipo && !esReferenciaSalientes(g.reglas.salientes)).map((g) => g.nombre);
 }
 
 /** El gálibo se refiere a la tabla de salientes de otro, que tiene que tener tabla propia (`galibosConSalientesReferibles`). */

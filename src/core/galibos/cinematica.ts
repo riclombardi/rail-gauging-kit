@@ -20,7 +20,7 @@ export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
   const datos = c.galibos[i]?.reglas.datos;
   if (!datos) return { ok: false, error: 'inexistente', galibo: '' };
   if (!esReferencia(datos)) return { ok: true, datos };
-  const destino = c.galibos.find((g) => g.nombre === datos.mismos_datos_que);
+  const destino = c.galibos.find((g) => g.tipo === c.galibos[i]!.tipo && g.nombre === datos.mismos_datos_que);
   if (!destino) return { ok: false, error: 'inexistente', galibo: datos.mismos_datos_que };
   return esReferencia(destino.reglas.datos) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, datos: destino.reglas.datos };
 }
@@ -32,7 +32,7 @@ export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResu
   const salientes = c.galibos[i]?.reglas.salientes;
   if (!salientes) return { ok: false, error: 'inexistente', galibo: '' };
   if (!esReferenciaSalientes(salientes)) return { ok: true, tabla: salientes };
-  const destino = c.galibos.find((g) => g.nombre === salientes.mismos_salientes_que);
+  const destino = c.galibos.find((g) => g.tipo === c.galibos[i]!.tipo && g.nombre === salientes.mismos_salientes_que);
   if (!destino) return { ok: false, error: 'inexistente', galibo: salientes.mismos_salientes_que };
   return esReferenciaSalientes(destino.reglas.salientes) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, tabla: destino.reglas.salientes };
 }

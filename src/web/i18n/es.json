@@ -259,7 +259,7 @@
   "edicionGalibos": {
     "galibo_inexistente": "Ese gálibo no existe.",
     "galibo_sin_nombre": "El gálibo necesita un nombre.",
-    "galibo_repetido": "Ya hay un gálibo llamado «{detalle}».",
+    "galibo_repetido": "Ya hay un gálibo de este tipo llamado «{detalle}».",
     "ultimo_galibo": "La colección necesita al menos un gálibo.",
     "punto_inexistente": "Ese punto no existe.",
     "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
@@ -286,7 +286,7 @@
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
     "galibo_sin_nombre": "El gálibo {detalle} no tiene nombre.",
-    "galibo_repetido": "Hay varios gálibos llamados «{detalle}».",
+    "galibo_repetido": "Hay varios gálibos del mismo tipo llamados «{detalle}».",
     "pocos_puntos": "El gálibo «{detalle}» necesita al menos dos puntos.",
     "valor_no_valido": "Hay un valor que no es un número.",
     "punto_repetido": "Este punto coincide con el anterior.",

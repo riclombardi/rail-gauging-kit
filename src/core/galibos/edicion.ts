@@ -61,15 +61,18 @@ export function cambiarGalibo(c: ColeccionGalibos, i: number, cambio: (g: Galibo
 
 // --- Gálibos ---
 
-const ocupado = (c: ColeccionGalibos, nombre: string, salvo: number) => c.galibos.some((g, k) => k !== salvo && g.nombre.trim() === nombre);
+/** ¿Hay otro gálibo del mismo tipo con ese nombre? Los nombres son únicos dentro de cada tipo: puede haber un `GEE10` de partes altas y otro de partes bajas. */
+const ocupado = (c: ColeccionGalibos, nombre: string, tipo: TipoGalibo, salvo: number) => c.galibos.some((g, k) => k !== salvo && g.tipo === tipo && g.nombre.trim() === nombre);
 
-/** Renombra un gálibo; las referencias «mismos datos que» y «mismos salientes que» a él pasan a llamarlo por el nombre nuevo. */
+/** Renombra un gálibo; las referencias «mismos datos que» y «mismos salientes que» a él, de los gálibos de su tipo, pasan a llamarlo por el nombre nuevo. */
 export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string): ColeccionGalibos {
   const limpio = nombre.trim();
   if (limpio === '') throw new ErrorEdicionGalibos('galibo_sin_nombre');
-  if (ocupado(c, limpio, i)) throw new ErrorEdicionGalibos('galibo_repetido', limpio);
+  const { tipo } = galiboEn(c, i);
+  if (ocupado(c, limpio, tipo, i)) throw new ErrorEdicionGalibos('galibo_repetido', limpio);
   const antiguo = galiboEn(c, i).nombre;
   const conReferencia = (g: Galibo): Galibo => {
+    if (g.tipo !== tipo) return g;
     const { datos, salientes } = g.reglas;
     return {
       ...g,
@@ -88,11 +91,11 @@ function puntosIniciales(): PuntoGalibo[] {
   return [{ b: 0, h: 0 }, { b: 0, h: 0 }];
 }
 
-/** `base` si ningún gálibo se llama así; si no, `base 2`, `base 3`... */
-export function nombreLibre(c: ColeccionGalibos, base: string): string {
-  if (!ocupado(c, base, -1)) return base;
+/** `base` si ningún gálibo de ese tipo se llama así; si no, `base 2`, `base 3`... */
+export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo): string {
+  if (!ocupado(c, base, tipo, -1)) return base;
   let n = 2;
-  while (ocupado(c, `${base} ${n}`, -1)) n++;
+  while (ocupado(c, `${base} ${n}`, tipo, -1)) n++;
   return `${base} ${n}`;
 }
 
@@ -107,13 +110,13 @@ export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */
 export function anadirGalibo(c: ColeccionGalibos, nombre: string, tipo: TipoGalibo): ColeccionGalibos {
-  return { ...c, galibos: [...c.galibos, galiboNuevo(nombreLibre(c, nombre), tipo)] };
+  return { ...c, galibos: [...c.galibos, galiboNuevo(nombreLibre(c, nombre, tipo), tipo)] };
 }
 
 /** Añade, justo después del gálibo `i`, una copia suya con otro nombre. */
 export function duplicarGalibo(c: ColeccionGalibos, i: number): ColeccionGalibos {
   const original = galiboEn(c, i);
-  const copia: Galibo = { ...structuredClone(original), nombre: nombreLibre(c, original.nombre.trim()) };
+  const copia: Galibo = { ...structuredClone(original), nombre: nombreLibre(c, original.nombre.trim(), original.tipo) };
   return { ...c, galibos: [...c.galibos.slice(0, i + 1), copia, ...c.galibos.slice(i + 1)] };
 }
 

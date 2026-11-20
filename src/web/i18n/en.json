@@ -259,7 +259,7 @@
   "edicionGalibos": {
     "galibo_inexistente": "That gauge does not exist.",
     "galibo_sin_nombre": "The gauge needs a name.",
-    "galibo_repetido": "There is already a gauge called “{detalle}”.",
+    "galibo_repetido": "There is already a gauge of this type called “{detalle}”.",
     "ultimo_galibo": "The collection needs at least one gauge.",
     "punto_inexistente": "That point does not exist.",
     "puntos_minimos": "A gauge needs at least two points.",
@@ -286,7 +286,7 @@
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
     "galibo_sin_nombre": "Gauge {detalle} has no name.",
-    "galibo_repetido": "Several gauges are called “{detalle}”.",
+    "galibo_repetido": "Several gauges of the same type are called “{detalle}”.",
     "pocos_puntos": "The gauge “{detalle}” needs at least two points.",
     "valor_no_valido": "A value is not a number.",
     "punto_repetido": "This point is the same as the previous one.",

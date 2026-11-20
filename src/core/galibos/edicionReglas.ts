@@ -68,11 +68,15 @@ export function usarDatosPropios(c: ColeccionGalibos, i: number): ColeccionGalib
   return normalizarKh(conReglas(c, i, (g) => ({ ...g.reglas, datos })));
 }
 
-/** Los gálibos a los que el gálibo `i` puede hacer referencia: los demás que tienen datos propios. Ninguno si algún otro gálibo se refiere a él, porque entonces habría una cadena. */
+/**
+ * Los gálibos a los que el gálibo `i` puede hacer referencia: los demás de su tipo que tienen datos propios (las
+ * referencias son entre gálibos del mismo tipo, porque un nombre solo es único dentro de su tipo). Ninguno si algún otro
+ * gálibo se refiere a él, porque entonces habría una cadena.
+ */
 export function galibosReferibles(c: ColeccionGalibos, i: number): string[] {
-  const nombre = c.galibos[i]?.nombre;
-  const loReferencian = c.galibos.some((g) => esReferencia(g.reglas.datos) && g.reglas.datos.mismos_datos_que === nombre);
-  return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && !esReferencia(g.reglas.datos)).map((g) => g.nombre);
+  const origen = c.galibos[i];
+  const loReferencian = c.galibos.some((g) => g.tipo === origen?.tipo && esReferencia(g.reglas.datos) && g.reglas.datos.mismos_datos_que === origen?.nombre);
+  return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && g.tipo === origen?.tipo && !esReferencia(g.reglas.datos)).map((g) => g.nombre);
 }
 
 /** El gálibo se refiere a los datos básicos de otro, que tiene que tener datos propios (`galibosReferibles`). */

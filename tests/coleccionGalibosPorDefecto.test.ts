@@ -20,8 +20,23 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(serializarColeccionGalibos(coleccion())).toBe(TEXTO);
   });
 
-  it('no tiene problemas: todos los gálibos tienen puntos, datos, salientes y tabla de k_h válidos', () => {
-    expect(problemasColeccion(coleccion())).toEqual([]);
+  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos y salientes que aún faltan en los gálibos nuevos', () => {
+    const c = coleccion();
+    const pendientes = ['GEE10', 'GED10', 'GI1', 'GI2', 'GI3', 'GEI1', 'GEI2', 'GEI3'];
+    const problemas = problemasColeccion(c);
+    for (const p of problemas) {
+      expect(pendientes, p.codigo).toContain(c.galibos[p.donde.galibo ?? -1]?.nombre);
+      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
+    }
+    // los gálibos que ya tenían todos sus datos (los de partes altas anteriores) no tienen ningún problema
+    const conDatos = c.galibos.map((g, i) => [g, i] as const).filter(([g]) => !(pendientes.includes(g.nombre)));
+    for (const [g, i] of conDatos) expect(problemas.filter((p) => p.donde.galibo === i), g.nombre).toEqual([]);
+  });
+
+  it('GEE10 existe dos veces, una de partes altas y otra de partes bajas, y no se cuenta como nombre repetido', () => {
+    const c = coleccion();
+    expect(c.galibos.filter((g) => g.nombre === 'GEE10').map((g) => g.tipo)).toEqual(['partes_altas', 'partes_bajas']);
+    expect(problemasColeccion(c).filter((p) => p.codigo === 'galibo_repetido')).toEqual([]);
   });
 
   it('las referencias de datos y de salientes se resuelven en todos los gálibos', () => {

@@ -110,7 +110,9 @@ export function problemasGalibo(g: Galibo, i: number): Problema[] {
 export function problemasColeccion(c: ColeccionGalibos): Problema[] {
   if (c.galibos.length === 0) return [{ codigo: 'sin_galibos', donde: {} }];
   const nombres = c.galibos.map((g) => g.nombre.trim());
-  const repetidos = [...new Set(nombres.filter((n, i) => n !== '' && nombres.indexOf(n) !== i))];
+  // Un nombre se repite si lo llevan dos gálibos del mismo tipo: puede haber un `GEE10` de partes altas y otro de partes bajas.
+  const claves = c.galibos.map((g, i) => `${g.tipo}\u0000${nombres[i]}`);
+  const repetidos = [...new Set(nombres.filter((n, i) => n !== '' && claves.indexOf(claves[i]!) !== i))];
   return [
     ...nombres.flatMap((n, i): Problema[] => (n === '' ? [{ codigo: 'galibo_sin_nombre', donde: { galibo: i }, detalle: String(i + 1) }] : [])),
     ...repetidos.map((n): Problema => ({ codigo: 'galibo_repetido', donde: {}, detalle: n })),

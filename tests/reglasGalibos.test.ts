@@ -495,3 +495,34 @@ describe('dominio de la tabla de k_h', () => {
     expect(codigoDe(() => escribirLimiteKh(conKh, i, 0, 0.3))).toBe('kh_solo_partes_altas');
   });
 });
+
+describe('gálibos con el mismo nombre en tipos distintos', () => {
+  /** Un G1 de partes bajas, con otro G1 de partes altas ya en la colección. */
+  function conG1Bajo(): ColeccionGalibos {
+    const c = anadirGalibo(coleccion(), 'G1', 'partes_bajas');
+    return { ...c, galibos: c.galibos.map((g) => (g.tipo === 'partes_bajas' ? { ...g, reglas: { ...g.reglas, datos: { ...datosNulos(), Rmin: 100 } } } : g)) };
+  }
+
+  it('las referencias son entre gálibos del mismo tipo: un nombre remite al del tipo del gálibo que lo usa', () => {
+    const c = conG1Bajo();
+    const iBajo = c.galibos.findIndex((g) => g.tipo === 'partes_bajas');
+    const otro = anadirGalibo(c, 'otro bajo', 'partes_bajas');
+    const iOtro = otro.galibos.length - 1;
+    const ref = usarDatosDe(otro, iOtro, 'G1');
+    expect(resolverDatos(ref, iOtro)).toEqual({ ok: true, datos: { ...datosNulos(), Rmin: 100 } }); // el G1 de las partes bajas, no el de las altas
+    expect(galibosReferibles(otro, iOtro)).toEqual(['G1']);
+    expect(galibosReferibles(otro, indiceDe(otro, 'GC'))).not.toContain('otro bajo');
+    expect(galibosReferibles(c, iBajo)).toEqual([]);
+  });
+
+  it('un gálibo de partes altas no puede hacer referencia a uno de partes bajas, y renombrar solo actualiza las referencias de su tipo', () => {
+    const c = conG1Bajo();
+    const iAlto = indiceDe(c, 'GC'); // referencia al G1 alto
+    const iBajo = c.galibos.findIndex((g) => g.tipo === 'partes_bajas');
+    expect(codigoDe(() => usarDatosDe(c, iAlto, 'otro'))).toBe('referencia_no_valida');
+    const renombrado = renombrarGalibo(c, iBajo, 'G1 bajo');
+    expect(renombrado.galibos[iAlto]!.reglas.datos).toEqual({ mismos_datos_que: 'G1' });
+    const alto = renombrarGalibo(c, indiceDe(c, 'G1'), 'G1 alto');
+    expect(alto.galibos[iAlto]!.reglas.datos).toEqual({ mismos_datos_que: 'G1 alto' });
+  });
+});

@@ -478,6 +478,508 @@
           "mismos_salientes_que": "G1"
         }
       }
+    },
+    {
+      "nombre": "GEE10",
+      "tipo": "partes_altas",
+      "puntos": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.53,
+          "h": 3.55
+        },
+        {
+          "b": 1.185,
+          "h": 3.9
+        },
+        {
+          "b": 0.5,
+          "h": 4.1
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GED10",
+      "tipo": "partes_altas",
+      "puntos": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.53,
+          "h": 3.55
+        },
+        {
+          "b": 1.15,
+          "h": 3.8
+        },
+        {
+          "b": 0.75,
+          "h": 3.9
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GI1",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.25,
+          "h": 0.13
+        },
+        {
+          "b": 1.212,
+          "h": 0.115
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GI2",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.25,
+          "h": 0.13
+        },
+        {
+          "b": 1.175,
+          "h": 0.1
+        },
+        {
+          "b": 0.935,
+          "h": 0.08
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GI3",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.45,
+          "h": 0.25
+        },
+        {
+          "b": 1.425,
+          "h": 0.08
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GEI1",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.367,
+          "h": 0.13
+        },
+        {
+          "b": 1.292,
+          "h": 0.115
+        },
+        {
+          "b": 0.964,
+          "h": 0.115
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GEI2",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.367,
+          "h": 0.13
+        },
+        {
+          "b": 1.292,
+          "h": 0.1
+        },
+        {
+          "b": 1.052,
+          "h": 0.08
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GEI3",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.45,
+          "h": 0.21
+        },
+        {
+          "b": 1.425,
+          "h": 0.08
+        },
+        {
+          "b": 0.964,
+          "h": 0.08
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "nombre": "GEE10",
+      "tipo": "partes_bajas",
+      "puntos": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.44,
+          "h": 0.4
+        },
+        {
+          "b": 1.44,
+          "h": 0.15
+        },
+        {
+          "b": 0.87,
+          "h": 0.15
+        },
+        {
+          "b": 0.87,
+          "h": 0.1
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "L": 0,
+          "D0": 0,
+          "I0": 0,
+          "hc0": 0,
+          "s0": 0,
+          "eta0r": 0,
+          "Dmax": 0,
+          "Imax": 0,
+          "Ic": 0,
+          "lnom": 0,
+          "lmax": 0,
+          "Rmin": 0,
+          "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
+        }
+      }
     }
   ]
 }

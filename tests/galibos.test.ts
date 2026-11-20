@@ -371,10 +371,15 @@ describe('tipo de gálibo', () => {
     expect(d.galibos.filter((g) => g.tipo === 'partes_altas')).toHaveLength(9);
   });
 
-  it('el nombre de un gálibo es único en toda la colección, sea cual sea su tipo', () => {
+  it('el nombre de un gálibo es único dentro de su tipo: puede haber uno de partes altas y otro de partes bajas con el mismo nombre', () => {
     const c = anadirGalibo(coleccion(), 'bajo', 'partes_bajas');
-    expect(anadirGalibo(c, 'G1', 'partes_bajas').galibos.at(-1)!.nombre).toBe('G1 2');
-    expect(codigoDe(() => renombrarGalibo(c, c.galibos.length - 1, 'G1'))).toBe('galibo_repetido');
+    expect(anadirGalibo(c, 'G1', 'partes_bajas').galibos.at(-1)!.nombre).toBe('G1'); // en las partes bajas no hay otro G1
+    expect(anadirGalibo(c, 'G1', 'partes_altas').galibos.at(-1)!.nombre).toBe('G1 2');
+    expect(codigoDe(() => renombrarGalibo(c, c.galibos.length - 1, 'G1'))).toBe('sin_error');
+    expect(codigoDe(() => renombrarGalibo(c, 0, 'GA'))).toBe('galibo_repetido');
+    const dos = anadirGalibo(c, 'G1', 'partes_bajas');
+    expect(problemas(dos).filter((p) => p.codigo === 'galibo_repetido')).toEqual([]); // el G1 bajo y el G1 alto no se repiten
+    expect(problemas({ ...dos, galibos: [...dos.galibos, { ...dos.galibos.at(-1)! }] }).filter((p) => p.codigo === 'galibo_repetido')).toEqual([{ codigo: 'galibo_repetido', donde: {}, detalle: 'G1' }]);
   });
 });
 
@@ -404,7 +409,8 @@ describe('ediciones de los gálibos', () => {
     const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'Gálibo 1', 'partes_altas');
     expect(c.galibos[0]).toEqual(galiboNuevo('Gálibo 1', 'partes_altas'));
     expect(problemas(c).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
-    expect(nombreLibre(c, 'Gálibo 1')).toBe('Gálibo 1 2');
+    expect(nombreLibre(c, 'Gálibo 1', 'partes_altas')).toBe('Gálibo 1 2');
+    expect(nombreLibre(c, 'Gálibo 1', 'partes_bajas')).toBe('Gálibo 1');
   });
 });
 
