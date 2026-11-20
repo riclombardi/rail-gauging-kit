@@ -20,13 +20,13 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(serializarColeccionGalibos(coleccion())).toBe(TEXTO);
   });
 
-  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos y salientes que aún faltan en los gálibos nuevos', () => {
+  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos, salientes y tabla de k_h que aún faltan en los gálibos nuevos', () => {
     const c = coleccion();
-    const pendientes = ['GEE10', 'GED10', 'GEI1', 'GEI2', 'GEI3'];
+    const pendientes = ['GEE10', 'GED10', 'GEI3'];
     const problemas = problemasColeccion(c);
     for (const p of problemas) {
       expect(pendientes, p.codigo).toContain(c.galibos[p.donde.galibo ?? -1]?.nombre);
-      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
+      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango', 'kh_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
     }
     // los gálibos que ya tenían todos sus datos (los de partes altas anteriores) no tienen ningún problema
     const conDatos = c.galibos.map((g, i) => [g, i] as const).filter(([g]) => !(pendientes.includes(g.nombre)));
@@ -80,5 +80,16 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(valorSaliente(tabla.tabla, kh, 'exterior', 200, 0.2)).toBeCloseTo(60 / 200 - 0.23 + 0.07 - 20 / 200, 12);
     // con kh = 0 (h_CR = 0,4): las fórmulas de GI1
     expect(valorSaliente(tabla.tabla, kh, 'exterior', 1000, 0.4)).toBeCloseTo(0.0025, 12);
+  });
+
+  it('GEI1 (tabla 30) tiene Ic y los salientes de GI1; GEI2 toma sus datos y GEI3, sus datos y los salientes de GI3', () => {
+    const c = coleccion();
+    const i = (n: string) => c.galibos.findIndex((g) => g.tipo === 'partes_bajas' && g.nombre === n);
+    const gei1 = resolverDatos(c, i('GEI1'));
+    expect(gei1.ok && gei1.datos).toEqual({ L: 1.733, D0: 0.05, I0: 0.05, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.16, Imax: 0.16, Ic: 0.175, lnom: 1.668, lmax: 1.698, Rmin: 150, Rvmin: 500 });
+    expect(c.galibos[i('GEI1')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI1' });
+    expect(c.galibos[i('GEI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEI1' }, salientes: { mismos_salientes_que: 'GI1' } });
+    expect(c.galibos[i('GEI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GEI1' });
+    expect(c.galibos[i('GEI3')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI3' });
   });
 });

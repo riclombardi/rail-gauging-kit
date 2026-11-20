@@ -8,7 +8,7 @@
 // fórmula de sus salientes, lleva k_h, y las ediciones que pueden cambiar eso la crean o la quitan (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
 import { dominioKh, resolverDatos, resolverSalientes } from './cinematica';
-import { catalogoDatos, datosNulos, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
+import { datosNulos, esDatoOpcional, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos, type Galibo, type IdDato, type ReglasGalibo, type TablaKh } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
@@ -98,16 +98,23 @@ function valorDeDato(id: IdDato, valor: Valor): Valor {
   return valor;
 }
 
+/** Los datos del gálibo sin uno opcional (`Ic` en las partes bajas); los demás son obligatorios. */
+function sinDato(g: Galibo, id: IdDato): DatosBasicos {
+  if (!esDatoOpcional(g.tipo, id)) throw new ErrorEdicionGalibos('dato_obligatorio', id);
+  const { [id]: _, ...resto } = g.reglas.datos as DatosBasicos;
+  return resto as DatosBasicos;
+}
+
 /**
- * Escribe un dato básico propio del gálibo `i`. Solo `s0` admite una fórmula (en kh); los demás son números. Si `s0`
+ * Escribe un dato básico propio del gálibo `i`; `null` quita un dato opcional. Solo `s0` admite una fórmula (en kh); los demás son números. Si `s0`
  * pasa a llevar kh, el gálibo (y los que se refieren al suyo) tienen tabla de k_h, y si deja de llevarlo, la pierden.
  * El pantógrafo no tiene tabla de k_h, así que su `s0` no puede llevar kh.
  */
-export function escribirDato(c: ColeccionGalibos, i: number, id: IdDato, valor: Valor): ColeccionGalibos {
+export function escribirDato(c: ColeccionGalibos, i: number, id: IdDato, valor: Valor | null): ColeccionGalibos {
   if (!IDS_DATOS.includes(id)) throw new ErrorEdicionGalibos('dato_desconocido', id);
   const nuevo = conReglas(c, i, (g) => {
     if (esReferencia(g.reglas.datos)) throw new ErrorEdicionGalibos('datos_no_propios');
-    if (!catalogoDatos(g.tipo).some((d) => d.id === id)) throw new ErrorEdicionGalibos('dato_no_aplicable', id);
+    if (valor === null) return { ...g.reglas, datos: sinDato(g, id) };
     if (id === 's0' && usaKh(valorDeDato(id, valor)) && !tieneKh(g.tipo)) throw new ErrorEdicionGalibos('kh_no_aplicable');
     return { ...g.reglas, datos: { ...g.reglas.datos, [id]: valorDeDato(id, valor) } as DatosBasicos };
   });

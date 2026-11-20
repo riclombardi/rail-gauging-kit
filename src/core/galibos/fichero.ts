@@ -2,7 +2,7 @@
 // la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
-import { CATALOGO_DATOS, catalogoDatos } from './datosBasicos';
+import { CATALOGO_DATOS, esDatoOpcional } from './datosBasicos';
 import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
@@ -29,9 +29,8 @@ function leerDatos(l: Lector, x: unknown, ruta: string, tipo: TipoGalibo): Regla
   }
   const o = l.objeto(x, ruta, IDS_DATOS);
   if (!o) return null;
-  // Se leen los datos del tipo de gálibo, y también uno que no le corresponde si está escrito (la validación lo señala).
-  const propios = catalogoDatos(tipo).map((d) => d.id);
-  const leidos = CATALOGO_DATOS.filter(({ id }) => propios.includes(id) || id in o).map(({ id }) => [id, id === 's0' ? leerValorFormula(l, o[id], `${ruta}.${id}`) : l.numero(o[id], `${ruta}.${id}`)] as const);
+  // Un dato opcional (Ic en las partes bajas) puede faltar; los demás hay que darlos.
+  const leidos = CATALOGO_DATOS.filter(({ id }) => !(esDatoOpcional(tipo, id) && o[id] === undefined)).map(({ id }) => [id, id === 's0' ? leerValorFormula(l, o[id], `${ruta}.${id}`) : l.numero(o[id], `${ruta}.${id}`)] as const);
   return leidos.every(([, v]) => v !== null) ? (Object.fromEntries(leidos) as unknown as DatosBasicos) : null;
 }
 

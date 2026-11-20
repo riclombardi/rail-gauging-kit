@@ -748,33 +748,22 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "L": 1.733,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.16,
+          "Imax": 0.16,
+          "Ic": 0.175,
+          "lnom": 1.668,
+          "lmax": 1.698,
+          "Rmin": 150,
+          "Rvmin": 500
         },
         "salientes": {
-          "limites": [
-            0
-          ],
-          "filas": [
-            {
-              "interior": 0,
-              "exterior": 0
-            },
-            {
-              "interior": 0,
-              "exterior": 0
-            }
-          ]
+          "mismos_salientes_que": "GI1"
         }
       }
     },
@@ -805,33 +794,10 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "mismos_datos_que": "GEI1"
         },
         "salientes": {
-          "limites": [
-            0
-          ],
-          "filas": [
-            {
-              "interior": 0,
-              "exterior": 0
-            },
-            {
-              "interior": 0,
-              "exterior": 0
-            }
-          ]
+          "mismos_salientes_que": "GI1"
         }
       }
     },
@@ -862,33 +828,19 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "mismos_datos_que": "GEI1"
         },
-        "salientes": {
+        "kh": {
           "limites": [
             0
           ],
-          "filas": [
-            {
-              "interior": 0,
-              "exterior": 0
-            },
-            {
-              "interior": 0,
-              "exterior": 0
-            }
+          "valores": [
+            0,
+            0
           ]
+        },
+        "salientes": {
+          "mismos_salientes_que": "GI3"
         }
       }
     },

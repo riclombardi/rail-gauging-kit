@@ -282,7 +282,7 @@
     "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
     "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
-    "dato_no_aplicable": "Este dato no se da en este tipo de gálibo."
+    "dato_obligatorio": "El dato no se puede quitar: es obligatorio."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -316,8 +316,7 @@
     "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
     "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
     "salientes_referencia_inexistente": "El gálibo «{detalle}», del que toma los salientes, no existe.",
-    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
-    "dato_no_aplicable": "Este tipo de gálibo no tiene ese dato."
+    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos."
   },
   "reglas": {
     "titulo": "Reglas asociadas",

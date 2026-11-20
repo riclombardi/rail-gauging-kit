@@ -3,8 +3,8 @@
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
 import { dominioKh, resolverDatos, resolverSalientes, type DominioKh } from './cinematica';
-import { catalogoDatos, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import { CURVAS, IDS_DATOS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
+import { CATALOGO_DATOS, esDatoOpcional, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
+import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
 import { esReferenciaSalientes, usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
@@ -17,16 +17,15 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
 
   // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
   if (!esReferencia(datos)) {
-    for (const { id } of catalogoDatos(g.tipo)) {
+    for (const { id } of CATALOGO_DATOS) {
       const valor = datos[id];
+      if (valor === undefined && esDatoOpcional(g.tipo, id)) continue; // un dato opcional puede no darse
       const donde = { galibo: i, dato: id };
       if (typeof valor === 'string') {
         if (!compilarFormula(valor, [VARIABLE_KH]).ok) problemas.push({ codigo: 'formula_no_valida', donde });
       } else if (typeof valor !== 'number' || !Number.isFinite(valor)) problemas.push({ codigo: 'dato_no_valido', donde });
       else if (valor <= 0) problemas.push({ codigo: 'dato_no_positivo', donde });
     }
-    // Un dato que el tipo de gálibo no tiene (Ic en las partes bajas) no puede estar.
-    for (const id of IDS_DATOS) if (id in datos && !catalogoDatos(g.tipo).some((d) => d.id === id)) problemas.push({ codigo: 'dato_no_aplicable', donde: { galibo: i, dato: id } });
   }
 
   // La tabla de k_h existe si y solo si el s0 de los datos, propios o los del gálibo al que se refiere, lleva kh.

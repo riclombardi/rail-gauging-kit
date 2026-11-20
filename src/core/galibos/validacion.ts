@@ -29,7 +29,6 @@ export type CodigoProblema =
   | 'kh_limite_no_creciente'
   | 'kh_valor_no_valido'
   | 'kh_no_aplicable'
-  | 'dato_no_aplicable'
   | 'kh_limite_fuera_de_rango'
   | 'salientes_sin_limites'
   | 'salientes_numero_de_filas'

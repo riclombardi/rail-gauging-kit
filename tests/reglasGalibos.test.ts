@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compilarFormula } from '../src/core/formula';
 import { dominioKh, horquillaDe, resolverDatos, valorKh, valorS0 } from '../src/core/galibos/cinematica';
-import { CATALOGO_DATOS, catalogoDatos, datosNulos, esReferencia, usaKh } from '../src/core/galibos/datosBasicos';
+import { CATALOGO_DATOS, datosNulos, esDatoOpcional, esReferencia, usaKh } from '../src/core/galibos/datosBasicos';
 import { anadirGalibo, duplicarGalibo, ErrorEdicionGalibos, escribirCoordenada, galiboNuevo, quitarGalibo, renombrarGalibo } from '../src/core/galibos/edicion';
 import {
   anadirHorquillaKh,
@@ -534,31 +534,45 @@ describe('gálibos con el mismo nombre en tipos distintos', () => {
   });
 });
 
-describe('datos básicos según el tipo de gálibo: Ic no se da en las partes bajas', () => {
-  it('el catálogo de las partes bajas son doce datos, sin Ic; el de los demás tipos, trece', () => {
-    expect(catalogoDatos('partes_bajas').map((d) => d.id)).not.toContain('Ic');
-    expect(catalogoDatos('partes_bajas')).toHaveLength(12);
-    expect(catalogoDatos('partes_altas')).toHaveLength(13);
-    expect(catalogoDatos('pantografo')).toHaveLength(13);
+describe('Ic es opcional en las partes bajas', () => {
+  const nuevo = () => anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
+
+  it('solo Ic, y solo en las partes bajas, puede faltar', () => {
+    expect(esDatoOpcional('partes_bajas', 'Ic')).toBe(true);
+    expect(esDatoOpcional('partes_bajas', 'L')).toBe(false);
+    expect(esDatoOpcional('partes_altas', 'Ic')).toBe(false);
+    expect(esDatoOpcional('pantografo', 'Ic')).toBe(false);
   });
 
-  it('un gálibo nuevo de partes bajas empieza sin Ic, y escribirlo se rechaza', () => {
+  it('un gálibo nuevo de partes bajas empieza sin Ic y eso no se señala; en los demás tipos empieza a 0', () => {
     expect('Ic' in datosNulos('partes_bajas')).toBe(false);
     expect('Ic' in datosNulos('partes_altas')).toBe(true);
-    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
-    expect(codigoDe(() => escribirDato(c, 0, 'Ic', 0.18))).toBe('dato_no_aplicable');
-    expect(problemas(c).filter((p) => p.donde.dato === 'Ic')).toEqual([]);
+    expect(problemas(nuevo()).filter((p) => p.donde.dato === 'Ic')).toEqual([]);
   });
 
-  it('un fichero de partes bajas se lee sin Ic, y si lo trae la validación lo señala; en las partes altas hace falta', () => {
-    const bajas = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
-    expect(leerColeccionGalibos(serializarColeccionGalibos(bajas))).toEqual({ ok: true, coleccion: bajas });
-    const conIc = { ...bajas, galibos: bajas.galibos.map((g) => ({ ...g, reglas: { ...g.reglas, datos: { ...datosNulos('partes_altas') } } })) };
-    const lectura = leerColeccionGalibos(serializarColeccionGalibos(conIc));
-    expect(lectura.ok).toBe(true);
-    expect(problemas(conIc).filter((p) => p.codigo === 'dato_no_aplicable')).toEqual([{ codigo: 'dato_no_aplicable', donde: { galibo: 0, dato: 'Ic' } }]);
+  it('se escribe como cualquier dato (positivo) y se quita con null; los demás datos no se pueden quitar', () => {
+    const c = nuevo();
+    const con = escribirDato(c, 0, 'Ic', 0.175);
+    expect(datosDe(con, 'X').Ic).toBe(0.175);
+    expect(codigoDe(() => escribirDato(c, 0, 'Ic', -1))).toBe('dato_no_positivo');
+    expect('Ic' in datosDe(escribirDato(con, 0, 'Ic', null), 'X')).toBe(false);
+    expect(codigoDe(() => escribirDato(c, 0, 'L', null))).toBe('dato_obligatorio');
+    const altas = anadirGalibo({ ...coleccion(), galibos: [] }, 'Y', 'partes_altas');
+    expect(codigoDe(() => escribirDato(altas, 0, 'Ic', null))).toBe('dato_obligatorio');
+  });
+
+  it('un Ic que está y no es positivo se señala; en las partes altas, que falte también', () => {
+    const c = escribirDato(nuevo(), 0, 'Ic', 0.175);
+    const roto = { ...c, galibos: c.galibos.map((g) => ({ ...g, reglas: { ...g.reglas, datos: { ...datosNulos('partes_bajas'), Ic: -1 } } })) };
+    expect(problemas(roto).filter((p) => p.donde.dato === 'Ic').map((p) => p.codigo)).toEqual(['dato_no_positivo']);
     const altas = JSON.parse(TEXTO);
     delete altas.galibos[0].reglas.datos.Ic;
     expect(leerColeccionGalibos(JSON.stringify(altas)).ok).toBe(false);
+  });
+
+  it('el fichero de un gálibo de partes bajas se lee con o sin Ic, y se vuelve a guardar igual', () => {
+    for (const c of [nuevo(), escribirDato(nuevo(), 0, 'Ic', 0.175)]) {
+      expect(leerColeccionGalibos(serializarColeccionGalibos(c))).toEqual({ ok: true, coleccion: c });
+    }
   });
 });
