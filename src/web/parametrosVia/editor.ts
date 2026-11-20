@@ -58,9 +58,13 @@ import type { Seccion } from '../secciones/seccion';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
 import { simboloDe, simboloK, simboloKPantografo, simboloMath } from './simbolo';
 
-/** Un texto de las traducciones con el símbolo h_c0 (escrito `hc0`) en notación matemática, como en los datos básicos de los gálibos. */
-function conSimboloHc0(texto: string): (Node | string)[] {
-  return texto.split('hc0').flatMap((trozo, i) => (i === 0 ? [trozo] : [simboloMath('h', 'c0', 'hc0'), trozo]));
+/** Un texto de las traducciones con los símbolos h_CR y h_c0 (escritos `hCR` y `hc0`) en notación matemática, como en los gálibos. */
+function conSimbolosDeAltura(texto: string): (Node | string)[] {
+  return texto.split(/(hCR|hc0)/).map((trozo) => {
+    if (trozo === 'hCR') return simboloMath('h', 'CR', 'hCR');
+    if (trozo === 'hc0') return simboloMath('h', 'c0', 'hc0');
+    return trozo;
+  });
 }
 
 type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
@@ -609,7 +613,7 @@ export class EditorParametrosVia implements Seccion {
       el('th', { class: 'th-descripcion' }, t('seguridad.k.cabeceraDescripcion')),
       el('th', {}, t('seguridad.k.cabeceraSimbolo')),
       el('th', {}, t('seguridad.k.cabeceraDireccion')),
-      ...PUNTOS_K.map((p) => el('th', { class: 'th-punto' }, ...conSimboloHc0(nombrePunto(p)))),
+      ...PUNTOS_K.map((p) => el('th', { class: 'th-punto' }, ...conSimbolosDeAltura(nombrePunto(p)))),
     ];
     const { descripcion, simbolo, direccion, valor } = ANCHO_SEGURIDAD;
     return this.tablaSeguridad([descripcion, simbolo, direccion, ...PUNTOS_K.map(() => valor)], cabecera, filas, true);
