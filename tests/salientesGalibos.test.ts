@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { salienteSobreancho, valorSaliente } from '../src/core/galibos/cinematica';
-import { anadirGalibo, ErrorEdicionGalibos, galiboNuevo } from '../src/core/galibos/edicion';
+import { resolverSalientes, salienteSobreancho, valorSaliente } from '../src/core/galibos/cinematica';
+import { anadirGalibo, ErrorEdicionGalibos, galiboNuevo, quitarGalibo, renombrarGalibo } from '../src/core/galibos/edicion';
 import { escribirDato } from '../src/core/galibos/edicionReglas';
-import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, quitarFilaSalientes } from '../src/core/galibos/edicionSalientes';
+import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../src/core/galibos/edicionSalientes';
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
-import { CURVAS, type ColeccionGalibos } from '../src/core/galibos/modelo';
-import { salientesIniciales, usaKhEnSalientes, VARIABLES_SALIENTES } from '../src/core/galibos/salientes';
+import { CURVAS, type ColeccionGalibos, type TablaSalientes } from '../src/core/galibos/modelo';
+import { esReferenciaSalientes, salientesIniciales, usaKhEnSalientes, VARIABLES_SALIENTES } from '../src/core/galibos/salientes';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
@@ -19,6 +19,12 @@ function coleccion(): ColeccionGalibos {
 
 const indiceDe = (c: ColeccionGalibos, nombre: string) => c.galibos.findIndex((g) => g.nombre === nombre);
 const reglasDe = (c: ColeccionGalibos, nombre: string) => c.galibos[indiceDe(c, nombre)]!.reglas;
+/** La tabla de salientes propia de un gálibo (falla si es una referencia). */
+const salientesDe = (c: ColeccionGalibos, nombre: string): TablaSalientes => {
+  const s = reglasDe(c, nombre).salientes;
+  if (esReferenciaSalientes(s)) throw new Error('es una referencia');
+  return s;
+};
 const codigoDe = (f: () => unknown) => {
   try {
     f();
@@ -39,13 +45,13 @@ describe('tabla de salientes: la colección de ejemplo', () => {
   });
 
   it('G1 tiene la tabla 38 de la norma, sin kh', () => {
-    const { salientes } = reglasDe(coleccion(), 'G1');
+    const salientes = salientesDe(coleccion(), 'G1');
     expect(salientes).toEqual({ limites: [250], filas: [{ interior: '50/R-0.185', exterior: '60/R-0.225' }, { interior: '3.75/R', exterior: '3.75/R' }] });
     expect(usaKhEnSalientes(salientes)).toBe(false);
   });
 
   it('GA tiene la tabla 42 de la norma, con kh', () => {
-    const { salientes } = reglasDe(coleccion(), 'GA');
+    const salientes = salientesDe(coleccion(), 'GA');
     expect(salientes.limites).toEqual([250]);
     expect(salientes.filas[1]).toEqual({ interior: '3.75/R+16.25*kh/R', exterior: '3.75/R+16.25*kh/R' });
     expect(usaKhEnSalientes(salientes)).toBe(true);
@@ -55,15 +61,15 @@ describe('tabla de salientes: la colección de ejemplo', () => {
     const c = coleccion();
     expect(problemasDe(c, 'G1')).toEqual([]);
     expect(problemasDe(c, 'GA')).toEqual([]);
-    expect(reglasDe(c, 'GB').salientes).toEqual(salientesIniciales());
+    expect(salientesDe(c, 'GB')).toEqual(salientesIniciales());
     expect(problemasDe(c, 'GB').map((p) => p.codigo)).toEqual(['salientes_limite_fuera_de_rango']);
   });
 });
 
 describe('cálculo de los salientes', () => {
   const c = coleccion();
-  const g1 = reglasDe(c, 'G1');
-  const ga = reglasDe(c, 'GA');
+  const g1 = { salientes: salientesDe(c, 'G1') };
+  const ga = { salientes: salientesDe(c, 'GA'), kh: reglasDe(c, 'GA').kh };
 
   it('G1: 3,75/R para R ≥ 250 en las dos curvas, y 50/R − 0,185 (interior) y 60/R − 0,225 (exterior) por debajo', () => {
     for (const curva of CURVAS) expect(valorSaliente(g1.salientes, undefined, curva, 1000, 4)).toBeCloseTo(0.00375, 12);
@@ -107,9 +113,9 @@ describe('ediciones de los salientes', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
     const nueva = escribirSaliente(c, i, 0, 'interior', '50,5/r-0,185');
-    expect(reglasDe(nueva, 'G1').salientes.filas[0]).toEqual({ interior: '50.5/R-0.185', exterior: '60/R-0.225' });
-    expect(escribirSaliente(c, i, 1, 'exterior', 0.01).galibos[i]!.reglas.salientes.filas[1]!.exterior).toBe(0.01);
-    expect(reglasDe(c, 'G1').salientes.filas[0]!.interior).toBe('50/R-0.185'); // la colección anterior no cambia
+    expect(salientesDe(nueva, 'G1').filas[0]).toEqual({ interior: '50.5/R-0.185', exterior: '60/R-0.225' });
+    expect(salientesDe(escribirSaliente(c, i, 1, 'exterior', 0.01), 'G1').filas[1]!.exterior).toBe(0.01);
+    expect(salientesDe(c, 'G1').filas[0]!.interior).toBe('50/R-0.185'); // la colección anterior no cambia
   });
 
   it('una fórmula que no se lee, una variable que no es R ni kh o un valor que no es finito se rechazan', () => {
@@ -151,7 +157,7 @@ describe('ediciones de los salientes', () => {
   it('un límite tiene que ser mayor que R_min, mayor que el anterior y menor que el siguiente', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1'); // R_min = 150
-    expect(reglasDe(escribirLimiteSaliente(c, i, 0, 300), 'G1').salientes.limites).toEqual([300]);
+    expect(salientesDe(escribirLimiteSaliente(c, i, 0, 300), 'G1').limites).toEqual([300]);
     expect(codigoDe(() => escribirLimiteSaliente(c, i, 0, 150))).toBe('saliente_limite_fuera_de_rango');
     expect(codigoDe(() => escribirLimiteSaliente(c, i, 0, 100))).toBe('saliente_limite_fuera_de_rango');
     expect(codigoDe(() => escribirLimiteSaliente(c, i, 0, Number.NaN))).toBe('valor_no_valido');
@@ -159,23 +165,23 @@ describe('ediciones de los salientes', () => {
     const tres = anadirFilaSalientes(c, i); // límites [250, 250]
     expect(codigoDe(() => escribirLimiteSaliente(tres, i, 1, 250))).toBe('saliente_limite_fuera_de_orden');
     expect(codigoDe(() => escribirLimiteSaliente(tres, i, 0, 260))).toBe('saliente_limite_fuera_de_orden');
-    expect(reglasDe(escribirLimiteSaliente(tres, i, 1, 400), 'G1').salientes.limites).toEqual([250, 400]);
+    expect(salientesDe(escribirLimiteSaliente(tres, i, 1, 400), 'G1').limites).toEqual([250, 400]);
   });
 
   it('el límite de un gálibo que hace referencia a otro se compara con el R_min de los datos a los que remite', () => {
     const c = coleccion(); // GC remite a G1: R_min = 150
     const i = indiceDe(c, 'GC');
     expect(codigoDe(() => escribirLimiteSaliente(c, i, 0, 100))).toBe('saliente_limite_fuera_de_rango');
-    expect(reglasDe(escribirLimiteSaliente(c, i, 0, 200), 'GC').salientes.limites).toEqual([200]);
+    expect(salientesDe(escribirLimiteSaliente(c, i, 0, 200), 'GC').limites).toEqual([200]);
   });
 
   it('añadir una horquilla copia la de arriba (y se señala hasta cambiar su límite); quitar borra la de arriba y deja al menos dos', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
     const mas = anadirFilaSalientes(c, i);
-    expect(reglasDe(mas, 'G1').salientes).toEqual({ limites: [250, 250], filas: [...reglasDe(c, 'G1').salientes.filas, { interior: '3.75/R', exterior: '3.75/R' }] });
+    expect(salientesDe(mas, 'G1')).toEqual({ limites: [250, 250], filas: [...salientesDe(c, 'G1').filas, { interior: '3.75/R', exterior: '3.75/R' }] });
     expect(problemasDe(mas, 'G1').map((p) => [p.codigo, p.donde.limiteRadio])).toEqual([['salientes_limite_no_creciente', 1]]);
-    expect(reglasDe(quitarFilaSalientes(mas, i), 'G1').salientes).toEqual(reglasDe(c, 'G1').salientes);
+    expect(salientesDe(quitarFilaSalientes(mas, i), 'G1')).toEqual(salientesDe(c, 'G1'));
     expect(codigoDe(() => quitarFilaSalientes(c, i))).toBe('saliente_filas_minimas');
   });
 });
@@ -201,7 +207,7 @@ describe('validación de los salientes', () => {
   it('una fórmula con kh sin tabla de k_h se señala en su celda (un fichero puede traerlo, la edición no lo deja)', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
-    const sin = { ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, salientes: { ...g.reglas.salientes, filas: [{ interior: '1/R+kh', exterior: 1 }, g.reglas.salientes.filas[1]!] } } } : g)) };
+    const sin = { ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, salientes: { ...(g.reglas.salientes as TablaSalientes), filas: [{ interior: '1/R+kh', exterior: 1 }, (g.reglas.salientes as TablaSalientes).filas[1]!] } } } : g)) };
     expect(problemasDe(sin, 'G1').map((p) => [p.codigo, p.donde.saliente])).toEqual([['saliente_sin_kh', { fila: 0, curva: 'interior' }]]);
   });
 
@@ -243,5 +249,86 @@ describe('fichero con salientes', () => {
     rara.galibos[0].reglas.salientes.filas[0].centro = 1;
     const lectura = leerColeccionGalibos(JSON.stringify(rara));
     expect(lectura.ok).toBe(false);
+  });
+});
+
+describe('salientes: propios o referencia a los de otro gálibo', () => {
+  it('un gálibo puede hacer referencia a la tabla de otro con salientes propios, y se resuelve a ella', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const ref = usarSalientesDe(c, gb, 'G1');
+    expect(reglasDe(ref, 'GB').salientes).toEqual({ mismos_salientes_que: 'G1' });
+    expect(resolverSalientes(ref, gb)).toEqual({ ok: true, tabla: salientesDe(c, 'G1') });
+    expect(problemasDe(ref, 'GB')).toEqual([]); // y la tabla inicial señalada deja de estar
+  });
+
+  it('los datos básicos y los salientes tienen cada uno su referencia: GC puede tomar los datos de G1 y los salientes de GA', () => {
+    const c = coleccion();
+    const ref = usarSalientesDe(c, indiceDe(c, 'GC'), 'GA');
+    expect(reglasDe(ref, 'GC').datos).toEqual({ mismos_datos_que: 'G1' });
+    expect(reglasDe(ref, 'GC').salientes).toEqual({ mismos_salientes_que: 'GA' });
+  });
+
+  it('solo se puede hacer referencia a un gálibo con salientes propios, y a ninguno si otro se refiere a este', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const ref = usarSalientesDe(c, gb, 'G1');
+    expect(galibosConSalientesReferibles(ref, indiceDe(ref, 'GC'))).not.toContain('GB'); // GB es una referencia
+    expect(galibosConSalientesReferibles(ref, indiceDe(ref, 'G1'))).toEqual([]); // GB se refiere a G1
+    expect(codigoDe(() => usarSalientesDe(ref, indiceDe(ref, 'GC'), 'GB'))).toBe('referencia_no_valida');
+    expect(codigoDe(() => usarSalientesDe(c, gb, 'GB'))).toBe('referencia_no_valida');
+  });
+
+  it('con una referencia no se editan los salientes; usar los propios copia la tabla a la que remitía', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const ref = usarSalientesDe(c, gb, 'GA');
+    expect(codigoDe(() => escribirSaliente(ref, gb, 0, 'interior', 1))).toBe('salientes_no_propios');
+    expect(codigoDe(() => escribirLimiteSaliente(ref, gb, 0, 300))).toBe('salientes_no_propios');
+    expect(codigoDe(() => anadirFilaSalientes(ref, gb))).toBe('salientes_no_propios');
+    const propios = usarSalientesPropios(ref, gb);
+    expect(reglasDe(propios, 'GB').salientes).toEqual(salientesDe(c, 'GA'));
+    expect(usarSalientesPropios(propios, gb)).toBe(propios);
+  });
+
+  it('la tabla de k_h sigue a los salientes a los que se hace referencia, y al volver a la tabla propia', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const conKh = usarSalientesDe(c, gb, 'GA');
+    expect(reglasDe(conKh, 'GB').kh).toEqual({ limites: [0.4], valores: [0, 0] });
+    expect(reglasDe(usarSalientesDe(conKh, gb, 'G1'), 'GB').kh).toBeUndefined();
+    expect(reglasDe(usarSalientesPropios(conKh, gb), 'GB').kh).toBeDefined(); // la copia lleva kh
+    // si el gálibo al que se refieren pasa a llevar kh, las referencias también tienen tabla
+    const g1 = escribirSaliente(usarSalientesDe(c, gb, 'G1'), indiceDe(c, 'G1'), 1, 'interior', '3.75/R+kh');
+    expect(reglasDe(g1, 'GB').kh).toBeDefined();
+  });
+
+  it('renombrar el gálibo al que se refieren actualiza la referencia, y quitarlo la deja señalada', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const ref = usarSalientesDe(c, gb, 'G1');
+    const renombrado = renombrarGalibo(ref, indiceDe(ref, 'G1'), 'G1b');
+    expect(reglasDe(renombrado, 'GB').salientes).toEqual({ mismos_salientes_que: 'G1b' });
+    const sin = quitarGalibo(ref, indiceDe(ref, 'G1'));
+    expect(problemasDe(sin, 'GB').map((p) => [p.codigo, p.detalle])).toEqual([['salientes_referencia_inexistente', 'G1']]);
+    expect(resolverSalientes(sin, indiceDe(sin, 'GB'))).toEqual({ ok: false, error: 'inexistente', galibo: 'G1' });
+  });
+
+  it('la validación señala una referencia a otra referencia, y las fórmulas con kh de la tabla referida si no hay tabla de k_h', () => {
+    const c = coleccion();
+    const gb = indiceDe(c, 'GB');
+    const cadena = { ...usarSalientesDe(c, gb, 'G1'), galibos: usarSalientesDe(c, gb, 'G1').galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { ...g.reglas, salientes: { mismos_salientes_que: 'GA' } } } : g)) };
+    expect(problemasDe(cadena, 'GB').map((p) => [p.codigo, p.detalle])).toEqual([['salientes_referencia_no_propia', 'G1']]);
+    const sinTabla = { ...c, galibos: usarSalientesDe(c, gb, 'GA').galibos.map((g) => (g.nombre === 'GB' ? { ...g, reglas: { datos: g.reglas.datos, salientes: g.reglas.salientes } } : g)) };
+    expect(problemasDe(sinTabla, 'GB').map((p) => p.codigo)).toEqual(['saliente_sin_kh', 'saliente_sin_kh', 'saliente_sin_kh', 'saliente_sin_kh']);
+  });
+
+  it('el fichero guarda la referencia y la vuelve a leer, y rechaza claves de más', () => {
+    const c = usarSalientesDe(coleccion(), indiceDe(coleccion(), 'GB'), 'G1');
+    expect(serializarColeccionGalibos(c)).toContain('"mismos_salientes_que": "G1"');
+    expect(leerColeccionGalibos(serializarColeccionGalibos(c))).toEqual({ ok: true, coleccion: c });
+    const rara = JSON.parse(serializarColeccionGalibos(c));
+    rara.galibos[indiceDe(c, 'GB')].reglas.salientes.otra = 1;
+    expect(leerColeccionGalibos(JSON.stringify(rara)).ok).toBe(false);
   });
 });

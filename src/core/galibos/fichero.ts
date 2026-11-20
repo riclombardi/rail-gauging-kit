@@ -3,7 +3,7 @@
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { CATALOGO_DATOS } from './datosBasicos';
-import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TablaSalientes, type TipoGalibo } from './modelo';
+import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
 export type LecturaColeccionGalibos = { ok: true; coleccion: ColeccionGalibos } | { ok: false; errores: ErrorFichero[] };
@@ -49,7 +49,12 @@ function leerFilaSalientes(l: Lector, x: unknown, ruta: string): FilaSalientes |
   return interior !== null && exterior !== null ? { interior, exterior } : null;
 }
 
-function leerSalientes(l: Lector, x: unknown, ruta: string): TablaSalientes | null {
+function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salientes'] | null {
+  if (typeof x === 'object' && x !== null && 'mismos_salientes_que' in x) {
+    const r = l.objeto(x, ruta, ['mismos_salientes_que']);
+    const galibo = r && l.texto(r.mismos_salientes_que, `${ruta}.mismos_salientes_que`);
+    return galibo !== null && galibo !== undefined ? { mismos_salientes_que: galibo } : null;
+  }
   const o = l.objeto(x, ruta, ['limites', 'filas']);
   if (!o) return null;
   const limites = l.lista(o.limites, `${ruta}.limites`, (e, r) => l.numero(e, r));

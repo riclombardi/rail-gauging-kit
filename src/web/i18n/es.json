@@ -280,7 +280,8 @@
     "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}.",
     "saliente_limite_fuera_de_rango": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
     "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
-    "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas."
+    "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
+    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Salientes propios» para cambiarlos."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -312,7 +313,9 @@
     "salientes_limite_no_creciente": "Un límite de la tabla de salientes no es mayor que el anterior.",
     "salientes_limite_fuera_de_rango": "Un límite de la tabla de salientes no es mayor que R_min, el radio mínimo de los datos básicos.",
     "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
-    "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h."
+    "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
+    "salientes_referencia_inexistente": "El gálibo «{detalle}», del que toma los salientes, no existe.",
+    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos."
   },
   "reglas": {
     "titulo": "Reglas asociadas",
@@ -347,7 +350,14 @@
       "exterior": "Exterior de la curva",
       "limite": "Límite entre horquillas de radio: {n}",
       "valorCelda": "Saliente, {curva}, horquilla {n}",
-      "sobreancho": "El saliente por sobreancho de vía es siempre"
+      "sobreancho": "El saliente por sobreancho de vía es siempre",
+      "titulo": "Salientes laterales",
+      "origen": "Origen de los salientes laterales",
+      "propios": "Salientes propios",
+      "sinReferibles": "No hay otro gálibo con salientes propios al que hacer referencia, o algún gálibo hace referencia a este.",
+      "referenciaNoValida": "«{galibo}» (no existe o no tiene salientes propios)",
+      "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Salientes propios» o edítalos en ese gálibo.",
+      "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios."
     }
   },
   "formulas": {

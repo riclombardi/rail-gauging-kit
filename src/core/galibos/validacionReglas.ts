@@ -2,17 +2,17 @@
 // datos que» y la tabla de k_h. Son códigos con su ubicación, y los traduce la interfaz. Los que tienen una celda en el
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
-import { dominioKh, resolverDatos, type DominioKh } from './cinematica';
+import { dominioKh, resolverDatos, resolverSalientes, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
-import { usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
+import { esReferenciaSalientes, usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
 /** Los problemas de las reglas del gálibo `i`. */
 export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   const g = c.galibos[i];
   if (!g) return [];
-  const { datos, kh, salientes } = g.reglas;
+  const { datos, kh } = g.reglas;
   const problemas: Problema[] = [];
 
   // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
@@ -34,12 +34,13 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   } else {
     const usaS0 = usaKh(resuelto.datos.s0);
     if (usaS0 && !kh) problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
-    if (!usaS0 && !usaKhEnSalientes(salientes) && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
+    const efectivos = resolverSalientes(c, i);
+    if (!usaS0 && !(efectivos.ok && usaKhEnSalientes(efectivos.tabla)) && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
   }
 
   if (kh && g.tipo !== 'partes_altas') problemas.push({ codigo: 'kh_solo_partes_altas', donde: { galibo: i } });
   if (kh) problemas.push(...problemasKh(i, kh, dominioKh(g)));
-  problemas.push(...problemasSalientes(i, salientes, !!kh, resuelto.ok ? resuelto.datos.Rmin : null));
+  problemas.push(...problemasSalientes(c, i, !!kh, resuelto.ok ? resuelto.datos.Rmin : null));
   return problemas;
 }
 
@@ -61,10 +62,27 @@ function problemasKh(i: number, kh: TablaKh, dominio: DominioKh | null): Problem
 }
 
 /**
- * Los problemas de la tabla de salientes. `radioMinimo` es el R_min de los datos básicos (null si no se resuelven): los
- * límites entre horquillas tienen que ser mayores que él. Una fórmula con kh necesita la tabla de k_h (`tieneKh`).
+ * Los problemas de la tabla de salientes del gálibo `i`. Si es una referencia, los de la tabla (límites, fórmulas) son
+ * del gálibo al que remite, y aquí solo se mira que se resuelva y que las fórmulas con kh tengan tabla de k_h (`tieneKh`).
+ * `radioMinimo` es el R_min de los datos básicos (null si no se resuelven): los límites entre horquillas tienen que ser
+ * mayores que él.
  */
-function problemasSalientes(i: number, tabla: TablaSalientes, tieneKh: boolean, radioMinimo: number | null): Problema[] {
+function problemasSalientes(c: ColeccionGalibos, i: number, tieneKh: boolean, radioMinimo: number | null): Problema[] {
+  const propia = c.galibos[i]!.reglas.salientes;
+  const resuelta = resolverSalientes(c, i);
+  if (!resuelta.ok) return [{ codigo: `salientes_referencia_${resuelta.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelta.galibo }];
+  if (esReferenciaSalientes(propia)) return sinKhEnSalientes(i, resuelta.tabla, tieneKh);
+  return [...problemasTabla(i, resuelta.tabla, radioMinimo), ...sinKhEnSalientes(i, resuelta.tabla, tieneKh)];
+}
+
+/** Las fórmulas de la tabla que llevan kh, en un gálibo sin tabla de k_h. */
+function sinKhEnSalientes(i: number, tabla: TablaSalientes, tieneKh: boolean): Problema[] {
+  if (tieneKh) return [];
+  return tabla.filas.flatMap((fila, j) => CURVAS.filter((curva) => usaKhEnSaliente(fila[curva])).map((curva): Problema => ({ codigo: 'saliente_sin_kh', donde: { galibo: i, saliente: { fila: j, curva } } })));
+}
+
+/** Los problemas de los límites y de las fórmulas de una tabla propia. */
+function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | null): Problema[] {
   if (tabla.limites.length === 0) return [{ codigo: 'salientes_sin_limites', donde: { galibo: i } }];
   if (tabla.filas.length !== tabla.limites.length + 1) return [{ codigo: 'salientes_numero_de_filas', donde: { galibo: i }, detalle: `${tabla.filas.length}/${tabla.limites.length + 1}` }];
   const problemas: Problema[] = [];
@@ -79,7 +97,6 @@ function problemasSalientes(i: number, tabla: TablaSalientes, tieneKh: boolean, 
       const valor = fila[curva];
       const donde = { galibo: i, saliente: { fila: j, curva } };
       if (typeof valor === 'string' ? !compilarFormula(valor, VARIABLES_SALIENTES).ok : !Number.isFinite(valor)) problemas.push({ codigo: 'saliente_no_valido', donde });
-      else if (usaKhEnSaliente(valor) && !tieneKh) problemas.push({ codigo: 'saliente_sin_kh', donde });
     }
   });
   return problemas;

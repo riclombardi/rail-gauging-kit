@@ -4,15 +4,45 @@
 // que no está en su sitio. Si una fórmula pasa a llevar k_h, o deja de llevarlo, la tabla de k_h aparece o desaparece
 // (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
-import { resolverDatos } from './cinematica';
+import { resolverDatos, resolverSalientes } from './cinematica';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { normalizarKh } from './edicionReglas';
-import type { ColeccionGalibos, Curva, Galibo, TablaSalientes } from './modelo';
+import { type ColeccionGalibos, type Curva, type Galibo, type TablaSalientes } from './modelo';
 import { tienePuntosPPT } from './reglas';
-import { usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
+import { esReferenciaSalientes, salientesIniciales, usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
 
+/** Cambia la tabla propia del gálibo `i`; si es una referencia, no se toca (`salientes_no_propios`). */
 function conSalientes(c: ColeccionGalibos, i: number, cambio: (tabla: TablaSalientes, g: Galibo) => TablaSalientes): ColeccionGalibos {
-  return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: cambio(g.reglas.salientes, g) } })));
+  return normalizarKh(
+    cambiarGalibo(c, i, (g) => {
+      if (esReferenciaSalientes(g.reglas.salientes)) throw new ErrorEdicionGalibos('salientes_no_propios');
+      return { ...g, reglas: { ...g.reglas, salientes: cambio(g.reglas.salientes, g) } };
+    }),
+  );
+}
+
+/**
+ * El gálibo pasa a tener tabla de salientes propia. Si era una referencia, empieza como una copia de la tabla a la que
+ * remitía. Si ya era propia, no cambia nada.
+ */
+export function usarSalientesPropios(c: ColeccionGalibos, i: number): ColeccionGalibos {
+  if (!esReferenciaSalientes(c.galibos[i]?.reglas.salientes ?? salientesIniciales())) return c;
+  const resuelta = resolverSalientes(c, i);
+  const tabla = resuelta.ok ? structuredClone(resuelta.tabla) : salientesIniciales();
+  return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: tabla } })));
+}
+
+/** Los gálibos a cuya tabla de salientes puede hacer referencia el gálibo `i`: los demás con tabla propia, y ninguno si algún otro se refiere a él. */
+export function galibosConSalientesReferibles(c: ColeccionGalibos, i: number): string[] {
+  const nombre = c.galibos[i]?.nombre;
+  const loReferencian = c.galibos.some((g) => esReferenciaSalientes(g.reglas.salientes) && g.reglas.salientes.mismos_salientes_que === nombre);
+  return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && !esReferenciaSalientes(g.reglas.salientes)).map((g) => g.nombre);
+}
+
+/** El gálibo se refiere a la tabla de salientes de otro, que tiene que tener tabla propia (`galibosConSalientesReferibles`). */
+export function usarSalientesDe(c: ColeccionGalibos, i: number, galibo: string): ColeccionGalibos {
+  if (!galibosConSalientesReferibles(c, i).includes(galibo)) throw new ErrorEdicionGalibos('referencia_no_valida', galibo);
+  return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: { mismos_salientes_que: galibo } } })));
 }
 
 /**

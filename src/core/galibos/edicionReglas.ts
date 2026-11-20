@@ -7,7 +7,7 @@
 // La tabla de k_h no se activa ni se quita a mano: existe si y solo si el `s0` de los datos de un gálibo, o alguna
 // fórmula de sus salientes, lleva k_h, y las ediciones que pueden cambiar eso la crean o la quitan (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
-import { dominioKh, resolverDatos } from './cinematica';
+import { dominioKh, resolverDatos, resolverSalientes } from './cinematica';
 import { datosNulos, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos, type Galibo, type IdDato, type ReglasGalibo, type TablaKh } from './modelo';
@@ -43,7 +43,8 @@ export function normalizarKh(c: ColeccionGalibos): ColeccionGalibos {
     galibos: c.galibos.map((g, i) => {
       const resuelto = resolverDatos(c, i);
       if (!resuelto.ok) return g;
-      const usa = usaKh(resuelto.datos.s0) || usaKhEnSalientes(g.reglas.salientes);
+      const salientes = resolverSalientes(c, i);
+      const usa = usaKh(resuelto.datos.s0) || (salientes.ok && usaKhEnSalientes(salientes.tabla));
       if (usa && !g.reglas.kh && tienePuntosPPT(g.tipo)) return { ...g, reglas: { ...g.reglas, kh: khInicial() } };
       if (!usa && g.reglas.kh) {
         const { kh: _, ...reglas } = g.reglas;

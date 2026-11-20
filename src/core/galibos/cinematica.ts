@@ -5,7 +5,7 @@ import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, TablaKh, TablaSalientes } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
 import { puntoDelEje, tienePuntosPPT } from './reglas';
-import { VARIABLE_RADIO } from './salientes';
+import { esReferenciaSalientes, VARIABLE_RADIO } from './salientes';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
 export type ErrorReferencia = 'inexistente' | 'no_propios';
@@ -23,6 +23,18 @@ export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
   const destino = c.galibos.find((g) => g.nombre === datos.mismos_datos_que);
   if (!destino) return { ok: false, error: 'inexistente', galibo: datos.mismos_datos_que };
   return esReferencia(destino.reglas.datos) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, datos: destino.reglas.datos };
+}
+
+export type SalientesResueltos = { ok: true; tabla: TablaSalientes } | { ok: false; error: ErrorReferencia; galibo: string };
+
+/** La tabla de salientes del gálibo `i`: la suya o, si es una referencia, la del gálibo al que se refiere, que tiene que existir y tener tabla propia. */
+export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResueltos {
+  const salientes = c.galibos[i]?.reglas.salientes;
+  if (!salientes) return { ok: false, error: 'inexistente', galibo: '' };
+  if (!esReferenciaSalientes(salientes)) return { ok: true, tabla: salientes };
+  const destino = c.galibos.find((g) => g.nombre === salientes.mismos_salientes_que);
+  if (!destino) return { ok: false, error: 'inexistente', galibo: salientes.mismos_salientes_que };
+  return esReferenciaSalientes(destino.reglas.salientes) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, tabla: destino.reglas.salientes };
 }
 
 /** El dominio de una tabla de k_h: las alturas h_CR que abarca. */

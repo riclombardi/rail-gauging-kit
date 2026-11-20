@@ -5,10 +5,10 @@
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
-import { dominioKh, resolverDatos } from '../../core/galibos/cinematica';
+import { dominioKh, resolverDatos, resolverSalientes } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
-import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, quitarFilaSalientes } from '../../core/galibos/edicionSalientes';
+import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../../core/galibos/edicionSalientes';
 import {
   anadirHorquillaKh,
   escribirDato,
@@ -19,8 +19,8 @@ import {
   usarDatosDe,
   usarDatosPropios,
 } from '../../core/galibos/edicionReglas';
-import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo } from '../../core/galibos/modelo';
-import { VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
+import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo, type TablaSalientes } from '../../core/galibos/modelo';
+import { esReferenciaSalientes, VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
 import type { Problema } from '../../core/galibos/validacion';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
@@ -57,6 +57,9 @@ export class PanelReglas {
   private readonly origen = el('select', { id: 'origen-datos', class: 'selector-origen', 'aria-label': t('reglas.origen') });
   /** El gálibo al que se refiere, si los datos son una referencia. */
   private readonly referido = el('select', { id: 'galibo-referido', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
+  /** Lo mismo para la tabla de salientes, que tiene su propio origen: propia o referencia a la de otro gálibo. */
+  private readonly origenSalientes = el('select', { id: 'origen-salientes', class: 'selector-origen', 'aria-label': t('reglas.salientes.origen') });
+  private readonly referidoSalientes = el('select', { id: 'galibo-referido-salientes', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
   private readonly cuerpo = el('div', { class: 'cuerpo-reglas' });
   private coleccion!: ColeccionGalibos;
   private indice = 0;
@@ -82,9 +85,10 @@ export class PanelReglas {
     this.indice = i;
     this.problemas = problemas.filter((p) => p.donde.galibo === i);
     this.pintarOrigen();
+    this.pintarOrigenSalientes();
     vaciar(this.cuerpo);
     const kh = this.contenidoKh();
-    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), this.contenidoSalientes());
+    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), ...this.contenidoSalientes());
   }
 
   // --- Origen de los datos ---
@@ -95,27 +99,44 @@ export class PanelReglas {
    */
   private pintarOrigen(): void {
     const datos = this.galibo.reglas.datos;
-    const referencia = esReferencia(datos);
-    const referibles = galibosReferibles(this.coleccion, this.indice);
-    vaciar(this.origen);
-    const propios = el('option', {}, t('reglas.propios'));
+    this.pintarSelectores({
+      origen: this.origen, referido: this.referido, propios: t('reglas.propios'), sinReferibles: t('reglas.sinReferibles'), referenciaNoValida: 'reglas.referenciaNoValida',
+      referencia: esReferencia(datos) ? datos.mismos_datos_que : null, referibles: galibosReferibles(this.coleccion, this.indice),
+    });
+  }
+
+  /** Lo mismo para la tabla de salientes, con sus propios gálibos referibles. */
+  private pintarOrigenSalientes(): void {
+    const salientes = this.galibo.reglas.salientes;
+    this.pintarSelectores({
+      origen: this.origenSalientes, referido: this.referidoSalientes, propios: t('reglas.salientes.propios'), sinReferibles: t('reglas.salientes.sinReferibles'),
+      referenciaNoValida: 'reglas.salientes.referenciaNoValida', referencia: esReferenciaSalientes(salientes) ? salientes.mismos_salientes_que : null,
+      referibles: galibosConSalientesReferibles(this.coleccion, this.indice),
+    });
+  }
+
+  /** Rellena una pareja de desplegables de origen: «propios» o «Referencia a» y, en este caso, el gálibo (los `referibles`, y el actual si ya no lo es). */
+  private pintarSelectores(o: { origen: HTMLSelectElement; referido: HTMLSelectElement; propios: string; sinReferibles: string; referenciaNoValida: string; referencia: string | null; referibles: string[] }): void {
+    const referencia = o.referencia !== null;
+    vaciar(o.origen);
+    const propios = el('option', {}, o.propios);
     propios.value = 'propios';
     const aReferencia = el('option', {}, t('reglas.referencia'));
     aReferencia.value = 'referencia';
-    aReferencia.disabled = !referencia && referibles.length === 0;
-    this.origen.append(propios, aReferencia);
-    this.origen.value = referencia ? 'referencia' : 'propios';
-    this.origen.title = aReferencia.disabled ? t('reglas.sinReferibles') : '';
-    vaciar(this.referido);
-    this.referido.hidden = !referencia;
-    if (!referencia) return;
-    const nombres = referibles.includes(datos.mismos_datos_que) ? referibles : [...referibles, datos.mismos_datos_que];
+    aReferencia.disabled = !referencia && o.referibles.length === 0;
+    o.origen.append(propios, aReferencia);
+    o.origen.value = referencia ? 'referencia' : 'propios';
+    o.origen.title = aReferencia.disabled ? o.sinReferibles : '';
+    vaciar(o.referido);
+    o.referido.hidden = !referencia;
+    if (o.referencia === null) return;
+    const nombres = o.referibles.includes(o.referencia) ? o.referibles : [...o.referibles, o.referencia];
     for (const nombre of nombres) {
-      const opcion = el('option', {}, referibles.includes(nombre) ? nombre : t('reglas.referenciaNoValida', { galibo: nombre }));
+      const opcion = el('option', {}, o.referibles.includes(nombre) ? nombre : t(o.referenciaNoValida, { galibo: nombre }));
       opcion.value = nombre;
-      this.referido.append(opcion);
+      o.referido.append(opcion);
     }
-    this.referido.value = datos.mismos_datos_que;
+    o.referido.value = o.referencia;
   }
 
   // --- Datos básicos ---
@@ -220,15 +241,22 @@ export class PanelReglas {
 
   // --- Tabla de salientes ---
 
-  /** La tabla de salientes laterales, con sus botones, y a su derecha la nota del saliente por sobreancho de vía, cuya fórmula es fija. */
-  private contenidoSalientes(): HTMLElement {
-    return el('div', { class: 'bloque-salientes' },
-      el('div', { class: 'tabla-con-botones' }, this.botonesSalientes(), this.tablaSalientes()),
-      el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), ' ', formulaSobreancho(), '.'));
+  /**
+   * El bloque de los salientes laterales: su título con el origen de la tabla (propia o referencia, como los datos
+   * básicos) y, debajo, la tabla con sus botones y a su derecha la nota del saliente por sobreancho de vía, cuya fórmula es fija.
+   */
+  private contenidoSalientes(): HTMLElement[] {
+    const cabecera = el('div', { class: 'fila-barra' }, el('label', { for: 'origen-salientes' }, t('reglas.salientes.titulo')), this.origenSalientes, this.referidoSalientes);
+    const resuelta = resolverSalientes(this.coleccion, this.indice);
+    if (!resuelta.ok) return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.salientes.referenciaRota', { galibo: resuelta.galibo }))];
+    const propia = !esReferenciaSalientes(this.galibo.reglas.salientes);
+    const nota = el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), ' ', formulaSobreancho(), '.');
+    const contenido = el('div', { class: 'bloque-salientes' }, el('div', { class: 'tabla-con-botones' }, ...(propia ? [this.botonesSalientes(resuelta.tabla)] : []), this.tablaSalientes(resuelta.tabla, propia)), nota);
+    const salientes = this.galibo.reglas.salientes;
+    return [cabecera, contenido, ...(esReferenciaSalientes(salientes) ? [el('p', { class: 'ayuda' }, t('reglas.salientes.referenciaSolo', { galibo: salientes.mismos_salientes_que }))] : [])];
   }
 
-  private botonesSalientes(): HTMLElement {
-    const { limites } = this.galibo.reglas.salientes;
+  private botonesSalientes({ limites }: TablaSalientes): HTMLElement {
     return el('div', { class: 'botones-puntos' },
       el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir-fila-saliente', title: t('reglas.salientes.anadir'), 'aria-label': t('reglas.salientes.anadir') }, '+'),
       el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar-fila-saliente', disabled: limites.length <= 1, title: t('reglas.salientes.quitar'), 'aria-label': t('reglas.salientes.quitar') }, '−'));
@@ -238,17 +266,16 @@ export class PanelReglas {
    * Una fila por horquilla de radio, de la de mayor radio (hasta infinito) a la de menor, como en la norma: `∞ ≥ R ≥ 250`,
    * `250 > R ≥ 150`. El límite se edita en la fila en que es el inferior, y el extremo de abajo es el R_min de los datos básicos.
    */
-  private tablaSalientes(): HTMLElement {
-    const { limites, filas } = this.galibo.reglas.salientes;
+  private tablaSalientes({ limites, filas }: TablaSalientes, propia: boolean): HTMLElement {
     const n = limites.length;
     const radio = () => simboloMath('R', '', VARIABLE_RADIO);
     const datos = resolverDatos(this.coleccion, this.indice);
     const minimo = datos.ok ? numero(datos.datos.Rmin) : '—';
     const limite = (k: number) => {
       const problema = this.problemas.find((p) => p.donde.limiteRadio === k);
-      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}${propia ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
         el('input', {
-          type: 'text', inputmode: 'decimal', size: 5, value: numero(limites[k]!), 'data-accion': 'limite-saliente', 'data-k': k, 'data-foco': `r:limiteR:${k}`,
+          type: 'text', inputmode: 'decimal', size: 5, value: numero(limites[k]!), readonly: !propia, 'data-accion': 'limite-saliente', 'data-k': k, 'data-foco': `r:limiteR:${k}`,
           'aria-label': t('reglas.salientes.limite', { n: k + 1 }),
         }));
     };
@@ -259,9 +286,9 @@ export class PanelReglas {
     const celda = (j: number, curva: Curva) => {
       const valor = filas[j]![curva];
       const problema = this.problemas.find((p) => p.donde.saliente?.fila === j && p.donde.saliente.curva === curva);
-      return el('td', { class: `valor${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+      return el('td', { class: `valor${problema ? ' invalida' : ''}${propia ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
         el('input', {
-          type: 'text', size: 16, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), 'data-accion': 'saliente', 'data-fila': j, 'data-curva': curva, 'data-foco': `r:saliente:${j}:${curva}`,
+          type: 'text', size: 16, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), readonly: !propia, 'data-accion': 'saliente', 'data-fila': j, 'data-curva': curva, 'data-foco': `r:saliente:${j}:${curva}`,
           'aria-label': t('reglas.salientes.valorCelda', { curva: t(`reglas.salientes.${curva}`), n: j + 1 }),
         }));
     };
@@ -281,6 +308,12 @@ export class PanelReglas {
 
   private alCambiar(destino: HTMLElement): void {
     if (destino === this.origen) return this.alElegirOrigen(this.origen.value);
+    if (destino === this.origenSalientes) return this.alElegirOrigenSalientes(this.origenSalientes.value);
+    if (destino === this.referidoSalientes) {
+      const nombre = this.referidoSalientes.value;
+      this.acciones.aplicar((c, i) => usarSalientesDe(c, i, nombre));
+      return;
+    }
     if (destino === this.referido) {
       const nombre = this.referido.value;
       this.acciones.aplicar((c, i) => usarDatosDe(c, i, nombre));
@@ -301,6 +334,15 @@ export class PanelReglas {
     else if (valor === 'referencia') {
       const primero = galibosReferibles(this.coleccion, this.indice)[0];
       if (primero !== undefined) this.acciones.aplicar((c, i) => usarDatosDe(c, i, primero));
+    }
+  }
+
+  /** «Salientes propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  private alElegirOrigenSalientes(valor: string): void {
+    if (valor === 'propios') this.acciones.aplicar((c, i) => usarSalientesPropios(c, i));
+    else if (valor === 'referencia') {
+      const primero = galibosConSalientesReferibles(this.coleccion, this.indice)[0];
+      if (primero !== undefined) this.acciones.aplicar((c, i) => usarSalientesDe(c, i, primero));
     }
   }
 

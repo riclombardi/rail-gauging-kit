@@ -29,7 +29,7 @@ export type TipoGalibo = (typeof TIPOS_GALIBO)[number];
 
 // Reglas asociadas a un gálibo: las tablas de valores que usa el cálculo cinemático (EN 15273, «values to be
 // considered for kinematic gauge calculations»). Todo gálibo las tiene: sus datos básicos son propios o «referencia a»
-// los de otro gálibo, y la tabla de k_h existe si y solo si el s0 de esos datos lleva k_h.
+// los de otro gálibo, y la tabla de k_h existe si y solo si el s0 de esos datos, o algún saliente, lleva k_h.
 
 /** Los datos básicos de las reglas, fijos: su identificador es también su clave en el JSON. */
 export const IDS_DATOS = ['L', 'D0', 'I0', 'hc0', 's0', 'eta0r', 'Dmax', 'Imax', 'Ic', 'lnom', 'lmax', 'Rmin', 'Rvmin'] as const;
@@ -79,12 +79,20 @@ export interface TablaSalientes {
   filas: FilaSalientes[];
 }
 
+/**
+ * En lugar de repetir su tabla de salientes, una referencia a la de otro gálibo de la colección, por su nombre. Como en
+ * los datos básicos, el gálibo al que se refiere tiene que tener tabla propia, no otra referencia.
+ */
+export interface ReferenciaSalientes {
+  mismos_salientes_que: string;
+}
+
 export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
   /** La tabla de k_h: solo la hay si el s0 de los datos, o algún saliente, lleva k_h. */
   kh?: TablaKh;
-  /** La tabla de salientes laterales, propia de cada gálibo. */
-  salientes: TablaSalientes;
+  /** La tabla de salientes laterales: propia, o una referencia a la de otro gálibo. */
+  salientes: TablaSalientes | ReferenciaSalientes;
 }
 
 /** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, que siempre tiene. */

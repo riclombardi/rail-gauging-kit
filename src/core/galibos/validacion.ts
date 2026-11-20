@@ -36,7 +36,9 @@ export type CodigoProblema =
   | 'salientes_limite_no_creciente'
   | 'salientes_limite_fuera_de_rango'
   | 'saliente_no_valido'
-  | 'saliente_sin_kh';
+  | 'saliente_sin_kh'
+  | 'salientes_referencia_inexistente'
+  | 'salientes_referencia_no_propia';
 
 export interface Ubicacion {
   /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */

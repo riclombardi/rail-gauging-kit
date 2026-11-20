@@ -280,7 +280,8 @@
     "kh_limite_fuera_de_rango": "A limit must lie between the ends of the table, which cannot be changed: {rango}.",
     "saliente_limite_fuera_de_rango": "A limit must be greater than R_min, the minimum radius of the basic data.",
     "saliente_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next.",
-    "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them."
+    "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them.",
+    "salientes_no_propios": "The projections are those of another gauge: choose “Own projections” to change them."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -312,7 +313,9 @@
     "salientes_limite_no_creciente": "A limit of the projections table is not greater than the previous one.",
     "salientes_limite_fuera_de_rango": "A limit of the projections table is not greater than R_min, the minimum radius of the basic data.",
     "saliente_no_valido": "A projection is neither a number nor a formula in R and kh.",
-    "saliente_sin_kh": "A projection uses kh and this gauge has no k_h table."
+    "saliente_sin_kh": "A projection uses kh and this gauge has no k_h table.",
+    "salientes_referencia_inexistente": "The gauge “{detalle}”, whose projections are used, does not exist.",
+    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them."
   },
   "reglas": {
     "titulo": "Associated rules",
@@ -347,7 +350,14 @@
       "exterior": "Outside curve",
       "limite": "Limit between radius brackets: {n}",
       "valorCelda": "Projection, {curva}, bracket {n}",
-      "sobreancho": "Lateral projections for gauge widening are always"
+      "sobreancho": "Lateral projections for gauge widening are always",
+      "titulo": "Lateral projections",
+      "origen": "Source of the lateral projections",
+      "propios": "Own projections",
+      "sinReferibles": "There is no other gauge with its own projections to refer to, or another gauge refers to this one.",
+      "referenciaNoValida": "“{galibo}” (does not exist or has no own projections)",
+      "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own projections” or edit them in that gauge.",
+      "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections."
     }
   },
   "formulas": {
