@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   anadirGalibo,
   anadirPunto,
-  cambiarTipo,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
@@ -11,7 +10,6 @@ import {
   nombreLibre,
   quitarGalibo,
   quitarUltimoPunto,
-  tienePuntosEscritos,
   renombrarGalibo,
 } from '../src/core/galibos/edicion';
 import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
@@ -235,22 +233,19 @@ describe('rangos de las coordenadas según el tipo', () => {
     expect(codigoDe(() => escribirCoordenada(c, 0, 0, 'b', -0.1))).toBe('fuera_de_rango');
     expect(escribirCoordenada(c, 0, 6, 'h', 5).galibos[0]!.puntos[6]!.h).toBe(5);
     expect(escribirCoordenada(c, 0, 0, 'b', 2).galibos[0]!.puntos[0]!.b).toBe(2);
-    const bajas = cambiarTipo(c, 0, 'partes_bajas');
+    const bajas = anadirGalibo({ ...c, galibos: [] }, 'bajas', 'partes_bajas');
     expect(codigoDe(() => escribirCoordenada(bajas, 0, 0, 'h', 0.5))).toBe('fuera_de_rango');
     expect(escribirCoordenada(bajas, 0, 0, 'h', 0.1).galibos[0]!.puntos[0]!.h).toBe(0.1);
-    const pantografo = cambiarTipo(c, 0, 'pantografo');
+    const pantografo = anadirGalibo({ ...c, galibos: [] }, 'pantografo', 'pantografo');
     expect(codigoDe(() => escribirCoordenada(pantografo, 0, 0, 'h', 4))).toBe('fuera_de_rango');
     expect(escribirCoordenada(pantografo, 0, 0, 'h', 6.4).galibos[0]!.puntos[0]!.h).toBe(6.4);
   });
 
-  it('cambiar de tipo borra los puntos, que no valdrían: el gálibo vuelve a empezar con dos a 0, que se señalan si no caben en el tipo nuevo', () => {
-    const c = coleccion();
-    const bajas = cambiarTipo(c, 0, 'partes_bajas');
-    expect(bajas.galibos[0]!.puntos).toEqual([{ b: 0, h: 0 }, { b: 0, h: 0 }]);
-    expect(problemasColeccion(bajas).map((p) => p.codigo)).toEqual(['punto_repetido']); // 0 está en el rango de las partes bajas
-    const altas = cambiarTipo(bajas, 0, 'partes_altas');
-    expect(problemasColeccion(altas).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']); // h = 0 < 0,4
-    expect(problemasColeccion(cambiarTipo(c, 0, 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
+  it('un gálibo nuevo de cada tipo empieza con dos puntos a 0, que se señalan si no caben en su tipo', () => {
+    const vacia = { ...coleccion(), galibos: [] };
+    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'partes_bajas')).map((p) => p.codigo)).toEqual(['punto_repetido']); // 0 está en el rango de las partes bajas
+    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'partes_altas')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']); // h = 0 < 0,4
+    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
   });
 
 });
@@ -347,33 +342,31 @@ describe('condiciones de orden de los puntos según el tipo', () => {
 });
 
 describe('tipo de gálibo', () => {
-  it('se cambia entre los tres tipos, que borra los puntos de ese gálibo y no toca los demás, y no admite otro', () => {
-    const c = coleccion();
-    const bajas = cambiarTipo(c, 1, 'partes_bajas');
-    expect(bajas.galibos[1]).toEqual({ nombre: 'G2', tipo: 'partes_bajas', puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] });
-    expect(bajas.galibos[0]).toBe(c.galibos[0]);
-    expect(cambiarTipo(c, 0, 'pantografo').galibos[0]!.tipo).toBe('pantografo');
-    expect(codigoDe(() => cambiarTipo(c, 0, 'otro' as never))).toBe('tipo_no_valido');
-    expect(codigoDe(() => cambiarTipo(c, 99, 'pantografo'))).toBe('galibo_inexistente');
+  it('el tipo se fija al crear el gálibo: cada gálibo nuevo es del tipo que se le da, y los de ejemplo, de partes altas', () => {
+    const vacia = { ...coleccion(), galibos: [] };
+    for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) {
+      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] });
+      expect(galiboNuevo('X', tipo).tipo).toBe(tipo);
+    }
+    expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);
   });
 
-  it('con el mismo tipo no hace nada y no borra los puntos', () => {
-    const c = coleccion();
-    expect(cambiarTipo(c, 0, 'partes_altas')).toBe(c);
+  it('no hay forma de cambiar el tipo de un gálibo: el módulo de ediciones no tiene esa función', async () => {
+    const ediciones = await import('../src/core/galibos/edicion');
+    expect('cambiarTipo' in ediciones).toBe(false);
   });
 
-  it('un gálibo tiene puntos escritos si no es el que empieza con dos puntos a 0', () => {
-    const c = coleccion();
-    expect(tienePuntosEscritos(c.galibos[0]!)).toBe(true);
-    expect(tienePuntosEscritos(galiboNuevo('X'))).toBe(false);
-    expect(tienePuntosEscritos(anadirPunto(anadirGalibo({ ...c, galibos: [] }, 'X'), 0).galibos[0]!)).toBe(true);
-    expect(tienePuntosEscritos(escribirCoordenada(cambiarTipo(c, 0, 'pantografo'), 0, 0, 'h', 5).galibos[0]!)).toBe(true);
+  it('un duplicado conserva el tipo, y se pueden tener gálibos de varios tipos en la misma colección', () => {
+    const c = anadirGalibo(coleccion(), 'bajo', 'partes_bajas');
+    const d = duplicarGalibo(c, c.galibos.length - 1);
+    expect(d.galibos.slice(-2).map((g) => [g.nombre, g.tipo])).toEqual([['bajo', 'partes_bajas'], ['bajo 2', 'partes_bajas']]);
+    expect(d.galibos.filter((g) => g.tipo === 'partes_altas')).toHaveLength(9);
   });
 
-  it('un gálibo nuevo es de partes altas, y un duplicado conserva el tipo', () => {
-    expect(galiboNuevo('X').tipo).toBe('partes_altas');
-    const c = duplicarGalibo(cambiarTipo(coleccion(), 0, 'pantografo'), 0);
-    expect(c.galibos[1]!.tipo).toBe('pantografo');
+  it('el nombre de un gálibo es único en toda la colección, sea cual sea su tipo', () => {
+    const c = anadirGalibo(coleccion(), 'bajo', 'partes_bajas');
+    expect(anadirGalibo(c, 'G1', 'partes_bajas').galibos.at(-1)!.nombre).toBe('G1 2');
+    expect(codigoDe(() => renombrarGalibo(c, c.galibos.length - 1, 'G1'))).toBe('galibo_repetido');
   });
 });
 
@@ -400,8 +393,8 @@ describe('ediciones de los gálibos', () => {
   });
 
   it('un gálibo nuevo tiene dos puntos a 0 y se señala hasta escribirlos', () => {
-    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'Gálibo 1');
-    expect(c.galibos[0]).toEqual(galiboNuevo('Gálibo 1'));
+    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'Gálibo 1', 'partes_altas');
+    expect(c.galibos[0]).toEqual(galiboNuevo('Gálibo 1', 'partes_altas'));
     expect(problemasColeccion(c).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
     expect(nombreLibre(c, 'Gálibo 1')).toBe('Gálibo 1 2');
   });

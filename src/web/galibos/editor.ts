@@ -8,18 +8,17 @@ import { Historial } from '../../core/historial';
 import {
   anadirGalibo,
   anadirPunto,
-  cambiarTipo,
   duplicarGalibo,
   ErrorEdicionGalibos,
   escribirCoordenada,
   PUNTOS_MINIMOS,
   quitarGalibo,
   quitarUltimoPunto,
-  tienePuntosEscritos,
   renombrarGalibo,
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
 import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from '../../core/galibos/modelo';
+import { dominioKh } from '../../core/galibos/cinematica';
 import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
@@ -58,7 +57,9 @@ const textoErrorFichero = (e: ErrorFichero) => t(`fichero.${e.codigo}`, e as unk
 /** Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma). */
 export interface EstadoEditorGalibos {
   historial: Historial<ColeccionGalibos>;
-  /** Posición del gálibo a la vista. Es de la interfaz, no del fichero. */
+  /** El tipo de gálibo elegido: un grupo de gálibos, de los que el desplegable de gálibos solo enseña los de ese tipo. Es de la interfaz, no del fichero. */
+  tipo: TipoGalibo;
+  /** Posición, en la colección, del gálibo a la vista. Es de la interfaz, no del fichero. */
   galibo: number;
   ruta: string | null;
   /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
@@ -67,7 +68,7 @@ export interface EstadoEditorGalibos {
 
 /** Estado de partida: la colección de ejemplo, sin fichero y sin cambios, en su primer gálibo. */
 export function estadoInicialGalibos(ejemplo: ColeccionGalibos): EstadoEditorGalibos {
-  return { historial: new Historial(ejemplo), galibo: 0, ruta: null, guardada: serializarColeccionGalibos(ejemplo) };
+  return { historial: new Historial(ejemplo), tipo: ejemplo.galibos[0]?.tipo ?? 'partes_altas', galibo: 0, ruta: null, guardada: serializarColeccionGalibos(ejemplo) };
 }
 
 export class EditorGalibos implements Seccion {
@@ -86,9 +87,10 @@ export class EditorGalibos implements Seccion {
   private readonly selector = new SelectorGrupo({
     elegir: (i) => this.elegirGalibo(i),
     renombrar: (nombre) => this.aplicarColeccion((c) => renombrarGalibo(c, this.indice, nombre)),
+    anadir: () => this.nuevoGalibo(),
     duplicar: () => this.duplicarGalibo(),
     quitar: () => void this.quitarGalibo(),
-  }, 'galibo', { nombre: t('galibos.nombre'), lista: t('galibos.lista'), duplicar: t('galibos.duplicar'), quitar: t('galibos.quitar') }, 'combo-corto');
+  }, 'galibo', { nombre: t('galibos.nombre'), lista: t('galibos.lista'), anadir: t('galibos.anadir'), duplicar: t('galibos.duplicar'), quitar: t('galibos.quitar') }, 'combo-corto');
   private readonly tipo = el('select', { id: 'tipo-galibo', class: 'selector-tipo' },
     ...TIPOS_GALIBO.map((tipo) => el('option', { value: tipo }, t(`galibos.tipos.${tipo}`))));
   private readonly estado = el('span', { class: 'estado-fichero', role: 'status' });
@@ -100,6 +102,11 @@ export class EditorGalibos implements Seccion {
   private readonly botonReducir = el('button', { type: 'button', 'data-zoom': 'reducir', title: t('galibos.zoom.reducir'), 'aria-label': t('galibos.zoom.reducir') }, '−');
   private readonly dibujo = el('figure', { class: 'marco-dibujo' }, this.lienzo, el('div', { class: 'controles-zoom' }, this.botonAmpliar, this.botonReducir));
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
+  private readonly cuerpo = el('div', { class: 'cuerpo-galibos' }, this.dibujo, this.tabla);
+  /** Lo que se ve si no hay ningún gálibo del tipo elegido, con el botón para crear el primero. */
+  private readonly vacio = el('div', { class: 'galibos-vacio' },
+    el('p', {}, t('galibos.sinGalibos')),
+    el('button', { type: 'button', 'data-accion': 'nuevo-galibo' }, t('galibos.anadir')));
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
   private readonly reglas = new PanelReglas({
     aplicar: (cambio) => this.aplicarColeccion((c) => cambio(c, this.indice)),
@@ -140,11 +147,20 @@ export class EditorGalibos implements Seccion {
     return this.e.historial.valor;
   }
 
-  /** El gálibo elegido, que sigue existiendo aunque deshacer haya quitado gálibos. */
-  private get indice(): number {
-    return Math.min(this.e.galibo, this.coleccion.galibos.length - 1);
+  /** Posiciones, en la colección, de los gálibos del tipo elegido. */
+  private get delTipo(): number[] {
+    return this.coleccion.galibos.flatMap((g, i) => (g.tipo === this.e.tipo ? [i] : []));
   }
 
+  /**
+   * La posición del gálibo elegido, que sigue siendo uno del tipo elegido aunque deshacer haya quitado gálibos: si
+   * el elegido ya no lo es, el primero de ese tipo. -1 si no hay ninguno de ese tipo.
+   */
+  private get indice(): number {
+    return this.coleccion.galibos[this.e.galibo]?.tipo === this.e.tipo ? this.e.galibo : (this.delTipo[0] ?? -1);
+  }
+
+  /** El gálibo elegido. Solo se usa si hay alguno (`indice` no es -1): si no, la sección no enseña nada que lo necesite. */
   private get galibo(): Galibo {
     return this.coleccion.galibos[this.indice]!;
   }
@@ -171,22 +187,24 @@ export class EditorGalibos implements Seccion {
     const datos = el(
       'div',
       { class: 'fila-barra' },
-      el('label', { for: 'nombre-galibo' }, t('galibos.galibo')),
-      this.selector.elemento,
-      el('label', { for: 'tipo-galibo', class: 'etiqueta-separada' }, t('galibos.tipo')),
+      el('label', { for: 'tipo-galibo' }, t('galibos.tipo')),
       this.tipo,
+      el('label', { for: 'nombre-galibo', class: 'etiqueta-separada' }, t('galibos.galibo')),
+      this.selector.elemento,
     );
     const barra = el('div', { class: 'barra' }, botones, datos);
     this.raiz.append(
       el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.galibos')), this.ficheroAbierto),
       barra,
       this.aviso,
-      el('div', { class: 'cuerpo-galibos' }, this.dibujo, this.tabla),
+      this.cuerpo,
+      this.vacio,
       this.reglas.elemento,
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
-    this.tipo.addEventListener('change', () => void this.cambiarTipo(this.tipo.value as TipoGalibo));
+    this.tipo.addEventListener('change', () => this.elegirTipo(this.tipo.value as TipoGalibo));
+    this.vacio.addEventListener('click', (ev) => (ev.target as HTMLElement).closest('button[data-accion="nuevo-galibo"]') && this.nuevoGalibo());
     this.dibujo.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
     this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
     this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
@@ -223,25 +241,45 @@ export class EditorGalibos implements Seccion {
     return hecho;
   }
 
-  /** Cambia el tipo del gálibo elegido, que borra sus puntos: si los tiene escritos, antes pregunta. */
-  private async cambiarTipo(tipo: TipoGalibo): Promise<void> {
-    const g = this.galibo;
-    if (tipo !== g.tipo && tienePuntosEscritos(g) && !(await this.plataforma.preguntar(t('galibos.preguntaCambiarTipo', { galibo: g.nombre }), t('preguntas.titulo')))) {
-      this.pintar(); // el desplegable vuelve al tipo de antes
-      return;
-    }
-    if (this.aplicarColeccion((c) => cambiarTipo(c, this.indice, tipo))) this.seleccionado = null;
+  /**
+   * Elige un tipo de gálibo, que es solo elegir el grupo que se ve: pasa al primer gálibo de ese tipo y no cambia ni
+   * borra ninguno. Si no hay ninguno, la sección lo dice y ofrece crear el primero.
+   */
+  private elegirTipo(tipo: TipoGalibo): void {
+    this.selector.campo.blur(); // si se estaba escribiendo un nombre, se confirma antes de cambiar de gálibo
+    this.e.tipo = tipo;
+    this.e.galibo = this.delTipo[0] ?? -1;
+    this.seleccionado = null;
+    this.pintar();
   }
 
   /** El rango de la coordenada (`b` o `h`) en el gálibo elegido, en texto; vacío si no se pide ninguna. */
   private rangoEnTexto(coordenada: string | undefined, galibo: Galibo | undefined = this.galibo): string {
-    return galibo && (coordenada === 'b' || coordenada === 'h') ? textoRango(rangoDe(galibo.tipo, coordenada), coordenada) : '';
+    if (!galibo) return '';
+    if (coordenada === 'kh') return this.dominioEnTexto(galibo);
+    return coordenada === 'b' || coordenada === 'h' ? textoRango(rangoDe(galibo.tipo, coordenada), coordenada) : '';
   }
 
+  /** Dónde tienen que caer los límites de la tabla de k_h: `0,4 < h_CR < 4,35 m`, entre los extremos, que no se cambian. */
+  private dominioEnTexto(galibo: Galibo): string {
+    const dominio = dominioKh(galibo);
+    return dominio ? `${numeroCompleto(dominio.min, separadorDecimal())} < hCR < ${numeroCompleto(dominio.max, separadorDecimal())} m` : '';
+  }
+
+  /** Elige el gálibo `i` de los del tipo elegido (la posición en el desplegable, no en la colección). */
   private elegirGalibo(i: number): void {
-    this.e.galibo = i;
+    this.e.galibo = this.delTipo[i] ?? -1;
     this.seleccionado = null;
     this.pintar();
+  }
+
+  /** Añade un gálibo nuevo del tipo elegido, pasa a él y deja su nombre listo para cambiarlo. */
+  private nuevoGalibo(): void {
+    if (!this.aplicarColeccion((c) => anadirGalibo(c, t('galibos.nuevo'), this.e.tipo))) return;
+    this.e.galibo = this.coleccion.galibos.length - 1;
+    this.seleccionado = null;
+    this.pintar();
+    this.selector.editarNombre();
   }
 
   /** Duplica el gálibo elegido, pasa a la copia y deja su nombre listo para cambiarlo. */
@@ -288,6 +326,7 @@ export class EditorGalibos implements Seccion {
 
   private reiniciar(coleccion: ColeccionGalibos, ruta: string | null, guardada: string): void {
     this.e.historial.reiniciar(coleccion);
+    this.e.tipo = coleccion.galibos[0]?.tipo ?? 'partes_altas';
     this.e.galibo = 0;
     this.e.ruta = ruta;
     this.e.guardada = guardada;
@@ -297,7 +336,7 @@ export class EditorGalibos implements Seccion {
 
   private async nueva(): Promise<void> {
     if (!(await this.seguirSiHayCambios())) return;
-    this.reiniciar(anadirGalibo({ version_esquema: VERSION_ESQUEMA, galibos: [] }, t('galibos.inicial')), null, '');
+    this.reiniciar(anadirGalibo({ version_esquema: VERSION_ESQUEMA, galibos: [] }, t('galibos.inicial'), 'partes_altas'), null, '');
   }
 
   private async abrir(): Promise<void> {
@@ -478,19 +517,26 @@ export class EditorGalibos implements Seccion {
   private pintar(): void {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const problemas = problemasColeccion(this.coleccion);
-    this.selector.pintar(this.coleccion.galibos.map((g) => g.nombre), this.indice);
+    const delTipo = this.delTipo;
+    this.selector.pintar(delTipo.map((i) => this.coleccion.galibos[i]!.nombre), delTipo.indexOf(this.indice), this.coleccion.galibos.length > 1);
     this.ficheroAbierto.textContent = this.nombreFichero;
     this.estado.textContent = this.modificada ? t('barra.cambiosSinGuardar') : '';
     this.estado.classList.toggle('con-cambios', this.modificada);
     this.botonDeshacer.disabled = !this.e.historial.puedeDeshacer;
     this.botonRehacer.disabled = !this.e.historial.puedeRehacer;
     if (this.visible) document.title = `${this.tituloVentana()} · ${t('app.nombre')}`;
-    if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // el último puede ser el punto del eje, deducido
-    this.tipo.value = this.galibo.tipo;
-    this.pintarDibujo();
-    vaciar(this.tabla);
-    this.tabla.append(this.botonesPuntos(), this.tablaPuntos(problemas));
-    this.reglas.pintar(this.coleccion, this.indice, problemas);
+    this.tipo.value = this.e.tipo;
+    const hay = this.indice >= 0;
+    this.cuerpo.hidden = !hay;
+    this.reglas.elemento.hidden = !hay;
+    this.vacio.hidden = hay;
+    if (hay) {
+      if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // el último puede ser el punto del eje, deducido
+      this.pintarDibujo();
+      vaciar(this.tabla);
+      this.tabla.append(this.botonesPuntos(), this.tablaPuntos(problemas));
+      this.reglas.pintar(this.coleccion, this.indice, problemas);
+    }
     this.pintarProblemas(problemas.filter((p) => !((PROBLEMAS_EN_PUNTO.has(p.codigo) || PROBLEMAS_EN_REGLAS.has(p.codigo)) && p.donde.galibo === this.indice)));
     if (foco) this.raiz.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }

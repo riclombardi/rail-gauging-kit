@@ -10,6 +10,8 @@ import { el, vaciar } from '../dom';
 export interface AccionesGrupo {
   elegir(i: number): void;
   renombrar(nombre: string): void;
+  /** Si la hay, la acción de añadir un elemento nuevo; los editores sin ella solo duplican y quitan. */
+  anadir?(): void;
   duplicar(): void;
   quitar(): void;
 }
@@ -18,6 +20,8 @@ export interface AccionesGrupo {
 export interface EtiquetasSelector {
   nombre: string;
   lista: string;
+  /** El texto de la acción de añadir, si el editor la tiene. */
+  anadir?: string;
   duplicar: string;
   quitar: string;
 }
@@ -67,9 +71,13 @@ export class SelectorGrupo {
     this.lista.addEventListener('keydown', (ev) => this.moverFoco(ev));
   }
 
-  /** Pinta los grupos y el elegido; no toca el campo mientras se está escribiendo en él. */
-  pintar(nombres: readonly string[], actual: number): void {
+  /**
+   * Pinta los elementos y el elegido (`actual`, que es -1 si no hay ninguno); no toca el campo mientras se está
+   * escribiendo en él. `puedeQuitar` dice si se puede quitar el elegido: por omisión, si hay más de uno.
+   */
+  pintar(nombres: readonly string[], actual: number, puedeQuitar = nombres.length >= 2): void {
     this.nombreActual = nombres[actual] ?? '';
+    this.campo.disabled = nombres.length === 0;
     if (document.activeElement !== this.campo) this.campo.value = this.nombreActual;
     vaciar(this.lista);
     nombres.forEach((nombre, i) => {
@@ -82,10 +90,12 @@ export class SelectorGrupo {
       b.addEventListener('click', () => this.cerrarY(hacer));
       return b;
     };
+    const { anadir } = this.acciones;
     this.lista.append(
       el('hr'),
-      accion(this.etiquetas.duplicar, () => this.acciones.duplicar()),
-      accion(this.etiquetas.quitar, () => this.acciones.quitar(), nombres.length < 2),
+      ...(anadir && this.etiquetas.anadir ? [accion(this.etiquetas.anadir, () => anadir())] : []),
+      accion(this.etiquetas.duplicar, () => this.acciones.duplicar(), nombres.length === 0),
+      accion(this.etiquetas.quitar, () => this.acciones.quitar(), !puedeQuitar || nombres.length === 0),
     );
   }
 

@@ -4,9 +4,11 @@
 // validación), salvo lo que no se puede ni escribir: un dato que no es un número positivo, una fórmula que no se lee
 // o unos límites que no crecen.
 import { compilarFormula, type Valor } from '../formula';
-import { resolverDatos } from './cinematica';
+import { dominioKh, resolverDatos } from './cinematica';
 import { datosNulos, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
+import { ALTURA_DE_SEPARACION } from './rangos';
+import { tienePuntosPPT } from './reglas';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos, type Galibo, type IdDato, type ReglasGalibo, type TablaKh } from './modelo';
 
 function reglasDe(g: Galibo): ReglasGalibo {
@@ -83,9 +85,15 @@ export function escribirDato(c: ColeccionGalibos, i: number, id: IdDato, valor: 
 
 // --- Tabla de k_h ---
 
-/** El gálibo tiene tabla de k_h, con un límite (dos horquillas) a 0 y todo a 0 que la persona escribe. */
+/**
+ * El gálibo tiene tabla de k_h, con un límite (dos horquillas) en el extremo de abajo del dominio, que la persona cambia
+ * (la validación lo señala hasta entonces), y los valores a 0. Solo los gálibos de partes altas la tienen.
+ */
 export function activarKh(c: ColeccionGalibos, i: number): ColeccionGalibos {
-  return conReglas(c, i, (g) => ({ ...reglasDe(g), kh: { limites: [0], valores: [0, 0] } }));
+  return conReglas(c, i, (g) => {
+    if (!tienePuntosPPT(g.tipo)) throw new ErrorEdicionGalibos('kh_solo_partes_altas');
+    return { ...reglasDe(g), kh: { limites: [ALTURA_DE_SEPARACION], valores: [0, 0] } };
+  });
 }
 
 /** Quita la tabla de k_h del gálibo. */
@@ -97,14 +105,20 @@ export function quitarKh(c: ColeccionGalibos, i: number): ColeccionGalibos {
   });
 }
 
-function conKh(c: ColeccionGalibos, i: number, cambio: (kh: TablaKh) => TablaKh): ColeccionGalibos {
-  return conReglas(c, i, (g) => ({ ...reglasDe(g), kh: cambio(khDe(g)) }));
+function conKh(c: ColeccionGalibos, i: number, cambio: (kh: TablaKh, g: Galibo) => TablaKh): ColeccionGalibos {
+  return conReglas(c, i, (g) => ({ ...reglasDe(g), kh: cambio(khDe(g), g) }));
 }
 
-/** Escribe el límite `k` entre horquillas: tiene que quedar mayor que el anterior y menor que el siguiente. */
+/**
+ * Escribe el límite `k` entre horquillas: tiene que quedar dentro del dominio de la tabla, entre sus extremos (que no
+ * se cambian: 0,4 m y la cota del PT, sin llegar a ellos), y mayor que el anterior y menor que el siguiente.
+ */
 export function escribirLimiteKh(c: ColeccionGalibos, i: number, k: number, valor: number): ColeccionGalibos {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
-  return conKh(c, i, (kh) => {
+  return conKh(c, i, (kh, g) => {
+    if (!tienePuntosPPT(g.tipo)) throw new ErrorEdicionGalibos('kh_solo_partes_altas');
+    const dominio = dominioKh(g);
+    if (dominio && (valor <= dominio.min || valor >= dominio.max)) throw new ErrorEdicionGalibos('kh_limite_fuera_de_rango', 'kh');
     if (kh.limites[k] === undefined) throw new ErrorEdicionGalibos('horquilla_inexistente', String(k));
     const anterior = kh.limites[k - 1];
     const siguiente = kh.limites[k + 1];

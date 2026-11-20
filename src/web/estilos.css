@@ -294,3 +294,9 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .tabla-kh td.valor input { font-size: 13px; padding: 6px 4px; text-align: left; }
 .limite-kh input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
 .limite-kh.invalida input { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
+
+/* Sin gálibos del tipo elegido: un aviso y el botón para crear el primero. */
+.galibos-vacio { display: grid; justify-items: start; gap: 8px; width: 856px; max-width: 100%; padding: 24px 4px; color: var(--suave); }
+.galibos-vacio[hidden] { display: none; }
+.galibos-vacio p { margin: 0; }
+.cuerpo-galibos[hidden], .reglas[hidden] { display: none; }

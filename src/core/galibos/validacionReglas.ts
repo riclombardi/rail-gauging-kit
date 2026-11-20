@@ -2,7 +2,7 @@
 // datos que» y la tabla de k_h. Son códigos con su ubicación, y los traduce la interfaz. Los que tienen una celda en el
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
-import { resolverDatos } from './cinematica';
+import { dominioKh, resolverDatos, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import type { ColeccionGalibos, TablaKh } from './modelo';
 import type { Problema } from './validacion';
@@ -34,17 +34,19 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
     problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
   }
 
-  if (kh) problemas.push(...problemasKh(i, kh));
+  if (kh && g.tipo !== 'partes_altas') problemas.push({ codigo: 'kh_solo_partes_altas', donde: { galibo: i } });
+  if (kh) problemas.push(...problemasKh(i, kh, dominioKh(g)));
   return problemas;
 }
 
-function problemasKh(i: number, kh: TablaKh): Problema[] {
+function problemasKh(i: number, kh: TablaKh, dominio: DominioKh | null): Problema[] {
   if (kh.limites.length === 0) return [{ codigo: 'kh_sin_limites', donde: { galibo: i } }];
   if (kh.valores.length !== kh.limites.length + 1) return [{ codigo: 'kh_numero_de_valores', donde: { galibo: i }, detalle: `${kh.valores.length}/${kh.limites.length + 1}` }];
   const problemas: Problema[] = [];
   kh.limites.forEach((limite, k) => {
     const donde = { galibo: i, limite: k };
     if (!Number.isFinite(limite)) problemas.push({ codigo: 'kh_limite_no_valido', donde });
+    else if (dominio && (limite <= dominio.min || limite >= dominio.max)) problemas.push({ codigo: 'kh_limite_fuera_de_rango', donde });
     else if (k > 0 && limite <= kh.limites[k - 1]!) problemas.push({ codigo: 'kh_limite_no_creciente', donde });
   });
   kh.valores.forEach((valor, k) => {

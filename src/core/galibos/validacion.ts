@@ -27,7 +27,9 @@ export type CodigoProblema =
   | 'kh_numero_de_valores'
   | 'kh_limite_no_valido'
   | 'kh_limite_no_creciente'
-  | 'kh_valor_no_valido';
+  | 'kh_valor_no_valido'
+  | 'kh_solo_partes_altas'
+  | 'kh_limite_fuera_de_rango';
 
 export interface Ubicacion {
   /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */
@@ -76,6 +78,7 @@ export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoPr
   's0_sin_kh',
   'kh_limite_no_valido',
   'kh_limite_no_creciente',
+  'kh_limite_fuera_de_rango',
   'kh_valor_no_valido',
 ]);
 

@@ -252,7 +252,9 @@
       "ampliar": "Ampliar",
       "reducir": "Reducir"
     },
-    "preguntaCambiarTipo": "Cambiar el tipo de «{galibo}» borra sus puntos, porque no valen para el tipo nuevo. ¿Continuar?"
+    "anadir": "Nuevo gálibo",
+    "nuevo": "Gálibo",
+    "sinGalibos": "No hay gálibos de este tipo. Crea el primero."
   },
   "edicionGalibos": {
     "galibo_inexistente": "Ese gálibo no existe.",
@@ -262,7 +264,6 @@
     "punto_inexistente": "Ese punto no existe.",
     "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
     "valor_no_valido": "El valor debe ser un número.",
-    "tipo_no_valido": "Ese tipo de gálibo no existe.",
     "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}.",
     "orden_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
     "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente.",
@@ -275,7 +276,9 @@
     "sin_kh": "El gálibo no tiene tabla de k_h.",
     "horquilla_inexistente": "Esa horquilla no existe.",
     "kh_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
-    "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas."
+    "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
+    "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
+    "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -298,7 +301,9 @@
     "kh_numero_de_valores": "La tabla de k_h necesita un valor más que límites ({detalle}).",
     "kh_limite_no_valido": "Hay un límite de la tabla de k_h que no es un número.",
     "kh_limite_no_creciente": "Un límite de la tabla de k_h no es mayor que el anterior.",
-    "kh_valor_no_valido": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR."
+    "kh_valor_no_valido": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
+    "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
+    "kh_limite_fuera_de_rango": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {rango}."
   },
   "reglas": {
     "titulo": "Reglas asociadas",

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compilarFormula } from '../src/core/formula';
-import { horquillaDe, resolverDatos, valorKh, valorS0 } from '../src/core/galibos/cinematica';
+import { dominioKh, horquillaDe, resolverDatos, valorKh, valorS0 } from '../src/core/galibos/cinematica';
 import { CATALOGO_DATOS, datosNulos, esReferencia } from '../src/core/galibos/datosBasicos';
-import { duplicarGalibo, ErrorEdicionGalibos, quitarGalibo, renombrarGalibo } from '../src/core/galibos/edicion';
+import { anadirGalibo, duplicarGalibo, ErrorEdicionGalibos, escribirCoordenada, quitarGalibo, renombrarGalibo } from '../src/core/galibos/edicion';
 import {
   activarKh,
   anadirHorquillaKh,
@@ -262,11 +262,11 @@ describe('ediciones de las reglas', () => {
     expect(codigoDe(() => escribirDato(c, indiceDe(c, 'GC'), 'L', 2))).toBe('datos_no_propios');
   });
 
-  it('activar la tabla de k_h la crea con un límite a 0, y quitarla la borra', () => {
+  it('activar la tabla de k_h la crea con un límite en el extremo de abajo del dominio (que se señala hasta cambiarlo), y quitarla la borra', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
     const con = activarKh(c, i);
-    expect(con.galibos[i]!.reglas!.kh).toEqual({ limites: [0], valores: [0, 0] });
+    expect(con.galibos[i]!.reglas!.kh).toEqual({ limites: [0.4], valores: [0, 0] });
     expect(quitarKh(con, i).galibos[i]!.reglas).not.toHaveProperty('kh');
     expect(codigoDe(() => quitarKh(c, i))).toBe('sin_kh');
   });
@@ -277,7 +277,7 @@ describe('ediciones de las reglas', () => {
     expect(escribirLimiteKh(c, i, 0, 3.3).galibos[i]!.reglas!.kh!.limites).toEqual([3.3, 3.88]);
     expect(codigoDe(() => escribirLimiteKh(c, i, 0, 3.88))).toBe('kh_limite_fuera_de_orden');
     expect(codigoDe(() => escribirLimiteKh(c, i, 1, 3.25))).toBe('kh_limite_fuera_de_orden');
-    expect(codigoDe(() => escribirLimiteKh(c, i, 5, 9))).toBe('horquilla_inexistente');
+    expect(codigoDe(() => escribirLimiteKh(c, i, 5, 3.5))).toBe('horquilla_inexistente');
     expect(codigoDe(() => escribirLimiteKh(c, i, 0, Number.NaN))).toBe('valor_no_valido');
   });
 
@@ -323,7 +323,7 @@ describe('problemas de las reglas', () => {
     const referencia = usarDatosDe(c, indiceDe(c, 'GB'), 'GA');
     expect(problemasColeccion(referencia).map((p) => [p.codigo, p.donde.galibo])).toEqual([['s0_sin_kh', indiceDe(referencia, 'GB')]]);
     const conKh = activarKh(referencia, indiceDe(referencia, 'GB'));
-    expect(problemasColeccion(conKh).map((p) => p.codigo)).toEqual([]); // la tabla a 0 no es un problema: hace falta que exista
+    expect(problemasColeccion(conKh).map((p) => p.codigo)).toEqual(['kh_limite_fuera_de_rango']); // ya no falta la tabla; queda cambiar su límite, que empieza en el extremo
   });
 
   it('señala una fórmula que no se lee, un límite que no crece y un valor de horquilla que no vale', () => {
@@ -359,5 +359,57 @@ describe('problemas de las reglas', () => {
     for (const codigo of ['referencia_inexistente', 'referencia_ciclica', 'referencia_sin_reglas', 'kh_sin_limites', 'kh_numero_de_valores'] as const) {
       expect(PROBLEMAS_EN_REGLAS.has(codigo), codigo).toBe(false);
     }
+  });
+});
+
+describe('dominio de la tabla de k_h', () => {
+  const c = coleccion();
+  const iGA = indiceDe(c, 'GA');
+
+  it('va de 0,4 m a la cota del PT, y es distinto para cada gálibo', () => {
+    expect(dominioKh(c.galibos[iGA]!)).toEqual({ min: 0.4, max: 4.35 });
+    expect(dominioKh(c.galibos[indiceDe(c, 'GC')]!)).toEqual({ min: 0.4, max: 4.7 });
+    expect(dominioKh(c.galibos[indiceDe(c, 'G1')]!)).toEqual({ min: 0.4, max: 4.31 });
+  });
+
+  it('el extremo de arriba sigue a la cota del PT cuando cambian los puntos del gálibo', () => {
+    const subido = escribirCoordenada(c, iGA, 6, 'h', 4.5);
+    expect(dominioKh(subido.galibos[iGA]!)).toEqual({ min: 0.4, max: 4.5 });
+  });
+
+  it('solo las partes altas tienen dominio, porque solo ellas tienen PT; sin puntos válidos tampoco', () => {
+    const ga = c.galibos[iGA]!;
+    expect(dominioKh({ ...ga, tipo: 'partes_bajas' })).toBeNull();
+    expect(dominioKh({ ...ga, tipo: 'pantografo' })).toBeNull();
+    expect(dominioKh({ ...ga, puntos: [] })).toBeNull();
+  });
+
+  it('los límites de la tabla tienen que caer dentro del dominio, sin llegar a sus extremos', () => {
+    expect(escribirLimiteKh(c, iGA, 0, 3.3).galibos[iGA]!.reglas!.kh!.limites[0]).toBe(3.3);
+    expect(escribirLimiteKh(c, iGA, 0, 0.41).galibos[iGA]!.reglas!.kh!.limites[0]).toBe(0.41);
+    expect(codigoDe(() => escribirLimiteKh(c, iGA, 0, 0.4))).toBe('kh_limite_fuera_de_rango');
+    expect(codigoDe(() => escribirLimiteKh(c, iGA, 0, 0.3))).toBe('kh_limite_fuera_de_rango');
+    expect(codigoDe(() => escribirLimiteKh(c, iGA, 1, 4.35))).toBe('kh_limite_fuera_de_rango');
+    expect(codigoDe(() => escribirLimiteKh(c, iGA, 1, 5))).toBe('kh_limite_fuera_de_rango');
+    expect(escribirLimiteKh(c, iGA, 1, 4.34).galibos[iGA]!.reglas!.kh!.limites[1]).toBe(4.34);
+  });
+
+  it('la validación señala un límite fuera del dominio, también si los puntos cambian después, y la colección de ejemplo no tiene ninguno', () => {
+    expect(problemasColeccion(c)).toEqual([]);
+    const ga = c.galibos[iGA]!;
+    const bajado = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...ga, puntos: ga.puntos.map((p) => ({ ...p, h: Math.min(p.h, 3.5) })) } : g)) }; // la cota del PT baja a 3,5 y el límite 3,88 queda fuera
+    expect(problemasColeccion(bajado).filter((p) => p.codigo === 'kh_limite_fuera_de_rango').map((p) => p.donde.limite)).toEqual([1]);
+    const mal = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...g, reglas: { ...g.reglas!, kh: { limites: [0.4, 5], valores: [0, 1, 2] } } } : g)) };
+    expect(problemasColeccion(mal).map((p) => [p.codigo, p.donde.limite])).toEqual([['kh_limite_fuera_de_rango', 0], ['kh_limite_fuera_de_rango', 1]]);
+  });
+
+  it('solo los gálibos de partes altas pueden tener tabla de k_h', () => {
+    const bajas = anadirGalibo(usarDatosPropios(c, indiceDe(c, 'G1')), 'bajo', 'partes_bajas');
+    const i = bajas.galibos.length - 1;
+    expect(codigoDe(() => activarKh(usarDatosPropios(bajas, i), i))).toBe('kh_solo_partes_altas');
+    expect(codigoDe(() => escribirLimiteKh(activarKh(c, iGA), indiceDe(c, 'G2'), 0, 1))).toBe('sin_reglas');
+    const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { datos: datosDe(c, 'G1'), kh: { limites: [0.2], valores: [0, 1] } } } : g)) };
+    expect(problemasColeccion(conKh).map((p) => p.codigo)).toContain('kh_solo_partes_altas');
+    expect(codigoDe(() => escribirLimiteKh(conKh, i, 0, 0.3))).toBe('kh_solo_partes_altas');
   });
 });

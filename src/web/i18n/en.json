@@ -252,7 +252,9 @@
       "ampliar": "Zoom in",
       "reducir": "Zoom out"
     },
-    "preguntaCambiarTipo": "Changing the type of “{galibo}” deletes its points, because they do not fit the new type. Continue?"
+    "anadir": "New gauge",
+    "nuevo": "Gauge",
+    "sinGalibos": "There are no gauges of this type. Create the first one."
   },
   "edicionGalibos": {
     "galibo_inexistente": "That gauge does not exist.",
@@ -262,7 +264,6 @@
     "punto_inexistente": "That point does not exist.",
     "puntos_minimos": "A gauge needs at least two points.",
     "valor_no_valido": "The value must be a number.",
-    "tipo_no_valido": "That gauge type does not exist.",
     "fuera_de_rango": "Outside the range of this gauge type: {rango}.",
     "orden_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
     "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s.",
@@ -275,7 +276,9 @@
     "sin_kh": "The gauge has no k_h table.",
     "horquilla_inexistente": "That bracket does not exist.",
     "kh_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next one.",
-    "kh_limites_minimos": "The table needs at least two brackets, with a limit between them."
+    "kh_limites_minimos": "The table needs at least two brackets, with a limit between them.",
+    "kh_solo_partes_altas": "Only upper parts gauges have a k_h table.",
+    "kh_limite_fuera_de_rango": "A limit must lie between the ends of the table, which cannot be changed: {rango}."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -298,7 +301,9 @@
     "kh_numero_de_valores": "The k_h table needs one more value than limits ({detalle}).",
     "kh_limite_no_valido": "A limit of the k_h table is not a number.",
     "kh_limite_no_creciente": "A limit of the k_h table is not greater than the previous one.",
-    "kh_valor_no_valido": "A value of the k_h table is neither a number nor a formula in hCR."
+    "kh_valor_no_valido": "A value of the k_h table is neither a number nor a formula in hCR.",
+    "kh_solo_partes_altas": "Only upper parts gauges have a k_h table.",
+    "kh_limite_fuera_de_rango": "A limit of the k_h table lies outside the ends of the table: {rango}."
   },
   "reglas": {
     "titulo": "Associated rules",

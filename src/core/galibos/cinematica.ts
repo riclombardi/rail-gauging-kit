@@ -2,7 +2,9 @@
 // de k_h a una altura y el de s0. Funciones puras.
 import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import type { ColeccionGalibos, DatosBasicos, TablaKh } from './modelo';
+import type { ColeccionGalibos, DatosBasicos, Galibo, TablaKh } from './modelo';
+import { ALTURA_DE_SEPARACION } from './rangos';
+import { puntoDelEje, tienePuntosPPT } from './reglas';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
 export type ErrorReferencia = 'inexistente' | 'ciclica' | 'sin_reglas';
@@ -28,6 +30,23 @@ export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos | 
     if (visitados.has(destino)) return { ok: false, error: 'ciclica', galibo: datos.mismos_datos_que };
     actual = destino;
   }
+}
+
+/** El dominio de una tabla de k_h: las alturas h_CR que abarca. */
+export interface DominioKh {
+  min: number;
+  max: number;
+}
+
+/**
+ * El dominio de la tabla de k_h de un gálibo, fijo y que el usuario no cambia: de 0,4 m (la altura que separa las
+ * partes bajas de las altas) a la cota del PT, la altura máxima del gálibo. Solo los gálibos de partes altas tienen
+ * tabla de k_h; null si el tipo no la tiene o el gálibo no tiene PT.
+ */
+export function dominioKh(g: Galibo): DominioKh | null {
+  if (!tienePuntosPPT(g.tipo)) return null;
+  const eje = puntoDelEje(g.puntos, g.tipo);
+  return eje ? { min: ALTURA_DE_SEPARACION, max: eje.h } : null;
 }
 
 /** Índice de la horquilla de la tabla a la que pertenece una altura: cada límite pertenece a la horquilla de arriba. */

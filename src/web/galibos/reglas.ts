@@ -4,8 +4,10 @@
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
-import { resolverDatos } from '../../core/galibos/cinematica';
+import { dominioKh, resolverDatos } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
+import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
+import { tienePuntosPPT } from '../../core/galibos/reglas';
 import {
   activarKh,
   anadirHorquillaKh,
@@ -81,7 +83,8 @@ export class PanelReglas {
     vaciar(this.cuerpo);
     const reglas = this.galibo.reglas;
     if (!reglas) return;
-    this.cuerpo.append(...this.contenidoDatos(), this.contenidoKh());
+    const kh = this.contenidoKh();
+    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []));
   }
 
   // --- Origen de los datos ---
@@ -148,9 +151,19 @@ export class PanelReglas {
 
   // --- Tabla de k_h ---
 
-  /** La casilla para tener tabla de k_h y, si la hay, la tabla con sus botones. */
-  private contenidoKh(): HTMLElement {
+  /** Dónde tienen que caer los límites de la tabla de k_h, entre sus extremos fijos: `0,4 < hCR < 4,35 m`. */
+  private textoDominio(): string {
+    const dominio = dominioKh(this.galibo);
+    return dominio ? `${numero(dominio.min)} < ${VARIABLE_ALTURA} < ${numero(dominio.max)} m` : '';
+  }
+
+  /**
+   * La casilla para tener tabla de k_h y, si la hay, la tabla con sus botones. Solo los gálibos de partes altas la
+   * tienen: en los demás no se enseña (salvo que ya la tuviera, para poder quitarla).
+   */
+  private contenidoKh(): HTMLElement | null {
     const kh = this.galibo.reglas!.kh;
+    if (!kh && !tienePuntosPPT(this.galibo.tipo)) return null;
     const casilla = el('input', { type: 'checkbox', id: 'usa-kh', 'data-accion': 'usa-kh', 'data-foco': 'r:usa-kh' });
     casilla.checked = kh !== undefined;
     const bloque = el('div', { class: 'bloque-kh' }, el('label', { class: 'activar-kh' }, casilla, ' ', t('reglas.kh.activar'), ' ', simboloMath('k', 'h', 'k_h')));
@@ -170,17 +183,21 @@ export class PanelReglas {
     const kh = this.galibo.reglas!.kh!;
     const n = kh.limites.length;
     const alturaCR = () => simboloMath('h', 'CR', VARIABLE_ALTURA);
+    // Los extremos de la tabla no se cambian: 0,4 m por abajo y la cota del PT, que sale de los puntos del gálibo, por arriba.
+    const dominio = dominioKh(this.galibo);
+    const minimo = numero(dominio?.min ?? ALTURA_DE_SEPARACION);
+    const maximo = dominio ? numero(dominio.max) : '—';
     const limite = (k: number) => {
       const problema = this.problemas.find((p) => p.donde.limite === k);
-      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`, { rango: this.textoDominio() }) : undefined },
         el('input', {
           type: 'text', inputmode: 'decimal', size: 5, value: numero(kh.limites[k]!), 'data-accion': 'limite-kh', 'data-k': k, 'data-foco': `r:limite:${k}`,
           'aria-label': t('reglas.kh.limite', { n: k + 1 }),
         }));
     };
     const condicion = (j: number): (Node | string)[] => {
-      if (j === n) return [alturaCR(), ' ≥ ', limite(n - 1)];
-      if (j === 0) return [alturaCR(), ` < ${numero(kh.limites[0]!)}`];
+      if (j === n) return [limite(n - 1), ' ≤ ', alturaCR(), ` ≤ ${maximo}`];
+      if (j === 0) return [`${minimo} ≤ `, alturaCR(), ` < ${numero(kh.limites[0]!)}`];
       return [limite(j - 1), ' ≤ ', alturaCR(), ` < ${numero(kh.limites[j]!)}`];
     };
     const filas = Array.from({ length: n + 1 }, (_, orden) => {
