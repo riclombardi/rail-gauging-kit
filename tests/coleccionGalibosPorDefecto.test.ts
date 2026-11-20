@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { resolverDatos, resolverSalientes } from '../src/core/galibos/cinematica';
+import { resolverDatos, resolverSalientes, valorKh, valorSaliente } from '../src/core/galibos/cinematica';
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
 import { problemasColeccion } from '../src/core/galibos/validacion';
 
@@ -22,7 +22,7 @@ describe('colección de gálibos que abre la aplicación', () => {
 
   it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos y salientes que aún faltan en los gálibos nuevos', () => {
     const c = coleccion();
-    const pendientes = ['GEE10', 'GED10', 'GI1', 'GI2', 'GI3', 'GEI1', 'GEI2', 'GEI3'];
+    const pendientes = ['GEE10', 'GED10', 'GEI1', 'GEI2', 'GEI3'];
     const problemas = problemasColeccion(c);
     for (const p of problemas) {
       expect(pendientes, p.codigo).toContain(c.galibos[p.donde.galibo ?? -1]?.nombre);
@@ -45,5 +45,40 @@ describe('colección de gálibos que abre la aplicación', () => {
       expect(resolverDatos(c, i).ok, g.nombre).toBe(true);
       expect(resolverSalientes(c, i).ok, g.nombre).toBe(true);
     });
+  });
+
+  it('GI1 (tablas 25 y 26) y GI3 (tablas 28 y 29) son de partes bajas, sin Ic; GI2 hace referencia a GI1 y GI3 toma sus datos', () => {
+    const c = coleccion();
+    const i = (n: string) => c.galibos.findIndex((g) => g.tipo === 'partes_bajas' && g.nombre === n);
+    const gi1 = resolverDatos(c, i('GI1'));
+    expect(gi1.ok && gi1.datos).toEqual({ L: 1.5, D0: 0.05, I0: 0.05, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.2, Imax: 0.2, lnom: 1.435, lmax: 1.465, Rmin: 150, Rvmin: 500 });
+    expect(c.galibos[i('GI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GI1' }, salientes: { mismos_salientes_que: 'GI1' } });
+    expect(c.galibos[i('GI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GI1' });
+    const t1 = resolverSalientes(c, i('GI1'));
+    const t2 = resolverSalientes(c, i('GI2'));
+    expect(t1.ok && t2.ok && t1.tabla === t2.tabla).toBe(true);
+    if (!t1.ok) return;
+    expect(valorSaliente(t1.tabla, undefined, 'interior', 1000, 0.2)).toBeCloseTo(0.0025, 12);
+    expect(valorSaliente(t1.tabla, undefined, 'interior', 200, 0.2)).toBeCloseTo(0.06, 12);
+    expect(valorSaliente(t1.tabla, undefined, 'exterior', 200, 0.2)).toBeCloseTo(0.07, 12);
+  });
+
+  it('GI3: k_h vale 1 por debajo de 0,25 m, (0,4 − h_CR)/0,15 hasta 0,4 m, donde vale 0, y los salientes lo llevan', () => {
+    const c = coleccion();
+    const i = c.galibos.findIndex((g) => g.tipo === 'partes_bajas' && g.nombre === 'GI3');
+    const { kh } = c.galibos[i]!.reglas;
+    const tabla = resolverSalientes(c, i);
+    expect(kh && tabla.ok).toBeTruthy();
+    if (!kh || !tabla.ok) return;
+    expect(valorKh(kh, 0.1)).toBe(1);
+    expect(valorKh(kh, 0.25)).toBeCloseTo(1, 12);
+    expect(valorKh(kh, 0.325)).toBeCloseTo(0.5, 12);
+    expect(valorKh(kh, 0.4)).toBeCloseTo(0, 12);
+    // con kh = 1 (h_CR ≤ 0,25): 2,5/R − 2,5/R = 0 por fuera, y 50/R − 0,19 + 0,05 − 12,5/R por dentro
+    expect(valorSaliente(tabla.tabla, kh, 'exterior', 1000, 0.2)).toBeCloseTo(0, 12);
+    expect(valorSaliente(tabla.tabla, kh, 'interior', 200, 0.2)).toBeCloseTo(50 / 200 - 0.19 + 0.05 - 12.5 / 200, 12);
+    expect(valorSaliente(tabla.tabla, kh, 'exterior', 200, 0.2)).toBeCloseTo(60 / 200 - 0.23 + 0.07 - 20 / 200, 12);
+    // con kh = 0 (h_CR = 0,4): las fórmulas de GI1
+    expect(valorSaliente(tabla.tabla, kh, 'exterior', 1000, 0.4)).toBeCloseTo(0.0025, 12);
   });
 });

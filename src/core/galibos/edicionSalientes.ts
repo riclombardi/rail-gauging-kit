@@ -8,7 +8,7 @@ import { resolverDatos, resolverSalientes } from './cinematica';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { normalizarKh } from './edicionReglas';
 import { type ColeccionGalibos, type Curva, type Galibo, type TablaSalientes } from './modelo';
-import { tienePuntosPPT } from './reglas';
+import { tieneKh } from './datosBasicos';
 import { esReferenciaSalientes, salientesIniciales, usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
 
 /** Cambia la tabla propia del gálibo `i`; si es una referencia, no se toca (`salientes_no_propios`). */
@@ -47,8 +47,8 @@ export function usarSalientesDe(c: ColeccionGalibos, i: number, galibo: string):
 
 /**
  * Escribe la fórmula del saliente por la curva `curva` en la horquilla de radio `fila` (0 es la de menor radio): un
- * número o una fórmula en R y kh, que se guarda en forma canónica. Solo los gálibos de partes altas tienen tabla de k_h,
- * así que en los demás no puede llevar kh.
+ * número o una fórmula en R y kh, que se guarda en forma canónica. El pantógrafo no tiene tabla de k_h,
+ * así que no puede llevar kh.
  */
 export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, curva: Curva, valor: Valor): ColeccionGalibos {
   let guardado: Valor = valor;
@@ -59,7 +59,7 @@ export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, c
   } else if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
   return conSalientes(c, i, (tabla, g) => {
     if (!tabla.filas[fila]) throw new ErrorEdicionGalibos('horquilla_inexistente', String(fila));
-    if (usaKhEnSaliente(guardado) && !tienePuntosPPT(g.tipo)) throw new ErrorEdicionGalibos('kh_solo_partes_altas');
+    if (usaKhEnSaliente(guardado) && !tieneKh(g.tipo)) throw new ErrorEdicionGalibos('kh_no_aplicable');
     return { ...tabla, filas: tabla.filas.map((f, j) => (j === fila ? { ...f, [curva]: guardado } : f)) };
   });
 }

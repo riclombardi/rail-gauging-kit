@@ -276,12 +276,13 @@
     "horquilla_inexistente": "That bracket does not exist.",
     "kh_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next one.",
     "kh_limites_minimos": "The table needs at least two brackets, with a limit between them.",
-    "kh_solo_partes_altas": "Only upper parts gauges have a k_h table.",
+    "kh_no_aplicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limite_fuera_de_rango": "A limit must lie between the ends of the table, which cannot be changed: {rango}.",
     "saliente_limite_fuera_de_rango": "A limit must be greater than R_min, the minimum radius of the basic data.",
     "saliente_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next.",
     "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them.",
-    "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them."
+    "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them.",
+    "dato_no_aplicable": "This data item does not apply to this type of gauge."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -303,7 +304,7 @@
     "kh_limite_no_valido": "A limit of the k_h table is not a number.",
     "kh_limite_no_creciente": "A limit of the k_h table is not greater than the previous one.",
     "kh_valor_no_valido": "A value of the k_h table is neither a number nor a formula in hCR.",
-    "kh_solo_partes_altas": "Only upper parts gauges have a k_h table.",
+    "kh_no_aplicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limite_fuera_de_rango": "A limit of the k_h table lies outside the ends of the table: {rango}.",
     "referencia_no_propia": "The gauge “{detalle}”, which it refers to, has no own data: it must have them.",
     "kh_sin_uso": "There is a k_h table but neither s0 nor the projections use kh.",
@@ -315,7 +316,8 @@
     "saliente_no_valido": "A projection is neither a number nor a formula in R and kh.",
     "saliente_sin_kh": "A projection uses kh and this gauge has no k_h table.",
     "salientes_referencia_inexistente": "The gauge “{detalle}”, whose projections are used, does not exist.",
-    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them."
+    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them.",
+    "dato_no_aplicable": "This type of gauge does not have that data item."
   },
   "reglas": {
     "titulo": "Associated rules",

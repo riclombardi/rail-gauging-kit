@@ -28,7 +28,8 @@ export type CodigoEdicion =
   | 'horquilla_inexistente'
   | 'kh_limite_fuera_de_orden'
   | 'kh_limites_minimos'
-  | 'kh_solo_partes_altas'
+  | 'kh_no_aplicable'
+  | 'dato_no_aplicable'
   | 'kh_limite_fuera_de_rango'
   | 'saliente_limite_fuera_de_rango'
   | 'saliente_limite_fuera_de_orden'
@@ -105,7 +106,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo)
  * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
-  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(), salientes: salientesIniciales() } };
+  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(tipo), salientes: salientesIniciales() } };
 }
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */

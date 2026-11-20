@@ -3,8 +3,8 @@
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
 import { dominioKh, resolverDatos, resolverSalientes, type DominioKh } from './cinematica';
-import { CATALOGO_DATOS, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
+import { catalogoDatos, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
+import { CURVAS, IDS_DATOS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
 import { esReferenciaSalientes, usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
@@ -17,14 +17,16 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
 
   // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
   if (!esReferencia(datos)) {
-    for (const { id } of CATALOGO_DATOS) {
+    for (const { id } of catalogoDatos(g.tipo)) {
       const valor = datos[id];
       const donde = { galibo: i, dato: id };
       if (typeof valor === 'string') {
         if (!compilarFormula(valor, [VARIABLE_KH]).ok) problemas.push({ codigo: 'formula_no_valida', donde });
-      } else if (!Number.isFinite(valor)) problemas.push({ codigo: 'dato_no_valido', donde });
+      } else if (typeof valor !== 'number' || !Number.isFinite(valor)) problemas.push({ codigo: 'dato_no_valido', donde });
       else if (valor <= 0) problemas.push({ codigo: 'dato_no_positivo', donde });
     }
+    // Un dato que el tipo de gálibo no tiene (Ic en las partes bajas) no puede estar.
+    for (const id of IDS_DATOS) if (id in datos && !catalogoDatos(g.tipo).some((d) => d.id === id)) problemas.push({ codigo: 'dato_no_aplicable', donde: { galibo: i, dato: id } });
   }
 
   // La tabla de k_h existe si y solo si el s0 de los datos, propios o los del gálibo al que se refiere, lleva kh.
@@ -38,7 +40,7 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
     if (!usaS0 && !(efectivos.ok && usaKhEnSalientes(efectivos.tabla)) && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
   }
 
-  if (kh && g.tipo !== 'partes_altas') problemas.push({ codigo: 'kh_solo_partes_altas', donde: { galibo: i } });
+  if (kh && !tieneKh(g.tipo)) problemas.push({ codigo: 'kh_no_aplicable', donde: { galibo: i } });
   if (kh) problemas.push(...problemasKh(i, kh, dominioKh(g)));
   problemas.push(...problemasSalientes(c, i, !!kh, resuelto.ok ? resuelto.datos.Rmin : null));
   return problemas;

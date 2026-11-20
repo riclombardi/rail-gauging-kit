@@ -323,7 +323,7 @@ describe('condiciones de orden de los puntos según el tipo', () => {
   });
 
   it('en partes bajas, una b que crece respecto al anterior o decrece respecto al siguiente se rechaza', () => {
-    const bajas = { ...coleccion(), galibos: [{ nombre: 'GI', tipo: 'partes_bajas' as const, puntos: [{ b: 1.5, h: 0.1 }, { b: 1.2, h: 0.2 }, { b: 0.5, h: 0.3 }], reglas: coleccion().galibos[0]!.reglas }] };
+    const bajas = { ...coleccion(), galibos: [{ nombre: 'GI', tipo: 'partes_bajas' as const, puntos: [{ b: 1.5, h: 0.1 }, { b: 1.2, h: 0.2 }, { b: 0.5, h: 0.3 }], reglas: galiboNuevo('GI', 'partes_bajas').reglas }] };
     expect(problemas(bajas)).toEqual([]);
     expect(codigoDe(() => escribirCoordenada(bajas, 0, 1, 'b', 1.6))).toBe('orden_b');
     expect(codigoDe(() => escribirCoordenada(bajas, 0, 1, 'b', 0.4))).toBe('orden_b');
@@ -353,7 +353,7 @@ describe('tipo de gálibo', () => {
   it('el tipo se fija al crear el gálibo: cada gálibo nuevo es del tipo que se le da, y los de ejemplo, de partes altas', () => {
     const vacia = { ...coleccion(), galibos: [] };
     for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) {
-      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos(), salientes: salientesIniciales() } });
+      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos(tipo), salientes: salientesIniciales() } });
       expect(galiboNuevo('X', tipo).tipo).toBe(tipo);
     }
     expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);

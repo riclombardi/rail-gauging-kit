@@ -6,7 +6,7 @@
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
 import { dominioKh, resolverDatos, resolverSalientes } from '../../core/galibos/cinematica';
-import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
+import { catalogoDatos, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
 import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../../core/galibos/edicionSalientes';
 import {
@@ -155,18 +155,18 @@ export class PanelReglas {
     }
     const propios = !esReferencia(reglas.datos);
     const unidad = (u: 'm' | 'deg' | null) => (u === null ? '' : t(`reglas.unidades.${u}`));
-    const cabecera = CATALOGO_DATOS.map((d) => el('th', {}, simboloMath(d.simbolo.base, d.simbolo.subindice, d.id), el('div', { class: 'unidad-dato' }, unidad(d.unidad))));
-    const celdas = CATALOGO_DATOS.map(({ id }) => {
+    const cabecera = catalogoDatos(this.galibo.tipo).map((d) => el('th', {}, simboloMath(d.simbolo.base, d.simbolo.subindice, d.id), el('div', { class: 'unidad-dato' }, unidad(d.unidad))));
+    const celdas = catalogoDatos(this.galibo.tipo).map(({ id }) => {
       const valor = resuelto.datos[id];
       const problema = this.problemaDeDato(id);
       return el('td', { class: `valor${problema ? ' invalida' : ''}${propios ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
         el('input', {
-          type: 'text', inputmode: 'decimal', size: 6, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), readonly: !propios,
+          type: 'text', inputmode: 'decimal', size: 6, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor ?? Number.NaN), readonly: !propios,
           'data-accion': 'dato', 'data-dato': id, 'data-foco': `r:dato:${id}`, 'aria-label': t('reglas.valorDe', { dato: id }),
         }));
     });
     const tabla = el('table', { class: 'tabla-parametros tabla-datos', 'aria-label': t('reglas.tablaDatos') },
-      el('colgroup', {}, ...CATALOGO_DATOS.map(({ id }) => el('col', id === 's0' ? { style: `width: ${ANCHO_S0}px` } : {}))),
+      el('colgroup', {}, ...catalogoDatos(this.galibo.tipo).map(({ id }) => el('col', id === 's0' ? { style: `width: ${ANCHO_S0}px` } : {}))),
       el('thead', {}, el('tr', {}, ...cabecera)),
       el('tbody', {}, el('tr', {}, ...celdas)));
     const contenido: HTMLElement[] = [el('div', { class: 'marco-tabla marco-datos' }, tabla)];

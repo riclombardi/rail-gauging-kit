@@ -4,7 +4,7 @@ import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, TablaKh, TablaSalientes } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
-import { puntoDelEje, tienePuntosPPT } from './reglas';
+import { puntoDelEje } from './reglas';
 import { esReferenciaSalientes, VARIABLE_RADIO } from './salientes';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
@@ -44,15 +44,23 @@ export interface DominioKh {
 }
 
 /**
- * El dominio de la tabla de k_h de un gálibo, fijo y que el usuario no cambia: de 0,4 m (la altura que separa las
- * partes bajas de las altas) a la cota del PT, la altura máxima del gálibo. Solo los gálibos de partes altas tienen
- * tabla de k_h; null si el tipo no la tiene o el gálibo no tiene PT.
+ * El dominio de la tabla de k_h de un gálibo, fijo y que el usuario no cambia: en las partes altas, de 0,4 m (la altura
+ * que separa las partes bajas de las altas) a la cota del PT, la altura máxima del gálibo; en las partes bajas, de 0 a
+ * 0,4 m. null si el tipo no tiene tabla de k_h (el pantógrafo) o el gálibo de partes altas no tiene PT.
  */
 export function dominioKh(g: Galibo): DominioKh | null {
-  if (!tienePuntosPPT(g.tipo)) return null;
-  const eje = puntoDelEje(g.puntos, g.tipo);
-  return eje ? { min: ALTURA_DE_SEPARACION, max: eje.h } : null;
+  return DOMINIOS_KH[g.tipo](g);
 }
+
+/** El dominio por tipo: las partes altas, de 0,4 m a la cota del PT; las bajas, de 0 a 0,4 m; el pantógrafo no tiene tabla. */
+const DOMINIOS_KH: Record<Galibo['tipo'], (g: Galibo) => DominioKh | null> = {
+  partes_altas: (g) => {
+    const eje = puntoDelEje(g.puntos, g.tipo);
+    return eje ? { min: ALTURA_DE_SEPARACION, max: eje.h } : null;
+  },
+  partes_bajas: () => ({ min: 0, max: ALTURA_DE_SEPARACION }),
+  pantografo: () => null,
+};
 
 /** Índice de la horquilla de la tabla a la que pertenece una altura: cada límite pertenece a la horquilla de arriba. */
 export function horquillaDe(limites: readonly number[], hCR: number): number {

@@ -610,32 +610,31 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "Ic": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "L": 1.5,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "lnom": 1.435,
+          "lmax": 1.465,
+          "Rmin": 150,
+          "Rvmin": 500
         },
         "salientes": {
           "limites": [
-            0
+            250
           ],
           "filas": [
             {
-              "interior": 0,
-              "exterior": 0
+              "interior": "50/R-0.19",
+              "exterior": "60/R-0.23"
             },
             {
-              "interior": 0,
-              "exterior": 0
+              "interior": "2.5/R",
+              "exterior": "2.5/R"
             }
           ]
         }
@@ -668,34 +667,10 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "Ic": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "mismos_datos_que": "GI1"
         },
         "salientes": {
-          "limites": [
-            0
-          ],
-          "filas": [
-            {
-              "interior": 0,
-              "exterior": 0
-            },
-            {
-              "interior": 0,
-              "exterior": 0
-            }
-          ]
+          "mismos_salientes_que": "GI1"
         }
       }
     },
@@ -718,32 +693,29 @@
       ],
       "reglas": {
         "datos": {
-          "L": 0,
-          "D0": 0,
-          "I0": 0,
-          "hc0": 0,
-          "s0": 0,
-          "eta0r": 0,
-          "Dmax": 0,
-          "Imax": 0,
-          "Ic": 0,
-          "lnom": 0,
-          "lmax": 0,
-          "Rmin": 0,
-          "Rvmin": 0
+          "mismos_datos_que": "GI1"
+        },
+        "kh": {
+          "limites": [
+            0.25
+          ],
+          "valores": [
+            1,
+            "(0.4-hCR)/0.15"
+          ]
         },
         "salientes": {
           "limites": [
-            0
+            250
           ],
           "filas": [
             {
-              "interior": 0,
-              "exterior": 0
+              "interior": "50/R-0.19+kh*(0.05-12.5/R)",
+              "exterior": "60/R-0.23+kh*(0.07-20/R)"
             },
             {
-              "interior": 0,
-              "exterior": 0
+              "interior": "2.5/R",
+              "exterior": "2.5/R-kh*2.5/R"
             }
           ]
         }
@@ -784,7 +756,6 @@
           "eta0r": 0,
           "Dmax": 0,
           "Imax": 0,
-          "Ic": 0,
           "lnom": 0,
           "lmax": 0,
           "Rmin": 0,
@@ -842,7 +813,6 @@
           "eta0r": 0,
           "Dmax": 0,
           "Imax": 0,
-          "Ic": 0,
           "lnom": 0,
           "lmax": 0,
           "Rmin": 0,
@@ -900,7 +870,6 @@
           "eta0r": 0,
           "Dmax": 0,
           "Imax": 0,
-          "Ic": 0,
           "lnom": 0,
           "lmax": 0,
           "Rmin": 0,
@@ -958,7 +927,6 @@
           "eta0r": 0,
           "Dmax": 0,
           "Imax": 0,
-          "Ic": 0,
           "lnom": 0,
           "lmax": 0,
           "Rmin": 0,

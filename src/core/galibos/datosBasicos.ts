@@ -2,7 +2,7 @@
 // su símbolo y su unidad. Los nombres de las unidades son textos de la interfaz. Ningún valor vive aquí: los
 // valores salen de la colección.
 import { compilarFormula, type Valor } from '../formula';
-import type { IdDato, ReferenciaDatos, DatosBasicos } from './modelo';
+import type { IdDato, ReferenciaDatos, DatosBasicos, TipoGalibo } from './modelo';
 
 /** Unidad de un dato: metros, grados o ninguna. */
 export type UnidadDato = 'm' | 'deg' | null;
@@ -31,6 +31,20 @@ export const CATALOGO_DATOS: readonly DefinicionDato[] = [
   { id: 'Rvmin', simbolo: { base: 'R', subindice: 'v min' }, unidad: 'm' },
 ];
 
+/** Los datos que no se dan en un tipo de gálibo: en las partes bajas no hay `Ic`. */
+const DATOS_AUSENTES: Record<TipoGalibo, readonly IdDato[]> = { partes_altas: [], partes_bajas: ['Ic'], pantografo: [] };
+
+/** Los datos básicos de un tipo de gálibo, en el orden de la tabla: el catálogo sin los que ese tipo no tiene. */
+export function catalogoDatos(tipo: TipoGalibo): readonly DefinicionDato[] {
+  return CATALOGO_DATOS.filter((d) => !DATOS_AUSENTES[tipo].includes(d.id));
+}
+
+/** ¿Tiene tabla de k_h este tipo de gálibo? Las partes altas y bajas, no el pantógrafo. */
+const TIPOS_CON_KH: Record<TipoGalibo, boolean> = { partes_altas: true, partes_bajas: true, pantografo: false };
+export function tieneKh(tipo: TipoGalibo): boolean {
+  return TIPOS_CON_KH[tipo];
+}
+
 /** La variable que puede llevar la fórmula de `s0`: k_h, que se escribe `kh`. */
 export const VARIABLE_KH = 'kh';
 
@@ -42,9 +56,10 @@ export function esReferencia(datos: DatosBasicos | ReferenciaDatos): datos is Re
   return 'mismos_datos_que' in datos;
 }
 
-/** Datos básicos a 0, como los de unas reglas nuevas: la persona los escribe, y la validación los señala hasta entonces. */
-export function datosNulos(): DatosBasicos {
-  return { L: 0, D0: 0, I0: 0, hc0: 0, s0: 0, eta0r: 0, Dmax: 0, Imax: 0, Ic: 0, lnom: 0, lmax: 0, Rmin: 0, Rvmin: 0 };
+/** Datos básicos a 0, como los de unas reglas nuevas de un gálibo del tipo dado: la persona los escribe, y la validación los señala hasta entonces. */
+export function datosNulos(tipo: TipoGalibo): DatosBasicos {
+  const { Ic, ...sinIc } = { L: 0, D0: 0, I0: 0, hc0: 0, s0: 0, eta0r: 0, Dmax: 0, Imax: 0, Ic: 0, lnom: 0, lmax: 0, Rmin: 0, Rvmin: 0 };
+  return DATOS_AUSENTES[tipo].includes('Ic') ? sinIc : { ...sinIc, Ic };
 }
 
 /** ¿Lleva el valor (el `s0`) el término kh? Solo una fórmula que se lee, con kh, lo lleva. */

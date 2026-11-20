@@ -276,12 +276,13 @@
     "horquilla_inexistente": "Esa horquilla no existe.",
     "kh_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
+    "kh_no_aplicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}.",
     "saliente_limite_fuera_de_rango": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
     "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos."
+    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
+    "dato_no_aplicable": "Este dato no se da en este tipo de gálibo."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -303,7 +304,7 @@
     "kh_limite_no_valido": "Hay un límite de la tabla de k_h que no es un número.",
     "kh_limite_no_creciente": "Un límite de la tabla de k_h no es mayor que el anterior.",
     "kh_valor_no_valido": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
-    "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
+    "kh_no_aplicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limite_fuera_de_rango": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {rango}.",
     "referencia_no_propia": "El gálibo «{detalle}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
     "kh_sin_uso": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
@@ -315,7 +316,8 @@
     "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
     "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
     "salientes_referencia_inexistente": "El gálibo «{detalle}», del que toma los salientes, no existe.",
-    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos."
+    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
+    "dato_no_aplicable": "Este tipo de gálibo no tiene ese dato."
   },
   "reglas": {
     "titulo": "Reglas asociadas",

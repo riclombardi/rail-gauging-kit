@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compilarFormula } from '../src/core/formula';
 import { dominioKh, horquillaDe, resolverDatos, valorKh, valorS0 } from '../src/core/galibos/cinematica';
-import { CATALOGO_DATOS, datosNulos, esReferencia, usaKh } from '../src/core/galibos/datosBasicos';
+import { CATALOGO_DATOS, catalogoDatos, datosNulos, esReferencia, usaKh } from '../src/core/galibos/datosBasicos';
 import { anadirGalibo, duplicarGalibo, ErrorEdicionGalibos, escribirCoordenada, galiboNuevo, quitarGalibo, renombrarGalibo } from '../src/core/galibos/edicion';
 import {
   anadirHorquillaKh,
@@ -97,7 +97,7 @@ describe('reglas de la colección de ejemplo', () => {
   it('GC hace referencia a G1; los demás tienen datos propios, a 0 los que aún no se conocen', () => {
     const c = coleccion();
     expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' }, salientes: salientesIniciales() });
-    for (const nombre of SIN_DATOS) expect(datosDe(c, nombre), nombre).toEqual(datosNulos());
+    for (const nombre of SIN_DATOS) expect(datosDe(c, nombre), nombre).toEqual(datosNulos('partes_altas'));
   });
 
   it('las fórmulas guardadas están en forma canónica, y solo faltan los datos de los gálibos que aún no los tienen', () => {
@@ -115,7 +115,7 @@ describe('reglas de la colección de ejemplo', () => {
   });
 
   it('todo gálibo tiene reglas: un gálibo nuevo empieza con datos propios a 0, y el fichero las exige', () => {
-    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos(), salientes: salientesIniciales() });
+    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos('partes_altas'), salientes: salientesIniciales() });
     const sin = JSON.parse(TEXTO);
     delete sin.galibos[0].reglas;
     expect(leerColeccionGalibos(JSON.stringify(sin))).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].reglas', esperado: 'objeto' }] });
@@ -341,12 +341,19 @@ describe('la tabla de k_h existe si y solo si s0 lleva kh', () => {
     expect(khDe(propios, 'GB')).toEqual({ limites: [0.4], valores: [0, 0] });
   });
 
-  it('en las partes bajas y el pantógrafo no hay tabla de k_h, así que su s0 no puede llevar kh', () => {
-    for (const tipo of ['partes_bajas', 'pantografo'] as const) {
-      const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', tipo);
-      expect(codigoDe(() => escribirDato(c, 0, 's0', '0.4-0.1*kh')), tipo).toBe('kh_solo_partes_altas');
-      expect(datosDe(escribirDato(c, 0, 's0', 0.4), 'X').s0).toBe(0.4);
-    }
+  it('el pantógrafo no tiene tabla de k_h, así que su s0 no puede llevar kh', () => {
+    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'pantografo');
+    expect(codigoDe(() => escribirDato(c, 0, 's0', '0.4-0.1*kh'))).toBe('kh_no_aplicable');
+    expect(datosDe(escribirDato(c, 0, 's0', 0.4), 'X').s0).toBe(0.4);
+  });
+
+  it('las partes bajas sí tienen tabla de k_h: aparece al escribir kh en s0, con su primer límite en el extremo de abajo (0)', () => {
+    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
+    expect(c.galibos[0]!.reglas.kh).toBeUndefined();
+    const con = escribirDato(c, 0, 's0', '0.4-0.1*kh');
+    expect(con.galibos[0]!.reglas.kh).toEqual({ limites: [0], valores: [0, 0] });
+    expect(problemas(con).map((p) => p.codigo)).toContain('kh_limite_fuera_de_rango'); // el límite en 0 se señala hasta que se escribe
+    expect(escribirDato(con, 0, 's0', 0.4).galibos[0]!.reglas.kh).toBeUndefined();
   });
 
   it('la validación señala una tabla que falta o que sobra, que no pueden darse editando pero sí en un fichero', () => {
@@ -440,7 +447,7 @@ describe('problemas de las reglas', () => {
     for (const codigo of ['dato_no_positivo', 'dato_no_valido', 'formula_no_valida', 's0_sin_kh', 'kh_limite_no_creciente', 'kh_limite_no_valido', 'kh_limite_fuera_de_rango', 'kh_valor_no_valido'] as const) {
       expect(PROBLEMAS_EN_REGLAS.has(codigo), codigo).toBe(true);
     }
-    for (const codigo of ['referencia_inexistente', 'referencia_no_propia', 'kh_sin_uso', 'kh_sin_limites', 'kh_numero_de_valores', 'kh_solo_partes_altas'] as const) {
+    for (const codigo of ['referencia_inexistente', 'referencia_no_propia', 'kh_sin_uso', 'kh_sin_limites', 'kh_numero_de_valores', 'kh_no_aplicable'] as const) {
       expect(PROBLEMAS_EN_REGLAS.has(codigo), codigo).toBe(false);
     }
   });
@@ -461,9 +468,9 @@ describe('dominio de la tabla de k_h', () => {
     expect(dominioKh(subido.galibos[iGA]!)).toEqual({ min: 0.4, max: 4.5 });
   });
 
-  it('solo las partes altas tienen dominio, porque solo ellas tienen PT; sin puntos válidos tampoco', () => {
+  it('el dominio es de 0,4 m al PT en las partes altas y de 0 a 0,4 m en las bajas; el pantógrafo no tiene, ni las partes altas sin puntos válidos', () => {
     const ga = c.galibos[iGA]!;
-    expect(dominioKh({ ...ga, tipo: 'partes_bajas' })).toBeNull();
+    expect(dominioKh({ ...ga, tipo: 'partes_bajas' })).toEqual({ min: 0, max: 0.4 });
     expect(dominioKh({ ...ga, tipo: 'pantografo' })).toBeNull();
     expect(dominioKh({ ...ga, puntos: [] })).toBeNull();
   });
@@ -487,12 +494,12 @@ describe('dominio de la tabla de k_h', () => {
     expect(problemas(mal).map((p) => [p.codigo, p.donde.limite])).toEqual([['kh_limite_fuera_de_rango', 0], ['kh_limite_fuera_de_rango', 1]]);
   });
 
-  it('solo los gálibos de partes altas tienen tabla de k_h: una tabla en otro tipo se señala', () => {
-    const bajas = anadirGalibo(c, 'bajo', 'partes_bajas');
+  it('el pantógrafo no tiene tabla de k_h: una tabla en ese tipo se señala', () => {
+    const bajas = anadirGalibo(c, 'bajo', 'pantografo');
     const i = bajas.galibos.length - 1;
-    const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, datos: datosDe(c, 'G1'), kh: { limites: [0.2], valores: [0, 1] } } } : g)) };
-    expect(problemas(conKh).map((p) => p.codigo)).toContain('kh_solo_partes_altas');
-    expect(codigoDe(() => escribirLimiteKh(conKh, i, 0, 0.3))).toBe('kh_solo_partes_altas');
+    const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, datos: datosDe(c, 'G1'), kh: { limites: [5], valores: [0, 1] } } } : g)) };
+    expect(problemas(conKh).map((p) => p.codigo)).toContain('kh_no_aplicable');
+    expect(codigoDe(() => escribirLimiteKh(conKh, i, 0, 0.3))).toBe('kh_no_aplicable');
   });
 });
 
@@ -500,7 +507,7 @@ describe('gálibos con el mismo nombre en tipos distintos', () => {
   /** Un G1 de partes bajas, con otro G1 de partes altas ya en la colección. */
   function conG1Bajo(): ColeccionGalibos {
     const c = anadirGalibo(coleccion(), 'G1', 'partes_bajas');
-    return { ...c, galibos: c.galibos.map((g) => (g.tipo === 'partes_bajas' ? { ...g, reglas: { ...g.reglas, datos: { ...datosNulos(), Rmin: 100 } } } : g)) };
+    return { ...c, galibos: c.galibos.map((g) => (g.tipo === 'partes_bajas' ? { ...g, reglas: { ...g.reglas, datos: { ...datosNulos('partes_bajas'), Rmin: 100 } } } : g)) };
   }
 
   it('las referencias son entre gálibos del mismo tipo: un nombre remite al del tipo del gálibo que lo usa', () => {
@@ -509,7 +516,7 @@ describe('gálibos con el mismo nombre en tipos distintos', () => {
     const otro = anadirGalibo(c, 'otro bajo', 'partes_bajas');
     const iOtro = otro.galibos.length - 1;
     const ref = usarDatosDe(otro, iOtro, 'G1');
-    expect(resolverDatos(ref, iOtro)).toEqual({ ok: true, datos: { ...datosNulos(), Rmin: 100 } }); // el G1 de las partes bajas, no el de las altas
+    expect(resolverDatos(ref, iOtro)).toEqual({ ok: true, datos: { ...datosNulos('partes_bajas'), Rmin: 100 } }); // el G1 de las partes bajas, no el de las altas
     expect(galibosReferibles(otro, iOtro)).toEqual(['G1']);
     expect(galibosReferibles(otro, indiceDe(otro, 'GC'))).not.toContain('otro bajo');
     expect(galibosReferibles(c, iBajo)).toEqual([]);
@@ -524,5 +531,34 @@ describe('gálibos con el mismo nombre en tipos distintos', () => {
     expect(renombrado.galibos[iAlto]!.reglas.datos).toEqual({ mismos_datos_que: 'G1' });
     const alto = renombrarGalibo(c, indiceDe(c, 'G1'), 'G1 alto');
     expect(alto.galibos[iAlto]!.reglas.datos).toEqual({ mismos_datos_que: 'G1 alto' });
+  });
+});
+
+describe('datos básicos según el tipo de gálibo: Ic no se da en las partes bajas', () => {
+  it('el catálogo de las partes bajas son doce datos, sin Ic; el de los demás tipos, trece', () => {
+    expect(catalogoDatos('partes_bajas').map((d) => d.id)).not.toContain('Ic');
+    expect(catalogoDatos('partes_bajas')).toHaveLength(12);
+    expect(catalogoDatos('partes_altas')).toHaveLength(13);
+    expect(catalogoDatos('pantografo')).toHaveLength(13);
+  });
+
+  it('un gálibo nuevo de partes bajas empieza sin Ic, y escribirlo se rechaza', () => {
+    expect('Ic' in datosNulos('partes_bajas')).toBe(false);
+    expect('Ic' in datosNulos('partes_altas')).toBe(true);
+    const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
+    expect(codigoDe(() => escribirDato(c, 0, 'Ic', 0.18))).toBe('dato_no_aplicable');
+    expect(problemas(c).filter((p) => p.donde.dato === 'Ic')).toEqual([]);
+  });
+
+  it('un fichero de partes bajas se lee sin Ic, y si lo trae la validación lo señala; en las partes altas hace falta', () => {
+    const bajas = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
+    expect(leerColeccionGalibos(serializarColeccionGalibos(bajas))).toEqual({ ok: true, coleccion: bajas });
+    const conIc = { ...bajas, galibos: bajas.galibos.map((g) => ({ ...g, reglas: { ...g.reglas, datos: { ...datosNulos('partes_altas') } } })) };
+    const lectura = leerColeccionGalibos(serializarColeccionGalibos(conIc));
+    expect(lectura.ok).toBe(true);
+    expect(problemas(conIc).filter((p) => p.codigo === 'dato_no_aplicable')).toEqual([{ codigo: 'dato_no_aplicable', donde: { galibo: 0, dato: 'Ic' } }]);
+    const altas = JSON.parse(TEXTO);
+    delete altas.galibos[0].reglas.datos.Ic;
+    expect(leerColeccionGalibos(JSON.stringify(altas)).ok).toBe(false);
   });
 });

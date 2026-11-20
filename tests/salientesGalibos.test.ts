@@ -146,12 +146,12 @@ describe('ediciones de los salientes', () => {
     expect(reglasDe(escribirDato(sinKhEnSalientes, iGA, 's0', 0.4), 'GA').kh).toBeUndefined();
   });
 
-  it('en las partes bajas y el pantógrafo no hay tabla de k_h, así que los salientes no pueden llevar kh', () => {
-    for (const tipo of ['partes_bajas', 'pantografo'] as const) {
-      const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', tipo);
-      expect(codigoDe(() => escribirSaliente(c, 0, 0, 'interior', '1/R+kh')), tipo).toBe('kh_solo_partes_altas');
-      expect(codigoDe(() => escribirSaliente(c, 0, 0, 'interior', '1/R')), tipo).toBe('sin_error');
-    }
+  it('el pantógrafo no tiene tabla de k_h, así que sus salientes no pueden llevar kh; en las partes bajas sí pueden, y crean la tabla', () => {
+    const p = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'pantografo');
+    expect(codigoDe(() => escribirSaliente(p, 0, 0, 'interior', '1/R+kh'))).toBe('kh_no_aplicable');
+    expect(codigoDe(() => escribirSaliente(p, 0, 0, 'interior', '1/R'))).toBe('sin_error');
+    const bajas = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
+    expect(escribirSaliente(bajas, 0, 0, 'interior', '1/R+kh').galibos[0]!.reglas.kh).toEqual({ limites: [0], valores: [0, 0] });
   });
 
   it('un límite tiene que ser mayor que R_min, mayor que el anterior y menor que el siguiente', () => {

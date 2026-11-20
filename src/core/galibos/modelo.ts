@@ -37,9 +37,9 @@ export type IdDato = (typeof IDS_DATOS)[number];
 
 /**
  * Los datos básicos. Todos son números, salvo `s0`, que puede ser también una fórmula (en forma canónica) cuya única
- * variable posible es `kh` (k_h).
+ * variable posible es `kh` (k_h). `Ic` no se da en los gálibos de partes bajas, y falta en ellos (`catalogoDatos`).
  */
-export type DatosBasicos = { [K in IdDato]: K extends 's0' ? Valor : number };
+export type DatosBasicos = { [K in Exclude<IdDato, 'Ic'>]: K extends 's0' ? Valor : number } & { Ic?: number };
 
 /**
  * En lugar de repetir los datos básicos, una referencia a otro gálibo de la colección, por su nombre. El gálibo al que se

@@ -2,7 +2,7 @@
 // la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
-import { CATALOGO_DATOS } from './datosBasicos';
+import { CATALOGO_DATOS, catalogoDatos } from './datosBasicos';
 import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
@@ -21,7 +21,7 @@ function leerValorFormula(l: Lector, x: unknown, ruta: string): Valor | null {
   return typeof x === 'string' ? x : l.numero(x, ruta);
 }
 
-function leerDatos(l: Lector, x: unknown, ruta: string): ReglasGalibo['datos'] | null {
+function leerDatos(l: Lector, x: unknown, ruta: string, tipo: TipoGalibo): ReglasGalibo['datos'] | null {
   if (typeof x === 'object' && x !== null && 'mismos_datos_que' in x) {
     const o = l.objeto(x, ruta, ['mismos_datos_que']);
     const galibo = o && l.texto(o.mismos_datos_que, `${ruta}.mismos_datos_que`);
@@ -29,7 +29,9 @@ function leerDatos(l: Lector, x: unknown, ruta: string): ReglasGalibo['datos'] |
   }
   const o = l.objeto(x, ruta, IDS_DATOS);
   if (!o) return null;
-  const leidos = CATALOGO_DATOS.map(({ id }) => [id, id === 's0' ? leerValorFormula(l, o[id], `${ruta}.${id}`) : l.numero(o[id], `${ruta}.${id}`)] as const);
+  // Se leen los datos del tipo de gálibo, y también uno que no le corresponde si está escrito (la validación lo señala).
+  const propios = catalogoDatos(tipo).map((d) => d.id);
+  const leidos = CATALOGO_DATOS.filter(({ id }) => propios.includes(id) || id in o).map(({ id }) => [id, id === 's0' ? leerValorFormula(l, o[id], `${ruta}.${id}`) : l.numero(o[id], `${ruta}.${id}`)] as const);
   return leidos.every(([, v]) => v !== null) ? (Object.fromEntries(leidos) as unknown as DatosBasicos) : null;
 }
 
@@ -62,10 +64,10 @@ function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salie
   return limites && filas ? { limites, filas } : null;
 }
 
-function leerReglas(l: Lector, x: unknown, ruta: string): ReglasGalibo | null {
+function leerReglas(l: Lector, x: unknown, ruta: string, tipo: TipoGalibo): ReglasGalibo | null {
   const o = l.objeto(x, ruta, ['datos', 'kh', 'salientes']);
   if (!o) return null;
-  const datos = leerDatos(l, o.datos, `${ruta}.datos`);
+  const datos = leerDatos(l, o.datos, `${ruta}.datos`, tipo);
   const kh = o.kh === undefined ? undefined : leerKh(l, o.kh, `${ruta}.kh`);
   const salientes = leerSalientes(l, o.salientes, `${ruta}.salientes`);
   return datos && kh !== null && salientes ? { datos, ...(kh ? { kh } : {}), salientes } : null;
@@ -78,7 +80,7 @@ function leerGalibo(l: Lector, x: unknown, ruta: string): Galibo | null {
   const tipo = TIPOS_GALIBO.find((t): t is TipoGalibo => t === o.tipo);
   if (!tipo) l.forma(`${ruta}.tipo`, TIPOS_GALIBO.map((t) => `"${t}"`).join(', '));
   const puntos = l.lista(o.puntos, `${ruta}.puntos`, (e, r) => leerPunto(l, e, r));
-  const reglas = leerReglas(l, o.reglas, `${ruta}.reglas`);
+  const reglas = leerReglas(l, o.reglas, `${ruta}.reglas`, tipo ?? 'partes_altas');
   return nombre !== null && tipo && puntos && reglas ? { nombre, tipo, puntos, reglas } : null;
 }
 
