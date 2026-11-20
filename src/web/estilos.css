@@ -7,6 +7,7 @@
   --texto: #18212c;
   --suave: #5a6878;
   --borde: #d3dae3;
+  --borde-cabecera: #d3dae3;
   --cabecera: #1f4a78;
   --cabecera-texto: #ffffff;
   --subcabecera: #dbe6f2;
@@ -29,14 +30,14 @@
 /* Tema oscuro: elegido en la configuración (data-tema="oscuro") o, con «sistema», si lo pide Windows o el navegador. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46; --borde-cabecera: #62809f;
     --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
     --combinada: #1e2a37; --peligro: #f2928a; --error-fondo: #4a1d1a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
     --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
 }
 :root[data-tema="oscuro"] {
-    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46;
+    --fondo: #12171d; --superficie: #1a2129; --texto: #e3e8ee; --suave: #9aa7b5; --borde: #2f3a46; --borde-cabecera: #62809f;
     --cabecera: #234d7a; --cabecera-texto: #f2f6fa; --subcabecera: #24364b; --acento: #6aa9e6; --acento-texto: #0d1620;
     --combinada: #1e2a37; --peligro: #f2928a; --error-fondo: #4a1d1a; --aviso: #f0c46b; --aviso-fondo: #3a2e14; --ok: #6fd39a; --ok-fondo: #183324;
     --foco: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
@@ -132,8 +133,11 @@ select { font: inherit; color: var(--texto); background: var(--superficie); bord
 .marco-tabla { overflow: auto; justify-self: center; max-width: 100%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
 .tabla-parametros { border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .tabla-parametros th, .tabla-parametros td { border: 1px solid var(--borde); padding: 3px 5px; }
-.tabla-parametros thead th { background: var(--cabecera); color: var(--cabecera-texto); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; padding: 4px 8px; }
+.tabla-parametros thead th { background: var(--cabecera); color: var(--cabecera-texto); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; padding: 4px 8px; border-color: var(--borde-cabecera); white-space: pre-line; }
 .tabla-parametros thead tr + tr th { background: var(--subcabecera); color: var(--texto); font-size: 13px; top: 30px; padding: 4px; line-height: 1.25; }
+/* La cabecera de la tabla de parámetros tiene dos filas (tipo de vía y calidad, y debajo el lado): la primera mide lo que dos líneas de texto, y la segunda se pega debajo. */
+.tabla-via thead tr:first-child th { height: 50px; line-height: 1.25; }
+.tabla-via thead tr + tr th { top: 50px; }
 .th-descripcion { text-align: left !important; min-width: 160px; }
 .th-parametro { min-width: 0; }
 .th-v { width: 1%; }

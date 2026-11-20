@@ -12,7 +12,7 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
  * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
  * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
  */
-const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 164, valor: 100 } as const;
+const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 164, valor: 83 } as const; // 5/6 de los 100 px de antes
 /** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
 const ANCHO_SEGURIDAD = { descripcion: 190, simbolo: 90, direccion: 84, valor: 104, descripcionPantografo: 170 } as const;
 import {
@@ -531,7 +531,7 @@ export class EditorParametrosVia implements Seccion {
       anchoDe(ANCHO.grupo), anchoDe(ANCHO.descripcion), anchoDe(ANCHO.parametro), anchoDe(ANCHO.velocidad),
       ...Array.from({ length: Math.max(1, columnas) }, () => anchoDe(ANCHO.valor)));
     const ancho = ANCHO.grupo + ANCHO.descripcion + ANCHO.parametro + ANCHO.velocidad + Math.max(1, columnas) * ANCHO.valor;
-    return el('table', { class: 'tabla-parametros', style: `width: ${ancho}px` }, columnasFijas, el('thead', {}, ...filasCabecera), cuerpo);
+    return el('table', { class: 'tabla-parametros tabla-via', style: `width: ${ancho}px` }, columnasFijas, el('thead', {}, ...filasCabecera), cuerpo);
   }
 
   /**

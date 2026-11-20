@@ -83,8 +83,8 @@
       "V": "Speed"
     },
     "valores": {
-      "balasto_mal": "Ballast, other track quality",
-      "balasto_bueno": "Ballast, good track quality",
+      "balasto_mal": "Ballast\nOther track quality",
+      "balasto_bueno": "Ballast\nGood track quality",
       "sin_balasto": "Ballastless track",
       "interior": "Inside of curve",
       "exterior": "Outside of curve"

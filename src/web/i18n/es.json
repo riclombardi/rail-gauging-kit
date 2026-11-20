@@ -83,8 +83,8 @@
       "V": "Velocidad"
     },
     "valores": {
-      "balasto_mal": "Balasto mal estado",
-      "balasto_bueno": "Balasto buen estado",
+      "balasto_mal": "Balasto\nMal estado",
+      "balasto_bueno": "Balasto\nBuen estado",
       "sin_balasto": "Sin balasto",
       "interior": "Interior de la curva",
       "exterior": "Exterior de la curva"
