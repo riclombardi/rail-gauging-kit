@@ -273,7 +273,6 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .tabla-puntos td.numero-punto { text-align: center; color: var(--suave); font-size: 12.5px; }
 .tabla-puntos td.nombre-punto { text-align: center; color: var(--suave); font-weight: 400; }
 .tabla-puntos td.nombre-punto.con-nombre { color: var(--acento); font-weight: 700; }
-.botones-puntos { display: flex; justify-content: flex-end; gap: 6px; padding: 5px 8px; background: var(--superficie); border-bottom: 1px solid var(--borde); }
 .tabla-puntos tr.punto-eje td { color: var(--suave); }
 .tabla-puntos td.derivado { text-align: center; font-family: var(--mono); font-style: italic; padding: 5px 4px; }
 /* El desplegable de gálibos solo lleva nombres cortos (G1, GEA16): una caja mucho más estrecha que la de los grupos. */
@@ -303,7 +302,7 @@ td.valor input[readonly]:focus, td.valor input[readonly]:focus-visible, .limite-
 .tabla-salientes th { padding: 4px 6px; font-size: 14px; }
 /* La tabla de salientes y, a su derecha, la nota del saliente por sobreancho de vía, que tiene una fórmula fija. */
 .bloque-salientes { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
-.tabla-con-botones { display: grid; gap: 6px; width: 600px; max-width: 100%; }
+.contenedor-salientes { display: grid; gap: 6px; width: 600px; max-width: 100%; }
 .marco-verticales { justify-self: start; }
 .nota-salientes { flex: 1 1 190px; margin: 36px 0 0; font-size: 13px; color: var(--suave); }
 .nota-salientes math { font-size: 1.5em; }

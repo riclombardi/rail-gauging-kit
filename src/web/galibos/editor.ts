@@ -26,6 +26,7 @@ import { nombresDePuntos, puntoDelEje, puntosCompletos } from '../../core/galibo
 import { PROBLEMAS_EN_PUNTO, PROBLEMAS_EN_REGLAS, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
+import { MenuContextual } from '../componentes/menuContextual';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
@@ -74,6 +75,8 @@ export function estadoInicialGalibos(ejemplo: ColeccionGalibos): EstadoEditorGal
 export class EditorGalibos implements Seccion {
   readonly id = 'galibos';
   private readonly oyentes = new AbortController();
+  /** El menú de clic derecho de la tabla de puntos. */
+  private readonly menu = new MenuContextual();
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
   /** Punto de la tabla en el que está la persona, que el dibujo resalta. */
@@ -217,7 +220,7 @@ export class EditorGalibos implements Seccion {
     observador.observe(this.lienzo);
     this.oyentes.signal.addEventListener('abort', () => observador.disconnect());
     this.tabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
-    this.tabla.addEventListener('click', (ev) => this.alPulsarTabla(ev.target as HTMLElement));
+    this.tabla.addEventListener('contextmenu', (ev) => this.alMenuDeLaTabla(ev));
     this.tabla.addEventListener('focusin', (ev) => this.alSeleccionar(ev.target as HTMLElement));
     this.tabla.addEventListener('mouseover', (ev) => this.alSeleccionar(ev.target as HTMLElement));
     this.tabla.addEventListener('mouseleave', () => this.seleccionar(this.puntoConFoco()));
@@ -413,12 +416,16 @@ export class EditorGalibos implements Seccion {
     this.aplicarColeccion((c) => escribirCoordenada(c, this.indice, punto, coordenada, numero));
   }
 
-  private alPulsarTabla(destino: HTMLElement): void {
-    const boton = destino.closest<HTMLButtonElement>('button[data-accion]');
-    if (!boton) return;
-    const accion = boton.dataset.accion;
-    if (accion === 'anadir') this.aplicarColeccion((c) => anadirPunto(c, this.indice));
-    else if (accion === 'quitar') this.aplicarColeccion((c) => quitarUltimoPunto(c, this.indice));
+  /**
+   * Clic derecho en una fila de la tabla de puntos: añadir un punto al final (con las coordenadas del último) o quitar el
+   * último, que sustituye a los botones + y − que había encima de la tabla.
+   */
+  private alMenuDeLaTabla(ev: MouseEvent): void {
+    if (!(ev.target as HTMLElement).closest('tbody tr')) return;
+    ev.preventDefault();
+    const opciones = [{ texto: t('galibos.tabla.anadir'), accion: () => this.aplicarColeccion((c) => anadirPunto(c, this.indice)) }];
+    if (this.galibo.puntos.length > PUNTOS_MINIMOS) opciones.push({ texto: t('galibos.tabla.quitar'), accion: () => this.aplicarColeccion((c) => quitarUltimoPunto(c, this.indice)) });
+    this.menu.abrir(ev.clientX, ev.clientY, opciones);
   }
 
   // --- Zoom ---
@@ -534,7 +541,7 @@ export class EditorGalibos implements Seccion {
       if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // el último puede ser el punto del eje, deducido
       this.pintarDibujo();
       vaciar(this.tabla);
-      this.tabla.append(this.botonesPuntos(), this.tablaPuntos(problemas));
+      this.tabla.append(this.tablaPuntos(problemas));
       this.reglas.pintar(this.coleccion, this.indice, problemas);
     }
     this.pintarProblemas(problemas.filter((p) => !((PROBLEMAS_EN_PUNTO.has(p.codigo) || PROBLEMAS_EN_REGLAS.has(p.codigo)) && p.donde.galibo === this.indice)));
@@ -551,13 +558,6 @@ export class EditorGalibos implements Seccion {
     vaciar(this.lienzo);
     this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
     this.aplicarVista(this.vista);
-  }
-
-  /** Los botones + y −, una sola vez, encima de la tabla: añaden un punto al final y borran el último. */
-  private botonesPuntos(): HTMLElement {
-    return el('div', { class: 'botones-puntos' },
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir', title: t('galibos.tabla.anadir'), 'aria-label': t('galibos.tabla.anadir') }, '+'),
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar', disabled: this.galibo.puntos.length <= PUNTOS_MINIMOS, title: t('galibos.tabla.quitar'), 'aria-label': t('galibos.tabla.quitar') }, '−'));
   }
 
   /** La tabla de puntos del gálibo, con las celdas y filas con problemas marcadas. */

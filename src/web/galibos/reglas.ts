@@ -24,6 +24,7 @@ import { esReferenciaSalientes, VARIABLE_RADIO, VARIABLES_SALIENTES } from '../.
 import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES } from '../../core/galibos/salientesVerticales';
 import { escribirSalienteVertical, galibosConVerticalesReferibles, usarVerticalesDe, usarVerticalesPropios } from '../../core/galibos/edicionVerticales';
 import type { Problema } from '../../core/galibos/validacion';
+import { MenuContextual } from '../componentes/menuContextual';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import { formulaSobreancho, simboloMath } from '../parametrosVia/simbolo';
@@ -66,6 +67,7 @@ export class PanelReglas {
   private readonly origenVerticales = el('select', { id: 'origen-verticales', class: 'selector-origen', 'aria-label': t('reglas.verticales.origen') });
   private readonly referidoVerticales = el('select', { id: 'galibo-referido-verticales', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
   private readonly cuerpo = el('div', { class: 'cuerpo-reglas' });
+  private readonly menu = new MenuContextual();
   private coleccion!: ColeccionGalibos;
   private indice = 0;
   private problemas: readonly Problema[] = [];
@@ -77,7 +79,7 @@ export class PanelReglas {
       this.cuerpo,
     );
     this.elemento.addEventListener('change', (ev) => this.alCambiar(ev.target as HTMLElement));
-    this.elemento.addEventListener('click', (ev) => this.alPulsar(ev.target as HTMLElement));
+    this.elemento.addEventListener('contextmenu', (ev) => this.alMenuContextual(ev));
   }
 
   private get galibo(): Galibo {
@@ -204,14 +206,7 @@ export class PanelReglas {
    */
   private contenidoKh(): HTMLElement | null {
     if (!this.galibo.reglas.kh) return null;
-    return el('div', { class: 'bloque-kh' }, this.botonesKh(), this.tablaKh());
-  }
-
-  private botonesKh(): HTMLElement {
-    const kh = this.galibo.reglas.kh!;
-    return el('div', { class: 'botones-puntos' },
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir-horquilla', title: t('reglas.kh.anadir'), 'aria-label': t('reglas.kh.anadir') }, '+'),
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar-horquilla', disabled: kh.limites.length <= 1, title: t('reglas.kh.quitar'), 'aria-label': t('reglas.kh.quitar') }, '−'));
+    return el('div', { class: 'bloque-kh' }, this.tablaKh());
   }
 
   /** Una tabla con una fila por horquilla, de la más alta a la más baja, como en la norma. */
@@ -267,15 +262,9 @@ export class PanelReglas {
     if (!resuelta.ok) return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.salientes.referenciaRota', { galibo: resuelta.galibo }))];
     const propia = !esReferenciaSalientes(this.galibo.reglas.salientes);
     const nota = el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), formulaSobreancho());
-    const contenido = el('div', { class: 'bloque-salientes' }, el('div', { class: 'tabla-con-botones' }, ...(propia ? [this.botonesSalientes(resuelta.tabla)] : []), this.tablaSalientes(resuelta.tabla, propia)), nota);
+    const contenido = el('div', { class: 'bloque-salientes' }, el('div', { class: 'contenedor-salientes' }, this.tablaSalientes(resuelta.tabla, propia)), nota);
     const salientes = this.galibo.reglas.salientes;
     return [cabecera, contenido, ...(esReferenciaSalientes(salientes) ? [el('p', { class: 'ayuda' }, t('reglas.salientes.referenciaSolo', { galibo: salientes.mismos_salientes_que }))] : [])];
-  }
-
-  private botonesSalientes({ limites }: TablaSalientes): HTMLElement {
-    return el('div', { class: 'botones-puntos' },
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir-fila-saliente', title: t('reglas.salientes.anadir'), 'aria-label': t('reglas.salientes.anadir') }, '+'),
-      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar-fila-saliente', disabled: limites.length <= 1, title: t('reglas.salientes.quitar'), 'aria-label': t('reglas.salientes.quitar') }, '−'));
   }
 
   /**
@@ -481,11 +470,22 @@ export class PanelReglas {
     if (valor !== null) this.acciones.aplicar((c, i) => escribirSaliente(c, i, fila, curva, valor));
   }
 
-  private alPulsar(destino: HTMLElement): void {
-    const accion = destino.closest<HTMLButtonElement>('button[data-accion]')?.dataset.accion;
-    if (accion === 'anadir-horquilla') this.acciones.aplicar((c, i) => anadirHorquillaKh(c, i));
-    else if (accion === 'quitar-horquilla') this.acciones.aplicar((c, i) => quitarHorquillaKh(c, i));
-    else if (accion === 'anadir-fila-saliente') this.acciones.aplicar((c, i) => anadirFilaSalientes(c, i));
-    else if (accion === 'quitar-fila-saliente') this.acciones.aplicar((c, i) => quitarFilaSalientes(c, i));
+  /**
+   * Clic derecho en una fila de la tabla de k_h o de salientes laterales (si son propias, no las de una referencia): añadir una
+   * horquilla por arriba o quitar la de arriba, que sustituye a los botones + y − que había encima de cada tabla.
+   */
+  private alMenuContextual(ev: MouseEvent): void {
+    const destino = ev.target as HTMLElement;
+    const kh = !!destino.closest('.tabla-kh tbody tr');
+    const lateral = !kh && !!destino.closest('.tabla-salientes tbody tr');
+    if (!kh && !lateral) return;
+    const tabla = kh ? this.galibo.reglas.kh : this.galibo.reglas.salientes;
+    if (!tabla || ('mismos_salientes_que' in tabla)) return; // sin tabla, o es una referencia y no se edita
+    ev.preventDefault();
+    const nombre = kh ? 'kh' : 'salientes';
+    const [anadir, quitar] = kh ? [anadirHorquillaKh, quitarHorquillaKh] : [anadirFilaSalientes, quitarFilaSalientes];
+    const opciones = [{ texto: t(`reglas.${nombre}.anadir`), accion: () => this.acciones.aplicar((c, i) => anadir(c, i)) }];
+    if ('limites' in tabla && tabla.limites.length > 1) opciones.push({ texto: t(`reglas.${nombre}.quitar`), accion: () => this.acciones.aplicar((c, i) => quitar(c, i)) });
+    this.menu.abrir(ev.clientX, ev.clientY, opciones);
   }
 }
