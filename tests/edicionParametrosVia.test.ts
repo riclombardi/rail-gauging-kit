@@ -15,7 +15,6 @@ import {
   nodoEn,
   puedeUnirConSiguiente,
   quitarDependencia,
-  quitarDependenciaPierdeValores,
   separarRama,
   unirRamaConSiguiente,
   unirTramoConAnterior,
@@ -92,14 +91,10 @@ describe('dependencias', () => {
     expect(codigoDe(() => activarDependencia(standard(), 'T_voie', 'peralte'))).toBe('criterio_desconocido');
   });
 
-  it('quitar una dependencia conserva el primer valor y avisa si se pierden otros', () => {
-    const c = standard();
-    expect(quitarDependenciaPierdeValores(c, 'T_voie', 'tipo_via')).toBe(true);
-    const sin = quitarDependencia(c, 'T_voie', 'tipo_via');
+  it('quitar una dependencia conserva el primer valor', () => {
+    const sin = quitarDependencia(standard(), 'T_voie', 'tipo_via');
     sinProblemas(sin);
     expect(parametro(sin, 'T_voie').arbol).toEqual({ valor: 0.025 });
-    const igual = activarDependencia(c, 'T_charge', 'lado');
-    expect(quitarDependenciaPierdeValores(igual, 'T_charge', 'lado')).toBe(false);
   });
 
   it('quitar la velocidad quita también sus tramos', () => {

@@ -64,16 +64,9 @@
     "incluido": "El final pertenece a este tramo (≤). Pulsa para que pase al siguiente (<).",
     "noIncluido": "El final pertenece al tramo siguiente (<). Pulsa para que se quede en este (≤).",
     "finalTramo": "Final del tramo {n}",
-    "dependeDe": "El parámetro depende de {criterio}. Pulsa para que no dependa.",
-    "noDependeDe": "El parámetro no depende de {criterio}. Pulsa para que dependa.",
     "valorDe": "Valor de {parametro}",
     "mas_de_un_criterio_de_tramos": "Este parámetro depende de más de un criterio de intervalos y la tabla no lo puede mostrar.",
     "arbol_no_representable": "Este parámetro tiene valores sin definir y la tabla no lo puede mostrar. Revisa la lista de problemas.",
-    "botonCriterio": {
-      "tipo_via": "Vía",
-      "lado": "Lado",
-      "V": "Velocidad"
-    },
     "tramoFinal": "El último tramo llega siempre hasta el infinito."
   },
   "criterios": {
@@ -91,18 +84,24 @@
     }
   },
   "menu": {
-    "separar": "Separar por {criterio}",
-    "unir": "Unir con la celda siguiente ({criterio})",
-    "ninguna": "Esta celda no se puede separar ni unir"
+    "valoresParametro": "Valores de este parámetro",
+    "nivel": {
+      "1": "Un valor para las 6 celdas",
+      "2": "Dos valores (balasto y sin balasto)",
+      "3": "Tres valores (mal estado, buen estado y sin balasto)"
+    },
+    "vincularLado": "Vincular interior y exterior (mismo valor)",
+    "desvincularLado": "Desvincular interior y exterior",
+    "franjasVelocidad": "Dividir en franjas de velocidad"
   },
   "preguntas": {
     "titulo": "free-rail-gauging",
-    "perderValores": "Al quitar la dependencia de {criterio}, el parámetro {parametro} conservará solo el valor de su primera celda de {criterio}. ¿Continuar?",
     "descartarCambios": "La colección tiene cambios sin guardar. ¿Descartarlos?",
     "cerrar": "La colección tiene cambios sin guardar. ¿Cerrar sin guardar?",
     "si": "Sí",
     "no": "No",
-    "quitarGrupo": "¿Quitar el grupo «{grupo}» con todos sus valores?"
+    "quitarGrupo": "¿Quitar el grupo «{grupo}» con todos sus valores?",
+    "perderNivel": "Al reducir los valores del parámetro {parametro}, las celdas que se unen conservarán el valor de la primera. ¿Continuar?"
   },
   "valores": {
     "noEsNumero": "Escribe un número, con coma o punto decimal.",

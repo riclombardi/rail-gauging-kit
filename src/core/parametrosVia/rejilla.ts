@@ -51,7 +51,7 @@ export interface DisposicionParametro {
   /** Número de filas: una por tramo, o una. */
   filas: number;
   rectangulos: readonly Rectangulo[];
-  /** Criterios de los que depende el parámetro, para los botones de dependencia. */
+  /** Criterios de los que depende el parámetro. */
   depende: ReadonlySet<string>;
   /** Por qué no se puede dibujar (un árbol mal formado o más de un criterio de intervalos), o null. */
   problema: 'mas_de_un_criterio_de_tramos' | 'arbol_no_representable' | null;

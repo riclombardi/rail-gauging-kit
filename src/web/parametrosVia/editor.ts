@@ -27,15 +27,15 @@ import {
   escribirK,
   escribirKPantografo,
   escribirValor,
+  dependeDe,
   nodoEn,
   puedeUnirConSiguiente,
-  quitarDependencia,
-  quitarDependenciaPierdeValores,
-  separarRama,
+  separarLado,
   unirRamaConSiguiente,
   unirTramoConAnterior,
 } from '../../core/parametrosVia/edicion';
 import { conExtensionColeccion, EXTENSION_COLECCION, leerColeccion, serializarColeccion, type ErrorFichero } from '../../core/parametrosVia/fichero';
+import { fijarNivelCambiaValores, fijarNivelTipoVia, NIVELES_TIPO_VIA, nivelTipoVia } from '../../core/parametrosVia/niveles';
 import { cambiarGrupo, duplicarGrupo, quitarGrupo, renombrarGrupo } from '../../core/parametrosVia/grupos';
 import {
   DIRECCIONES_K,
@@ -61,10 +61,16 @@ import { simboloDe, simboloK, simboloKPantografo } from './simbolo';
 type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
 type CambioColeccion = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
 
+/** Una opción del menú contextual. `marcada` señala la vigente en una lista de opciones; `confirmar` es la pregunta que se hace antes de aplicar un cambio que pierde valores. */
 interface OpcionMenu {
   texto: string;
   cambio: Cambio;
+  marcada?: boolean;
+  confirmar?: string;
 }
+
+/** Lo que puede tener un menú contextual: opciones, títulos de grupo y separadores. */
+type EntradaMenu = OpcionMenu | { titulo: string } | { separador: true };
 
 /** Tipos de fichero de los diálogos, en el idioma actual. */
 const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: [EXTENSION_COLECCION] }];
@@ -419,42 +425,41 @@ export class EditorParametrosVia implements Seccion {
     if (!boton) return;
     const { accion, param = '', criterio = '', tramo = '0' } = boton.dataset;
     const k = Number(tramo);
-    if (accion === 'dependencia') void this.alternarDependencia(param, criterio);
-    else if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
-  }
-
-  private async alternarDependencia(param: string, criterio: string): Promise<void> {
-    const p = this.grupo.parametros.find((x) => x.id === param);
-    const depende = disposicion(this.grupo).parametros.find((d) => d.parametro.id === param)?.depende.has(criterio);
-    if (!p) return;
-    if (!depende) return this.aplicar((c) => activarDependencia(c, param, criterio));
-    if (quitarDependenciaPierdeValores(this.grupo, param, criterio)) {
-      const nombre = t(`criterios.nombre.${criterio}`);
-      if (!(await this.plataforma.preguntar(t('preguntas.perderValores', { criterio: nombre, parametro: param }), t('preguntas.titulo')))) return;
-    }
-    this.aplicar((c) => quitarDependencia(c, param, criterio));
+    if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
   }
 
   // --- Menú de una celda ---
 
-  private opcionesDeCelda(param: string, camino: readonly Paso[]): OpcionMenu[] {
+  /**
+   * El menú de una celda de valor. Primero, cuántos valores tiene el parámetro según el tipo de vía (uno para las seis
+   * celdas, dos o tres), con el vigente marcado. Después, vincular el interior y el exterior de la celda (que pasan a
+   * compartir un valor) o desvincularlos, y dividir el parámetro en franjas de velocidad si todavía no las tiene.
+   */
+  private opcionesDeCelda(param: string, camino: readonly Paso[]): EntradaMenu[] {
     const p = this.grupo.parametros.find((x) => x.id === param);
     if (!p) return [];
-    return camino.flatMap((paso, i): OpcionMenu[] => {
-      if (!('rama' in paso)) return [];
-      const prefijo = camino.slice(0, i);
-      const nodo = nodoEn(p.arbol, prefijo) as NodoLista;
-      const rama = nodo.ramas[paso.rama];
-      const criterio = t(`criterios.nombre.${paso.criterio}`);
-      const opciones: OpcionMenu[] = [];
-      if (rama && rama.valores.length > 1) opciones.push({ texto: t('menu.separar', { criterio }), cambio: (c) => separarRama(c, param, prefijo, paso.rama) });
-      if (puedeUnirConSiguiente(nodo, paso.rama)) opciones.push({ texto: t('menu.unir', { criterio }), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, paso.rama) });
-      return opciones;
-    });
+    const nivel = nivelTipoVia(p);
+    const entradas: EntradaMenu[] = [{ titulo: t('menu.valoresParametro') }];
+    for (const n of NIVELES_TIPO_VIA) {
+      entradas.push({
+        texto: t(`menu.nivel.${n}`), marcada: nivel === n, cambio: (c) => fijarNivelTipoVia(c, param, n),
+        ...(nivel !== n && fijarNivelCambiaValores(this.grupo, param, n) ? { confirmar: t('preguntas.perderNivel', { parametro: param }) } : {}),
+      });
+    }
+    entradas.push({ separador: true });
+    const pasoLado = camino.findIndex((paso) => 'rama' in paso && paso.criterio === 'lado');
+    if (pasoLado === -1) {
+      entradas.push({ texto: t('menu.desvincularLado'), cambio: (c) => separarLado(c, param, camino) });
+    } else {
+      const prefijo = camino.slice(0, pasoLado);
+      if (puedeUnirConSiguiente(nodoEn(p.arbol, prefijo) as NodoLista, 0)) entradas.push({ texto: t('menu.vincularLado'), cambio: (c) => unirRamaConSiguiente(c, param, prefijo, 0) });
+    }
+    if (!dependeDe(p.arbol, 'V')) entradas.push({ texto: t('menu.franjasVelocidad'), cambio: (c) => activarDependencia(c, param, 'V') });
+    return entradas;
   }
 
   /** Dividir el tramo de velocidad de la celda en dos y, si no es el primero, unirlo con el anterior (antes eran dos botones en la celda). */
-  private opcionesDeTramo(celda: HTMLElement): OpcionMenu[] {
+  private opcionesDeTramo(celda: HTMLElement): EntradaMenu[] {
     const { param = '', criterio = '', tramo = '0' } = celda.dataset;
     const k = Number(tramo);
     const opciones: OpcionMenu[] = [{ texto: t('tabla.dividirTramo'), cambio: (c) => dividirTramo(c, param, criterio, k) }];
@@ -472,20 +477,31 @@ export class EditorParametrosVia implements Seccion {
     const opciones = tramo ? this.opcionesDeTramo(tramo) : campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
     this.cerrarMenu();
     const menu = el('div', { class: 'menu', role: 'menu' });
-    if (opciones.length === 0) menu.append(el('p', { class: 'menu-vacio' }, t('menu.ninguna')));
-    for (const opcion of opciones) {
-      const boton = el('button', { type: 'button', role: 'menuitem' }, opcion.texto);
-      boton.addEventListener('click', () => {
-        this.cerrarMenu();
-        this.aplicar(opcion.cambio);
-      });
-      menu.append(boton);
+    for (const entrada of opciones) {
+      if ('titulo' in entrada) {
+        menu.append(el('p', { class: 'menu-titulo' }, entrada.titulo));
+      } else if ('separador' in entrada) {
+        menu.append(el('hr', { class: 'menu-separador' }));
+      } else {
+        const boton = el('button', { type: 'button', role: entrada.marcada === undefined ? 'menuitem' : 'menuitemradio', 'aria-checked': entrada.marcada === undefined ? undefined : String(entrada.marcada) }, entrada.texto);
+        boton.addEventListener('click', () => {
+          this.cerrarMenu();
+          void this.aplicarOpcion(entrada);
+        });
+        menu.append(boton);
+      }
     }
     menu.style.left = `${ev.clientX}px`;
     menu.style.top = `${ev.clientY}px`;
     document.body.append(menu);
     this.menu = menu;
     menu.querySelector('button')?.focus();
+  }
+
+  /** Aplica la opción elegida; si pierde valores, antes pregunta. */
+  private async aplicarOpcion(opcion: OpcionMenu): Promise<void> {
+    if (opcion.confirmar && !(await this.plataforma.preguntar(opcion.confirmar, t('preguntas.titulo')))) return;
+    this.aplicar(opcion.cambio);
   }
 
   private cerrarMenu(): void {
@@ -532,10 +548,9 @@ export class EditorParametrosVia implements Seccion {
           ...fila.map((celda) => el('th', { colspan: celda.columnas }, t(`criterios.valores.${celda.valor}`)))))
       : [el('tr', {}, el('th', { class: 'th-descripcion', colspan: 2 }, t('tabla.descripcion')), el('th', { class: 'th-parametro' }, t('tabla.parametro')), el('th', { class: 'th-v' }), el('th', {}, ''))];
     const cuerpo = el('tbody');
-    const criterios = d.criteriosColumnas.map((x) => x.id).concat(d.criteriosTramos.map((x) => x.id));
     const ordenados = [...d.parametros].sort((a, b) => ordenEnCatalogo(a.parametro.id) - ordenEnCatalogo(b.parametro.id));
     const descripciones = this.celdasDescripcion(ordenados);
-    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, criterios, descripciones.get(dp.parametro.id) ?? []));
+    for (const dp of ordenados) cuerpo.append(...this.filasParametro(dp, columnas, descripciones.get(dp.parametro.id) ?? []));
     const anchoDe = (ancho: number) => el('col', { style: `width: ${ancho}px` });
     const columnasFijas = el('colgroup', {},
       anchoDe(ANCHO.grupo), anchoDe(ANCHO.descripcion), anchoDe(ANCHO.parametro), anchoDe(ANCHO.velocidad),
@@ -636,9 +651,9 @@ export class EditorParametrosVia implements Seccion {
     return resultado;
   }
 
-  private filasParametro(dp: DisposicionParametro, columnas: number, criterios: readonly string[], descripcion: readonly HTMLTableCellElement[]): HTMLTableRowElement[] {
+  private filasParametro(dp: DisposicionParametro, columnas: number, descripcion: readonly HTMLTableCellElement[]): HTMLTableRowElement[] {
     const id = dp.parametro.id;
-    const celdaParametro = this.celdaParametro(dp, criterios);
+    const celdaParametro = this.celdaParametro(dp);
     if (dp.problema) {
       return [el('tr', { class: 'primera' }, ...descripcion, celdaParametro, el('td', { class: 'v sin-tramos' }, t('tabla.sinTramos')),
         el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
@@ -652,25 +667,15 @@ export class EditorParametrosVia implements Seccion {
     });
   }
 
-  /** El símbolo del parámetro y, debajo, los botones de dependencia. */
-  private celdaParametro(dp: DisposicionParametro, criterios: readonly string[]): HTMLTableCellElement {
+  /** El símbolo del parámetro y su unidad. */
+  private celdaParametro(dp: DisposicionParametro): HTMLTableCellElement {
     const p = dp.parametro;
-    const chips = criterios.map((criterio) => {
-      // Etiqueta corta del botón, de las traducciones.
-      const nombre = t(`tabla.botonCriterio.${criterio}`);
-      const activo = dp.depende.has(criterio);
-      return el('button', {
-        type: 'button', class: 'chip', 'aria-pressed': activo ? 'true' : 'false', 'data-accion': 'dependencia', 'data-param': p.id, 'data-criterio': criterio,
-        title: t(activo ? 'tabla.dependeDe' : 'tabla.noDependeDe', { criterio: nombre }),
-      }, nombre);
-    });
     const unidad = definicionDe(p.id)?.unidad;
     return el('td', { class: 'parametro', rowspan: Math.max(1, dp.filas) },
       el('div', { class: 'linea-simbolo' },
         el('span'),
         el('span', { class: 'simbolo' }, simboloDe(p.id)),
-        el('span', { class: 'unidad' }, unidad ? t(`parametrosVia.unidades.${unidad}`) : '')),
-      el('div', { class: 'dependencias' }, ...chips));
+        el('span', { class: 'unidad' }, unidad ? t(`parametrosVia.unidades.${unidad}`) : '')));
   }
 
   private celdaTramo(dp: DisposicionParametro, f: number): HTMLTableCellElement {

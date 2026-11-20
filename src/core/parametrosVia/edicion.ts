@@ -191,28 +191,6 @@ function primerHijo(n: Nodo): Nodo {
   return (n as Extract<Nodo, { tramos: unknown }>).tramos[0]!;
 }
 
-function hijos(n: Nodo): Nodo[] {
-  if (esHoja(n)) return [];
-  return esNodoLista(n) ? n.ramas.map((r) => r.arbol) : n.tramos;
-}
-
-/**
- * ¿Se perderían valores al quitar la dependencia? Sí, si en algún nodo del criterio sus subárboles no son
- * todos iguales: al quitarla se conserva el primero (la primera rama o el primer tramo).
- */
-export function quitarDependenciaPierdeValores(c: GrupoParametrosVia, id: string, criterioId: string): boolean {
-  const p = parametroDe(c, id);
-  let pierde = false;
-  transformar(p.arbol, (n) => {
-    if (!esHoja(n) && n.criterio === criterioId) {
-      const [primero, ...resto] = hijos(n).map((h) => JSON.stringify(h));
-      pierde ||= resto.some((h) => h !== primero);
-    }
-    return n;
-  });
-  return pierde;
-}
-
 /** Quita la dependencia del criterio conservando, en cada nodo suyo, el primer subárbol. */
 export function quitarDependencia(c: GrupoParametrosVia, id: string, criterioId: string): GrupoParametrosVia {
   criterioFijo(criterioId);
@@ -267,6 +245,22 @@ export function separarRama(c: GrupoParametrosVia, id: string, caminoNodo: reado
     const criterio = criterioFijo(nodo.criterio).criterio as CriterioLista;
     const ramas = ordenadas([...nodo.ramas.filter((_, i) => i !== k), ...separadas], criterio);
     return { ...p, arbol: conNodoEn(p.arbol, caminoNodo, () => ({ ...nodo, ramas })) };
+  });
+}
+
+/**
+ * Desvincula el interior y el exterior de la celda a la que lleva el camino: hasta ahora compartían un valor, y pasan
+ * a tener cada uno el suyo, con una copia del valor de la celda. Solo cambia la parte del árbol que cuelga de su tipo
+ * de vía (o el árbol entero si el parámetro no depende del tipo de vía): el nodo de lado se pone por encima de la
+ * velocidad, que es su sitio en el catálogo. Falla si la celda ya distingue entre interior y exterior.
+ */
+export function separarLado(c: GrupoParametrosVia, id: string, camino: readonly Paso[]): GrupoParametrosVia {
+  const { criterio, orden } = criterioFijo('lado');
+  const prefijo = camino.filter((paso) => ordenDeCriterio(paso.criterio) < orden);
+  return conParametro(c, id, (p) => {
+    const subarbol = nodoEn(p.arbol, prefijo);
+    if (!esHoja(subarbol) && subarbol.criterio === criterio.id) throw new ErrorEdicion('ya_depende', criterio.id);
+    return { ...p, arbol: conNodoEn(p.arbol, prefijo, (n) => envolver(n, criterio, [])) };
   });
 }
 

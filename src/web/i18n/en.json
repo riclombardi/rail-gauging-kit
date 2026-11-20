@@ -64,16 +64,9 @@
     "incluido": "The upper limit belongs to this range (≤). Click to move it to the next one (<).",
     "noIncluido": "The upper limit belongs to the next range (<). Click to keep it in this one (≤).",
     "finalTramo": "Upper limit of range {n}",
-    "dependeDe": "The parameter depends on {criterio}. Click to remove the dependency.",
-    "noDependeDe": "The parameter does not depend on {criterio}. Click to add the dependency.",
     "valorDe": "Value of {parametro}",
     "mas_de_un_criterio_de_tramos": "This parameter depends on more than one range criterion and the table cannot show it.",
     "arbol_no_representable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
-    "botonCriterio": {
-      "tipo_via": "Track",
-      "lado": "Side",
-      "V": "Speed"
-    },
     "tramoFinal": "The last range always extends to infinity."
   },
   "criterios": {
@@ -91,18 +84,24 @@
     }
   },
   "menu": {
-    "separar": "Split by {criterio}",
-    "unir": "Merge with the next cell ({criterio})",
-    "ninguna": "This cell cannot be split or merged"
+    "valoresParametro": "Values for this parameter",
+    "nivel": {
+      "1": "One value for all 6 cells",
+      "2": "Two values (ballast and ballastless)",
+      "3": "Three values (other quality, good quality and ballastless)"
+    },
+    "vincularLado": "Link inside and outside (same value)",
+    "desvincularLado": "Unlink inside and outside",
+    "franjasVelocidad": "Split into speed ranges"
   },
   "preguntas": {
     "titulo": "free-rail-gauging",
-    "perderValores": "When the dependency on {criterio} is removed, parameter {parametro} keeps only the value of its first {criterio} cell. Continue?",
     "descartarCambios": "The collection has unsaved changes. Discard them?",
     "cerrar": "The collection has unsaved changes. Close without saving?",
     "si": "Yes",
     "no": "No",
-    "quitarGrupo": "Remove the group “{grupo}” with all its values?"
+    "quitarGrupo": "Remove the group “{grupo}” with all its values?",
+    "perderNivel": "When the values of parameter {parametro} are reduced, the cells that merge keep the value of the first one. Continue?"
   },
   "valores": {
     "noEsNumero": "Enter a number, with a decimal point or comma.",
