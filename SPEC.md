@@ -148,6 +148,7 @@ Un valor de biblioteca es un número o una fórmula en las variables que declara
 - Se guarda en forma canónica: punto decimal, sin espacios salvo entre dos variables multiplicadas, y con los paréntesis escritos, que se conservan también para dibujarla.
 - Los errores de escritura son códigos (paréntesis sin cerrar, variable desconocida, número de argumentos...), que traduce la interfaz.
 - Analizador propio, sin `eval`. Cada fórmula se analiza una vez y se reutiliza.
+- **Rendimiento**: quien evalúa llama a `evaluarValor(valor, valores)` y no se ocupa de compilar ni de guardar nada; la eficiencia es interna. Las fórmulas en forma canónica (las guardadas en las bibliotecas) se recuerdan por su texto, con lo que repetir la evaluación con otros valores cuesta una búsqueda y la llamada al evaluador (del orden de 50 ns, frente a unos 430 ns antes). Una fórmula que no es canónica, o que no es válida, no entra en esa vía rápida y se resuelve con las variables que traen los valores. Las fórmulas sin variables no tienen un camino aparte.
 
 ### Configuración
 

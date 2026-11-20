@@ -326,14 +326,31 @@ export function compilarFormula(texto: string, permitidas: readonly string[]): C
 }
 
 /**
+ * Evaluadores de las fórmulas en forma canónica, por su texto. Es la vía rápida de `evaluarValor`: un
+ * acierto cuesta una búsqueda por texto, sin construir la clave de `compiladas` (que obliga a ordenar
+ * las variables en cada llamada). Solo entran fórmulas que ya están en forma canónica, con los nombres
+ * exactos de las variables: el evaluador lee cada variable por su nombre y vale con cualquier
+ * `valores` que la tenga, y no depende de qué otras variables se declararon al compilar.
+ */
+const evaluadores = new Map<string, Evaluador>();
+
+/**
  * Valor numérico de un valor de biblioteca con los valores de las variables. Las fórmulas guardadas ya
  * están en forma canónica, con los nombres exactos de las variables. NaN si la fórmula no es válida o
  * usa una variable sin valor; puede dar ±Infinity (1/V con V = 0).
+ *
+ * Quien llama no tiene que compilar ni guardar nada: la función recuerda cada fórmula y las llamadas
+ * repetidas con otros valores solo pagan la búsqueda. Una fórmula que no está en forma canónica
+ * (`v` por `V`, espacios, coma decimal) o que no es válida se resuelve sin esa vía rápida.
  */
 export function evaluarValor(valor: Valor, valores: Variables): number {
   if (typeof valor === 'number') return valor;
+  const rapido = evaluadores.get(valor);
+  if (rapido) return rapido(valores);
   const compilada = compilarFormula(valor, Object.keys(valores).sort());
-  return compilada.ok ? compilada.evaluar(valores) : Number.NaN;
+  if (!compilada.ok) return Number.NaN;
+  if (compilada.canonica === valor) evaluadores.set(valor, compilada.evaluar);
+  return compilada.evaluar(valores);
 }
 
 export type LecturaValor = { ok: true; valor: Valor | null } | { ok: false; error: ErrorFormula };

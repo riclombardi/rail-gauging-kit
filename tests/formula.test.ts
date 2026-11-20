@@ -198,6 +198,36 @@ describe('valores de las celdas', () => {
     expect(evaluarValor('0.2*V+50', { R: 100 })).toBeNaN();
   });
 
+  it('evalúa la misma fórmula con valores distintos y con otras variables en el objeto', () => {
+    expect(evaluarValor('50/R-0.185+0.065*kh', { R: 250, kh: 1 })).toBeCloseTo(0.08, 12);
+    expect(evaluarValor('50/R-0.185+0.065*kh', { R: 500, kh: 0 })).toBeCloseTo(-0.085, 12);
+    expect(evaluarValor('50/R-0.185+0.065*kh', { kh: 1, R: 250, hCR: 3 })).toBeCloseTo(0.08, 12);
+  });
+
+  it('una fórmula inválida da NaN las veces que se pida y no queda como válida', () => {
+    expect(evaluarValor('2*', { V: 1 })).toBeNaN();
+    expect(evaluarValor('2*', { V: 1 })).toBeNaN();
+    expect(evaluarValor('V+Z', { V: 1 })).toBeNaN();
+    expect(evaluarValor('V+Z', { V: 1, Z: 2 })).toBe(3);
+  });
+
+  it('una variable que falta da NaN aunque la fórmula ya se haya evaluado antes', () => {
+    expect(evaluarValor('0.5*V', { V: 4 })).toBe(2);
+    expect(evaluarValor('0.5*V', { R: 4 })).toBeNaN();
+    expect(evaluarValor('0.5*V', { V: 6 })).toBe(3);
+  });
+
+  it('una fórmula sin variables se evalúa igual que con ellas', () => {
+    expect(evaluarValor('1.25*2+0.3', {})).toBeCloseTo(2.8, 12);
+    expect(evaluarValor('1.25*2+0.3', { V: 9 })).toBeCloseTo(2.8, 12);
+  });
+
+  it('una fórmula que no está en forma canónica sigue resolviendo los nombres como antes', () => {
+    expect(evaluarValor('2*v', { V: 3 })).toBe(6);
+    expect(evaluarValor('2*v', { v: 4 })).toBe(8);
+    expect(evaluarValor('2*v', { v: 4, V: 3 })).toBe(8);
+  });
+
   it('para editarla, la fórmula se enseña con coma decimal', () => {
     expect(textoDeFormula('0.2*V+max(1.5;R)')).toBe('0,2*V+max(1,5;R)');
   });
