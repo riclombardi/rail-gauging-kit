@@ -4,14 +4,15 @@
 import { compilarFormula } from '../formula';
 import { dominioKh, resolverDatos, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import type { ColeccionGalibos, TablaKh } from './modelo';
+import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
+import { usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
 /** Los problemas de las reglas del gálibo `i`. */
 export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   const g = c.galibos[i];
   if (!g) return [];
-  const { datos, kh } = g.reglas;
+  const { datos, kh, salientes } = g.reglas;
   const problemas: Problema[] = [];
 
   // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
@@ -31,13 +32,14 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   if (!resuelto.ok) {
     problemas.push({ codigo: `referencia_${resuelto.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelto.galibo });
   } else {
-    const usa = usaKh(resuelto.datos.s0);
-    if (usa && !kh) problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
-    if (!usa && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
+    const usaS0 = usaKh(resuelto.datos.s0);
+    if (usaS0 && !kh) problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
+    if (!usaS0 && !usaKhEnSalientes(salientes) && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
   }
 
   if (kh && g.tipo !== 'partes_altas') problemas.push({ codigo: 'kh_solo_partes_altas', donde: { galibo: i } });
   if (kh) problemas.push(...problemasKh(i, kh, dominioKh(g)));
+  problemas.push(...problemasSalientes(i, salientes, !!kh, resuelto.ok ? resuelto.datos.Rmin : null));
   return problemas;
 }
 
@@ -54,6 +56,31 @@ function problemasKh(i: number, kh: TablaKh, dominio: DominioKh | null): Problem
   kh.valores.forEach((valor, k) => {
     const donde = { galibo: i, horquilla: k };
     if (typeof valor === 'string' ? !compilarFormula(valor, [VARIABLE_ALTURA]).ok : !Number.isFinite(valor)) problemas.push({ codigo: 'kh_valor_no_valido', donde });
+  });
+  return problemas;
+}
+
+/**
+ * Los problemas de la tabla de salientes. `radioMinimo` es el R_min de los datos básicos (null si no se resuelven): los
+ * límites entre horquillas tienen que ser mayores que él. Una fórmula con kh necesita la tabla de k_h (`tieneKh`).
+ */
+function problemasSalientes(i: number, tabla: TablaSalientes, tieneKh: boolean, radioMinimo: number | null): Problema[] {
+  if (tabla.limites.length === 0) return [{ codigo: 'salientes_sin_limites', donde: { galibo: i } }];
+  if (tabla.filas.length !== tabla.limites.length + 1) return [{ codigo: 'salientes_numero_de_filas', donde: { galibo: i }, detalle: `${tabla.filas.length}/${tabla.limites.length + 1}` }];
+  const problemas: Problema[] = [];
+  tabla.limites.forEach((limite, k) => {
+    const donde = { galibo: i, limiteRadio: k };
+    if (!Number.isFinite(limite)) problemas.push({ codigo: 'salientes_limite_no_valido', donde });
+    else if (limite <= (radioMinimo !== null && Number.isFinite(radioMinimo) ? radioMinimo : 0)) problemas.push({ codigo: 'salientes_limite_fuera_de_rango', donde });
+    else if (k > 0 && limite <= tabla.limites[k - 1]!) problemas.push({ codigo: 'salientes_limite_no_creciente', donde });
+  });
+  tabla.filas.forEach((fila, j) => {
+    for (const curva of CURVAS) {
+      const valor = fila[curva];
+      const donde = { galibo: i, saliente: { fila: j, curva } };
+      if (typeof valor === 'string' ? !compilarFormula(valor, VARIABLES_SALIENTES).ok : !Number.isFinite(valor)) problemas.push({ codigo: 'saliente_no_valido', donde });
+      else if (usaKhEnSaliente(valor) && !tieneKh) problemas.push({ codigo: 'saliente_sin_kh', donde });
+    }
   });
   return problemas;
 }

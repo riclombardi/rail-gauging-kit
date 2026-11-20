@@ -3,7 +3,7 @@
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { CATALOGO_DATOS } from './datosBasicos';
-import { IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type ReglasGalibo, type TablaKh, type TipoGalibo } from './modelo';
+import { CURVAS, IDS_DATOS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReglasGalibo, type TablaKh, type TablaSalientes, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
 export type LecturaColeccionGalibos = { ok: true; coleccion: ColeccionGalibos } | { ok: false; errores: ErrorFichero[] };
@@ -41,12 +41,29 @@ function leerKh(l: Lector, x: unknown, ruta: string): TablaKh | null {
   return limites && valores ? { limites, valores } : null;
 }
 
+function leerFilaSalientes(l: Lector, x: unknown, ruta: string): FilaSalientes | null {
+  const o = l.objeto(x, ruta, CURVAS);
+  if (!o) return null;
+  const interior = leerValorFormula(l, o.interior, `${ruta}.interior`);
+  const exterior = leerValorFormula(l, o.exterior, `${ruta}.exterior`);
+  return interior !== null && exterior !== null ? { interior, exterior } : null;
+}
+
+function leerSalientes(l: Lector, x: unknown, ruta: string): TablaSalientes | null {
+  const o = l.objeto(x, ruta, ['limites', 'filas']);
+  if (!o) return null;
+  const limites = l.lista(o.limites, `${ruta}.limites`, (e, r) => l.numero(e, r));
+  const filas = l.lista(o.filas, `${ruta}.filas`, (e, r) => leerFilaSalientes(l, e, r));
+  return limites && filas ? { limites, filas } : null;
+}
+
 function leerReglas(l: Lector, x: unknown, ruta: string): ReglasGalibo | null {
-  const o = l.objeto(x, ruta, ['datos', 'kh']);
+  const o = l.objeto(x, ruta, ['datos', 'kh', 'salientes']);
   if (!o) return null;
   const datos = leerDatos(l, o.datos, `${ruta}.datos`);
   const kh = o.kh === undefined ? undefined : leerKh(l, o.kh, `${ruta}.kh`);
-  return datos && kh !== null ? { datos, ...(kh ? { kh } : {}) } : null;
+  const salientes = leerSalientes(l, o.salientes, `${ruta}.salientes`);
+  return datos && kh !== null && salientes ? { datos, ...(kh ? { kh } : {}), salientes } : null;
 }
 
 function leerGalibo(l: Lector, x: unknown, ruta: string): Galibo | null {

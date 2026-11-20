@@ -16,6 +16,7 @@ import { conExtensionGalibos, leerColeccionGalibos, serializarColeccionGalibos }
 import { alturaMarcada, contornoCompleto, marcas, rangoDeDibujo } from '../src/core/galibos/geometria';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
 import { CONDICIONES_ORDEN, respetaOrden, rompeOrden } from '../src/core/galibos/orden';
+import { salientesIniciales } from '../src/core/galibos/salientes';
 import { nombresDePuntos, posicionP, posicionPT, puntoDelEje, puntosCompletos, tienePuntosPPT } from '../src/core/galibos/reglas';
 import { ALTURA_DE_SEPARACION, enRango, rangoDe, RANGO_B, RANGOS_H } from '../src/core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta } from '../src/core/galibos/vista';
@@ -31,10 +32,10 @@ function coleccion(): ColeccionGalibos {
 }
 
 /**
- * Los problemas de una colección sin los de los datos básicos de las reglas (que miran las pruebas de las reglas): los
- * gálibos nuevos y varios de los de ejemplo los tienen a 0, y aquí interesan los de los puntos.
+ * Los problemas de una colección sin los de las reglas (datos básicos y salientes, que miran las pruebas de las reglas):
+ * los gálibos nuevos y varios de los de ejemplo los tienen a 0, y aquí interesan los de los puntos.
  */
-const problemas = (c: ColeccionGalibos) => problemasColeccion(c).filter((p) => p.codigo !== 'dato_no_positivo');
+const problemas = (c: ColeccionGalibos) => problemasColeccion(c).filter((p) => p.codigo !== 'dato_no_positivo' && !p.codigo.startsWith('salientes_'));
 
 const codigoDe = (f: () => unknown) => {
   try {
@@ -352,7 +353,7 @@ describe('tipo de gálibo', () => {
   it('el tipo se fija al crear el gálibo: cada gálibo nuevo es del tipo que se le da, y los de ejemplo, de partes altas', () => {
     const vacia = { ...coleccion(), galibos: [] };
     for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) {
-      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos() } });
+      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos(), salientes: salientesIniciales() } });
       expect(galiboNuevo('X', tipo).tipo).toBe(tipo);
     }
     expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);

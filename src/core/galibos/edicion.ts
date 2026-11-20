@@ -2,6 +2,7 @@
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
 import { datosNulos, esReferencia } from './datosBasicos';
+import { salientesIniciales } from './salientes';
 import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
@@ -28,6 +29,9 @@ export type CodigoEdicion =
   | 'kh_limites_minimos'
   | 'kh_solo_partes_altas'
   | 'kh_limite_fuera_de_rango'
+  | 'saliente_limite_fuera_de_rango'
+  | 'saliente_limite_fuera_de_orden'
+  | 'saliente_filas_minimas'
   | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {
@@ -88,7 +92,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string): string {
  * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
-  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos() } };
+  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(), salientes: salientesIniciales() } };
 }
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */

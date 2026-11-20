@@ -16,6 +16,7 @@ import {
 } from '../src/core/galibos/edicionReglas';
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos } from '../src/core/galibos/modelo';
+import { salientesIniciales } from '../src/core/galibos/salientes';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
@@ -29,8 +30,15 @@ function coleccion(): ColeccionGalibos {
 /** Los gálibos de ejemplo de los que aún no se conocen los datos básicos: están a 0 y se señalan. */
 const SIN_DATOS = ['G2', 'GB', 'GEA16', 'GEB16', 'GEC16', 'GHE16'];
 
+/** Los gálibos de ejemplo que tienen la tabla de salientes de la norma; en los demás (y en sus copias) está en su valor inicial y se señala. */
+const CON_SALIENTES = ['G1', 'GA'];
+
 /** Los problemas de la colección sin los datos que faltan en esos gálibos, para ver los demás. */
-const problemas = (c: ColeccionGalibos) => problemasColeccion(c).filter((p) => !(p.codigo === 'dato_no_positivo' && SIN_DATOS.includes(c.galibos[p.donde.galibo ?? -1]?.nombre ?? '')));
+const problemas = (c: ColeccionGalibos) =>
+  problemasColeccion(c).filter((p) => {
+    const nombre = c.galibos[p.donde.galibo ?? -1]?.nombre ?? '';
+    return !(p.codigo === 'dato_no_positivo' && SIN_DATOS.includes(nombre)) && !(p.codigo.startsWith('salientes_') && !CON_SALIENTES.includes(nombre));
+  });
 
 const indiceDe = (c: ColeccionGalibos, nombre: string) => c.galibos.findIndex((g) => g.nombre === nombre);
 const codigoDe = (f: () => unknown) => {
@@ -48,6 +56,11 @@ const datosDe = (c: ColeccionGalibos, nombre: string): DatosBasicos => {
   return d;
 };
 const khDe = (c: ColeccionGalibos, nombre: string) => c.galibos[indiceDe(c, nombre)]!.reglas.kh;
+/** La colección con los salientes de GA como los de G1, que no llevan kh: así solo el s0 de GA decide si tiene tabla de k_h. */
+const salientesSinKh = (c: ColeccionGalibos): ColeccionGalibos => {
+  const deG1 = c.galibos[indiceDe(c, 'G1')]!.reglas.salientes;
+  return { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GA' ? { ...g, reglas: { ...g.reglas, salientes: deG1 } } : g)) };
+};
 
 describe('datos básicos: el catálogo', () => {
   it('son trece, fijos, y sus identificadores son las claves del JSON', () => {
@@ -83,7 +96,7 @@ describe('reglas de la colección de ejemplo', () => {
 
   it('GC hace referencia a G1; los demás tienen datos propios, a 0 los que aún no se conocen', () => {
     const c = coleccion();
-    expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' } });
+    expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' }, salientes: salientesIniciales() });
     for (const nombre of SIN_DATOS) expect(datosDe(c, nombre), nombre).toEqual(datosNulos());
   });
 
@@ -102,7 +115,7 @@ describe('reglas de la colección de ejemplo', () => {
   });
 
   it('todo gálibo tiene reglas: un gálibo nuevo empieza con datos propios a 0, y el fichero las exige', () => {
-    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos() });
+    expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos(), salientes: salientesIniciales() });
     const sin = JSON.parse(TEXTO);
     delete sin.galibos[0].reglas;
     expect(leerColeccionGalibos(JSON.stringify(sin))).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].reglas', esperado: 'objeto' }] });
@@ -119,9 +132,9 @@ describe('referencias: «referencia a» otro gálibo', () => {
 
   it('solo se puede hacer referencia a un gálibo con datos propios: un destino que no existe o que es otra referencia no se resuelve', () => {
     const c = coleccion();
-    const rota = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { datos: { mismos_datos_que: 'X' } } } : g)) };
+    const rota = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'X' } } } : g)) };
     expect(resolverDatos(rota, indiceDe(rota, 'GC'))).toEqual({ ok: false, error: 'inexistente', galibo: 'X' });
-    const cadena = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { datos: { mismos_datos_que: 'G2' } } } : g)) };
+    const cadena = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'G2' } } } : g)) };
     expect(resolverDatos(cadena, indiceDe(cadena, 'GC'))).toEqual({ ok: false, error: 'no_propios', galibo: 'G1' });
     expect(problemasColeccion(cadena).filter((p) => p.codigo === 'referencia_no_propia')).toEqual([
       { codigo: 'referencia_no_propia', donde: { galibo: indiceDe(cadena, 'GC') }, detalle: 'G1' },
@@ -130,9 +143,9 @@ describe('referencias: «referencia a» otro gálibo', () => {
 
   it('una referencia a sí mismo, o un ciclo, no se resuelve: no hay datos propios a los que llegar', () => {
     const c = coleccion();
-    const a = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { datos: { mismos_datos_que: 'GC' } } } : g)) };
+    const a = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'GC' } } } : g)) };
     expect(resolverDatos(a, indiceDe(a, 'GC')).ok).toBe(false);
-    const ciclo = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { datos: { mismos_datos_que: 'GC' } } } : g)) };
+    const ciclo = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'GC' } } } : g)) };
     expect(resolverDatos(ciclo, indiceDe(ciclo, 'GC')).ok).toBe(false);
     expect(resolverDatos(ciclo, indiceDe(ciclo, 'G1')).ok).toBe(false);
   });
@@ -309,8 +322,8 @@ describe('la tabla de k_h existe si y solo si s0 lleva kh', () => {
     expect(khDe(nuevo, 'GC')).toEqual({ limites: [0.4], valores: [0, 0] });
   });
 
-  it('escribir un número, o una fórmula sin kh, en s0 quita la tabla', () => {
-    const c = coleccion();
+  it('escribir un número, o una fórmula sin kh, en s0 quita la tabla (si los salientes tampoco llevan kh)', () => {
+    const c = salientesSinKh(coleccion());
     const i = indiceDe(c, 'GA');
     expect(khDe(escribirDato(c, i, 's0', 0.4), 'GA')).toBeUndefined();
     expect(khDe(escribirDato(c, i, 's0', '0.4+0.1*2'), 'GA')).toBeUndefined();
@@ -337,9 +350,9 @@ describe('la tabla de k_h existe si y solo si s0 lleva kh', () => {
   });
 
   it('la validación señala una tabla que falta o que sobra, que no pueden darse editando pero sí en un fichero', () => {
-    const c = coleccion();
+    const c = salientesSinKh(coleccion());
     const iGA = indiceDe(c, 'GA');
-    const sinTabla = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...g, reglas: { datos: g.reglas.datos } } : g)) };
+    const sinTabla = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...g, reglas: { datos: g.reglas.datos, salientes: g.reglas.salientes } } : g)) };
     expect(problemas(sinTabla).map((p) => [p.codigo, p.donde.dato])).toEqual([['s0_sin_kh', 's0']]);
     const iG1 = indiceDe(c, 'G1');
     const deMas = { ...c, galibos: c.galibos.map((g, k) => (k === iG1 ? { ...g, reglas: { ...g.reglas, kh: { limites: [3], valores: [0, 1] } } } : g)) };
@@ -393,17 +406,17 @@ describe('problemas de las reglas', () => {
     const delNuevo = problemasColeccion(nuevo).filter((p) => p.donde.galibo === i && p.codigo === 'dato_no_positivo');
     expect(delNuevo).toHaveLength(13);
     expect(delNuevo.map((p) => p.donde.dato)).toEqual([...IDS_DATOS]);
-    const gc = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { datos: { ...datosDe(c, 'G1'), Ic: -1 } } } : g)) };
+    const gc = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'G1' ? { ...g, reglas: { ...g.reglas, datos: { ...datosDe(c, 'G1'), Ic: -1 } } } : g)) };
     expect(problemas(gc).map((p) => [p.codigo, p.donde.galibo, p.donde.dato])).toEqual([['dato_no_positivo', indiceDe(gc, 'G1'), 'Ic']]);
   });
 
   it('señala una fórmula que no se lee, un límite que no crece y un valor de horquilla que no vale', () => {
-    const c = coleccion();
+    const c = salientesSinKh(coleccion());
     const i = indiceDe(c, 'GA');
     const mal = {
       ...c,
       galibos: c.galibos.map((g, k) =>
-        k === i ? { ...g, reglas: { datos: { ...datosDe(c, 'GA'), s0: '0.4-(' }, kh: { limites: [3.88, 3.25], valores: [0, 'kh+1', Number.NaN] } } } : g,
+        k === i ? { ...g, reglas: { ...g.reglas, datos: { ...datosDe(c, 'GA'), s0: '0.4-(' }, kh: { limites: [3.88, 3.25], valores: [0, 'kh+1', Number.NaN] } } } : g,
       ),
     };
     expect(problemas(mal).map((p) => [p.codigo, p.donde.dato ?? p.donde.limite ?? p.donde.horquilla])).toEqual([
@@ -477,7 +490,7 @@ describe('dominio de la tabla de k_h', () => {
   it('solo los gálibos de partes altas tienen tabla de k_h: una tabla en otro tipo se señala', () => {
     const bajas = anadirGalibo(c, 'bajo', 'partes_bajas');
     const i = bajas.galibos.length - 1;
-    const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { datos: datosDe(c, 'G1'), kh: { limites: [0.2], valores: [0, 1] } } } : g)) };
+    const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, datos: datosDe(c, 'G1'), kh: { limites: [0.2], valores: [0, 1] } } } : g)) };
     expect(problemas(conKh).map((p) => p.codigo)).toContain('kh_solo_partes_altas');
     expect(codigoDe(() => escribirLimiteKh(conKh, i, 0, 0.3))).toBe('kh_solo_partes_altas');
   });

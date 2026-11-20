@@ -1,12 +1,14 @@
 // Panel de las reglas asociadas a un gálibo, debajo de su dibujo y su tabla de puntos (SPEC.md, sección 6): de dónde
 // salen sus datos básicos (propios o una referencia a otro gálibo, que se elige en un segundo desplegable), la tabla
-// de esos datos, y la tabla de k_h con sus horquillas de altura, que solo se ve si el s0 lleva kh. No sabe de ficheros ni de historial: cada gesto llama a una edición del
+// de esos datos, la tabla de k_h con sus horquillas de altura, que solo se ve si algún valor lleva kh, y la tabla de
+// salientes laterales con sus horquillas de radio y la nota del saliente por sobreancho de vía. No sabe de ficheros ni de historial: cada gesto llama a una edición del
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
 import { dominioKh, resolverDatos } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
+import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, quitarFilaSalientes } from '../../core/galibos/edicionSalientes';
 import {
   anadirHorquillaKh,
   escribirDato,
@@ -17,11 +19,12 @@ import {
   usarDatosDe,
   usarDatosPropios,
 } from '../../core/galibos/edicionReglas';
-import type { ColeccionGalibos, IdDato, Galibo } from '../../core/galibos/modelo';
+import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo } from '../../core/galibos/modelo';
+import { VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
 import type { Problema } from '../../core/galibos/validacion';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
-import { simboloMath } from '../parametrosVia/simbolo';
+import { formulaSobreancho, simboloMath } from '../parametrosVia/simbolo';
 
 type Cambio = (c: ColeccionGalibos, i: number) => ColeccionGalibos;
 
@@ -81,7 +84,7 @@ export class PanelReglas {
     this.pintarOrigen();
     vaciar(this.cuerpo);
     const kh = this.contenidoKh();
-    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []));
+    this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), this.contenidoSalientes());
   }
 
   // --- Origen de los datos ---
@@ -215,6 +218,65 @@ export class PanelReglas {
         el('tbody', {}, ...filas)));
   }
 
+  // --- Tabla de salientes ---
+
+  /** La tabla de salientes laterales, con sus botones, y a su derecha la nota del saliente por sobreancho de vía, cuya fórmula es fija. */
+  private contenidoSalientes(): HTMLElement {
+    return el('div', { class: 'bloque-salientes' },
+      el('div', { class: 'tabla-con-botones' }, this.botonesSalientes(), this.tablaSalientes()),
+      el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), ' ', formulaSobreancho(), '.'));
+  }
+
+  private botonesSalientes(): HTMLElement {
+    const { limites } = this.galibo.reglas.salientes;
+    return el('div', { class: 'botones-puntos' },
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir-fila-saliente', title: t('reglas.salientes.anadir'), 'aria-label': t('reglas.salientes.anadir') }, '+'),
+      el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar-fila-saliente', disabled: limites.length <= 1, title: t('reglas.salientes.quitar'), 'aria-label': t('reglas.salientes.quitar') }, '−'));
+  }
+
+  /**
+   * Una fila por horquilla de radio, de la de mayor radio (hasta infinito) a la de menor, como en la norma: `∞ ≥ R ≥ 250`,
+   * `250 > R ≥ 150`. El límite se edita en la fila en que es el inferior, y el extremo de abajo es el R_min de los datos básicos.
+   */
+  private tablaSalientes(): HTMLElement {
+    const { limites, filas } = this.galibo.reglas.salientes;
+    const n = limites.length;
+    const radio = () => simboloMath('R', '', VARIABLE_RADIO);
+    const datos = resolverDatos(this.coleccion, this.indice);
+    const minimo = datos.ok ? numero(datos.datos.Rmin) : '—';
+    const limite = (k: number) => {
+      const problema = this.problemas.find((p) => p.donde.limiteRadio === k);
+      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+        el('input', {
+          type: 'text', inputmode: 'decimal', size: 5, value: numero(limites[k]!), 'data-accion': 'limite-saliente', 'data-k': k, 'data-foco': `r:limiteR:${k}`,
+          'aria-label': t('reglas.salientes.limite', { n: k + 1 }),
+        }));
+    };
+    const condicion = (j: number): (Node | string)[] => {
+      const arriba = j === n ? '∞ ≥ ' : `${numero(limites[j]!)} > `;
+      return [arriba, radio(), ' ≥ ', j === 0 ? minimo : limite(j - 1)];
+    };
+    const celda = (j: number, curva: Curva) => {
+      const valor = filas[j]![curva];
+      const problema = this.problemas.find((p) => p.donde.saliente?.fila === j && p.donde.saliente.curva === curva);
+      return el('td', { class: `valor${problema ? ' invalida' : ''}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+        el('input', {
+          type: 'text', size: 16, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), 'data-accion': 'saliente', 'data-fila': j, 'data-curva': curva, 'data-foco': `r:saliente:${j}:${curva}`,
+          'aria-label': t('reglas.salientes.valorCelda', { curva: t(`reglas.salientes.${curva}`), n: j + 1 }),
+        }));
+    };
+    const cuerpo = Array.from({ length: n + 1 }, (_, orden) => {
+      const j = n - orden;
+      return el('tr', {}, el('td', { class: 'condicion-kh' }, ...condicion(j)), ...CURVAS.map((curva) => celda(j, curva)));
+    });
+    const simbolo = (curva: Curva) => (curva === 'interior' ? simboloMath('S', 'R,i', 'S_R,i') : simboloMath('S', 'R,a', 'S_R,a'));
+    return el('div', { class: 'marco-tabla marco-salientes' },
+      el('table', { class: 'tabla-parametros tabla-salientes', 'aria-label': t('reglas.salientes.tabla') },
+        el('colgroup', {}, el('col', { style: 'width: 130px' }), el('col', {}), el('col', {})),
+        el('thead', {}, el('tr', {}, el('th', {}, t('reglas.salientes.radio'), ' ', radio()), ...CURVAS.map((curva) => el('th', {}, t(`reglas.salientes.${curva}`), ' ', simbolo(curva))))),
+        el('tbody', {}, ...cuerpo)));
+  }
+
   // --- Eventos ---
 
   private alCambiar(destino: HTMLElement): void {
@@ -229,6 +291,8 @@ export class PanelReglas {
     if (accion === 'dato') this.alEscribirDato(destino, destino.dataset.dato as IdDato);
     else if (accion === 'limite-kh') this.alEscribirLimite(destino, Number(destino.dataset.k));
     else if (accion === 'valor-kh') this.alEscribirValorKh(destino, Number(destino.dataset.k));
+    else if (accion === 'limite-saliente') this.alEscribirLimiteSaliente(destino, Number(destino.dataset.k));
+    else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva);
   }
 
   /** «Datos propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
@@ -285,9 +349,21 @@ export class PanelReglas {
     if (valor !== null) this.acciones.aplicar((c, i) => escribirValorKh(c, i, k, valor));
   }
 
+  private alEscribirLimiteSaliente(campo: HTMLInputElement, k: number): void {
+    const valor = this.leerNumeroDe(campo);
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirLimiteSaliente(c, i, k, valor));
+  }
+
+  private alEscribirSaliente(campo: HTMLInputElement, fila: number, curva: Curva): void {
+    const valor = this.leerValorDe(campo, VARIABLES_SALIENTES);
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirSaliente(c, i, fila, curva, valor));
+  }
+
   private alPulsar(destino: HTMLElement): void {
     const accion = destino.closest<HTMLButtonElement>('button[data-accion]')?.dataset.accion;
     if (accion === 'anadir-horquilla') this.acciones.aplicar((c, i) => anadirHorquillaKh(c, i));
     else if (accion === 'quitar-horquilla') this.acciones.aplicar((c, i) => quitarHorquillaKh(c, i));
+    else if (accion === 'anadir-fila-saliente') this.acciones.aplicar((c, i) => anadirFilaSalientes(c, i));
+    else if (accion === 'quitar-fila-saliente') this.acciones.aplicar((c, i) => quitarFilaSalientes(c, i));
   }
 }

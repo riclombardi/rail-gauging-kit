@@ -47,3 +47,15 @@ export function simboloKPantografo(): HTMLElement {
   math.setAttribute('aria-label', "k'");
   return el('span', { class: 'simbolo-parametro' }, math);
 }
+
+/** S_l = [l − l_nom]₍>0₎ / 2: el saliente lateral por sobreancho de vía, que tiene la misma fórmula en todos los gálibos. */
+export function formulaSobreancho(): HTMLElement {
+  const subindice = (base: string, indice: string) => mathml('msub', undefined, mathml('mi', base), cursiva(indice));
+  const diferencia = mathml('mrow', undefined, mathml('mo', '['), mathml('mi', 'l'), mathml('mo', '−'), subindice('l', 'nom'), mathml('mo', ']'));
+  const positiva = mathml('msub', undefined, diferencia, mathml('mrow', undefined, mathml('mo', '>'), mathml('mn', '0')));
+  const cociente = mathml('mfrac', undefined, positiva, mathml('mn', '2'));
+  const math = mathml('math', undefined, mathml('mrow', undefined, subindice('S', 'l'), mathml('mo', '='), cociente));
+  math.setAttribute('displaystyle', 'true');
+  math.setAttribute('aria-label', 'S_l = [l − l_nom]>0 / 2');
+  return el('span', { class: 'simbolo-parametro' }, math);
+}

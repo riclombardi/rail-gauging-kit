@@ -288,10 +288,17 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .ayuda-error { color: var(--aviso); }
 .bloque-kh { display: grid; gap: 6px; width: 380px; max-width: 100%; }
 .activar-kh { display: inline-flex; align-items: center; gap: 4px; }
-.marco-kh { justify-self: stretch; }
-.tabla-kh { width: 100%; }
-.tabla-kh td.condicion-kh { white-space: nowrap; font-size: 13px; padding: 2px 8px; }
-.tabla-kh td.valor input { font-size: 13px; padding: 6px 4px; text-align: left; }
+.marco-kh, .marco-salientes { justify-self: stretch; }
+.tabla-kh, .tabla-salientes { width: 100%; }
+.tabla-kh td.condicion-kh, .tabla-salientes td.condicion-kh { white-space: nowrap; font-size: 13px; padding: 2px 8px; }
+.tabla-kh td.valor input, .tabla-salientes td.valor input { font-size: 13px; padding: 6px 4px; text-align: left; }
+.tabla-salientes th { padding: 4px 6px; font-size: 14px; }
+/* La tabla de salientes y, a su derecha, la nota del saliente por sobreancho de vía, que tiene una fórmula fija. */
+.bloque-salientes { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
+.tabla-con-botones { display: grid; gap: 6px; width: 600px; max-width: 100%; }
+.nota-salientes { flex: 1 1 190px; margin: 36px 0 0; font-size: 13px; color: var(--suave); }
+.nota-salientes math { font-size: 1.5em; }
+select[hidden] { display: none; }
 .limite-kh input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
 .limite-kh.invalida input { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
 

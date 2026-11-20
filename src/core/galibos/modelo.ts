@@ -60,10 +60,31 @@ export interface TablaKh {
   valores: Valor[];
 }
 
+/** Los dos lados de una curva de la vía, de los que la tabla de salientes da cada fórmula. */
+export const CURVAS = ['interior', 'exterior'] as const;
+export type Curva = (typeof CURVAS)[number];
+
+/** Una fila de la tabla de salientes: la fórmula del saliente en la curva interior y en la exterior. */
+export type FilaSalientes = { [C in Curva]: Valor };
+
+/**
+ * La tabla de salientes laterales por la curva (S_R,i y S_R,a): sus fórmulas dependen del radio R, que se divide en
+ * horquillas como la altura en la tabla de k_h. `limites` son los extremos de las horquillas, crecientes, y cada uno
+ * pertenece a la horquilla de arriba (`R ≥ límite`); `filas` tiene una más que límites, de la horquilla de menor
+ * radio a la de mayor (que llega hasta infinito). Cada valor es un número o una fórmula (en forma canónica) cuyas
+ * únicas variables posibles son `R` y `kh`. El saliente por sobreancho de vía no se guarda: su fórmula es fija.
+ */
+export interface TablaSalientes {
+  limites: number[];
+  filas: FilaSalientes[];
+}
+
 export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
-  /** La tabla de k_h: solo la hay si el s0 de los datos, propios o a los que se refiere, lleva k_h. */
+  /** La tabla de k_h: solo la hay si el s0 de los datos, o algún saliente, lleva k_h. */
   kh?: TablaKh;
+  /** La tabla de salientes laterales, propia de cada gálibo. */
+  salientes: TablaSalientes;
 }
 
 /** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, que siempre tiene. */

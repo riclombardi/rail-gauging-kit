@@ -4,8 +4,8 @@
 // validación), salvo lo que no se puede ni escribir: un dato que no es un número positivo, una fórmula que no se lee o
 // unos límites que no están en su sitio.
 //
-// La tabla de k_h no se activa ni se quita a mano: existe si y solo si el `s0` de los datos de un gálibo lleva k_h, y
-// las ediciones que pueden cambiar eso la crean o la quitan (`normalizarKh`).
+// La tabla de k_h no se activa ni se quita a mano: existe si y solo si el `s0` de los datos de un gálibo, o alguna
+// fórmula de sus salientes, lleva k_h, y las ediciones que pueden cambiar eso la crean o la quitan (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
 import { dominioKh, resolverDatos } from './cinematica';
 import { datosNulos, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
@@ -13,6 +13,7 @@ import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos, type Galibo, type IdDato, type ReglasGalibo, type TablaKh } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
 import { tienePuntosPPT } from './reglas';
+import { usaKhEnSalientes } from './salientes';
 
 function khDe(g: Galibo): TablaKh {
   const kh = g.reglas.kh;
@@ -33,16 +34,16 @@ function khInicial(): TablaKh {
 }
 
 /**
- * Pone las tablas de k_h de la colección de acuerdo con los s0: un gálibo cuyo s0 (propio o el de aquel al que se
- * refiere) lleva k_h tiene tabla, y si no lo lleva, no. Una referencia que no se resuelve no toca la tabla.
+ * Pone las tablas de k_h de la colección de acuerdo con las fórmulas: un gálibo cuyo s0 (propio o el de aquel al que se
+ * refiere) o alguno de cuyos salientes lleva k_h tiene tabla, y si no, no. Una referencia que no se resuelve no toca la tabla.
  */
-function normalizarKh(c: ColeccionGalibos): ColeccionGalibos {
+export function normalizarKh(c: ColeccionGalibos): ColeccionGalibos {
   return {
     ...c,
     galibos: c.galibos.map((g, i) => {
       const resuelto = resolverDatos(c, i);
       if (!resuelto.ok) return g;
-      const usa = usaKh(resuelto.datos.s0);
+      const usa = usaKh(resuelto.datos.s0) || usaKhEnSalientes(g.reglas.salientes);
       if (usa && !g.reglas.kh && tienePuntosPPT(g.tipo)) return { ...g, reglas: { ...g.reglas, kh: khInicial() } };
       if (!usa && g.reglas.kh) {
         const { kh: _, ...reglas } = g.reglas;

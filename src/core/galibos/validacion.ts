@@ -3,7 +3,7 @@
 import { PUNTOS_MINIMOS } from './edicion';
 import { rompeOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
-import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo, type IdDato } from './modelo';
+import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Curva, type Galibo, type IdDato } from './modelo';
 import { problemasReglas } from './validacionReglas';
 
 export type CodigoProblema =
@@ -29,7 +29,14 @@ export type CodigoProblema =
   | 'kh_limite_no_creciente'
   | 'kh_valor_no_valido'
   | 'kh_solo_partes_altas'
-  | 'kh_limite_fuera_de_rango';
+  | 'kh_limite_fuera_de_rango'
+  | 'salientes_sin_limites'
+  | 'salientes_numero_de_filas'
+  | 'salientes_limite_no_valido'
+  | 'salientes_limite_no_creciente'
+  | 'salientes_limite_fuera_de_rango'
+  | 'saliente_no_valido'
+  | 'saliente_sin_kh';
 
 export interface Ubicacion {
   /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */
@@ -43,6 +50,10 @@ export interface Ubicacion {
   limite?: number;
   /** La horquilla de la tabla de k_h, si el problema es de una. */
   horquilla?: number;
+  /** El límite entre horquillas de radio de la tabla de salientes, si el problema es de uno. */
+  limiteRadio?: number;
+  /** La celda de la tabla de salientes, si el problema es de una: su fila (la horquilla de radio) y la curva. */
+  saliente?: { fila: number; curva: Curva };
 }
 
 export interface Problema {
@@ -70,7 +81,7 @@ function problemasPunto(g: Galibo, i: number): Problema[] {
   return problemas;
 }
 
-/** Problemas de las reglas que el editor señala en la propia celda de la tabla de datos o de k_h. */
+/** Problemas de las reglas que el editor señala en la propia celda de la tabla de datos, de k_h o de salientes. */
 export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>([
   'dato_no_valido',
   'dato_no_positivo',
@@ -80,6 +91,11 @@ export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoPr
   'kh_limite_no_creciente',
   'kh_limite_fuera_de_rango',
   'kh_valor_no_valido',
+  'salientes_limite_no_valido',
+  'salientes_limite_no_creciente',
+  'salientes_limite_fuera_de_rango',
+  'saliente_no_valido',
+  'saliente_sin_kh',
 ]);
 
 /** Problemas de un gálibo, que está en la posición `i` de su colección. */

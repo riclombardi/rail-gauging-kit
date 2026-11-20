@@ -277,7 +277,10 @@
     "kh_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
     "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
-    "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}."
+    "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}.",
+    "saliente_limite_fuera_de_rango": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
+    "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
+    "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -302,7 +305,14 @@
     "kh_solo_partes_altas": "Solo los gálibos de partes altas tienen tabla de k_h.",
     "kh_limite_fuera_de_rango": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {rango}.",
     "referencia_no_propia": "El gálibo «{detalle}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
-    "kh_sin_uso": "Hay una tabla de k_h pero el s0 no lleva kh."
+    "kh_sin_uso": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
+    "salientes_sin_limites": "La tabla de salientes necesita al menos un límite.",
+    "salientes_numero_de_filas": "La tabla de salientes necesita una fila más que límites ({detalle}).",
+    "salientes_limite_no_valido": "Hay un límite de la tabla de salientes que no es un número.",
+    "salientes_limite_no_creciente": "Un límite de la tabla de salientes no es mayor que el anterior.",
+    "salientes_limite_fuera_de_rango": "Un límite de la tabla de salientes no es mayor que R_min, el radio mínimo de los datos básicos.",
+    "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
+    "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h."
   },
   "reglas": {
     "titulo": "Reglas asociadas",
@@ -327,7 +337,18 @@
     "referencia": "Referencia a",
     "galiboReferido": "Gálibo al que se hace referencia",
     "sinReferibles": "No hay otro gálibo con datos propios al que hacer referencia, o algún gálibo hace referencia a este.",
-    "referenciaNoValida": "«{galibo}» (no existe o no tiene datos propios)"
+    "referenciaNoValida": "«{galibo}» (no existe o no tiene datos propios)",
+    "salientes": {
+      "tabla": "Salientes laterales por la curva",
+      "anadir": "Añadir una horquilla de radio por arriba",
+      "quitar": "Quitar la horquilla de radio de arriba",
+      "radio": "Radio",
+      "interior": "Interior de la curva",
+      "exterior": "Exterior de la curva",
+      "limite": "Límite entre horquillas de radio: {n}",
+      "valorCelda": "Saliente, {curva}, horquilla {n}",
+      "sobreancho": "El saliente por sobreancho de vía es siempre"
+    }
   },
   "formulas": {
     "fin_inesperado": "La fórmula está incompleta.",

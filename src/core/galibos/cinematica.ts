@@ -2,9 +2,10 @@
 // de k_h a una altura y el de s0. Funciones puras.
 import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import type { ColeccionGalibos, DatosBasicos, Galibo, TablaKh } from './modelo';
+import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, TablaKh, TablaSalientes } from './modelo';
 import { ALTURA_DE_SEPARACION } from './rangos';
 import { puntoDelEje, tienePuntosPPT } from './reglas';
+import { VARIABLE_RADIO } from './salientes';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
 export type ErrorReferencia = 'inexistente' | 'no_propios';
@@ -59,4 +60,22 @@ export function valorKh(kh: TablaKh, hCR: number): number {
 export function valorS0(datos: DatosBasicos, kh: TablaKh | undefined, hCR: number): number {
   if (typeof datos.s0 === 'number') return datos.s0;
   return kh ? evaluarValor(datos.s0, { [VARIABLE_KH]: valorKh(kh, hCR) }) : Number.NaN;
+}
+
+/**
+ * El saliente lateral por la curva (S_R,i o S_R,a) a un radio R: la fórmula de la horquilla de la tabla a la que
+ * pertenece R, con R y con el k_h de la tabla a la altura h_CR. NaN si la fórmula no es válida o hace falta k_h y no hay tabla.
+ */
+export function valorSaliente(tabla: TablaSalientes, kh: TablaKh | undefined, curva: Curva, radio: number, hCR: number): number {
+  const fila = tabla.filas[horquillaDe(tabla.limites, radio)];
+  if (!fila) return Number.NaN;
+  return evaluarValor(fila[curva], { [VARIABLE_RADIO]: radio, [VARIABLE_KH]: kh ? valorKh(kh, hCR) : Number.NaN });
+}
+
+/**
+ * El saliente por sobreancho de vía, S_l = [l − l_nom]₍>0₎ / 2: la parte positiva de la diferencia entre el ancho de vía
+ * l y el nominal, repartida a cada lado. Su fórmula es la misma para todos los gálibos y no se guarda en las reglas.
+ */
+export function salienteSobreancho(l: number, lnom: number): number {
+  return Math.max(l - lnom, 0) / 2;
 }

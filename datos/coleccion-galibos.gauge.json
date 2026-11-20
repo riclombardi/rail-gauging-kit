@@ -49,6 +49,21 @@
           "lmax": 1.465,
           "Rmin": 150,
           "Rvmin": 500
+        },
+        "salientes": {
+          "limites": [
+            250
+          ],
+          "filas": [
+            {
+              "interior": "50/R-0.185",
+              "exterior": "60/R-0.225"
+            },
+            {
+              "interior": "3.75/R",
+              "exterior": "3.75/R"
+            }
+          ]
         }
       }
     },
@@ -96,6 +111,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -158,6 +188,21 @@
             "(hCR-3.25)/0.63",
             1
           ]
+        },
+        "salientes": {
+          "limites": [
+            250
+          ],
+          "filas": [
+            {
+              "interior": "50/R-0.185+0.065*kh",
+              "exterior": "60/R-0.225+kh*(0.105-10/R)"
+            },
+            {
+              "interior": "3.75/R+16.25*kh/R",
+              "exterior": "3.75/R+16.25*kh/R"
+            }
+          ]
         }
       }
     },
@@ -205,6 +250,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -236,6 +296,21 @@
       "reglas": {
         "datos": {
           "mismos_datos_que": "G1"
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -287,6 +362,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -338,6 +428,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -381,6 +486,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     },
@@ -440,6 +560,21 @@
           "lmax": 0,
           "Rmin": 0,
           "Rvmin": 0
+        },
+        "salientes": {
+          "limites": [
+            0
+          ],
+          "filas": [
+            {
+              "interior": 0,
+              "exterior": 0
+            },
+            {
+              "interior": 0,
+              "exterior": 0
+            }
+          ]
         }
       }
     }
