@@ -81,16 +81,31 @@ Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la par
 
 ## Publicación
 
-- **Versiones de prueba**: se compilan en una sesión en la nube del entorno «free-rail-gauging», desde Linux y sin gastar minutos de GitHub Actions. Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra. Los pasos:
-  1. `git pull` de `main`, o de la rama que diga el usuario.
-  2. Subir el tercer número de la versión (ver **Numeración**) en los cuatro ficheros, y hacer commit.
+### Numeración
+
+La versión son **tres números** (`0.2.1285`), los que admiten Cargo, npm, Tauri y el instalador de Windows.
+
+1. **Primero**: siempre 0 hasta que haya una versión estable. Lo cambia solo el usuario.
+2. **Segundo**: hitos mayores de funcionalidad (de 0.2.x a 0.3.0). Lo cambia solo el usuario, con su autorización expresa.
+3. **Tercero**: **sube en cada compilación**, sea local o de GitHub, sin que el usuario lo pida, y nunca se compila dos veces con el mismo número. Así el instalador reconoce que instala una versión más nueva que la instalada. Cada número admite hasta 65535 (límite del instalador), así que no hay problema de longitud.
+
+La versión es la misma en cinco ficheros: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (la entrada de `free-rail-gauging`), `package.json` y `package-lock.json` (dos veces). `tests/version.test.ts` falla si no coinciden. Cada compilación sube el número, hace commit y push a `main`, para que el repositorio en línea diga en qué versión se está. Como el tercer número sube con las compilaciones locales y solo algunas se publican, las releases de GitHub tienen saltos (0.2.5, luego 0.2.9): es normal.
+
+### Dos modos de compilar
+
+Se compila en una sesión en la nube del entorno «free-rail-gauging». Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra.
+
+- **Modo local** (el de por defecto cuando el usuario dice «compila»): crea el instalador aquí, desde Linux, sin gastar minutos de GitHub Actions y sin publicar nada.
+  1. `git pull` de `main`.
+  2. Subir el tercer número en los cinco ficheros, y hacer commit y push a `main`. Este push no lanza ningún workflow.
   3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `FreeRailGauging-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
-  4. Enviar el `.exe` al usuario, sin comprimir, con su versión y su suma SHA-256.
-  Si falla algo que no sea rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows.
-- **Versiones publicadas**: `.github/workflows/app.yml` comprueba la versión en Linux y solo si `src-tauri/tauri.conf.json` tiene una versión aún no publicada compila en Windows (tras pasar las pruebas) y crea la pre-release `app-vX.Y.Z`. Se lanza al subir a `main` o a mano.
-- **Numeración.** **Cada compilación lleva un número de versión nuevo**: se sube siempre el tercero (0.2.0, 0.2.1, 0.2.2... hasta 0.2.XXX si hace falta), sin que el usuario tenga que pedirlo, y nunca se compila dos veces con el mismo número. Lo único que necesita su autorización expresa es cambiar el segundo número (pasar a 0.3.0, por ejemplo).
-- La versión se sube en `tauri.conf.json`, `Cargo.toml` y `package.json` (y en `Cargo.lock`), y se hace commit en `main`. Como `app.yml` compila y publica en Windows cada versión nueva que llega a `main`, subir ese commit lanza también ese workflow; el usuario debe saberlo.
-- Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente.
+  4. Enviar el `.exe` al usuario, sin comprimir, con su versión y su suma SHA-256. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
+- **Modo GitHub** (solo cuando el usuario diga «publica», «sube a GitHub» o similar): publica una release desde GitHub Actions.
+  1. Los pasos 1 y 2 del modo local.
+  2. Lanzar el workflow `Aplicación` (`.github/workflows/app.yml`) con la herramienta de Actions de la sesión. Solo se lanza a mano, no al subir a `main`. Compila en Windows (unos 10 minutos, que cuentan doble en la cuota de minutos), pasa las pruebas y crea la pre-release `app-vX.Y.Z` con el instalador y su SHA-256 en la descripción.
+  3. Esperar a que termine, comprobando la ejecución cada pocos minutos, y decir al usuario el resultado y el enlace de la release. En este modo la sesión no puede adjuntar el `.exe`: lo descarga el usuario de la release.
+
+Si algo falla y no es rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente: la release la crea el workflow.
 
 ## Git
 

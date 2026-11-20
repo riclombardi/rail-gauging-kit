@@ -1,22 +1,10 @@
 # Compila free-rail-gauging en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
 # cuando la versión de src-tauri/tauri.conf.json aún no está publicada. Antes pasa las pruebas.
-# Se lanza al subir a main o a mano (pestaña Actions). Las versiones de prueba de la rama de trabajo se
-# compilan en la sesión con cargo-xwin, sin gastar minutos (CLAUDE.md, «Publicación»).
+# Solo se lanza a mano (pestaña Actions, o desde una sesión de Claude): no al subir a main, porque cada
+# compilación sube la versión en main y las locales no se publican (CLAUDE.md, «Publicación»).
 name: Aplicación
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'src-tauri/**'
-      - 'datos/**'
-      - 'tests/**'
-      - 'index.html'
-      - 'vite.config.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/app.yml'
   workflow_dispatch:
 
 permissions:
