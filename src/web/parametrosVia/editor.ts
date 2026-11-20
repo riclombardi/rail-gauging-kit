@@ -12,7 +12,8 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
  * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
  * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
  */
-const ANCHO = { grupo: 150, descripcion: 110, parametro: 160, velocidad: 164, valor: 83 } as const; // 5/6 de los 100 px de antes
+// grupo: 4/5 de los 150 px de antes; velocidad: sin los botones de dividir y unir, que están en el menú contextual del tramo; valor: 5/6 de los 100 px de antes.
+const ANCHO = { grupo: 120, descripcion: 110, parametro: 160, velocidad: 118, valor: 83 } as const;
 /** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
 const ANCHO_SEGURIDAD = { descripcion: 190, simbolo: 90, direccion: 84, valor: 104, descripcionPantografo: 170 } as const;
 import {
@@ -420,8 +421,6 @@ export class EditorParametrosVia implements Seccion {
     const k = Number(tramo);
     if (accion === 'dependencia') void this.alternarDependencia(param, criterio);
     else if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
-    else if (accion === 'dividir') this.aplicar((c) => dividirTramo(c, param, criterio, k));
-    else if (accion === 'unirTramo') this.aplicar((c) => unirTramoConAnterior(c, param, criterio, k));
   }
 
   private async alternarDependencia(param: string, criterio: string): Promise<void> {
@@ -454,12 +453,23 @@ export class EditorParametrosVia implements Seccion {
     });
   }
 
+  /** Dividir el tramo de velocidad de la celda en dos y, si no es el primero, unirlo con el anterior (antes eran dos botones en la celda). */
+  private opcionesDeTramo(celda: HTMLElement): OpcionMenu[] {
+    const { param = '', criterio = '', tramo = '0' } = celda.dataset;
+    const k = Number(tramo);
+    const opciones: OpcionMenu[] = [{ texto: t('tabla.dividirTramo'), cambio: (c) => dividirTramo(c, param, criterio, k) }];
+    if (k > 0) opciones.push({ texto: t('tabla.unirTramo'), cambio: (c) => unirTramoConAnterior(c, param, criterio, k) });
+    return opciones;
+  }
+
   private alMenuContextual(ev: MouseEvent): void {
-    const celda = (ev.target as HTMLElement).closest<HTMLElement>('td.valor');
-    if (!celda) return;
+    const destino = ev.target as HTMLElement;
+    const tramo = destino.closest<HTMLElement>('td.v[data-param]');
+    const celda = destino.closest<HTMLElement>('td.valor');
+    if (!tramo && !celda) return;
     ev.preventDefault();
-    const campo = celda.querySelector<HTMLInputElement>('input');
-    const opciones = campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
+    const campo = celda?.querySelector<HTMLInputElement>('input');
+    const opciones = tramo ? this.opcionesDeTramo(tramo) : campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
     this.cerrarMenu();
     const menu = el('div', { class: 'menu', role: 'menu' });
     if (opciones.length === 0) menu.append(el('p', { class: 'menu-vacio' }, t('menu.ninguna')));
@@ -678,15 +688,12 @@ export class EditorParametrosVia implements Seccion {
         }),
       ];
     const conProblema = this.tramosConProblemas.has(`${dp.parametro.id}|${criterio}|${f}`);
-    return el('td', { class: `v${conProblema ? ' invalida' : ''}` },
+    return el('td', { class: `v${conProblema ? ' invalida' : ''}`, ...datos },
       el('div', { class: 'intervalo' },
         el('span', { class: 'num' }, numero(tramo.desde)),
         el('span', { class: 'op' }, tramo.desdeIncluido ? '≤' : '<'),
         el('span', { class: 'variable' }, criterio),
-        ...final,
-        el('span', { class: 'acciones-tramo' },
-          el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'dividir', title: t('tabla.dividirTramo'), 'aria-label': t('tabla.dividirTramo'), ...datos }, '+'),
-          f > 0 && el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'unirTramo', title: t('tabla.unirTramo'), 'aria-label': t('tabla.unirTramo'), ...datos }, '−'))));
+        ...final));
   }
 
   /** El valor de una celda: los parámetros en metros, con al menos tres decimales. */
