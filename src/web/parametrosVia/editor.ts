@@ -16,7 +16,7 @@ import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo
 // parametro: 3/4 de los 160 px de antes, ya sin los botones de dependencia.
 const ANCHO = { grupo: 120, descripcion: 110, parametro: 120, velocidad: 118, valor: 83 } as const;
 /** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
-const ANCHO_SEGURIDAD = { descripcion: 190, simbolo: 90, direccion: 84, valor: 104, descripcionPantografo: 170 } as const;
+const ANCHO_SEGURIDAD = { descripcion: 150, simbolo: 84, direccion: 76, valor: 92, descripcionPantografo: 140 } as const;
 import {
   activarDependencia,
   cambiarHasta,
