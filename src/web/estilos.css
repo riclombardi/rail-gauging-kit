@@ -137,6 +137,7 @@ select { font: inherit; color: var(--texto); background: var(--superficie); bord
 .tabla-parametros thead tr + tr th { background: var(--subcabecera); color: var(--texto); font-size: 13px; top: 30px; padding: 4px; line-height: 1.25; }
 /* La cabecera de la tabla de parámetros tiene dos filas (tipo de vía y calidad, y debajo el lado): la primera mide lo que dos líneas de texto, y la segunda se pega debajo. */
 .tabla-via tbody tr { height: 45px; } /* como mínimo, la de una fila con dos líneas de texto (T_susp) */
+.tabla-via tbody tr.con-tramos { height: auto; } /* salvo las de los tramos de velocidad, que miden lo que su contenido */
 .tabla-via thead tr:first-child th { height: 50px; line-height: 1.25; }
 .tabla-via thead tr + tr th { top: 50px; }
 .th-descripcion { text-align: left !important; min-width: 160px; }

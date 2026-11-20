@@ -661,7 +661,7 @@ export class EditorParametrosVia implements Seccion {
         el('td', { class: 'no-representable', colspan: columnas }, t(`tabla.${dp.problema}`)))];
     }
     return Array.from({ length: dp.filas }, (_, f) => {
-      const fila = el('tr', { class: f === 0 ? 'primera' : '' });
+      const fila = el('tr', { class: `${f === 0 ? 'primera' : ''}${dp.filas > 1 ? ' con-tramos' : ''}`.trim() });
       if (f === 0) fila.append(...descripcion, celdaParametro);
       fila.append(this.celdaTramo(dp, f));
       for (const r of dp.rectangulos.filter((x) => x.fila === f).sort((a, b) => a.columna - b.columna)) fila.append(this.celdaValor(id, r));
