@@ -20,13 +20,13 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(serializarColeccionGalibos(coleccion())).toBe(TEXTO);
   });
 
-  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos, salientes y tabla de k_h que aún faltan en los gálibos nuevos', () => {
+  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos y salientes que aún faltan en los gálibos nuevos', () => {
     const c = coleccion();
-    const pendientes = ['GEE10', 'GED10', 'GEI3'];
+    const pendientes = ['GEE10', 'GED10'];
     const problemas = problemasColeccion(c);
     for (const p of problemas) {
       expect(pendientes, p.codigo).toContain(c.galibos[p.donde.galibo ?? -1]?.nombre);
-      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango', 'kh_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
+      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
     }
     // los gálibos que ya tenían todos sus datos (los de partes altas anteriores) no tienen ningún problema
     const conDatos = c.galibos.map((g, i) => [g, i] as const).filter(([g]) => !(pendientes.includes(g.nombre)));
@@ -91,5 +91,6 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(c.galibos[i('GEI2')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEI1' }, salientes: { mismos_salientes_que: 'GI1' } });
     expect(c.galibos[i('GEI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GEI1' });
     expect(c.galibos[i('GEI3')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI3' });
+    expect(c.galibos[i('GEI3')]!.reglas.kh).toEqual(c.galibos[i('GI3')]!.reglas.kh); // la tabla de k_h no se comparte por referencia: GEI3 tiene su copia
   });
 });
