@@ -27,7 +27,7 @@ src/export/       DXF, texto para el portapapeles e informe: funciones puras
 src/web/          interfaz: secciones, formularios, dibujo SVG, traducciones
 src/plataforma/   acceso de la interfaz a la parte de escritorio (comandos de Tauri)
 src-tauri/        parte de escritorio en Rust: diálogos, ficheros, configuración, instancia única, actualizaciones
-datos/            colecciones de ejemplo (las "standard" y de gálibos las usan las pruebas y son las que abre la aplicación)
+datos/            colecciones que abre la aplicación (parámetros de vía "standard" y gálibos); las pruebas de gálibos usan su copia fija en tests/datos/
 tests/
 ```
 

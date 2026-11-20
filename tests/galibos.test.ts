@@ -23,7 +23,7 @@ import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPo
 import { datosNulos } from '../src/core/galibos/datosBasicos';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('./datos/galibos-prueba.gauge.json', import.meta.url), 'utf8');
 
 function coleccion(): ColeccionGalibos {
   const l = leerColeccionGalibos(TEXTO);

@@ -9,7 +9,7 @@ import { CURVAS, type ColeccionGalibos, type TablaSalientes } from '../src/core/
 import { esReferenciaSalientes, salientesIniciales, usaKhEnSalientes, VARIABLES_SALIENTES } from '../src/core/galibos/salientes';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('./datos/galibos-prueba.gauge.json', import.meta.url), 'utf8');
 
 function coleccion(): ColeccionGalibos {
   const l = leerColeccionGalibos(TEXTO);

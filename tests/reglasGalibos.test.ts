@@ -19,7 +19,7 @@ import { IDS_DATOS, type ColeccionGalibos, type DatosBasicos } from '../src/core
 import { salientesIniciales } from '../src/core/galibos/salientes';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('./datos/galibos-prueba.gauge.json', import.meta.url), 'utf8');
 
 function coleccion(): ColeccionGalibos {
   const l = leerColeccionGalibos(TEXTO);
