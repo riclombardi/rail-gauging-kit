@@ -94,7 +94,7 @@ export class PanelReglas {
   // --- Origen de los datos ---
 
   /**
-   * Los dos desplegables del origen de los datos: «Datos propios» o «Referencia a» y, en este caso, el gálibo. Solo se
+   * Los dos desplegables del origen de los datos: «Valores propios» o «Referencia a» y, en este caso, el gálibo. Solo se
    * puede hacer referencia a un gálibo con datos propios, y a ninguno si algún otro se refiere a este (`galibosReferibles`).
    */
   private pintarOrigen(): void {
@@ -328,7 +328,7 @@ export class PanelReglas {
     else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva);
   }
 
-  /** «Datos propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
   private alElegirOrigen(valor: string): void {
     if (valor === 'propios') this.acciones.aplicar((c, i) => usarDatosPropios(c, i));
     else if (valor === 'referencia') {
@@ -337,7 +337,7 @@ export class PanelReglas {
     }
   }
 
-  /** «Salientes propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
   private alElegirOrigenSalientes(valor: string): void {
     if (valor === 'propios') this.acciones.aplicar((c, i) => usarSalientesPropios(c, i));
     else if (valor === 'referencia') {

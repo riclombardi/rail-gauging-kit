@@ -267,7 +267,7 @@
     "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}.",
     "orden_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
     "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente.",
-    "datos_no_propios": "Los datos son los de otro gálibo: elige «Datos propios» para cambiarlos.",
+    "datos_no_propios": "Los datos son los de otro gálibo: elige «Valores propios» para cambiarlos.",
     "dato_desconocido": "Ese dato no existe.",
     "dato_no_positivo": "El dato debe ser un número positivo.",
     "formula_no_valida": "La fórmula no se puede leer.",
@@ -281,7 +281,7 @@
     "saliente_limite_fuera_de_rango": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
     "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Salientes propios» para cambiarlos."
+    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -320,10 +320,10 @@
   "reglas": {
     "titulo": "Reglas asociadas",
     "origen": "Datos básicos",
-    "propios": "Datos propios",
+    "propios": "Valores propios",
     "tablaDatos": "Datos básicos del gálibo",
     "valorDe": "Valor de {dato}",
-    "referenciaSolo": "Son los datos de «{galibo}»: para cambiarlos, elige «Datos propios» o edítalos en ese gálibo.",
+    "referenciaSolo": "Son los datos de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
     "referenciaRota": "No se pueden resolver los datos de «{galibo}»: no existe o no tiene datos propios.",
     "unidades": {
       "m": "m",
@@ -353,10 +353,10 @@
       "sobreancho": "El saliente por sobreancho de vía es siempre",
       "titulo": "Salientes laterales",
       "origen": "Origen de los salientes laterales",
-      "propios": "Salientes propios",
+      "propios": "Valores propios",
       "sinReferibles": "No hay otro gálibo con salientes propios al que hacer referencia, o algún gálibo hace referencia a este.",
       "referenciaNoValida": "«{galibo}» (no existe o no tiene salientes propios)",
-      "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Salientes propios» o edítalos en ese gálibo.",
+      "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
       "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios."
     }
   },

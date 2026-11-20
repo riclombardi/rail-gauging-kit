@@ -267,7 +267,7 @@
     "fuera_de_rango": "Outside the range of this gauge type: {rango}.",
     "orden_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
     "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s.",
-    "datos_no_propios": "The data is that of another gauge: choose “Own data” to change it.",
+    "datos_no_propios": "The data is that of another gauge: choose “Own values” to change it.",
     "dato_desconocido": "That data item does not exist.",
     "dato_no_positivo": "The data item must be a positive number.",
     "formula_no_valida": "The formula cannot be read.",
@@ -281,7 +281,7 @@
     "saliente_limite_fuera_de_rango": "A limit must be greater than R_min, the minimum radius of the basic data.",
     "saliente_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next.",
     "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them.",
-    "salientes_no_propios": "The projections are those of another gauge: choose “Own projections” to change them."
+    "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -320,10 +320,10 @@
   "reglas": {
     "titulo": "Associated rules",
     "origen": "Basic data",
-    "propios": "Own data",
+    "propios": "Own values",
     "tablaDatos": "Basic data of the gauge",
     "valorDe": "Value of {dato}",
-    "referenciaSolo": "This is the data of “{galibo}”: to change it, choose “Own data” or edit it in that gauge.",
+    "referenciaSolo": "This is the data of “{galibo}”: to change it, choose “Own values” or edit it in that gauge.",
     "referenciaRota": "The data of “{galibo}” cannot be resolved: it does not exist or has no own data.",
     "unidades": {
       "m": "m",
@@ -353,10 +353,10 @@
       "sobreancho": "Lateral projections for gauge widening are always",
       "titulo": "Lateral projections",
       "origen": "Source of the lateral projections",
-      "propios": "Own projections",
+      "propios": "Own values",
       "sinReferibles": "There is no other gauge with its own projections to refer to, or another gauge refers to this one.",
       "referenciaNoValida": "“{galibo}” (does not exist or has no own projections)",
-      "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own projections” or edit them in that gauge.",
+      "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
       "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections."
     }
   },
