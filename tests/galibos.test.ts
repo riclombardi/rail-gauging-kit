@@ -19,6 +19,7 @@ import { CONDICIONES_ORDEN, respetaOrden, rompeOrden } from '../src/core/galibos
 import { nombresDePuntos, posicionP, posicionPT, puntoDelEje, puntosCompletos, tienePuntosPPT } from '../src/core/galibos/reglas';
 import { ALTURA_DE_SEPARACION, enRango, rangoDe, RANGO_B, RANGOS_H } from '../src/core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta } from '../src/core/galibos/vista';
+import { datosNulos } from '../src/core/galibos/datosBasicos';
 import { PROBLEMAS_EN_PUNTO, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
@@ -28,6 +29,12 @@ function coleccion(): ColeccionGalibos {
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion;
 }
+
+/**
+ * Los problemas de una colección sin los de los datos básicos de las reglas (que miran las pruebas de las reglas): los
+ * gálibos nuevos y varios de los de ejemplo los tienen a 0, y aquí interesan los de los puntos.
+ */
+const problemas = (c: ColeccionGalibos) => problemasColeccion(c).filter((p) => p.codigo !== 'dato_no_positivo');
 
 const codigoDe = (f: () => unknown) => {
   try {
@@ -45,7 +52,7 @@ describe('colección de gálibos de ejemplo', () => {
     expect(c.galibos.map((g) => [g.nombre, g.puntos.length])).toEqual([
       ['G1', 7], ['G2', 6], ['GA', 7], ['GB', 6], ['GC', 5], ['GEA16', 7], ['GEB16', 7], ['GEC16', 5], ['GHE16', 9],
     ]);
-    expect(problemasColeccion(c)).toEqual([]);
+    expect(problemas(c)).toEqual([]);
   });
 
   it('G1 es la tabla de partida: puntos de abajo arriba, sin el nombre de los puntos ni el del eje, que se deducen', () => {
@@ -169,7 +176,7 @@ describe('ediciones de los puntos', () => {
     const p = c.galibos[0]!.puntos;
     expect(p).toHaveLength(8);
     expect(p[7]).toEqual({ b: 0.525, h: 4.31 });
-    expect(problemasColeccion(c).map((x) => x.codigo)).toEqual(['punto_repetido']);
+    expect(problemas(c).map((x) => x.codigo)).toEqual(['punto_repetido']);
     expect(coleccion().galibos[0]!.puntos).toHaveLength(7);
   });
 
@@ -243,9 +250,9 @@ describe('rangos de las coordenadas según el tipo', () => {
 
   it('un gálibo nuevo de cada tipo empieza con dos puntos a 0, que se señalan si no caben en su tipo', () => {
     const vacia = { ...coleccion(), galibos: [] };
-    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'partes_bajas')).map((p) => p.codigo)).toEqual(['punto_repetido']); // 0 está en el rango de las partes bajas
-    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'partes_altas')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']); // h = 0 < 0,4
-    expect(problemasColeccion(anadirGalibo(vacia, 'X', 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
+    expect(problemas(anadirGalibo(vacia, 'X', 'partes_bajas')).map((p) => p.codigo)).toEqual(['punto_repetido']); // 0 está en el rango de las partes bajas
+    expect(problemas(anadirGalibo(vacia, 'X', 'partes_altas')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']); // h = 0 < 0,4
+    expect(problemas(anadirGalibo(vacia, 'X', 'pantografo')).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
   });
 
 });
@@ -315,8 +322,8 @@ describe('condiciones de orden de los puntos según el tipo', () => {
   });
 
   it('en partes bajas, una b que crece respecto al anterior o decrece respecto al siguiente se rechaza', () => {
-    const bajas = { ...coleccion(), galibos: [{ nombre: 'GI', tipo: 'partes_bajas' as const, puntos: [{ b: 1.5, h: 0.1 }, { b: 1.2, h: 0.2 }, { b: 0.5, h: 0.3 }] }] };
-    expect(problemasColeccion(bajas)).toEqual([]);
+    const bajas = { ...coleccion(), galibos: [{ nombre: 'GI', tipo: 'partes_bajas' as const, puntos: [{ b: 1.5, h: 0.1 }, { b: 1.2, h: 0.2 }, { b: 0.5, h: 0.3 }], reglas: coleccion().galibos[0]!.reglas }] };
+    expect(problemas(bajas)).toEqual([]);
     expect(codigoDe(() => escribirCoordenada(bajas, 0, 1, 'b', 1.6))).toBe('orden_b');
     expect(codigoDe(() => escribirCoordenada(bajas, 0, 1, 'b', 0.4))).toBe('orden_b');
     expect(escribirCoordenada(bajas, 0, 1, 'b', 1.5).galibos[0]!.puntos[1]!.b).toBe(1.5);
@@ -324,18 +331,18 @@ describe('condiciones de orden de los puntos según el tipo', () => {
   });
 
   it('en el pantógrafo no hay condiciones de orden', () => {
-    const p = { ...coleccion(), galibos: [{ nombre: 'P', tipo: 'pantografo' as const, puntos: [{ b: 0.5, h: 6 }, { b: 1.5, h: 4.5 }, { b: 0.2, h: 5 }] }] };
-    expect(problemasColeccion(p)).toEqual([]);
+    const p = { ...coleccion(), galibos: [{ nombre: 'P', tipo: 'pantografo' as const, puntos: [{ b: 0.5, h: 6 }, { b: 1.5, h: 4.5 }, { b: 0.2, h: 5 }], reglas: coleccion().galibos[0]!.reglas }] };
+    expect(problemas(p)).toEqual([]);
     expect(escribirCoordenada(p, 0, 1, 'h', 6.4).galibos[0]!.puntos[1]!.h).toBe(6.4);
     expect(escribirCoordenada(p, 0, 2, 'b', 2).galibos[0]!.puntos[2]!.b).toBe(2);
   });
 
   it('la validación señala el punto que rompe el orden respecto al anterior, y los de ejemplo lo cumplen', () => {
     const c = coleccion();
-    expect(problemasColeccion(c)).toEqual([]);
+    expect(problemas(c)).toEqual([]);
     const g = c.galibos[0]!;
     const mal = { ...c, galibos: [{ ...g, puntos: g.puntos.map((p, k) => (k === 4 ? { ...p, h: 1 } : p)) }, ...c.galibos.slice(1)] };
-    expect(problemasColeccion(mal)).toEqual([
+    expect(problemas(mal)).toEqual([
       { codigo: 'orden_h', donde: { galibo: 0, punto: 4, coordenada: 'h' } },
     ]);
   });
@@ -345,7 +352,7 @@ describe('tipo de gálibo', () => {
   it('el tipo se fija al crear el gálibo: cada gálibo nuevo es del tipo que se le da, y los de ejemplo, de partes altas', () => {
     const vacia = { ...coleccion(), galibos: [] };
     for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) {
-      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }] });
+      expect(anadirGalibo(vacia, 'X', tipo).galibos[0]).toEqual({ nombre: 'X', tipo, puntos: [{ b: 0, h: 0 }, { b: 0, h: 0 }], reglas: { datos: datosNulos() } });
       expect(galiboNuevo('X', tipo).tipo).toBe(tipo);
     }
     expect(coleccion().galibos.every((g) => g.tipo === 'partes_altas')).toBe(true);
@@ -395,7 +402,7 @@ describe('ediciones de los gálibos', () => {
   it('un gálibo nuevo tiene dos puntos a 0 y se señala hasta escribirlos', () => {
     const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'Gálibo 1', 'partes_altas');
     expect(c.galibos[0]).toEqual(galiboNuevo('Gálibo 1', 'partes_altas'));
-    expect(problemasColeccion(c).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
+    expect(problemas(c).map((p) => p.codigo)).toEqual(['fuera_de_rango', 'fuera_de_rango', 'punto_repetido']);
     expect(nombreLibre(c, 'Gálibo 1')).toBe('Gálibo 1 2');
   });
 });
@@ -405,7 +412,7 @@ describe('problemas de los gálibos', () => {
     const c = coleccion();
     const g = c.galibos[0]!;
     const mal = { ...c, galibos: [{ ...g, puntos: g.puntos.map((p, k) => (k === 1 ? { ...p, b: -1, h: Number.NaN } : p)) }, ...c.galibos.slice(1)] };
-    expect(problemasColeccion(mal)).toEqual([
+    expect(problemas(mal)).toEqual([
       { codigo: 'fuera_de_rango', donde: { galibo: 0, punto: 1, coordenada: 'b' } },
       { codigo: 'valor_no_valido', donde: { galibo: 0, punto: 1, coordenada: 'h' } },
     ]);
@@ -413,10 +420,10 @@ describe('problemas de los gálibos', () => {
 
   it('la colección necesita gálibos con nombre, distinto en cada uno, y con al menos dos puntos', () => {
     const c = coleccion();
-    expect(problemasColeccion({ ...c, galibos: [] }).map((p) => p.codigo)).toEqual(['sin_galibos']);
+    expect(problemas({ ...c, galibos: [] }).map((p) => p.codigo)).toEqual(['sin_galibos']);
     const g = c.galibos[0]!;
     const mal = { ...c, galibos: [g, { ...g, nombre: ' ' }, { ...g, nombre: 'G1 ' }, { ...g, nombre: 'otro', puntos: g.puntos.slice(0, 1) }] };
-    expect(problemasColeccion(mal).map((p) => [p.codigo, p.detalle])).toEqual([
+    expect(problemas(mal).map((p) => [p.codigo, p.detalle])).toEqual([
       ['galibo_sin_nombre', '2'],
       ['galibo_repetido', 'G1'],
       ['pocos_puntos', 'otro'],

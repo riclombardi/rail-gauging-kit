@@ -1,22 +1,19 @@
 // Panel de las reglas asociadas a un gálibo, debajo de su dibujo y su tabla de puntos (SPEC.md, sección 6): de dónde
-// salen sus datos básicos (ninguna regla, datos propios o «mismos datos que» otro gálibo), la tabla de esos datos, y la
-// tabla de k_h con sus horquillas de altura. No sabe de ficheros ni de historial: cada gesto llama a una edición del
+// salen sus datos básicos (propios o una referencia a otro gálibo, que se elige en un segundo desplegable), la tabla
+// de esos datos, y la tabla de k_h con sus horquillas de altura, que solo se ve si el s0 lleva kh. No sabe de ficheros ni de historial: cada gesto llama a una edición del
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
 import { dominioKh, resolverDatos } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
-import { tienePuntosPPT } from '../../core/galibos/reglas';
 import {
-  activarKh,
   anadirHorquillaKh,
   escribirDato,
   escribirLimiteKh,
   escribirValorKh,
+  galibosReferibles,
   quitarHorquillaKh,
-  quitarKh,
-  quitarReglas,
   usarDatosDe,
   usarDatosPropios,
 } from '../../core/galibos/edicionReglas';
@@ -55,6 +52,8 @@ function textoErrorFormula(e: ErrorFormula): string {
 export class PanelReglas {
   readonly elemento = el('section', { class: 'reglas', 'aria-label': t('reglas.titulo') });
   private readonly origen = el('select', { id: 'origen-datos', class: 'selector-origen', 'aria-label': t('reglas.origen') });
+  /** El gálibo al que se refiere, si los datos son una referencia. */
+  private readonly referido = el('select', { id: 'galibo-referido', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
   private readonly cuerpo = el('div', { class: 'cuerpo-reglas' });
   private coleccion!: ColeccionGalibos;
   private indice = 0;
@@ -63,7 +62,7 @@ export class PanelReglas {
   constructor(private readonly acciones: AccionesReglas) {
     this.elemento.append(
       el('h2', {}, t('reglas.titulo')),
-      el('div', { class: 'fila-barra' }, el('label', { for: 'origen-datos' }, t('reglas.origen')), this.origen),
+      el('div', { class: 'fila-barra' }, el('label', { for: 'origen-datos' }, t('reglas.origen')), this.origen, this.referido),
       this.cuerpo,
     );
     this.elemento.addEventListener('change', (ev) => this.alCambiar(ev.target as HTMLElement));
@@ -81,37 +80,39 @@ export class PanelReglas {
     this.problemas = problemas.filter((p) => p.donde.galibo === i);
     this.pintarOrigen();
     vaciar(this.cuerpo);
-    const reglas = this.galibo.reglas;
-    if (!reglas) return;
     const kh = this.contenidoKh();
     this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []));
   }
 
   // --- Origen de los datos ---
 
-  /** El valor del desplegable del origen de los datos: ninguno, propios o `ref:<gálibo>`. */
-  private origenActual(): string {
-    const datos = this.galibo.reglas?.datos;
-    if (!datos) return 'ninguno';
-    return esReferencia(datos) ? `ref:${datos.mismos_datos_que}` : 'propios';
-  }
-
+  /**
+   * Los dos desplegables del origen de los datos: «Datos propios» o «Referencia a» y, en este caso, el gálibo. Solo se
+   * puede hacer referencia a un gálibo con datos propios, y a ninguno si algún otro se refiere a este (`galibosReferibles`).
+   */
   private pintarOrigen(): void {
+    const datos = this.galibo.reglas.datos;
+    const referencia = esReferencia(datos);
+    const referibles = galibosReferibles(this.coleccion, this.indice);
     vaciar(this.origen);
-    const otros = this.coleccion.galibos.filter((_, k) => k !== this.indice);
-    const opciones = [
-      { valor: 'ninguno', texto: t('reglas.sinReglas') },
-      { valor: 'propios', texto: t('reglas.propios') },
-      ...otros.map((g) => ({ valor: `ref:${g.nombre}`, texto: t('reglas.mismosQue', { galibo: g.nombre }) })),
-    ];
-    const actual = this.origenActual();
-    if (!opciones.some((o) => o.valor === actual)) opciones.push({ valor: actual, texto: t('reglas.galiboInexistente', { galibo: actual.slice('ref:'.length) }) });
-    for (const o of opciones) {
-      const opcion = el('option', {}, o.texto);
-      opcion.value = o.valor;
-      this.origen.append(opcion);
+    const propios = el('option', {}, t('reglas.propios'));
+    propios.value = 'propios';
+    const aReferencia = el('option', {}, t('reglas.referencia'));
+    aReferencia.value = 'referencia';
+    aReferencia.disabled = !referencia && referibles.length === 0;
+    this.origen.append(propios, aReferencia);
+    this.origen.value = referencia ? 'referencia' : 'propios';
+    this.origen.title = aReferencia.disabled ? t('reglas.sinReferibles') : '';
+    vaciar(this.referido);
+    this.referido.hidden = !referencia;
+    if (!referencia) return;
+    const nombres = referibles.includes(datos.mismos_datos_que) ? referibles : [...referibles, datos.mismos_datos_que];
+    for (const nombre of nombres) {
+      const opcion = el('option', {}, referibles.includes(nombre) ? nombre : t('reglas.referenciaNoValida', { galibo: nombre }));
+      opcion.value = nombre;
+      this.referido.append(opcion);
     }
-    this.origen.value = actual;
+    this.referido.value = datos.mismos_datos_que;
   }
 
   // --- Datos básicos ---
@@ -122,7 +123,7 @@ export class PanelReglas {
   }
 
   private contenidoDatos(): HTMLElement[] {
-    const reglas = this.galibo.reglas!;
+    const reglas = this.galibo.reglas;
     const resuelto = resolverDatos(this.coleccion, this.indice);
     if (!resuelto?.ok) {
       const galibo = resuelto && !resuelto.ok ? resuelto.galibo : '';
@@ -158,21 +159,16 @@ export class PanelReglas {
   }
 
   /**
-   * La casilla para tener tabla de k_h y, si la hay, la tabla con sus botones. Solo los gálibos de partes altas la
-   * tienen: en los demás no se enseña (salvo que ya la tuviera, para poder quitarla).
+   * La tabla de k_h con sus botones, si el gálibo la tiene: la tiene si y solo si el s0 de sus datos lleva kh, y la
+   * crea o quita el núcleo al escribir s0, así que no hay casilla.
    */
   private contenidoKh(): HTMLElement | null {
-    const kh = this.galibo.reglas!.kh;
-    if (!kh && !tienePuntosPPT(this.galibo.tipo)) return null;
-    const casilla = el('input', { type: 'checkbox', id: 'usa-kh', 'data-accion': 'usa-kh', 'data-foco': 'r:usa-kh' });
-    casilla.checked = kh !== undefined;
-    const bloque = el('div', { class: 'bloque-kh' }, el('label', { class: 'activar-kh' }, casilla, ' ', t('reglas.kh.activar'), ' ', simboloMath('k', 'h', 'k_h')));
-    if (kh) bloque.append(this.botonesKh(), this.tablaKh());
-    return bloque;
+    if (!this.galibo.reglas.kh) return null;
+    return el('div', { class: 'bloque-kh' }, this.botonesKh(), this.tablaKh());
   }
 
   private botonesKh(): HTMLElement {
-    const kh = this.galibo.reglas!.kh!;
+    const kh = this.galibo.reglas.kh!;
     return el('div', { class: 'botones-puntos' },
       el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'anadir-horquilla', title: t('reglas.kh.anadir'), 'aria-label': t('reglas.kh.anadir') }, '+'),
       el('button', { type: 'button', class: 'boton-icono', 'data-accion': 'quitar-horquilla', disabled: kh.limites.length <= 1, title: t('reglas.kh.quitar'), 'aria-label': t('reglas.kh.quitar') }, '−'));
@@ -180,7 +176,7 @@ export class PanelReglas {
 
   /** Una tabla con una fila por horquilla, de la más alta a la más baja, como en la norma. */
   private tablaKh(): HTMLElement {
-    const kh = this.galibo.reglas!.kh!;
+    const kh = this.galibo.reglas.kh!;
     const n = kh.limites.length;
     const alturaCR = () => simboloMath('h', 'CR', VARIABLE_ALTURA);
     // Los extremos de la tabla no se cambian: 0,4 m por abajo y la cota del PT, que sale de los puntos del gálibo, por arriba.
@@ -223,19 +219,25 @@ export class PanelReglas {
 
   private alCambiar(destino: HTMLElement): void {
     if (destino === this.origen) return this.alElegirOrigen(this.origen.value);
+    if (destino === this.referido) {
+      const nombre = this.referido.value;
+      this.acciones.aplicar((c, i) => usarDatosDe(c, i, nombre));
+      return;
+    }
     if (!(destino instanceof HTMLInputElement)) return;
     const { accion } = destino.dataset;
-    if (accion === 'usa-kh') {
-      this.acciones.aplicar((c, i) => (destino.checked ? activarKh(c, i) : quitarKh(c, i)));
-    } else if (accion === 'dato') this.alEscribirDato(destino, destino.dataset.dato as IdDato);
+    if (accion === 'dato') this.alEscribirDato(destino, destino.dataset.dato as IdDato);
     else if (accion === 'limite-kh') this.alEscribirLimite(destino, Number(destino.dataset.k));
     else if (accion === 'valor-kh') this.alEscribirValorKh(destino, Number(destino.dataset.k));
   }
 
+  /** «Datos propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
   private alElegirOrigen(valor: string): void {
-    if (valor === 'ninguno') this.acciones.aplicar((c, i) => quitarReglas(c, i));
-    else if (valor === 'propios') this.acciones.aplicar((c, i) => usarDatosPropios(c, i));
-    else if (valor.startsWith('ref:')) this.acciones.aplicar((c, i) => usarDatosDe(c, i, valor.slice('ref:'.length)));
+    if (valor === 'propios') this.acciones.aplicar((c, i) => usarDatosPropios(c, i));
+    else if (valor === 'referencia') {
+      const primero = galibosReferibles(this.coleccion, this.indice)[0];
+      if (primero !== undefined) this.acciones.aplicar((c, i) => usarDatosDe(c, i, primero));
+    }
   }
 
   /** Lo escrito en un campo que no vale: avisa y vuelve a pintar el panel, con lo que había. */

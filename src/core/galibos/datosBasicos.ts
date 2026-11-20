@@ -1,6 +1,7 @@
 // Catálogo de los datos básicos de las reglas de un gálibo (SPEC.md, sección 6), fijos como los parámetros de vía:
 // su símbolo y su unidad. Los nombres de las unidades son textos de la interfaz. Ningún valor vive aquí: los
 // valores salen de la colección.
+import { compilarFormula, type Valor } from '../formula';
 import type { IdDato, ReferenciaDatos, DatosBasicos } from './modelo';
 
 /** Unidad de un dato: metros, grados o ninguna. */
@@ -44,4 +45,11 @@ export function esReferencia(datos: DatosBasicos | ReferenciaDatos): datos is Re
 /** Datos básicos a 0, como los de unas reglas nuevas: la persona los escribe, y la validación los señala hasta entonces. */
 export function datosNulos(): DatosBasicos {
   return { L: 0, D0: 0, I0: 0, hc0: 0, s0: 0, eta0r: 0, Dmax: 0, Imax: 0, Ic: 0, lnom: 0, lmax: 0, Rmin: 0, Rvmin: 0 };
+}
+
+/** ¿Lleva el valor (el `s0`) el término kh? Solo una fórmula que se lee, con kh, lo lleva. */
+export function usaKh(valor: Valor): boolean {
+  if (typeof valor !== 'string') return false;
+  const compilada = compilarFormula(valor, [VARIABLE_KH]);
+  return compilada.ok && compilada.variables.includes(VARIABLE_KH);
 }

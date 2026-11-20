@@ -1,7 +1,7 @@
 // Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
-import { esReferencia } from './datosBasicos';
+import { datosNulos, esReferencia } from './datosBasicos';
 import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
@@ -17,7 +17,6 @@ export type CodigoEdicion =
   | 'fuera_de_rango'
   | 'orden_h'
   | 'orden_b'
-  | 'sin_reglas'
   | 'datos_no_propios'
   | 'dato_desconocido'
   | 'dato_no_positivo'
@@ -66,7 +65,7 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   if (ocupado(c, limpio, i)) throw new ErrorEdicionGalibos('galibo_repetido', limpio);
   const antiguo = galiboEn(c, i).nombre;
   const conReferencia = (g: Galibo): Galibo =>
-    g.reglas && esReferencia(g.reglas.datos) && g.reglas.datos.mismos_datos_que === antiguo ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: limpio } } } : g;
+    esReferencia(g.reglas.datos) && g.reglas.datos.mismos_datos_que === antiguo ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: limpio } } } : g;
   return { ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, nombre: limpio } : conReferencia(g))) };
 }
 
@@ -84,11 +83,12 @@ export function nombreLibre(c: ColeccionGalibos, base: string): string {
 }
 
 /**
- * Gálibo nuevo del tipo dado, con dos puntos a 0 que la persona escribe (y que `validacion.ts` señala hasta entonces).
+ * Gálibo nuevo del tipo dado, con dos puntos a 0 y datos básicos propios a 0, que la persona escribe (y que
+ * `validacion.ts` señala hasta entonces).
  * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
-  return { nombre, tipo, puntos: puntosIniciales() };
+  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos() } };
 }
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */

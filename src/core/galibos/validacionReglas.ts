@@ -3,18 +3,18 @@
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
 import { dominioKh, resolverDatos, type DominioKh } from './cinematica';
-import { CATALOGO_DATOS, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
+import { CATALOGO_DATOS, esReferencia, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import type { ColeccionGalibos, TablaKh } from './modelo';
 import type { Problema } from './validacion';
 
-/** Los problemas de las reglas del gálibo `i`; ninguno si no tiene. */
+/** Los problemas de las reglas del gálibo `i`. */
 export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   const g = c.galibos[i];
-  if (!g?.reglas) return [];
+  if (!g) return [];
   const { datos, kh } = g.reglas;
   const problemas: Problema[] = [];
 
-  // Los datos básicos propios: números positivos, y s0 también una fórmula en k_h. Los de una referencia se revisan en el gálibo al que remite.
+  // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
   if (!esReferencia(datos)) {
     for (const { id } of CATALOGO_DATOS) {
       const valor = datos[id];
@@ -26,12 +26,14 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
     }
   }
 
-  // Un s0 que es una fórmula necesita la tabla de k_h de este gálibo, sea el dato propio o el de otro.
+  // La tabla de k_h existe si y solo si el s0 de los datos, propios o los del gálibo al que se refiere, lleva kh.
   const resuelto = resolverDatos(c, i);
-  if (resuelto && !resuelto.ok) {
-    problemas.push({ codigo: `referencia_${resuelto.error}`, donde: { galibo: i }, detalle: resuelto.galibo });
-  } else if (resuelto && typeof resuelto.datos.s0 === 'string' && !kh) {
-    problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
+  if (!resuelto.ok) {
+    problemas.push({ codigo: `referencia_${resuelto.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelto.galibo });
+  } else {
+    const usa = usaKh(resuelto.datos.s0);
+    if (usa && !kh) problemas.push({ codigo: 's0_sin_kh', donde: { galibo: i, dato: 's0' } });
+    if (!usa && kh) problemas.push({ codigo: 'kh_sin_uso', donde: { galibo: i } });
   }
 
   if (kh && g.tipo !== 'partes_altas') problemas.push({ codigo: 'kh_solo_partes_altas', donde: { galibo: i } });

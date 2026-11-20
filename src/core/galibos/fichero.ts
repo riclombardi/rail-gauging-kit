@@ -56,8 +56,8 @@ function leerGalibo(l: Lector, x: unknown, ruta: string): Galibo | null {
   const tipo = TIPOS_GALIBO.find((t): t is TipoGalibo => t === o.tipo);
   if (!tipo) l.forma(`${ruta}.tipo`, TIPOS_GALIBO.map((t) => `"${t}"`).join(', '));
   const puntos = l.lista(o.puntos, `${ruta}.puntos`, (e, r) => leerPunto(l, e, r));
-  const reglas = o.reglas === undefined ? undefined : leerReglas(l, o.reglas, `${ruta}.reglas`);
-  return nombre !== null && tipo && puntos && reglas !== null ? { nombre, tipo, puntos, ...(reglas ? { reglas } : {}) } : null;
+  const reglas = leerReglas(l, o.reglas, `${ruta}.reglas`);
+  return nombre !== null && tipo && puntos && reglas ? { nombre, tipo, puntos, reglas } : null;
 }
 
 export function leerColeccionGalibos(texto: string): LecturaColeccionGalibos {

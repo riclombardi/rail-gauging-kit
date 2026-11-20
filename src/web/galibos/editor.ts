@@ -606,10 +606,16 @@ export class EditorGalibos implements Seccion {
     vaciar(this.problemas);
     this.problemas.hidden = sinCelda.length === 0;
     if (sinCelda.length === 0) return;
+    // Los problemas que se repiten (un gálibo con los trece datos básicos sin escribir) salen una vez, con su número.
+    const lineas = new Map<string, number>();
+    for (const p of sinCelda) {
+      const texto = `${this.ubicacion(p)}: ${t(`problemasGalibos.${p.codigo}`, { detalle: p.detalle ?? '', rango: this.rangoEnTexto(p.donde.coordenada, this.coleccion.galibos[p.donde.galibo ?? -1]) })}`;
+      lineas.set(texto, (lineas.get(texto) ?? 0) + 1);
+    }
     this.problemas.append(
       el('h2', {}, t('problemas.titulo')),
       el('p', {}, t('problemas.aviso')),
-      el('ul', {}, ...sinCelda.map((p) => el('li', {}, `${this.ubicacion(p)}: ${t(`problemasGalibos.${p.codigo}`, { detalle: p.detalle ?? '', rango: this.rangoEnTexto(p.donde.coordenada, this.coleccion.galibos[p.donde.galibo ?? -1]) })}`))));
+      el('ul', {}, ...[...lineas].map(([texto, veces]) => el('li', {}, veces > 1 ? `${texto} (×${veces})` : texto))));
   }
 
   /** Dónde está un problema, en palabras: el gálibo y, si lo hay, el punto. */

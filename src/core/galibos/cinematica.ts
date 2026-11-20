@@ -7,29 +7,21 @@ import { ALTURA_DE_SEPARACION } from './rangos';
 import { puntoDelEje, tienePuntosPPT } from './reglas';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
-export type ErrorReferencia = 'inexistente' | 'ciclica' | 'sin_reglas';
+export type ErrorReferencia = 'inexistente' | 'no_propios';
 
 export type DatosResueltos = { ok: true; datos: DatosBasicos } | { ok: false; error: ErrorReferencia; galibo: string };
 
 /**
- * Los datos básicos del gálibo `i`, siguiendo las referencias («mismos datos que...») hasta unos datos propios. Una
- * cadena de referencias vale; un ciclo, una referencia a un gálibo que no existe o que no tiene reglas, no. `null`
- * si el gálibo no tiene reglas.
+ * Los datos básicos del gálibo `i`: los suyos o, si es una referencia, los del gálibo al que se refiere, que tiene que
+ * existir y tener datos propios (una referencia no puede apuntar a otra: así no hay ciclos).
  */
-export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos | null {
-  const visitados = new Set<number>();
-  let actual = i;
-  for (;;) {
-    const g = c.galibos[actual];
-    if (!g?.reglas) return actual === i ? null : { ok: false, error: 'sin_reglas', galibo: g?.nombre ?? '' };
-    const datos = g.reglas.datos;
-    if (!esReferencia(datos)) return { ok: true, datos };
-    visitados.add(actual);
-    const destino = c.galibos.findIndex((x) => x.nombre === datos.mismos_datos_que);
-    if (destino === -1) return { ok: false, error: 'inexistente', galibo: datos.mismos_datos_que };
-    if (visitados.has(destino)) return { ok: false, error: 'ciclica', galibo: datos.mismos_datos_que };
-    actual = destino;
-  }
+export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
+  const datos = c.galibos[i]?.reglas.datos;
+  if (!datos) return { ok: false, error: 'inexistente', galibo: '' };
+  if (!esReferencia(datos)) return { ok: true, datos };
+  const destino = c.galibos.find((g) => g.nombre === datos.mismos_datos_que);
+  if (!destino) return { ok: false, error: 'inexistente', galibo: datos.mismos_datos_que };
+  return esReferencia(destino.reglas.datos) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, datos: destino.reglas.datos };
 }
 
 /** El dominio de una tabla de k_h: las alturas h_CR que abarca. */

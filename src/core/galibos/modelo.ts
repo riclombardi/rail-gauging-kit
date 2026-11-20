@@ -28,7 +28,8 @@ export const TIPOS_GALIBO = ['partes_altas', 'partes_bajas', 'pantografo'] as co
 export type TipoGalibo = (typeof TIPOS_GALIBO)[number];
 
 // Reglas asociadas a un gálibo: las tablas de valores que usa el cálculo cinemático (EN 15273, «values to be
-// considered for kinematic gauge calculations») y, si alguno depende de ella, la tabla de k_h. Son opcionales.
+// considered for kinematic gauge calculations»). Todo gálibo las tiene: sus datos básicos son propios o «referencia a»
+// los de otro gálibo, y la tabla de k_h existe si y solo si el s0 de esos datos lleva k_h.
 
 /** Los datos básicos de las reglas, fijos: su identificador es también su clave en el JSON. */
 export const IDS_DATOS = ['L', 'D0', 'I0', 'hc0', 's0', 'eta0r', 'Dmax', 'Imax', 'Ic', 'lnom', 'lmax', 'Rmin', 'Rvmin'] as const;
@@ -40,7 +41,10 @@ export type IdDato = (typeof IDS_DATOS)[number];
  */
 export type DatosBasicos = { [K in IdDato]: K extends 's0' ? Valor : number };
 
-/** En lugar de repetir los datos básicos, «mismos datos que» otro gálibo de la colección, por su nombre. */
+/**
+ * En lugar de repetir los datos básicos, una referencia a otro gálibo de la colección, por su nombre. El gálibo al que se
+ * refiere tiene que tener datos propios, no otra referencia: así no hay cadenas ni ciclos.
+ */
 export interface ReferenciaDatos {
   mismos_datos_que: string;
 }
@@ -58,15 +62,16 @@ export interface TablaKh {
 
 export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
+  /** La tabla de k_h: solo la hay si el s0 de los datos, propios o a los que se refiere, lleva k_h. */
   kh?: TablaKh;
 }
 
-/** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, si las tiene. */
+/** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, que siempre tiene. */
 export interface Galibo {
   nombre: string;
   tipo: TipoGalibo;
   puntos: PuntoGalibo[];
-  reglas?: ReglasGalibo;
+  reglas: ReglasGalibo;
 }
 
 /** El fichero: uno o varios gálibos, cada uno con un nombre distinto. */
