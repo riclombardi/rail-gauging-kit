@@ -1,6 +1,6 @@
 [package]
 name = "free-rail-gauging"
-version = "0.2.5"
+version = "0.2.6"
 description = "Cálculo de gálibos ferroviarios según EN 15273"
 edition = "2021"
 license = "AGPL-3.0-or-later"
