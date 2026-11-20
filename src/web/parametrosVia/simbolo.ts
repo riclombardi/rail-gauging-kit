@@ -19,15 +19,19 @@ function cursiva(texto: string): Element {
   return nodo;
 }
 
+/** Un símbolo con subíndice en cursiva (`D₀`, `h_CR`); sin subíndice, solo la base. `etiqueta` es lo que lee un lector de pantalla. */
+export function simboloMath(base: string, subindice: string, etiqueta: string): HTMLElement {
+  const principal = subindice === '' ? mathml('mi', base) : mathml('msub', undefined, mathml('mi', base), cursiva(subindice));
+  const math = mathml('math', undefined, mathml('mrow', undefined, principal));
+  math.setAttribute('aria-label', etiqueta);
+  return el('span', { class: 'simbolo-parametro' }, math);
+}
+
 /** El símbolo del parámetro; si no está en el catálogo, su identificador tal cual. */
 export function simboloDe(id: string): HTMLElement {
   const definicion = definicionDe(id);
   if (!definicion) return el('span', {}, id);
-  const { base, subindice } = definicion.simbolo;
-  const principal = mathml('msub', undefined, mathml('mi', base), cursiva(subindice));
-  const math = mathml('math', undefined, mathml('mrow', undefined, principal));
-  math.setAttribute('aria-label', id);
-  return el('span', { class: 'simbolo-parametro' }, math);
+  return simboloMath(definicion.simbolo.base, definicion.simbolo.subindice, id);
 }
 
 /** K, el factor de seguridad del gálibo límite de implantación de obstáculos. */

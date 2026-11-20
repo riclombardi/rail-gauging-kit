@@ -24,7 +24,7 @@ import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
 import { nombresDePuntos, puntoDelEje, puntosCompletos } from '../../core/galibos/reglas';
-import { PROBLEMAS_EN_PUNTO, problemasColeccion, type Problema } from '../../core/galibos/validacion';
+import { PROBLEMAS_EN_PUNTO, PROBLEMAS_EN_REGLAS, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
@@ -32,6 +32,7 @@ import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
 import { dibujarGalibo } from './dibujo';
+import { PanelReglas } from './reglas';
 
 type CambioColeccion = (c: ColeccionGalibos) => ColeccionGalibos;
 
@@ -100,6 +101,11 @@ export class EditorGalibos implements Seccion {
   private readonly dibujo = el('figure', { class: 'marco-dibujo' }, this.lienzo, el('div', { class: 'controles-zoom' }, this.botonAmpliar, this.botonReducir));
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
+  private readonly reglas = new PanelReglas({
+    aplicar: (cambio) => this.aplicarColeccion((c) => cambio(c, this.indice)),
+    avisar: (texto) => this.avisar(texto),
+    repintar: () => this.programarPintado(),
+  });
 
   constructor(
     private readonly raiz: HTMLElement,
@@ -176,6 +182,7 @@ export class EditorGalibos implements Seccion {
       barra,
       this.aviso,
       el('div', { class: 'cuerpo-galibos' }, this.dibujo, this.tabla),
+      this.reglas.elemento,
       this.problemas,
     );
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
@@ -483,8 +490,9 @@ export class EditorGalibos implements Seccion {
     this.pintarDibujo();
     vaciar(this.tabla);
     this.tabla.append(this.botonesPuntos(), this.tablaPuntos(problemas));
-    this.pintarProblemas(problemas.filter((p) => !(PROBLEMAS_EN_PUNTO.has(p.codigo) && p.donde.galibo === this.indice)));
-    if (foco) this.tabla.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
+    this.reglas.pintar(this.coleccion, this.indice, problemas);
+    this.pintarProblemas(problemas.filter((p) => !((PROBLEMAS_EN_PUNTO.has(p.codigo) || PROBLEMAS_EN_REGLAS.has(p.codigo)) && p.donde.galibo === this.indice)));
+    if (foco) this.raiz.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
 
   private pintarDibujo(): void {

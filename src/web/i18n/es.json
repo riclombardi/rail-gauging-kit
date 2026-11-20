@@ -265,7 +265,17 @@
     "tipo_no_valido": "Ese tipo de gálibo no existe.",
     "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}.",
     "orden_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
-    "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente."
+    "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente.",
+    "sin_reglas": "El gálibo no tiene reglas.",
+    "datos_no_propios": "Los datos son los de otro gálibo: elige «Datos propios» para cambiarlos.",
+    "dato_desconocido": "Ese dato no existe.",
+    "dato_no_positivo": "El dato debe ser un número positivo.",
+    "formula_no_valida": "La fórmula no se puede leer.",
+    "referencia_no_valida": "No se pueden usar los datos de «{detalle}»: no existe, es el mismo gálibo o remite a él.",
+    "sin_kh": "El gálibo no tiene tabla de k_h.",
+    "horquilla_inexistente": "Esa horquilla no existe.",
+    "kh_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
+    "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -276,6 +286,51 @@
     "punto_repetido": "Este punto coincide con el anterior.",
     "fuera_de_rango": "Hay un valor fuera del rango de su tipo de gálibo: {rango}.",
     "orden_h": "Hay una h que baja respecto a la del punto anterior.",
-    "orden_b": "Hay una b que crece respecto a la del punto anterior."
+    "orden_b": "Hay una b que crece respecto a la del punto anterior.",
+    "referencia_inexistente": "El gálibo «{detalle}», del que toma los datos, no existe.",
+    "referencia_ciclica": "Los datos de «{detalle}» remiten, directa o indirectamente, a este gálibo.",
+    "referencia_sin_reglas": "El gálibo «{detalle}», del que toma los datos, no tiene reglas.",
+    "dato_no_valido": "Hay un dato que no es un número.",
+    "dato_no_positivo": "Hay un dato que no es positivo.",
+    "formula_no_valida": "La fórmula de s0 no se puede leer: solo admite kh como variable.",
+    "s0_sin_kh": "s0 lleva una fórmula en kh y este gálibo no tiene tabla de k_h.",
+    "kh_sin_limites": "La tabla de k_h necesita al menos un límite.",
+    "kh_numero_de_valores": "La tabla de k_h necesita un valor más que límites ({detalle}).",
+    "kh_limite_no_valido": "Hay un límite de la tabla de k_h que no es un número.",
+    "kh_limite_no_creciente": "Un límite de la tabla de k_h no es mayor que el anterior.",
+    "kh_valor_no_valido": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR."
+  },
+  "reglas": {
+    "titulo": "Reglas asociadas",
+    "origen": "Datos básicos",
+    "sinReglas": "Sin reglas",
+    "propios": "Datos propios",
+    "mismosQue": "Mismos datos que «{galibo}»",
+    "galiboInexistente": "«{galibo}» (no existe)",
+    "tablaDatos": "Datos básicos del gálibo",
+    "valorDe": "Valor de {dato}",
+    "referenciaSolo": "Son los datos de «{galibo}»: para cambiarlos, elige «Datos propios» o edítalos en ese gálibo.",
+    "referenciaRota": "No se pueden resolver los datos de «{galibo}»: no existe, no tiene reglas o remite a este gálibo.",
+    "unidades": {
+      "m": "m",
+      "deg": "°"
+    },
+    "kh": {
+      "activar": "Tabla de",
+      "anadir": "Añadir una horquilla por arriba",
+      "quitar": "Quitar la horquilla de arriba",
+      "altura": "Altura",
+      "valor": "Valor",
+      "limite": "Límite entre horquillas: {n}",
+      "valorHorquilla": "Valor de k_h en la horquilla {n}"
+    }
+  },
+  "formulas": {
+    "fin_inesperado": "La fórmula está incompleta.",
+    "parentesis_sin_cerrar": "Falta cerrar un paréntesis.",
+    "caracter_no_valido": "El carácter «{detalle}» no vale en una fórmula.",
+    "variable_desconocida": "La variable «{detalle}» no existe aquí. Solo se puede usar: {permitidas}.",
+    "variable_ambigua": "El nombre «{detalle}» puede ser varias variables: {candidatas}.",
+    "argumentos_funcion": "La función {detalle} necesita {esperados} argumentos."
   }
 }

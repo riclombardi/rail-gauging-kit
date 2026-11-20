@@ -8,6 +8,8 @@
 // Tampoco se guarda el nombre de un punto (P o PT): lo da la aplicación cada vez que cambia el gálibo, con las
 // reglas de `reglas.ts`.
 
+import type { Valor } from '../formula';
+
 export const VERSION_ESQUEMA = 1;
 
 export interface PuntoGalibo {
@@ -25,11 +27,46 @@ export type Coordenada = (typeof COORDENADAS)[number];
 export const TIPOS_GALIBO = ['partes_altas', 'partes_bajas', 'pantografo'] as const;
 export type TipoGalibo = (typeof TIPOS_GALIBO)[number];
 
-/** Un gálibo: su nombre, que lo identifica en la colección, su tipo y sus puntos, en el orden en que se unen para dibujarlo. */
+// Reglas asociadas a un gálibo: las tablas de valores que usa el cálculo cinemático (EN 15273, «values to be
+// considered for kinematic gauge calculations») y, si alguno depende de ella, la tabla de k_h. Son opcionales.
+
+/** Los datos básicos de las reglas, fijos: su identificador es también su clave en el JSON. */
+export const IDS_DATOS = ['L', 'D0', 'I0', 'hc0', 's0', 'eta0r', 'Dmax', 'Imax', 'Ic', 'lnom', 'lmax', 'Rmin', 'Rvmin'] as const;
+export type IdDato = (typeof IDS_DATOS)[number];
+
+/**
+ * Los datos básicos. Todos son números, salvo `s0`, que puede ser también una fórmula (en forma canónica) cuya única
+ * variable posible es `kh` (k_h).
+ */
+export type DatosBasicos = { [K in IdDato]: K extends 's0' ? Valor : number };
+
+/** En lugar de repetir los datos básicos, «mismos datos que» otro gálibo de la colección, por su nombre. */
+export interface ReferenciaDatos {
+  mismos_datos_que: string;
+}
+
+/**
+ * La tabla de k_h: sus valores dependen de la altura h_CR, que se divide en horquillas. `limites` son los extremos
+ * de las horquillas, crecientes, y cada uno pertenece a la horquilla de arriba; `valores` tiene uno más que
+ * `limites`: el de la horquilla por debajo del primer límite, y luego el de cada una hasta la que está por encima
+ * del último. Cada valor es un número o una fórmula (en forma canónica) cuya única variable posible es `hCR` (h_CR).
+ */
+export interface TablaKh {
+  limites: number[];
+  valores: Valor[];
+}
+
+export interface ReglasGalibo {
+  datos: DatosBasicos | ReferenciaDatos;
+  kh?: TablaKh;
+}
+
+/** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, si las tiene. */
 export interface Galibo {
   nombre: string;
   tipo: TipoGalibo;
   puntos: PuntoGalibo[];
+  reglas?: ReglasGalibo;
 }
 
 /** El fichero: uno o varios gálibos, cada uno con un nombre distinto. */

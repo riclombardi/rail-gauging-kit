@@ -3,7 +3,8 @@
 import { PUNTOS_MINIMOS } from './edicion';
 import { rompeOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
-import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo } from './modelo';
+import { COORDENADAS, type ColeccionGalibos, type Coordenada, type Galibo, type IdDato } from './modelo';
+import { problemasReglas } from './validacionReglas';
 
 export type CodigoProblema =
   | 'sin_galibos'
@@ -14,7 +15,19 @@ export type CodigoProblema =
   | 'fuera_de_rango'
   | 'orden_h'
   | 'orden_b'
-  | 'punto_repetido';
+  | 'punto_repetido'
+  | 'referencia_inexistente'
+  | 'referencia_ciclica'
+  | 'referencia_sin_reglas'
+  | 'dato_no_valido'
+  | 'dato_no_positivo'
+  | 'formula_no_valida'
+  | 's0_sin_kh'
+  | 'kh_sin_limites'
+  | 'kh_numero_de_valores'
+  | 'kh_limite_no_valido'
+  | 'kh_limite_no_creciente'
+  | 'kh_valor_no_valido';
 
 export interface Ubicacion {
   /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */
@@ -22,6 +35,12 @@ export interface Ubicacion {
   /** Posición del punto en el gálibo. */
   punto?: number;
   coordenada?: Coordenada;
+  /** El dato básico de las reglas, si el problema es de uno. */
+  dato?: IdDato;
+  /** El límite entre horquillas de la tabla de k_h, si el problema es de uno. */
+  limite?: number;
+  /** La horquilla de la tabla de k_h, si el problema es de una. */
+  horquilla?: number;
 }
 
 export interface Problema {
@@ -49,6 +68,17 @@ function problemasPunto(g: Galibo, i: number): Problema[] {
   return problemas;
 }
 
+/** Problemas de las reglas que el editor señala en la propia celda de la tabla de datos o de k_h. */
+export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>([
+  'dato_no_valido',
+  'dato_no_positivo',
+  'formula_no_valida',
+  's0_sin_kh',
+  'kh_limite_no_valido',
+  'kh_limite_no_creciente',
+  'kh_valor_no_valido',
+]);
+
 /** Problemas de un gálibo, que está en la posición `i` de su colección. */
 export function problemasGalibo(g: Galibo, i: number): Problema[] {
   const pocos: Problema[] = g.puntos.length < PUNTOS_MINIMOS ? [{ codigo: 'pocos_puntos', donde: { galibo: i }, detalle: g.nombre }] : [];
@@ -64,5 +94,6 @@ export function problemasColeccion(c: ColeccionGalibos): Problema[] {
     ...nombres.flatMap((n, i): Problema[] => (n === '' ? [{ codigo: 'galibo_sin_nombre', donde: { galibo: i }, detalle: String(i + 1) }] : [])),
     ...repetidos.map((n): Problema => ({ codigo: 'galibo_repetido', donde: {}, detalle: n })),
     ...c.galibos.flatMap(problemasGalibo),
+    ...c.galibos.flatMap((_, i) => problemasReglas(c, i)),
   ];
 }

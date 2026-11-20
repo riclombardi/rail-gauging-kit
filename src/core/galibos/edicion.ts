@@ -1,6 +1,7 @@
 // Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
 // la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
 // interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
+import { esReferencia } from './datosBasicos';
 import { respetaOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
 import { COORDENADAS, TIPOS_GALIBO, type ColeccionGalibos, type Coordenada, type Galibo, type PuntoGalibo, type TipoGalibo } from './modelo';
@@ -16,6 +17,16 @@ export type CodigoEdicion =
   | 'fuera_de_rango'
   | 'orden_h'
   | 'orden_b'
+  | 'sin_reglas'
+  | 'datos_no_propios'
+  | 'dato_desconocido'
+  | 'dato_no_positivo'
+  | 'formula_no_valida'
+  | 'referencia_no_valida'
+  | 'sin_kh'
+  | 'horquilla_inexistente'
+  | 'kh_limite_fuera_de_orden'
+  | 'kh_limites_minimos'
   | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {
@@ -46,11 +57,15 @@ export function cambiarGalibo(c: ColeccionGalibos, i: number, cambio: (g: Galibo
 
 const ocupado = (c: ColeccionGalibos, nombre: string, salvo: number) => c.galibos.some((g, k) => k !== salvo && g.nombre.trim() === nombre);
 
+/** Renombra un gálibo; las referencias «mismos datos que» a él pasan a llamarlo por el nombre nuevo. */
 export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string): ColeccionGalibos {
   const limpio = nombre.trim();
   if (limpio === '') throw new ErrorEdicionGalibos('galibo_sin_nombre');
   if (ocupado(c, limpio, i)) throw new ErrorEdicionGalibos('galibo_repetido', limpio);
-  return cambiarGalibo(c, i, (g) => ({ ...g, nombre: limpio }));
+  const antiguo = galiboEn(c, i).nombre;
+  const conReferencia = (g: Galibo): Galibo =>
+    g.reglas && esReferencia(g.reglas.datos) && g.reglas.datos.mismos_datos_que === antiguo ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: limpio } } } : g;
+  return { ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, nombre: limpio } : conReferencia(g))) };
 }
 
 /** Los dos puntos con los que empieza un gálibo, a 0: la persona los escribe, y `validacion.ts` los señala hasta entonces. */

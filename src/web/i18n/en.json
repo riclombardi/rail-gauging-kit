@@ -265,7 +265,17 @@
     "tipo_no_valido": "That gauge type does not exist.",
     "fuera_de_rango": "Outside the range of this gauge type: {rango}.",
     "orden_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
-    "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s."
+    "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s.",
+    "sin_reglas": "The gauge has no rules.",
+    "datos_no_propios": "The data is that of another gauge: choose “Own data” to change it.",
+    "dato_desconocido": "That data item does not exist.",
+    "dato_no_positivo": "The data item must be a positive number.",
+    "formula_no_valida": "The formula cannot be read.",
+    "referencia_no_valida": "The data of “{detalle}” cannot be used: it does not exist, is the same gauge or refers back to it.",
+    "sin_kh": "The gauge has no k_h table.",
+    "horquilla_inexistente": "That bracket does not exist.",
+    "kh_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next one.",
+    "kh_limites_minimos": "The table needs at least two brackets, with a limit between them."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -276,6 +286,51 @@
     "punto_repetido": "This point is the same as the previous one.",
     "fuera_de_rango": "A value is outside the range of its gauge type: {rango}.",
     "orden_h": "An h is lower than the previous point’s.",
-    "orden_b": "A b is greater than the previous point’s."
+    "orden_b": "A b is greater than the previous point’s.",
+    "referencia_inexistente": "The gauge “{detalle}”, whose data it takes, does not exist.",
+    "referencia_ciclica": "The data of “{detalle}” refers, directly or indirectly, to this gauge.",
+    "referencia_sin_reglas": "The gauge “{detalle}”, whose data it takes, has no rules.",
+    "dato_no_valido": "A data item is not a number.",
+    "dato_no_positivo": "A data item is not positive.",
+    "formula_no_valida": "The formula of s0 cannot be read: it only accepts kh as a variable.",
+    "s0_sin_kh": "s0 has a formula in kh and this gauge has no k_h table.",
+    "kh_sin_limites": "The k_h table needs at least one limit.",
+    "kh_numero_de_valores": "The k_h table needs one more value than limits ({detalle}).",
+    "kh_limite_no_valido": "A limit of the k_h table is not a number.",
+    "kh_limite_no_creciente": "A limit of the k_h table is not greater than the previous one.",
+    "kh_valor_no_valido": "A value of the k_h table is neither a number nor a formula in hCR."
+  },
+  "reglas": {
+    "titulo": "Associated rules",
+    "origen": "Basic data",
+    "sinReglas": "No rules",
+    "propios": "Own data",
+    "mismosQue": "Same data as “{galibo}”",
+    "galiboInexistente": "“{galibo}” (does not exist)",
+    "tablaDatos": "Basic data of the gauge",
+    "valorDe": "Value of {dato}",
+    "referenciaSolo": "This is the data of “{galibo}”: to change it, choose “Own data” or edit it in that gauge.",
+    "referenciaRota": "The data of “{galibo}” cannot be resolved: it does not exist, has no rules or refers back to this gauge.",
+    "unidades": {
+      "m": "m",
+      "deg": "°"
+    },
+    "kh": {
+      "activar": "Table of",
+      "anadir": "Add a bracket on top",
+      "quitar": "Remove the top bracket",
+      "altura": "Height",
+      "valor": "Value",
+      "limite": "Limit between brackets: {n}",
+      "valorHorquilla": "Value of k_h in bracket {n}"
+    }
+  },
+  "formulas": {
+    "fin_inesperado": "The formula is incomplete.",
+    "parentesis_sin_cerrar": "A parenthesis is not closed.",
+    "caracter_no_valido": "The character “{detalle}” is not valid in a formula.",
+    "variable_desconocida": "The variable “{detalle}” does not exist here. You can only use: {permitidas}.",
+    "variable_ambigua": "The name “{detalle}” could be several variables: {candidatas}.",
+    "argumentos_funcion": "The function {detalle} needs {esperados} arguments."
   }
 }

@@ -273,3 +273,24 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 /* El desplegable de gálibos solo lleva nombres cortos (G1, GEA16): una caja mucho más estrecha que la de los grupos. */
 .combo-corto { width: 100px; }
 .selector-tipo { min-width: 140px; }
+
+/* Reglas asociadas a un gálibo: el origen de los datos, la tabla de datos básicos (una fila de trece valores, como en la
+   norma) y la tabla de k_h con sus horquillas. Tienen el ancho del dibujo y la tabla de puntos juntos. */
+.reglas { width: 856px; max-width: 100%; display: grid; gap: 8px; }
+.cuerpo-reglas { display: grid; gap: 10px; }
+.selector-origen { min-width: 240px; }
+.marco-datos { justify-self: stretch; overflow-x: hidden; }
+.tabla-datos { width: 100%; }
+.tabla-datos th { padding: 4px 2px; font-size: 14px; }
+.tabla-datos .unidad-dato { font-size: 11px; font-weight: 400; min-height: 1.2em; opacity: .85; }
+.tabla-datos td.valor input { font-size: 13px; padding: 6px 2px; }
+.tabla-datos td.de-referencia input { color: var(--suave); font-style: italic; cursor: default; }
+.ayuda-error { color: var(--aviso); }
+.bloque-kh { display: grid; gap: 6px; width: 380px; max-width: 100%; }
+.activar-kh { display: inline-flex; align-items: center; gap: 4px; }
+.marco-kh { justify-self: stretch; }
+.tabla-kh { width: 100%; }
+.tabla-kh td.condicion-kh { white-space: nowrap; font-size: 13px; padding: 2px 8px; }
+.tabla-kh td.valor input { font-size: 13px; padding: 6px 4px; text-align: left; }
+.limite-kh input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
+.limite-kh.invalida input { background: var(--error-fondo); color: var(--peligro); font-weight: 600; }
