@@ -106,7 +106,7 @@ export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo)
  * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
-  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(tipo), salientes: salientesIniciales() } };
+  return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(), salientes: salientesIniciales() } };
 }
 
 /** Añade al final de la colección un gálibo nuevo del tipo dado. */

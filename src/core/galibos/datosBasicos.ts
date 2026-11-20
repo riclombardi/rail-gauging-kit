@@ -31,12 +31,9 @@ export const CATALOGO_DATOS: readonly DefinicionDato[] = [
   { id: 'Rvmin', simbolo: { base: 'R', subindice: 'v min' }, unidad: 'm' },
 ];
 
-/** Los datos que un tipo de gálibo puede no tener: en las partes bajas, `Ic` (hay gálibos que lo dan y otros que no). */
-const DATOS_OPCIONALES: Record<TipoGalibo, readonly IdDato[]> = { partes_altas: [], partes_bajas: ['Ic'], pantografo: [] };
-
-/** ¿Puede faltar el dato en un gálibo de este tipo? Los demás son obligatorios. */
-export function esDatoOpcional(tipo: TipoGalibo, id: IdDato): boolean {
-  return DATOS_OPCIONALES[tipo].includes(id);
+/** ¿Puede faltar el dato? Solo `Ic`: la norma lo da en unos gálibos (G1, GEI1) y en otros no (GI1, GEE10). Los demás son obligatorios. */
+export function esDatoOpcional(id: IdDato): boolean {
+  return id === 'Ic';
 }
 
 /** ¿Tiene tabla de k_h este tipo de gálibo? Las partes altas y bajas, no el pantógrafo. */
@@ -56,10 +53,9 @@ export function esReferencia(datos: DatosBasicos | ReferenciaDatos): datos is Re
   return 'mismos_datos_que' in datos;
 }
 
-/** Datos básicos a 0, como los de unas reglas nuevas de un gálibo del tipo dado: la persona los escribe, y la validación los señala hasta entonces. Los opcionales empiezan sin dar. */
-export function datosNulos(tipo: TipoGalibo): DatosBasicos {
-  const { Ic, ...sinIc } = { L: 0, D0: 0, I0: 0, hc0: 0, s0: 0, eta0r: 0, Dmax: 0, Imax: 0, Ic: 0, lnom: 0, lmax: 0, Rmin: 0, Rvmin: 0 };
-  return esDatoOpcional(tipo, 'Ic') ? sinIc : { ...sinIc, Ic };
+/** Datos básicos a 0, como los de unas reglas nuevas: la persona los escribe, y la validación los señala hasta entonces. El opcional (`Ic`) empieza sin darse. */
+export function datosNulos(): DatosBasicos {
+  return { L: 0, D0: 0, I0: 0, hc0: 0, s0: 0, eta0r: 0, Dmax: 0, Imax: 0, lnom: 0, lmax: 0, Rmin: 0, Rvmin: 0 };
 }
 
 /** ¿Lleva el valor (el `s0`) el término kh? Solo una fórmula que se lee, con kh, lo lleva. */

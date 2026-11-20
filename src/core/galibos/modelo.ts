@@ -37,7 +37,7 @@ export type IdDato = (typeof IDS_DATOS)[number];
 
 /**
  * Los datos básicos. Todos son números, salvo `s0`, que puede ser también una fórmula (en forma canónica) cuya única
- * variable posible es `kh` (k_h). `Ic` es opcional en los gálibos de partes bajas (GI1 no lo tiene, GEI1 sí): falta si no se da (`esDatoOpcional`).
+ * variable posible es `kh` (k_h). `Ic` es opcional (G1 lo tiene y GI1 no): falta si no se da (`esDatoOpcional`).
  */
 export type DatosBasicos = { [K in Exclude<IdDato, 'Ic'>]: K extends 's0' ? Valor : number } & { Ic?: number };
 

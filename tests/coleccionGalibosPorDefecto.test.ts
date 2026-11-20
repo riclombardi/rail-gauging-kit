@@ -20,17 +20,8 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(serializarColeccionGalibos(coleccion())).toBe(TEXTO);
   });
 
-  it('los puntos de todos los gálibos son válidos, y los únicos problemas son los datos y salientes que aún faltan en los gálibos nuevos', () => {
-    const c = coleccion();
-    const pendientes = ['GEE10', 'GED10'];
-    const problemas = problemasColeccion(c);
-    for (const p of problemas) {
-      expect(pendientes, p.codigo).toContain(c.galibos[p.donde.galibo ?? -1]?.nombre);
-      expect(['dato_no_positivo', 'salientes_limite_fuera_de_rango'], p.codigo).toContain(p.codigo);
-    }
-    // los gálibos que ya tenían todos sus datos (los de partes altas anteriores) no tienen ningún problema
-    const conDatos = c.galibos.map((g, i) => [g, i] as const).filter(([g]) => !(pendientes.includes(g.nombre)));
-    for (const [g, i] of conDatos) expect(problemas.filter((p) => p.donde.galibo === i), g.nombre).toEqual([]);
+  it('no tiene problemas: puntos, datos básicos, salientes y tablas de k_h de todos los gálibos son válidos', () => {
+    expect(problemasColeccion(coleccion())).toEqual([]);
   });
 
   it('GEE10 existe dos veces, una de partes altas y otra de partes bajas, y no se cuenta como nombre repetido', () => {
@@ -92,5 +83,26 @@ describe('colección de gálibos que abre la aplicación', () => {
     expect(c.galibos[i('GEI3')]!.reglas.datos).toEqual({ mismos_datos_que: 'GEI1' });
     expect(c.galibos[i('GEI3')]!.reglas.salientes).toEqual({ mismos_salientes_que: 'GI3' });
     expect(c.galibos[i('GEI3')]!.reglas.kh).toEqual(c.galibos[i('GI3')]!.reglas.kh); // la tabla de k_h no se comparte por referencia: GEI3 tiene su copia
+  });
+
+  it('GEE10 de partes bajas (tablas 32 y 33) y de partes altas (tablas 56 y 57) tienen los mismos datos, sin Ic, y salientes distintos; GED10 hace referencia a GEE10 de partes altas', () => {
+    const c = coleccion();
+    const i = (tipo: string, n: string) => c.galibos.findIndex((g) => g.tipo === tipo && g.nombre === n);
+    const datos = { L: 1.055, D0: 0.07, I0: 0.07, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.12, Imax: 0.12, lnom: 1, lmax: 1.03, Rmin: 80, Rvmin: 500 };
+    for (const tipo of ['partes_bajas', 'partes_altas']) {
+      const d = resolverDatos(c, i(tipo, 'GEE10'));
+      expect(d.ok && d.datos, tipo).toEqual(datos);
+    }
+    const baja = resolverSalientes(c, i('partes_bajas', 'GEE10'));
+    const alta = resolverSalientes(c, i('partes_altas', 'GEE10'));
+    if (!baja.ok || !alta.ok) throw new Error('no se resuelven');
+    expect(valorSaliente(baja.tabla, undefined, 'interior', 90, 0.2)).toBeCloseTo(20 / 90 - 0.19, 12);
+    expect(valorSaliente(baja.tabla, undefined, 'exterior', 90, 0.2)).toBeCloseTo(24 / 90 - 0.23, 12);
+    expect(valorSaliente(baja.tabla, undefined, 'interior', 200, 0.2)).toBeCloseTo(1 / 200, 12);
+    expect(valorSaliente(alta.tabla, undefined, 'interior', 90, 4)).toBeCloseTo(20 / 90 - 0.185, 12);
+    expect(valorSaliente(alta.tabla, undefined, 'exterior', 90, 4)).toBeCloseTo(24 / 90 - 0.225, 12);
+    expect(valorSaliente(alta.tabla, undefined, 'exterior', 200, 4)).toBeCloseTo(1.5 / 200, 12);
+    expect(c.galibos[i('partes_altas', 'GED10')]!.reglas).toEqual({ datos: { mismos_datos_que: 'GEE10' }, salientes: { mismos_salientes_que: 'GEE10' } });
+    expect(resolverSalientes(c, i('partes_altas', 'GED10'))).toEqual(alta);
   });
 });
