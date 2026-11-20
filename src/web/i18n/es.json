@@ -194,8 +194,8 @@
       },
       "puntos": {
         "pt": "Punto PT",
-        "otros_altos": "Otros puntos\nh>h₀",
-        "otros_bajos": "Otros puntos\nh≤h₀"
+        "otros_altos": "Otros puntos\nh>hc0",
+        "otros_bajos": "Otros puntos\nh≤hc0"
       },
       "valorDe": "K, dirección {direccion}, {punto}"
     },
