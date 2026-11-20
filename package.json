@@ -1,6 +1,6 @@
 {
   "name": "free-rail-gauging",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
