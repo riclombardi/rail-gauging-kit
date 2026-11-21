@@ -46,7 +46,8 @@ const codigoDe = (f: () => unknown) => {
 };
 
 describe('datos de una sección para el cálculo', () => {
-  const s = { ...seccionNueva('S'), velocidad: 120, peralte: 80, insuficiencia_peralte: 60 };
+  // una recta con radio vertical infinito, que es lo que sale de borrar los dos radios
+  const s = { ...seccionNueva('S'), radio_horizontal: null, radio_vertical: null, velocidad: 120, peralte: 80, insuficiencia_peralte: 60 };
 
   it('el radio horizontal positivo deja el interior a la derecha y el negativo a la izquierda, y las reglas solo ven el valor absoluto', () => {
     expect(entradaDeSeccion({ ...s, radio_horizontal: 400 })).toMatchObject({ radioHorizontal: 400, interior: 'derecha' });
@@ -96,7 +97,7 @@ describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
       version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, combinacion_efectos: 'sin_combinacion',
-      secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
+      secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: 200, peralte: 0, insuficiencia_peralte: 0, radio_vertical: 2000 }],
     });
   });
 
@@ -196,6 +197,15 @@ describe('combinación de efectos cuasiestáticos y aleatorios', () => {
   });
 });
 
+describe('valores de partida de una sección', () => {
+  it('una sección nueva empieza con un radio horizontal de 200 m y uno vertical de 2000 m', () => {
+    expect(seccionNueva('S')).toMatchObject({ radio_horizontal: 200, radio_vertical: 2000 });
+    const p = anadirSeccion(nuevo(), 'Otra');
+    expect(p.secciones[1]).toMatchObject({ radio_horizontal: 200, radio_vertical: 2000 });
+    expect(entradaDeSeccion(p.secciones[1]!)).toMatchObject({ radioHorizontal: 200, interior: 'derecha', radioVertical: 2000 });
+  });
+});
+
 describe('secciones', () => {
   it('añadir, duplicar y quitar: nombres libres y siempre al menos una', () => {
     const p = anadirSeccion(nuevo(), 'Sección 1');
@@ -266,6 +276,7 @@ describe('validación de las secciones', () => {
 describe('fichero de un proyecto', () => {
   const grande = (): ProyectoInfraestructura => {
     let p = elegirGaliboDePartesAltas(cambiarMetodo(nuevo(), 'limite'), galibos(), 'GEA16');
+    p = escribirRadio(p, 0, 'radio_vertical', null); // la primera sección, con radio vertical infinito (null)
     for (let i = 2; i <= 100; i++) p = escribirRadio(escribirNumero(anadirSeccion(p, `Sección ${i}`), i - 1, 'velocidad', i), i - 1, 'radio_horizontal', i % 2 ? i * 10 : -i * 10);
     return p;
   };

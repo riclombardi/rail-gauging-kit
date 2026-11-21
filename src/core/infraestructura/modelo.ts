@@ -56,6 +56,10 @@ export interface ProyectoInfraestructura {
   secciones: SeccionInfraestructura[];
 }
 
+/** Los radios con los que empieza una sección nueva: un radio horizontal de 200 m (curva a la derecha) y uno vertical de 2000 m. */
+export const RADIO_HORIZONTAL_INICIAL = 200;
+export const RADIO_VERTICAL_INICIAL = 2000;
+
 /** Los campos de una sección que son un número. */
 export const CAMPOS_NUMERICOS = ['velocidad', 'peralte', 'insuficiencia_peralte'] as const;
 export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number];

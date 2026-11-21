@@ -9,6 +9,8 @@ import {
   CAMPOS_RADIO,
   COMBINACIONES,
   METODOS,
+  RADIO_HORIZONTAL_INICIAL,
+  RADIO_VERTICAL_INICIAL,
   TIPOS_VIA,
   VERSION_ESQUEMA,
   type CampoNumerico,
@@ -43,9 +45,9 @@ export class ErrorEdicionInfraestructura extends Error {
   }
 }
 
-/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, recta y con radio vertical infinito. */
+/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, con un radio horizontal de 200 m y uno vertical de 2000 m. */
 export function seccionNueva(nombre: string): SeccionInfraestructura {
-  return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null };
+  return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: RADIO_HORIZONTAL_INICIAL, peralte: 0, insuficiencia_peralte: 0, radio_vertical: RADIO_VERTICAL_INICIAL };
 }
 
 /**
