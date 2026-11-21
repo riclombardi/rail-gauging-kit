@@ -10,6 +10,7 @@ import type { GaliboResuelto } from '../../core/galibos/resuelto';
 import { entradaDeSeccion } from '../../core/infraestructura/entrada';
 import {
   anadirSeccion,
+  cambiarCombinacion,
   cambiarGrupoViaDelProyecto,
   cambiarSobreancho,
   cambiarMetodo,
@@ -26,7 +27,7 @@ import {
 } from '../../core/infraestructura/edicion';
 import { contornoImplantacion } from '../../core/infraestructura/implantacion';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
-import { METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
+import { COMBINACIONES, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
 import { problemasProyecto } from '../../core/infraestructura/validacion';
 import type { Plataforma } from '../../plataforma/plataforma';
 import { DibujoConZoom } from '../componentes/dibujoConZoom';
@@ -41,6 +42,8 @@ export interface EstadoInfraestructura {
   proyecto: ProyectoInfraestructura;
   /** Posición de la sección a la vista. Es de la interfaz, no del fichero. */
   seccion: number;
+  /** Si el cuadro del proyecto está plegado (solo se ven el método y los dos gálibos). Es de la interfaz, no del fichero. */
+  plegado: boolean;
 }
 
 /** De dónde toma la sección las bibliotecas: lo que hay en memoria en sus editores, con los cambios aunque no estén guardados. */
@@ -52,7 +55,7 @@ export interface FuentesInfraestructura {
 
 /** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
 export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): EstadoInfraestructura {
-  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' })), seccion: 0 };
+  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' })), seccion: 0, plegado: false };
 }
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
@@ -70,6 +73,9 @@ export class EditorInfraestructura implements Seccion {
   private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
+  private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
+  private readonly botonPlegar = el('button', { type: 'button', class: 'boton-plegar', 'aria-controls': 'opciones-proyecto-infra' });
+  private readonly opcionesProyecto = el('div', { class: 'fila-proyecto', id: 'opciones-proyecto-infra' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
     velocidad: this.campo('velocidad-infra', t('infraestructura.velocidad')),
@@ -115,16 +121,21 @@ export class EditorInfraestructura implements Seccion {
 
   montar(): void {
     this.contenedor.classList.add('seccion-ancha');
-    const separacion = () => el('hr', { class: 'separacion-infra' });
-    const panel = el('div', { class: 'panel-infra' },
-      el('h2', {}, t('infraestructura.proyecto')),
-      this.fila('metodo-infra', t('infraestructura.metodo'), this.metodo),
-      separacion(),
-      this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
-      this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
+    // Lo común a todas las secciones va arriba, a todo el ancho: siempre se ven el método y los dos gálibos; el resto se despliega.
+    this.opcionesProyecto.append(
       this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
-      separacion(),
+      this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
+    );
+    const proyecto = el('section', { class: 'proyecto-infra', 'aria-label': t('infraestructura.proyecto') },
+      el('div', { class: 'cabecera-proyecto' }, el('h2', {}, t('infraestructura.proyecto')), this.botonPlegar),
+      el('div', { class: 'fila-proyecto' },
+        this.fila('metodo-infra', t('infraestructura.metodo'), this.metodo),
+        this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
+        this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas)),
+      this.opcionesProyecto,
+    );
+    const panel = el('div', { class: 'panel-infra' },
       el('h2', {}, t('infraestructura.seccion')),
       el('div', { class: 'fila-infra' }, el('label', { for: 'nombre-seccion-infra' }, t('infraestructura.nombreDeSeccion')), this.selectorSeccion.elemento, el('span')),
       this.fila('tipo-via-infra', t('infraestructura.tipoVia'), this.tipoVia),
@@ -139,6 +150,7 @@ export class EditorInfraestructura implements Seccion {
     );
     this.contenedor.append(
       el('div', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.infraestructura'))),
+      proyecto,
       el('div', { class: 'infra' }, panel, this.dibujo.elemento),
     );
     this.dibujo.elemento.append(this.lectura);
@@ -171,6 +183,8 @@ export class EditorInfraestructura implements Seccion {
   private rellenarFijos(): void {
     vaciar(this.metodo);
     for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
+    vaciar(this.combinacion);
+    for (const c of COMBINACIONES) this.combinacion.append(el('option', { value: c }, t(`infraestructura.combinaciones.${c}`)));
     vaciar(this.tipoVia);
     for (const tipo of TIPOS_VIA) this.tipoVia.append(el('option', { value: tipo }, nombreTipoVia(tipo)));
   }
@@ -183,6 +197,11 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
+    alCambiar(this.combinacion, () => this.aplicar((p) => cambiarCombinacion(p, this.combinacion.value as Combinacion)));
+    this.botonPlegar.addEventListener('click', () => {
+      this.e.plegado = !this.e.plegado;
+      this.pintarPlegado();
+    }, { signal });
     alCambiar(this.tipoVia, () => this.aplicar((p) => escribirTipoVia(p, this.e.seccion, this.tipoVia.value)));
     for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) alCambiar(this.campos[campo], () => this.alEscribirNumero(campo));
     for (const campo of ['radio_horizontal', 'radio_vertical'] as const) alCambiar(this.campos[campo], () => this.alEscribirRadio(campo));
@@ -320,6 +339,8 @@ export class EditorInfraestructura implements Seccion {
     const seccion = proyecto.secciones[this.e.seccion];
 
     this.metodo.value = proyecto.metodo;
+    this.combinacion.value = proyecto.combinacion_efectos;
+    this.pintarPlegado();
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
     this.rellenar(this.grupoVia, grupos, proyecto.grupo_parametros_via);
@@ -336,6 +357,17 @@ export class EditorInfraestructura implements Seccion {
     const problemas = problemasProyecto(proyecto, galibos, grupos);
     this.pintarProblemas(problemas);
     this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0);
+  }
+
+  /** Pliega o despliega el cuadro del proyecto: plegado, solo se ven el método y los dos gálibos. */
+  private pintarPlegado(): void {
+    const plegado = this.e.plegado;
+    this.opcionesProyecto.hidden = plegado;
+    this.botonPlegar.textContent = plegado ? '▸' : '▾';
+    const texto = t(plegado ? 'infraestructura.desplegarProyecto' : 'infraestructura.plegarProyecto');
+    this.botonPlegar.title = texto;
+    this.botonPlegar.setAttribute('aria-label', texto);
+    this.botonPlegar.setAttribute('aria-expanded', String(!plegado));
   }
 
   /** Rellena un desplegable con los nombres dados y deja elegido el actual; sin nombres, queda vacío y desactivado. */

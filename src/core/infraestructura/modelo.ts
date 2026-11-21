@@ -6,9 +6,13 @@ import { criterioDe } from '../parametrosVia/catalogo';
 
 export const VERSION_ESQUEMA = 1;
 
-/** Método de cálculo: el gálibo de implantación nominal o el límite (que lleva los factores de seguridad K). */
-export const METODOS = ['nominal', 'limite'] as const;
+/** Método de cálculo: el gálibo de implantación nominal, el límite (que lleva los factores de seguridad K) o la verificación. */
+export const METODOS = ['nominal', 'limite', 'verificacion'] as const;
 export type Metodo = (typeof METODOS)[number];
+
+/** Combinación de los efectos cuasiestáticos y aleatorios: ninguna, la de EN 15273-3:2025 o la de EN 15273-3:2014. */
+export const COMBINACIONES = ['sin_combinacion', 'en_15273_3_2025', 'en_15273_3_2014'] as const;
+export type Combinacion = (typeof COMBINACIONES)[number];
 
 /** Los tipos de vía, los del criterio `tipo_via` de los parámetros de vía. */
 export const TIPOS_VIA: readonly string[] = (criterioDe('tipo_via') as { valores: readonly string[] }).valores;
@@ -45,6 +49,8 @@ export interface ProyectoInfraestructura {
   grupo_parametros_via: string;
   /** Sobreancho de vía (mm), común a todas las secciones: de 0 a l_max − l_nom del gálibo. */
   sobreancho: number;
+  /** Cómo se combinan los efectos cuasiestáticos y los aleatorios. */
+  combinacion_efectos: Combinacion;
   secciones: SeccionInfraestructura[];
 }
 

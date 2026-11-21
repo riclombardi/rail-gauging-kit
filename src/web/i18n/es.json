@@ -404,7 +404,8 @@
     "metodo": "Método de cálculo",
     "metodos": {
       "nominal": "Nominal",
-      "limite": "Límite"
+      "limite": "Límite",
+      "verificacion": "Verificación"
     },
     "galiboAltas": "Gálibo de partes altas",
     "galiboBajas": "Gálibo de partes bajas",
@@ -443,7 +444,15 @@
     "lado": {
       "derecha": "derecha",
       "izquierda": "izquierda"
-    }
+    },
+    "combinacion": "Combinación de efectos cuasiestáticos y aleatorios",
+    "combinaciones": {
+      "sin_combinacion": "Sin combinación",
+      "en_15273_3_2025": "Según EN 15273-3:2025",
+      "en_15273_3_2014": "Según EN 15273-3:2014"
+    },
+    "plegarProyecto": "Plegar las opciones del proyecto",
+    "desplegarProyecto": "Desplegar las opciones del proyecto"
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",
@@ -457,7 +466,8 @@
     "campo_desconocido": "Ese dato no existe.",
     "valor_no_valido": "El valor debe ser un número.",
     "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
-    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm."
+    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm.",
+    "combinacion_desconocida": "Esa combinación de efectos no existe."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",
@@ -474,7 +484,8 @@
     "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
     "sin_galibo_altas": "No hay ningún gálibo de partes altas en la colección.",
     "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}».",
-    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas)."
+    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas).",
+    "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe."
   },
   "modo": {
     "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."

@@ -7,11 +7,13 @@ import { sobreanchoMaximo } from './implantacion';
 import {
   CAMPOS_NUMERICOS,
   CAMPOS_RADIO,
+  COMBINACIONES,
   METODOS,
   TIPOS_VIA,
   VERSION_ESQUEMA,
   type CampoNumerico,
   type CampoRadio,
+  type Combinacion,
   type Metodo,
   type ProyectoInfraestructura,
   type SeccionInfraestructura,
@@ -19,6 +21,7 @@ import {
 
 export type CodigoEdicionInfraestructura =
   | 'metodo_desconocido'
+  | 'combinacion_desconocida'
   | 'galibo_inexistente'
   | 'galibo_no_compatible'
   | 'seccion_inexistente'
@@ -51,7 +54,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   const p = corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, secciones: [seccionNueva(nombreSeccion)] },
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
   return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
@@ -68,6 +71,11 @@ function sobreanchoDe(p: ProyectoInfraestructura, galibos: readonly GaliboResuel
 export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): ProyectoInfraestructura {
   if (!METODOS.includes(metodo)) throw new ErrorEdicionInfraestructura('metodo_desconocido', metodo);
   return { ...p, metodo };
+}
+
+export function cambiarCombinacion(p: ProyectoInfraestructura, combinacion: Combinacion): ProyectoInfraestructura {
+  if (!COMBINACIONES.includes(combinacion)) throw new ErrorEdicionInfraestructura('combinacion_desconocida', combinacion);
+  return { ...p, combinacion_efectos: combinacion };
 }
 
 /** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es, y si el sobreancho ya no cabe en el máximo del gálibo nuevo, pasa a ese máximo. */

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { entradaDeSeccion } from '../src/core/infraestructura/entrada';
 import {
   anadirSeccion,
+  cambiarCombinacion,
   cambiarMetodo,
   duplicarSeccion,
   elegirGaliboDePartesAltas,
@@ -93,7 +94,7 @@ describe('elección de los gálibos', () => {
 describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
-      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30,
+      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, combinacion_efectos: 'sin_combinacion',
       secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });
@@ -153,11 +154,29 @@ describe('gálibos del proyecto: el de partes bajas siempre es compatible', () =
 describe('método y grupo de parámetros de vía', () => {
   it('el método es nominal o límite', () => {
     expect(cambiarMetodo(nuevo(), 'limite').metodo).toBe('limite');
+    expect(cambiarMetodo(nuevo(), 'verificacion').metodo).toBe('verificacion');
     expect(codigoDe(() => cambiarMetodo(nuevo(), 'otro' as never))).toBe('metodo_desconocido');
   });
 
   it('un grupo que no existe en la biblioteca se señala', () => {
     expect(problemasProyecto({ ...nuevo(), grupo_parametros_via: 'x' }, galibos(), GRUPOS).map((p) => p.codigo)).toEqual(['grupo_via_inexistente']);
+  });
+});
+
+describe('combinación de efectos cuasiestáticos y aleatorios', () => {
+  it('un proyecto nuevo no combina; se puede elegir la de EN 15273-3:2025 o la de 2014, y otra no existe', () => {
+    expect(nuevo().combinacion_efectos).toBe('sin_combinacion');
+    expect(cambiarCombinacion(nuevo(), 'en_15273_3_2025').combinacion_efectos).toBe('en_15273_3_2025');
+    expect(cambiarCombinacion(nuevo(), 'en_15273_3_2014').combinacion_efectos).toBe('en_15273_3_2014');
+    expect(codigoDe(() => cambiarCombinacion(nuevo(), 'otra' as never))).toBe('combinacion_desconocida');
+  });
+
+  it('el fichero la guarda y la lee, y rechaza un valor que no es de la lista', () => {
+    const p = cambiarCombinacion(nuevo(), 'en_15273_3_2014');
+    expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
+    const mala = JSON.stringify({ ...JSON.parse(serializarProyecto(nuevo())), combinacion_efectos: 'otra' });
+    expect(leerProyecto(mala).ok).toBe(false);
+    expect(problemasProyecto({ ...nuevo(), combinacion_efectos: 'otra' as never }, galibos(), GRUPOS).map((q) => q.codigo)).toEqual(['combinacion_desconocida']);
   });
 });
 
@@ -253,7 +272,7 @@ describe('fichero de un proyecto', () => {
   });
 
   it('el fichero guarda solo datos del usuario, sin resultados', () => {
-    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'secciones']);
+    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'combinacion_efectos', 'secciones']);
   });
 
   it('la doble extensión es .infra.json', () => {

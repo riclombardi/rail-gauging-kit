@@ -3,10 +3,11 @@
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, sonCompatibles } from './galibos';
 import { sobreanchoMaximo } from './implantacion';
-import { METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
+import { COMBINACIONES, METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
 
 export type CodigoProblemaInfraestructura =
   | 'metodo_desconocido'
+  | 'combinacion_desconocida'
   | 'galibo_altas_inexistente'
   | 'galibo_bajas_inexistente'
   | 'sin_galibo_altas'
@@ -38,6 +39,7 @@ export interface ProblemaInfraestructura {
 function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): ProblemaInfraestructura[] {
   const problemas: ProblemaInfraestructura[] = [];
   if (!METODOS.includes(p.metodo)) problemas.push({ codigo: 'metodo_desconocido', donde: {}, detalle: p.metodo });
+  if (!COMBINACIONES.includes(p.combinacion_efectos)) problemas.push({ codigo: 'combinacion_desconocida', donde: {}, detalle: String(p.combinacion_efectos) });
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
   const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;
   // sin nombre es que no había ninguno al que corregir (`corregirGalibos`): no hay gálibos de partes altas, o ninguno de partes bajas compatible
