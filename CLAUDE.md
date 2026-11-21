@@ -93,7 +93,7 @@ La versión es la misma en cinco ficheros: `src-tauri/tauri.conf.json`, `src-tau
 
 ### Dos modos de compilar
 
-Se compila en una sesión en la nube del entorno «free-rail-gauging». Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra.
+Se compila en una sesión en la nube del entorno «rail-gauging-kit». Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra.
 
 - **Modo local** (el de por defecto cuando el usuario dice «compila»): crea el instalador aquí, desde Linux, sin gastar minutos de GitHub Actions y sin publicar nada.
   1. `git pull` de `main`.
