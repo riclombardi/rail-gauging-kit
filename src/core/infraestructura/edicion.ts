@@ -2,7 +2,8 @@
 // con un código de `ErrorEdicionInfraestructura`, que traduce la interfaz. Las que cambian los gálibos los dejan coherentes
 // (`corregirGalibos`): el de partes bajas siempre es compatible con el de partes altas.
 import type { GaliboResuelto } from '../galibos/resuelto';
-import { corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
+import { buscarGalibo, corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
+import { sobreanchoMaximo } from './implantacion';
 import {
   CAMPOS_NUMERICOS,
   CAMPOS_RADIO,
@@ -27,7 +28,8 @@ export type CodigoEdicionInfraestructura =
   | 'tipo_via_desconocido'
   | 'campo_desconocido'
   | 'valor_no_valido'
-  | 'radio_nulo';
+  | 'radio_nulo'
+  | 'sobreancho_fuera_de_rango';
 
 export class ErrorEdicionInfraestructura extends Error {
   constructor(
@@ -49,7 +51,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   return corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', secciones: [seccionNueva(nombreSeccion)] },
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
 }
@@ -75,6 +77,15 @@ export function elegirGaliboDePartesBajas(p: ProyectoInfraestructura, galibos: r
 
 export function cambiarGrupoViaDelProyecto(p: ProyectoInfraestructura, grupo: string): ProyectoInfraestructura {
   return { ...p, grupo_parametros_via: grupo };
+}
+
+/** Escribe el sobreancho de vía (mm): un número de 0 a l_max − l_nom del gálibo de partes altas. */
+export function cambiarSobreancho(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], valor: number): ProyectoInfraestructura {
+  if (!Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
+  const galibo = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas);
+  const maximo = galibo ? sobreanchoMaximo(galibo) : 0;
+  if (valor < 0 || valor > maximo) throw new ErrorEdicionInfraestructura('sobreancho_fuera_de_rango', String(maximo));
+  return { ...p, sobreancho: valor };
 }
 
 // --- Secciones ---

@@ -416,7 +416,7 @@
     "insuficienciaPeralte": "Cant deficiency",
     "radioVertical": "Vertical radius",
     "ayudaRadios": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
-    "dibujo": "Reference contours of the upper parts and lower parts gauges",
+    "dibujo": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
     "interior": "Inside",
     "exterior": "Outside",
     "campos": {
@@ -426,7 +426,17 @@
       "radio_horizontal": "the horizontal radius",
       "peralte": "the cant",
       "insuficiencia_peralte": "the cant deficiency",
-      "radio_vertical": "the vertical radius"
+      "radio_vertical": "the vertical radius",
+      "sobreancho": "the gauge widening"
+    },
+    "sobreancho": "Gauge widening",
+    "ayudaSobreancho": "Gauge widening, common to all sections: from 0 to l_max − l_nom ({max} mm).",
+    "vertice": "Vertex",
+    "referencia": "Reference",
+    "implantacion": "Installation",
+    "lado": {
+      "derecha": "right",
+      "izquierda": "left"
     }
   },
   "edicionInfraestructura": {
@@ -440,7 +450,8 @@
     "tipo_via_desconocido": "That track type does not exist.",
     "campo_desconocido": "That data item does not exist.",
     "valor_no_valido": "The value must be a number.",
-    "radio_nulo": "A radius cannot be 0: leave it blank for straight track."
+    "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
+    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "The calculation method “{detalle}” does not exist.",
@@ -456,6 +467,7 @@
     "valor_negativo": "{campo} cannot be negative.",
     "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sin_galibo_altas": "There is no upper parts gauge in the collection.",
-    "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”."
+    "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
+    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm (l_max − l_nom of the upper-part gauge)."
   }
 }

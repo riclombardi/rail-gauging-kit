@@ -335,6 +335,20 @@ select[hidden] { display: none; }
 .panel-infra .aviso:empty, .panel-infra .ayuda:empty { display: none; }
 .dibujo-galibo .relleno-bajas { fill: var(--ok); fill-opacity: .12; stroke: none; }
 .dibujo-galibo .contorno-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linejoin: round; }
+.dibujo-galibo .relleno-implantacion-galibo { fill: var(--acento); fill-opacity: .16; stroke: none; }
+.dibujo-galibo .contorno-implantacion-galibo { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.dibujo-galibo .relleno-implantacion-bajas { fill: var(--ok); fill-opacity: .2; stroke: none; }
+.dibujo-galibo .contorno-implantacion-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.dibujo-galibo .vertice-infra { cursor: crosshair; }
+.dibujo-galibo .vertice-infra .desplazamiento { stroke: var(--suave); stroke-width: 1; opacity: 0; }
+.dibujo-galibo .vertice-infra circle { fill: var(--superficie); fill-opacity: 0; stroke: var(--suave); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
+.dibujo-galibo .vertice-infra .vertice-implantacion { stroke: var(--texto); }
+.dibujo-galibo .vertice-infra.activo .desplazamiento { opacity: 1; }
+.dibujo-galibo .vertice-infra.activo circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--peligro); stroke-width: 2; r: calc(var(--u) * 5px); }
+.lectura-vertice { position: absolute; left: 12px; top: 12px; z-index: 1; display: grid; gap: 2px; padding: 6px 10px; font-size: 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; pointer-events: none; }
+.lectura-vertice[hidden] { display: none; }
+.lectura-vertice .vertice-datos { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px; font-family: var(--mono); }
+.lectura-vertice .vertice-datos span:nth-child(3n+1) { font-family: inherit; color: var(--suave); }
 .dibujo-galibo .lado-curva { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--acento); }
 .dibujo-galibo .lado-derecha { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 16px)); }
 .dibujo-galibo .lado-izquierda { text-anchor: start; transform: translate(calc(var(--u) * 6px), calc(var(--u) * 16px)); }

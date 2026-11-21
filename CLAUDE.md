@@ -8,7 +8,7 @@ Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté list
 
 ## Estado
 
-Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`), el editor de colecciones de gálibos con su dibujo y sus reglas asociadas (`src/core/galibos/`: datos básicos, tablas de k_h, salientes laterales y salientes verticales) el esqueleto del ambiente de infraestructura, el gálibo de implantación (`src/core/infraestructura/`: proyectos con secciones, gálibos de referencia y dibujo, todavía sin fórmulas de cálculo) y la configuración, que de momento tiene el idioma y el tema de colores. Falta el cálculo de los gálibos de implantación, el ambiente de material rodante y el resto de opciones.
+Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`), el editor de colecciones de gálibos con su dibujo y sus reglas asociadas (`src/core/galibos/`: datos básicos, tablas de k_h, salientes laterales y salientes verticales) el esqueleto del ambiente de infraestructura, el gálibo de implantación (`src/core/infraestructura/`: proyectos con secciones, gálibos de referencia y dibujo, y el primer cálculo, el saliente horizontal con el sobreancho de vía) y la configuración, que de momento tiene el idioma y el tema de colores. Faltan el resto de fórmulas de los gálibos de implantación, el ambiente de material rodante y el resto de opciones.
 
 ## Restricciones de despliegue
 

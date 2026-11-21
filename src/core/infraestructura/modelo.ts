@@ -43,6 +43,8 @@ export interface ProyectoInfraestructura {
   galibo_partes_bajas: string;
   /** Nombre del grupo de la biblioteca de parámetros de vía. */
   grupo_parametros_via: string;
+  /** Sobreancho de vía (mm), común a todas las secciones: de 0 a l_max − l_nom del gálibo. */
+  sobreancho: number;
   secciones: SeccionInfraestructura[];
 }
 

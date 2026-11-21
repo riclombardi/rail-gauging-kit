@@ -37,15 +37,16 @@ export function leerProyecto(texto: string): LecturaProyecto {
   const version = typeof bruto === 'object' && bruto !== null ? (bruto as Record<string, unknown>).version_esquema : undefined;
   if (version !== VERSION_ESQUEMA) return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] };
   const l = new Lector();
-  const o = l.objeto(bruto, '$', ['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'secciones']);
+  const o = l.objeto(bruto, '$', ['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'secciones']);
   if (!o) return { ok: false, errores: l.errores };
   const metodo = METODOS.find((m): m is Metodo => m === o.metodo) ?? (l.forma('$.metodo', METODOS.map((m) => `"${m}"`).join(', ')) as null);
   const altas = l.texto(o.galibo_partes_altas, '$.galibo_partes_altas');
   const bajas = l.texto(o.galibo_partes_bajas, '$.galibo_partes_bajas');
   const grupo = l.texto(o.grupo_parametros_via, '$.grupo_parametros_via');
+  const sobreancho = l.numero(o.sobreancho, '$.sobreancho');
   const secciones = l.lista(o.secciones, '$.secciones', (e, r) => leerSeccion(l, e, r));
-  if (l.errores.length > 0 || !metodo || altas === null || bajas === null || grupo === null || !secciones) return { ok: false, errores: l.errores };
-  return { ok: true, proyecto: { version_esquema: VERSION_ESQUEMA, metodo, galibo_partes_altas: altas, galibo_partes_bajas: bajas, grupo_parametros_via: grupo, secciones } };
+  if (l.errores.length > 0 || !metodo || altas === null || bajas === null || grupo === null || sobreancho === null || !secciones) return { ok: false, errores: l.errores };
+  return { ok: true, proyecto: { version_esquema: VERSION_ESQUEMA, metodo, galibo_partes_altas: altas, galibo_partes_bajas: bajas, grupo_parametros_via: grupo, sobreancho, secciones } };
 }
 
 /** El fichero de un proyecto: JSON legible, con dos espacios de sangría. */

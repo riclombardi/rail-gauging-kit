@@ -4,13 +4,14 @@
 // derecha, el dibujo, con los contornos de los dos gálibos de referencia. Por ahora no calcula: las fórmulas de implantación llegarán
 // poco a poco. Los datos viven en el núcleo (`core/infraestructura`); esta sección solo los pinta y llama a sus ediciones, y toma las
 // bibliotecas (gálibos y parámetros de vía) tal como están en memoria en sus editores, con los cambios aunque no se hayan guardado.
-import { leerNumero, numeroCompleto } from '../../core/formato';
+import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
 import { contornoCompleto } from '../../core/galibos/geometria';
 import type { GaliboResuelto } from '../../core/galibos/resuelto';
 import { entradaDeSeccion } from '../../core/infraestructura/entrada';
 import {
   anadirSeccion,
   cambiarGrupoViaDelProyecto,
+  cambiarSobreancho,
   cambiarMetodo,
   duplicarSeccion,
   elegirGaliboDePartesAltas,
@@ -23,6 +24,7 @@ import {
   quitarSeccion,
   renombrarSeccion,
 } from '../../core/infraestructura/edicion';
+import { contornoImplantacion, sobreanchoMaximo } from '../../core/infraestructura/implantacion';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
 import { problemasProyecto } from '../../core/infraestructura/validacion';
@@ -66,6 +68,9 @@ export class EditorInfraestructura implements Seccion {
   private readonly galiboAltas = this.selector('galibo-altas-infra', t('infraestructura.galiboAltas'));
   private readonly galiboBajas = this.selector('galibo-bajas-infra', t('infraestructura.galiboBajas'));
   private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
+  private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
+  private readonly ayudaSobreancho = el('p', { class: 'ayuda' });
+  private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
     velocidad: this.campo('velocidad-infra', t('infraestructura.velocidad')),
@@ -119,6 +124,8 @@ export class EditorInfraestructura implements Seccion {
       this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
       this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
       this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
+      this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
+      this.ayudaSobreancho,
       separacion(),
       el('h2', {}, t('infraestructura.seccion')),
       el('div', { class: 'fila-infra' }, el('label', { for: 'nombre-seccion-infra' }, t('infraestructura.nombreDeSeccion')), this.selectorSeccion.elemento, el('span')),
@@ -136,8 +143,10 @@ export class EditorInfraestructura implements Seccion {
       el('div', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.infraestructura'))),
       el('div', { class: 'infra' }, panel, this.dibujo.elemento),
     );
+    this.dibujo.elemento.append(this.lectura);
     this.rellenarFijos();
     this.oyentesDeCampos();
+    this.oyentesDeVertices();
     this.pintar();
   }
 
@@ -175,9 +184,50 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.galiboAltas, () => this.aplicar((p, c) => elegirGaliboDePartesAltas(p, c, this.galiboAltas.value)));
     alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
+    alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
     alCambiar(this.tipoVia, () => this.aplicar((p) => escribirTipoVia(p, this.e.seccion, this.tipoVia.value)));
     for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) alCambiar(this.campos[campo], () => this.alEscribirNumero(campo));
     for (const campo of ['radio_horizontal', 'radio_vertical'] as const) alCambiar(this.campos[campo], () => this.alEscribirRadio(campo));
+  }
+
+  /** Al pasar el ratón por un vértice de un contorno de implantación, se resalta y se dan sus coordenadas (b, h) y las del contorno de referencia. */
+  private oyentesDeVertices(): void {
+    const { signal } = this.oyentes;
+    const marco = this.dibujo.elemento;
+    const vertice = (ev: Event) => (ev.target as Element).closest<SVGGElement>('.vertice-infra');
+    marco.addEventListener('pointerover', (ev) => {
+      const v = vertice(ev);
+      if (v) this.mostrarVertice(v);
+    }, { signal });
+    marco.addEventListener('pointerout', (ev) => {
+      if (vertice(ev)) this.ocultarVertice();
+    }, { signal });
+  }
+
+  private mostrarVertice(v: SVGGElement): void {
+    this.ocultarVertice();
+    v.classList.add('activo');
+    const decimales = 4;
+    const dato = (nombre: string) => Number(v.dataset[nombre]);
+    const m = (valor: number) => formatearNumero(valor, decimales, separadorDecimal());
+    const lado = v.dataset.lado ? ` (${t(`infraestructura.lado.${v.dataset.lado}`)})` : '';
+    const b = (valor: number) => (v.dataset.lado === 'izquierda' ? -valor : valor);
+    const fila = (etiqueta: string, bValor: number, hValor: number) => [el('span', {}, etiqueta), el('span', {}, `b = ${m(b(bValor))}`), el('span', {}, `h = ${m(hValor)}`)];
+    vaciar(this.lectura);
+    this.lectura.append(
+      el('strong', {}, `${t('infraestructura.vertice')}${lado}`),
+      el('div', { class: 'vertice-datos' },
+        ...fila(t('infraestructura.referencia'), dato('refB'), dato('refH')),
+        ...fila(t('infraestructura.implantacion'), dato('impB'), dato('impH')),
+        el('span', {}, 'Δ'), el('span', {}, `Δb = ${m(b(dato('impB')) - b(dato('refB')))}`), el('span', {}, `Δh = ${m(dato('impH') - dato('refH'))}`),
+      ),
+    );
+    this.lectura.hidden = false;
+  }
+
+  private ocultarVertice(): void {
+    this.dibujo.elemento.querySelectorAll('.vertice-infra.activo').forEach((v) => v.classList.remove('activo'));
+    this.lectura.hidden = true;
   }
 
   // --- Cambios ---
@@ -220,6 +270,16 @@ export class EditorInfraestructura implements Seccion {
       return;
     }
     this.aplicar((p) => escribirRadio(p, this.e.seccion, campo, leido));
+  }
+
+  private alEscribirSobreancho(): void {
+    const leido = leerNumero(this.sobreancho.value);
+    if (leido === null || leido === 'invalido') {
+      this.avisar(t(leido === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.pintar();
+      return;
+    }
+    this.aplicar((p, c) => cambiarSobreancho(p, c, leido));
   }
 
   private elegirSeccion(i: number): void {
@@ -265,6 +325,9 @@ export class EditorInfraestructura implements Seccion {
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
     this.rellenar(this.grupoVia, grupos, proyecto.grupo_parametros_via);
+    this.poner(this.sobreancho, proyecto.sobreancho);
+    const altas = buscarGalibo(galibos, 'partes_altas', proyecto.galibo_partes_altas);
+    this.ayudaSobreancho.textContent = altas ? t('infraestructura.ayudaSobreancho', { max: numero(sobreanchoMaximo(altas)) }) : '';
     this.selectorSeccion.pintar(proyecto.secciones.map((s) => s.nombre), this.e.seccion);
     if (seccion) {
       this.tipoVia.value = seccion.tipo_via;
@@ -274,8 +337,9 @@ export class EditorInfraestructura implements Seccion {
       this.poner(this.campos.insuficiencia_peralte, seccion.insuficiencia_peralte);
       this.poner(this.campos.radio_vertical, seccion.radio_vertical);
     }
-    this.pintarProblemas(problemasProyecto(proyecto, galibos, grupos));
-    this.pintarDibujo(galibos, proyecto, seccion);
+    const problemas = problemasProyecto(proyecto, galibos, grupos);
+    this.pintarProblemas(problemas);
+    this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0);
   }
 
   /** Rellena un desplegable con los nombres dados y deja elegido el actual; sin nombres, queda vacío y desactivado. */
@@ -303,15 +367,23 @@ export class EditorInfraestructura implements Seccion {
     this.problemas.append(el('h2', {}, t('problemas.titulo')), el('ul', {}, ...lineas.map((l) => el('li', {}, l))));
   }
 
-  /** Los contornos de referencia de los dos gálibos elegidos (cuando haya cálculo, también los de implantación) y los lados de la curva. */
-  private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined): void {
-    const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: ContornoDibujo['clase']): ContornoDibujo[] => {
+  /**
+   * Los contornos de referencia de los dos gálibos elegidos, los de implantación que salen de ellos (el saliente horizontal y el sobreancho
+   * de vía; solo si el proyecto no tiene problemas) y los lados de la curva.
+   */
+  private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined, calculable: boolean): void {
+    const entrada = seccion ? entradaDeSeccion(seccion) : null;
+    const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: 'galibo' | 'bajas'): ContornoDibujo[] => {
       const g = buscarGalibo(galibos, tipo, nombre);
       // un gálibo a medio escribir (puntos que no son números) no se dibuja
-      return g && g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h)) ? [{ puntos: contornoCompleto(g.puntos, tipo), clase }] : [];
+      if (!g || !g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h))) return [];
+      const referencia: ContornoDibujo = { puntos: contornoCompleto(g.puntos, tipo), clase };
+      if (!calculable || !entrada) return [referencia];
+      const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000);
+      return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices }];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];
-    const interior = seccion ? entradaDeSeccion(seccion).interior : null;
+    const interior = entrada?.interior ?? null;
     this.dibujo.pintar((vista) => dibujarInfraestructura(contornos, interior, vista, {
       titulo: t('infraestructura.dibujo'), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH'),
       interior: t('infraestructura.interior'), exterior: t('infraestructura.exterior'),

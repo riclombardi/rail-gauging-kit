@@ -93,7 +93,7 @@ describe('elección de los gálibos', () => {
 describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
-      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard',
+      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 0,
       secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });
@@ -253,7 +253,7 @@ describe('fichero de un proyecto', () => {
   });
 
   it('el fichero guarda solo datos del usuario, sin resultados', () => {
-    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'secciones']);
+    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'secciones']);
   });
 
   it('la doble extensión es .infra.json', () => {

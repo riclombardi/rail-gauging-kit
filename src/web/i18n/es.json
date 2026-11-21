@@ -416,7 +416,7 @@
     "insuficienciaPeralte": "Insuficiencia de peralte",
     "radioVertical": "Radio vertical",
     "ayudaRadios": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
-    "dibujo": "Contornos de referencia de los gálibos de partes altas y de partes bajas",
+    "dibujo": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
     "interior": "Interior",
     "exterior": "Exterior",
     "campos": {
@@ -426,7 +426,17 @@
       "radio_horizontal": "el radio horizontal",
       "peralte": "el peralte",
       "insuficiencia_peralte": "la insuficiencia de peralte",
-      "radio_vertical": "el radio vertical"
+      "radio_vertical": "el radio vertical",
+      "sobreancho": "el sobreancho de vía"
+    },
+    "sobreancho": "Sobreancho de vía",
+    "ayudaSobreancho": "Sobreancho de vía, común a todas las secciones: de 0 a l_max − l_nom ({max} mm).",
+    "vertice": "Vértice",
+    "referencia": "Referencia",
+    "implantacion": "Implantación",
+    "lado": {
+      "derecha": "derecha",
+      "izquierda": "izquierda"
     }
   },
   "edicionInfraestructura": {
@@ -440,7 +450,8 @@
     "tipo_via_desconocido": "Ese tipo de vía no existe.",
     "campo_desconocido": "Ese dato no existe.",
     "valor_no_valido": "El valor debe ser un número.",
-    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta."
+    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
+    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",
@@ -456,6 +467,7 @@
     "valor_negativo": "{campo} no puede ser negativo.",
     "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
     "sin_galibo_altas": "No hay ningún gálibo de partes altas en la colección.",
-    "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}»."
+    "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}».",
+    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas)."
   }
 }

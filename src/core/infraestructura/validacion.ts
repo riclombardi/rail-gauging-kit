@@ -2,6 +2,7 @@
 // calcula. Los gálibos (ya resueltos) y los grupos de parámetros de vía se comprueban contra lo que se pasa.
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, sonCompatibles } from './galibos';
+import { sobreanchoMaximo } from './implantacion';
 import { METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
 
 export type CodigoProblemaInfraestructura =
@@ -18,12 +19,13 @@ export type CodigoProblemaInfraestructura =
   | 'tipo_via_desconocido'
   | 'valor_no_valido'
   | 'valor_negativo'
-  | 'radio_nulo';
+  | 'radio_nulo'
+  | 'sobreancho_fuera_de_rango';
 
 export interface UbicacionInfraestructura {
   /** Posición de la sección; falta si el problema es del proyecto. */
   seccion?: number;
-  campo?: CampoSeccion;
+  campo?: CampoSeccion | 'sobreancho';
 }
 
 export interface ProblemaInfraestructura {
@@ -45,6 +47,9 @@ function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly Gali
     problemas.push({ codigo: 'galibos_no_compatibles', donde: {}, detalle: `${p.galibo_partes_altas}/${p.galibo_partes_bajas}` });
   }
   if (!gruposVia.includes(p.grupo_parametros_via)) problemas.push({ codigo: 'grupo_via_inexistente', donde: {}, detalle: p.grupo_parametros_via });
+  const galiboAltas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas);
+  if (!Number.isFinite(p.sobreancho)) problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'sobreancho' } });
+  else if (galiboAltas && (p.sobreancho < 0 || p.sobreancho > sobreanchoMaximo(galiboAltas))) problemas.push({ codigo: 'sobreancho_fuera_de_rango', donde: {}, detalle: String(sobreanchoMaximo(galiboAltas)) });
   if (p.secciones.length === 0) problemas.push({ codigo: 'sin_secciones', donde: {} });
   return problemas;
 }
