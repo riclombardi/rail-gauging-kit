@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compilarFormula, especializarFormula, evaluarEspecializada, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
+import { compilarFormula, especializarFormula, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
 
 const VARIABLES = ['V', 'R', 'h_0', 'Δ'];
 
@@ -264,17 +264,17 @@ describe('especializarFormula: sustituir variables por números', () => {
     expect(especializarFormula('R*kh', ['R', 'kh'], { kh: Number.NaN })).toBe('R*kh');
   });
 
-  it('un valor muy pequeño o muy grande se escribe en notación científica, que solo lee la evaluación de fórmulas especializadas', () => {
+  it('un valor muy pequeño o muy grande se escribe en notación científica, que el analizador lee', () => {
     const f = especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 });
     expect(f).toBe('R*1e-7');
-    expect(evaluarEspecializada(f, { R: 2 })).toBe(2e-7);
-    expect(evaluarEspecializada('2e3*R', { R: 1 })).toBe(2000);
-    expect(evaluarEspecializada('2e*R', { e: 3, R: 1 })).toBe(6);
+    expect(evaluarValor(f, { R: 2 })).toBe(2e-7);
+    expect(evaluarValor('2e3*R', { R: 1 })).toBe(2000);
+    expect(evaluarValor('2e*R', { e: 3, R: 1 })).toBe(6);
   });
 
-  it('el usuario no puede escribir notación científica', () => {
-    expect(compilarFormula('1e-3*R', ['R']).ok).toBe(false);
-    expect(leerValor('1e-3', ['R']).ok).toBe(false);
+  it('el analizador lee la notación científica, y `2e` sigue siendo 2*e si e es una variable', () => {
+    expect(compilarFormula('1e-3*R', ['R']).ok).toBe(true);
+    expect(evaluarValor('1.5E+2*R', { R: 2 })).toBe(300);
     expect(compilarFormula('2e', ['e']).ok).toBe(true);
   });
 
