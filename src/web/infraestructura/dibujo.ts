@@ -38,7 +38,7 @@ export interface EtiquetasInfraestructura extends EtiquetasDibujo {
 function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: string, clase: ContornoDibujo['clase']): SVGGElement {
   const grupo = nodo('g', { class: `vertices vertices-${clase}` });
   vertices.forEach(({ referencia, implantacion }, k) => {
-    if (!Number.isFinite(implantacion.x)) return;
+    if (!Number.isFinite(implantacion.x) || !Number.isFinite(implantacion.h)) return;
     const celda = nodo('g', {
       class: 'vertice-infra',
       'data-vertice': `${contorno}-${k}`,

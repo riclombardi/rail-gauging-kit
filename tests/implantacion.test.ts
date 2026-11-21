@@ -17,9 +17,9 @@ const todos = coleccion.galibos.flatMap((_, i) => resolverGalibo(coleccion, i) ?
 const G1 = galibo('partes_altas', 'G1');
 const GA = galibo('partes_altas', 'GA');
 
-const seccion = (radio: number | null): SeccionInfraestructura => ({ nombre: 's', tipo_via: 'x', velocidad: 100, radio_horizontal: radio, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null });
-const desplazamientos = (g: GaliboResuelto, radio: number | null, sobreancho = 0) =>
-  contornoImplantacion(g, entradaDeSeccion(seccion(radio)), sobreancho).map((v) => ({ x: v.referencia.x, h: v.referencia.h, dx: Math.sign(v.referencia.x) * (Math.abs(v.implantacion.x) - Math.abs(v.referencia.x)), dh: v.implantacion.h - v.referencia.h }));
+const seccion = (radio: number | null, radioVertical: number | null = null): SeccionInfraestructura => ({ nombre: 's', tipo_via: 'x', velocidad: 100, radio_horizontal: radio, peralte: 0, insuficiencia_peralte: 0, radio_vertical: radioVertical });
+const desplazamientos = (g: GaliboResuelto, radio: number | null, sobreancho = 0, radioVertical: number | null = null) =>
+  contornoImplantacion(g, entradaDeSeccion(seccion(radio, radioVertical)), sobreancho).map((v) => ({ x: v.referencia.x, h: v.referencia.h, dx: Math.sign(v.referencia.x) * (Math.abs(v.implantacion.x) - Math.abs(v.referencia.x)), dh: v.implantacion.h - v.referencia.h }));
 
 describe('contorno de implantación: saliente horizontal', () => {
   it('en G1, curva a la derecha de R = 200 m: el lado derecho (interior) se ensancha 50/R − 0,185 y el izquierdo (exterior) 60/R − 0,225', () => {
@@ -116,5 +116,54 @@ describe('sobreancho de vía (l − l_nom) y su saliente ((l − l_nom) / 2)', (
     const p = proyectoNuevo(todos, ['standard'], 'S');
     expect(problemasProyecto({ ...p, sobreancho: 31 }, todos, ['standard']).map((q) => [q.codigo, q.detalle])).toEqual([['sobreancho_fuera_de_rango', '30']]);
     expect(problemasProyecto({ ...p, sobreancho: 30 }, todos, ['standard'])).toEqual([]);
+  });
+});
+
+describe('contorno de implantación: saliente vertical y desplazamiento diagonal', () => {
+  const verticales = (g: GaliboResuelto, radio: number | null, radioVertical: number | null) => desplazamientos(g, radio, 0, radioVertical);
+
+  it('con radio vertical infinito no hay desplazamiento vertical', () => {
+    for (const p of verticales(G1, 200, null)) expect(p.dh).toBeCloseTo(0, 12);
+  });
+
+  it('en G1 con Rv = 500 m: los puntos expuestos hacia abajo bajan min(h; 50/Rv) = 0,1 m, y los expuestos hacia arriba suben 50/Rv = 0,1 m', () => {
+    const d = verticales(G1, null, 500).filter((p) => p.x > 0); // lado derecho, de abajo arriba; el del eje aparte
+    // puntos 1, 2 y 3 hacia abajo; 4, 5, 6 y 7 hacia arriba
+    // el contorno baja por la derecha: primero los puntos 7, 6, 5 y 4, y después el 3, el 2 y el 1
+    [0.1, 0.1, 0.1, 0.1, -0.1, -0.1, -0.1].forEach((esperado, k) => expect(d[k]!.dh).toBeCloseTo(esperado, 12));
+    const eje = verticales(G1, null, 500).find((p) => p.x === 0)!;
+    expect(eje.dh).toBeCloseTo(0.1, 12);
+  });
+
+  it('el desplazamiento vertical es el mismo a los dos lados del eje, y no depende del radio horizontal', () => {
+    const derecha = verticales(G1, 200, 500).filter((p) => p.x > 0).map((p) => p.dh);
+    const izquierda = verticales(G1, 200, 500).filter((p) => p.x < 0).map((p) => p.dh);
+    izquierda.forEach((dh, k) => expect(dh).toBeCloseTo([...derecha].reverse()[k]!, 12));
+  });
+
+  it('el desplazamiento es diagonal: el punto 4 de G1 (1,645; 3,25) con R = 200 y Rv = 500 se mueve 0,065 hacia fuera y 0,1 hacia arriba', () => {
+    const p4 = contornoImplantacion(G1, entradaDeSeccion(seccion(200, 500)), 0).find((v) => v.referencia.x === 1.645 && v.referencia.h === 3.25)!;
+    expect(p4.implantacion.x).toBeCloseTo(1.645 + (50 / 200 - 0.185), 12);
+    expect(p4.implantacion.h).toBeCloseTo(3.25 + 0.1, 12);
+  });
+
+  it('el saliente hacia abajo no baja de h = 0: en GI1 con Rv = 200 (50/Rv = 0,25), un punto a 0,13 m baja solo 0,13', () => {
+    const GI1 = galibo('partes_bajas', 'GI1');
+    for (const v of contornoImplantacion(GI1, entradaDeSeccion(seccion(null, 200)), 0)) {
+      expect(v.implantacion.h).toBeGreaterThanOrEqual(-1e-12);
+      expect(v.referencia.h - v.implantacion.h).toBeCloseTo(Math.min(v.referencia.h, 0.25), 12);
+    }
+  });
+
+  it('un punto expuesto hacia arriba y hacia abajo se duplica: dos vértices con el mismo punto de referencia, ordenados según el recorrido', () => {
+    const punta = { ...G1, puntos: [{ b: 1, h: 0.4 }, { b: 1.5, h: 1 }, { b: 1, h: 2 }, { b: 0.5, h: 2.5 }] };
+    const v = contornoImplantacion(punta, entradaDeSeccion(seccion(null, 500)), 0);
+    const delPunto = (lado: 1 | -1) => v.filter((q) => q.referencia.x === lado * 1.5 && q.referencia.h === 1);
+    expect(delPunto(1)).toHaveLength(2);
+    expect(delPunto(-1)).toHaveLength(2);
+    // por la izquierda se sube (primero el que baja) y por la derecha se baja (primero el que sube)
+    expect(delPunto(-1).map((q) => q.implantacion.h)).toEqual([1 - 0.1, 1 + 0.1]);
+    expect(delPunto(1).map((q) => q.implantacion.h)).toEqual([1 + 0.1, 1 - 0.1]);
+    expect(v).toHaveLength(11); // izquierda: 4 puntos, el duplicado y el del eje; derecha: 4 puntos y el duplicado
   });
 });
