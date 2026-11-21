@@ -22,14 +22,14 @@ import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBaj
 import { TIPOS_VIA, type ProyectoInfraestructura } from '../src/core/infraestructura/modelo';
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
-import { resolverGalibos, type GaliboResuelto } from '../src/core/galibos/resuelto';
+import { crearBibliotecaGalibos, type GaliboResuelto } from '../src/core/galibos/resuelto';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
 /** Los gálibos de la colección por defecto, resueltos. */
 function galibos(): GaliboResuelto[] {
   const l = leerColeccionGalibos(TEXTO);
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
-  return resolverGalibos(l.coleccion);
+  return [...crearBibliotecaGalibos(l.coleccion).todos()];
 }
 const GRUPOS = ['standard', 'otro'];
 const nuevo = () => proyectoNuevo(galibos(), GRUPOS, 'Sección 1');

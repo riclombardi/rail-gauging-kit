@@ -105,9 +105,14 @@ export function valorS0(datos: DatosBasicos, kh: TablaKh | undefined, hCR: numbe
  * pertenece R, con R y con el k_h de la tabla a la altura h_CR. NaN si la fórmula no es válida o hace falta k_h y no hay tabla.
  */
 export function valorSaliente(tabla: TablaSalientes, kh: TablaKh | undefined, curva: Curva, radio: number, hCR: number): number {
+  return valorSalienteConKh(tabla, kh ? valorKh(kh, hCR) : Number.NaN, curva, radio);
+}
+
+/** Lo mismo con el k_h ya calculado a la altura que toque (NaN si no hay tabla), para no volver a buscarlo en cada radio. */
+export function valorSalienteConKh(tabla: TablaSalientes, valorDeKh: number, curva: Curva, radio: number): number {
   const fila = tabla.filas[horquillaDe(tabla.limites, radio)];
   if (!fila) return Number.NaN;
-  return evaluarValor(fila[curva], { [VARIABLE_RADIO]: radio, [VARIABLE_KH]: kh ? valorKh(kh, hCR) : Number.NaN });
+  return evaluarValor(fila[curva], { [VARIABLE_RADIO]: radio, [VARIABLE_KH]: valorDeKh });
 }
 
 /**

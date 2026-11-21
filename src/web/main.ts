@@ -4,7 +4,7 @@ import ejemploGalibos from '../../datos/coleccion-galibos.gauge.json';
 import ejemplo from '../../datos/coleccion-standard.track.json';
 import { leerColeccionGalibos } from '../core/galibos/fichero';
 import type { ColeccionGalibos } from '../core/galibos/modelo';
-import { resolverGalibos, type GaliboResuelto } from '../core/galibos/resuelto';
+import { crearBibliotecaGalibos, type BibliotecaGalibos } from '../core/galibos/resuelto';
 import { leerColeccion } from '../core/parametrosVia/fichero';
 import { plataformaNavegador } from '../plataforma/navegador';
 import { enTauri, plataformaTauri } from '../plataforma/tauri';
@@ -54,14 +54,14 @@ const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ 
 const estadoEditor = estadoInicialEditor(lectura.coleccion);
 const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion);
 
-// El gálibo de infraestructura toma las bibliotecas tal como están en memoria en sus editores, con los cambios sin guardar. Los gálibos se
-// resuelven una vez por cada versión de la colección (las ediciones devuelven colecciones nuevas, y la identidad dice cuándo cambió).
-let galibosResueltos: { coleccion: ColeccionGalibos; resueltos: readonly GaliboResuelto[] } | null = null;
+// El gálibo de infraestructura toma las bibliotecas tal como están en memoria en sus editores, con los cambios sin guardar. La biblioteca de
+// gálibos resueltos es nueva con cada versión de la colección (las ediciones devuelven colecciones nuevas, y la identidad dice cuándo cambió).
+let bibliotecaDeGalibos: { coleccion: ColeccionGalibos; biblioteca: BibliotecaGalibos } | null = null;
 const fuentesInfraestructura: FuentesInfraestructura = {
   galibos: () => {
     const coleccion = estadoGalibos.historial.valor;
-    if (galibosResueltos?.coleccion !== coleccion) galibosResueltos = { coleccion, resueltos: resolverGalibos(coleccion) };
-    return galibosResueltos.resueltos;
+    if (bibliotecaDeGalibos?.coleccion !== coleccion) bibliotecaDeGalibos = { coleccion, biblioteca: crearBibliotecaGalibos(coleccion) };
+    return bibliotecaDeGalibos.biblioteca.todos();
   },
   gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
 };
