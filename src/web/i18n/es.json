@@ -435,7 +435,8 @@
       "peralte": "el peralte",
       "insuficiencia_peralte": "la insuficiencia de peralte",
       "radio_vertical": "el radio vertical",
-      "sobreancho": "el sobreancho de vía"
+      "sobreancho": "el sobreancho de vía",
+      "pantografo": "el gálibo del pantógrafo"
     },
     "sobreancho": "Sobreancho de vía",
     "vertice": "Vértice",
@@ -448,11 +449,16 @@
     "combinacion": "Combinación de efectos cuasiestáticos y aleatorios",
     "combinaciones": {
       "sin_combinacion": "Sin combinación",
-      "en_15273_3_2025": "Según EN 15273-3:2025",
-      "en_15273_3_2014": "Según EN 15273-3:2014"
+      "en_15273_3_2025": "EN 15273-3:2025",
+      "en_15273_3_2014": "EN 15273-3:2014"
     },
     "plegarProyecto": "Plegar las opciones del proyecto",
-    "desplegarProyecto": "Desplegar las opciones del proyecto"
+    "desplegarProyecto": "Desplegar las opciones del proyecto",
+    "pantografo": "Gálibo del pantógrafo",
+    "sino": {
+      "si": "Sí",
+      "no": "No"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",

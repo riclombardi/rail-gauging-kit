@@ -49,6 +49,8 @@ export interface ProyectoInfraestructura {
   grupo_parametros_via: string;
   /** Sobreancho de vía (mm), común a todas las secciones: de 0 a l_max − l_nom del gálibo. */
   sobreancho: number;
+  /** Si se calcula también el gálibo del pantógrafo. Solo hay uno, y sus reglas asociadas dependen del gálibo de partes altas. */
+  pantografo: boolean;
   /** Cómo se combinan los efectos cuasiestáticos y los aleatorios. */
   combinacion_efectos: Combinacion;
   secciones: SeccionInfraestructura[];

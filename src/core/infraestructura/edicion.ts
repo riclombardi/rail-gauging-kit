@@ -54,7 +54,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   const p = corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
   return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
@@ -71,6 +71,12 @@ function sobreanchoDe(p: ProyectoInfraestructura, galibos: readonly GaliboResuel
 export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): ProyectoInfraestructura {
   if (!METODOS.includes(metodo)) throw new ErrorEdicionInfraestructura('metodo_desconocido', metodo);
   return { ...p, metodo };
+}
+
+/** Elige si se calcula también el gálibo del pantógrafo. */
+export function cambiarPantografo(p: ProyectoInfraestructura, pantografo: boolean): ProyectoInfraestructura {
+  if (typeof pantografo !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
+  return { ...p, pantografo };
 }
 
 export function cambiarCombinacion(p: ProyectoInfraestructura, combinacion: Combinacion): ProyectoInfraestructura {

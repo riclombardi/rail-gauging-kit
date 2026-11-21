@@ -435,7 +435,8 @@
       "peralte": "the cant",
       "insuficiencia_peralte": "the cant deficiency",
       "radio_vertical": "the vertical radius",
-      "sobreancho": "the gauge widening"
+      "sobreancho": "the gauge widening",
+      "pantografo": "the pantograph gauge"
     },
     "sobreancho": "Gauge widening",
     "vertice": "Vertex",
@@ -448,11 +449,16 @@
     "combinacion": "Combination of quasi-static and random effects",
     "combinaciones": {
       "sin_combinacion": "No combination",
-      "en_15273_3_2025": "According to EN 15273-3:2025",
-      "en_15273_3_2014": "According to EN 15273-3:2014"
+      "en_15273_3_2025": "EN 15273-3:2025",
+      "en_15273_3_2014": "EN 15273-3:2014"
     },
     "plegarProyecto": "Collapse the project options",
-    "desplegarProyecto": "Expand the project options"
+    "desplegarProyecto": "Expand the project options",
+    "pantografo": "Pantograph gauge",
+    "sino": {
+      "si": "Yes",
+      "no": "No"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",

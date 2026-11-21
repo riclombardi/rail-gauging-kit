@@ -321,13 +321,15 @@ select[hidden] { display: none; }
 
 /* Gálibo de infraestructura: a la izquierda el cuadro de datos de entrada y, a la derecha, el dibujo, más grande que el de la biblioteca. */
 .seccion.seccion-ancha { width: 100%; max-width: none; margin: 0; }
-.proyecto-infra { display: grid; gap: 8px; margin-bottom: 16px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 10px 14px; }
-.proyecto-infra h2 { margin: 0; font-size: 14px; }
-.cabecera-proyecto { display: flex; align-items: center; justify-content: space-between; }
-.boton-plegar { width: 28px; height: 28px; padding: 0; line-height: 1; }
-.fila-proyecto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; }
+.proyecto-infra { margin-bottom: 16px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; overflow: hidden; }
+.cabecera-proyecto { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 14px; border: 0; border-radius: 0; background: var(--cabecera); color: var(--cabecera-texto); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.cabecera-proyecto:hover { filter: brightness(1.08); }
+.cabecera-proyecto:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
+.marca-plegar { font-size: 14px; }
+.cuerpo-proyecto { display: grid; gap: 8px; padding: 10px 14px; }
+.fila-proyecto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
 .fila-proyecto[hidden] { display: none; }
-.proyecto-infra .fila-infra { grid-template-columns: 150px minmax(0, 1fr) 36px; }
+.proyecto-infra .fila-infra { grid-template-columns: 120px minmax(0, 1fr) 28px; }
 .infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }
 .panel-infra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
 .panel-infra h2 { margin: 0; font-size: 14px; }

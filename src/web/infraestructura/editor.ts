@@ -14,6 +14,7 @@ import {
   cambiarGrupoViaDelProyecto,
   cambiarSobreancho,
   cambiarMetodo,
+  cambiarPantografo,
   duplicarSeccion,
   elegirGaliboDePartesAltas,
   elegirGaliboDePartesBajas,
@@ -74,7 +75,10 @@ export class EditorInfraestructura implements Seccion {
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
   private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
-  private readonly botonPlegar = el('button', { type: 'button', class: 'boton-plegar', 'aria-controls': 'opciones-proyecto-infra' });
+  private readonly pantografo = this.selector('pantografo-infra', t('infraestructura.pantografo'));
+  /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
+  private readonly botonPlegar = el('button', { type: 'button', class: 'cabecera-proyecto', 'aria-controls': 'opciones-proyecto-infra' });
+  private readonly marcaPlegar = el('span', { class: 'marca-plegar', 'aria-hidden': 'true' });
   private readonly opcionesProyecto = el('div', { class: 'fila-proyecto', id: 'opciones-proyecto-infra' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
@@ -127,13 +131,16 @@ export class EditorInfraestructura implements Seccion {
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
       this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
     );
+    this.botonPlegar.append(el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')), this.marcaPlegar);
     const proyecto = el('section', { class: 'proyecto-infra', 'aria-label': t('infraestructura.proyecto') },
-      el('div', { class: 'cabecera-proyecto' }, el('h2', {}, t('infraestructura.proyecto')), this.botonPlegar),
-      el('div', { class: 'fila-proyecto' },
-        this.fila('metodo-infra', t('infraestructura.metodo'), this.metodo),
-        this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
-        this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas)),
-      this.opcionesProyecto,
+      this.botonPlegar,
+      el('div', { class: 'cuerpo-proyecto' },
+        el('div', { class: 'fila-proyecto fila-principal' },
+          this.fila('metodo-infra', t('infraestructura.metodo'), this.metodo),
+          this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
+          this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
+          this.fila('pantografo-infra', t('infraestructura.pantografo'), this.pantografo)),
+        this.opcionesProyecto),
     );
     const panel = el('div', { class: 'panel-infra' },
       el('h2', {}, t('infraestructura.seccion')),
@@ -183,6 +190,8 @@ export class EditorInfraestructura implements Seccion {
   private rellenarFijos(): void {
     vaciar(this.metodo);
     for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
+    vaciar(this.pantografo);
+    for (const v of ['no', 'si']) this.pantografo.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
     vaciar(this.combinacion);
     for (const c of COMBINACIONES) this.combinacion.append(el('option', { value: c }, t(`infraestructura.combinaciones.${c}`)));
     vaciar(this.tipoVia);
@@ -197,6 +206,7 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
+    alCambiar(this.pantografo, () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.value === 'si')));
     alCambiar(this.combinacion, () => this.aplicar((p) => cambiarCombinacion(p, this.combinacion.value as Combinacion)));
     this.botonPlegar.addEventListener('click', () => {
       this.e.plegado = !this.e.plegado;
@@ -340,6 +350,7 @@ export class EditorInfraestructura implements Seccion {
 
     this.metodo.value = proyecto.metodo;
     this.combinacion.value = proyecto.combinacion_efectos;
+    this.pantografo.value = proyecto.pantografo ? 'si' : 'no';
     this.pintarPlegado();
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
@@ -363,7 +374,7 @@ export class EditorInfraestructura implements Seccion {
   private pintarPlegado(): void {
     const plegado = this.e.plegado;
     this.opcionesProyecto.hidden = plegado;
-    this.botonPlegar.textContent = plegado ? '▸' : '▾';
+    this.marcaPlegar.textContent = plegado ? '▸' : '▾';
     const texto = t(plegado ? 'infraestructura.desplegarProyecto' : 'infraestructura.plegarProyecto');
     this.botonPlegar.title = texto;
     this.botonPlegar.setAttribute('aria-label', texto);

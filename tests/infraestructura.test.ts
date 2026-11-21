@@ -5,6 +5,7 @@ import {
   anadirSeccion,
   cambiarCombinacion,
   cambiarMetodo,
+  cambiarPantografo,
   duplicarSeccion,
   elegirGaliboDePartesAltas,
   elegirGaliboDePartesBajas,
@@ -94,7 +95,7 @@ describe('elección de los gálibos', () => {
 describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
-      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, combinacion_efectos: 'sin_combinacion',
+      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, combinacion_efectos: 'sin_combinacion',
       secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });
@@ -160,6 +161,21 @@ describe('método y grupo de parámetros de vía', () => {
 
   it('un grupo que no existe en la biblioteca se señala', () => {
     expect(problemasProyecto({ ...nuevo(), grupo_parametros_via: 'x' }, galibos(), GRUPOS).map((p) => p.codigo)).toEqual(['grupo_via_inexistente']);
+  });
+});
+
+describe('gálibo del pantógrafo', () => {
+  it('un proyecto nuevo no lo calcula; se activa y se desactiva con un sí o un no, y otra cosa no vale', () => {
+    expect(nuevo().pantografo).toBe(false);
+    expect(cambiarPantografo(nuevo(), true).pantografo).toBe(true);
+    expect(codigoDe(() => cambiarPantografo(nuevo(), 'si' as never))).toBe('valor_no_valido');
+  });
+
+  it('el fichero lo guarda y lo lee, y rechaza lo que no es un sí o un no', () => {
+    const p = cambiarPantografo(nuevo(), true);
+    expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
+    expect(leerProyecto(JSON.stringify({ ...JSON.parse(serializarProyecto(nuevo())), pantografo: 'si' })).ok).toBe(false);
+    expect(problemasProyecto({ ...nuevo(), pantografo: 'si' as never }, galibos(), GRUPOS).map((q) => [q.codigo, q.donde.campo])).toEqual([['valor_no_valido', 'pantografo']]);
   });
 });
 
@@ -272,7 +288,7 @@ describe('fichero de un proyecto', () => {
   });
 
   it('el fichero guarda solo datos del usuario, sin resultados', () => {
-    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'combinacion_efectos', 'secciones']);
+    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'combinacion_efectos', 'secciones']);
   });
 
   it('la doble extensión es .infra.json', () => {

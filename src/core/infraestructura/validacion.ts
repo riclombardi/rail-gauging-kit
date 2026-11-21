@@ -26,7 +26,7 @@ export type CodigoProblemaInfraestructura =
 export interface UbicacionInfraestructura {
   /** Posición de la sección; falta si el problema es del proyecto. */
   seccion?: number;
-  campo?: CampoSeccion | 'sobreancho';
+  campo?: CampoSeccion | 'sobreancho' | 'pantografo';
 }
 
 export interface ProblemaInfraestructura {
@@ -40,6 +40,7 @@ function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly Gali
   const problemas: ProblemaInfraestructura[] = [];
   if (!METODOS.includes(p.metodo)) problemas.push({ codigo: 'metodo_desconocido', donde: {}, detalle: p.metodo });
   if (!COMBINACIONES.includes(p.combinacion_efectos)) problemas.push({ codigo: 'combinacion_desconocida', donde: {}, detalle: String(p.combinacion_efectos) });
+  if (typeof p.pantografo !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'pantografo' } });
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
   const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;
   // sin nombre es que no había ninguno al que corregir (`corregirGalibos`): no hay gálibos de partes altas, o ninguno de partes bajas compatible
