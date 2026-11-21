@@ -1,4 +1,4 @@
-# free-rail-gauging
+# Rail Gauging Kit
 
 Aplicación de escritorio para calcular gálibos ferroviarios según la norma EN 15273. Tiene dos ambientes de cálculo del método cinemático, material rodante e infraestructura, y en el futuro tendrá otros métodos (absolute gauging, comparative gauging). Además tiene bibliotecas editables de contornos de referencia con sus reglas y de parámetros de vía, y una sección de configuración. Los contornos se calculan y dibujan de forma interactiva, con hover, superposición y paso entre el plano horizontal y el de rodadura, y se exportan a DXF o al portapapeles para AutoCAD.
 
@@ -89,7 +89,7 @@ La versión son **tres números** (`0.2.1285`), los que admiten Cargo, npm, Taur
 2. **Segundo**: hitos mayores de funcionalidad (de 0.2.x a 0.3.0). Lo cambia solo el usuario, con su autorización expresa.
 3. **Tercero**: **sube en cada compilación**, sea local o de GitHub, sin que el usuario lo pida, y nunca se compila dos veces con el mismo número. Así el instalador reconoce que instala una versión más nueva que la instalada. Cada número admite hasta 65535 (límite del instalador), así que no hay problema de longitud.
 
-La versión es la misma en cinco ficheros: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (la entrada de `free-rail-gauging`), `package.json` y `package-lock.json` (dos veces). `tests/version.test.ts` falla si no coinciden. Cada compilación sube el número, hace commit y push a `main`, para que el repositorio en línea diga en qué versión se está. Como el tercer número sube con las compilaciones locales y solo algunas se publican, las releases de GitHub tienen saltos (0.2.5, luego 0.2.9): es normal.
+La versión es la misma en cinco ficheros: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (la entrada de `rail-gauging-kit`), `package.json` y `package-lock.json` (dos veces). `tests/version.test.ts` falla si no coinciden. Cada compilación sube el número, hace commit y push a `main`, para que el repositorio en línea diga en qué versión se está. Como el tercer número sube con las compilaciones locales y solo algunas se publican, las releases de GitHub tienen saltos (0.2.5, luego 0.2.9): es normal.
 
 ### Dos modos de compilar
 
@@ -98,8 +98,8 @@ Se compila en una sesión en la nube del entorno «free-rail-gauging». Hay una 
 - **Modo local** (el de por defecto cuando el usuario dice «compila»): crea el instalador aquí, desde Linux, sin gastar minutos de GitHub Actions y sin publicar nada.
   1. `git pull` de `main`.
   2. Subir el tercer número en los cinco ficheros, y hacer commit y push a `main`. Este push no lanza ningún workflow.
-  3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `FreeRailGauging-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
-  4. Comprimir el instalador en `salida/FreeRailGauging-Setup-X.Y.Z.zip` (`zip` desde dentro de `salida/`, solo con el `.exe`) y enviar ese zip al usuario, con su versión y la suma SHA-256 del `.exe`. El zip es necesario porque la descarga de un `.exe` suelto desde la aplicación se bloquea. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
+  3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `RailGaugingKit-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
+  4. Comprimir el instalador en `salida/RailGaugingKit-Setup-X.Y.Z.zip` (`zip` desde dentro de `salida/`, solo con el `.exe`) y enviar ese zip al usuario, con su versión y la suma SHA-256 del `.exe`. El zip es necesario porque la descarga de un `.exe` suelto desde la aplicación se bloquea. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
 - **Modo GitHub** (solo cuando el usuario diga «publica», «sube a GitHub» o similar): publica una release desde GitHub Actions.
   1. Los pasos 1 y 2 del modo local.
   2. Lanzar el workflow `Aplicación` (`.github/workflows/app.yml`) con la herramienta de Actions de la sesión. Solo se lanza a mano, no al subir a `main`. Compila en Windows (unos 10 minutos, que cuentan doble en la cuota de minutos), pasa las pruebas y crea la pre-release `app-vX.Y.Z` con el instalador y su SHA-256 en la descripción.

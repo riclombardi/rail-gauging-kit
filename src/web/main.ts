@@ -30,9 +30,9 @@ if (!raiz) throw new Error('Falta el elemento #app');
 
 // El idioma y el tema elegidos en la configuración se guardan en el almacenamiento de la ventana, que puede
 // no estar disponible: entonces se usan los de partida (español y el tema del sistema).
-const CLAVE_IDIOMA = 'free-rail-gauging.idioma';
-const CLAVE_TEMA = 'free-rail-gauging.tema';
-const CLAVE_MODO = 'free-rail-gauging.modo';
+const CLAVE_IDIOMA = 'rail-gauging-kit.idioma';
+const CLAVE_TEMA = 'rail-gauging-kit.tema';
+const CLAVE_MODO = 'rail-gauging-kit.modo';
 function leerGuardado(clave: string): string | null {
   try {
     return localStorage.getItem(clave);

@@ -10,6 +10,6 @@ export PATH="/usr/lib/llvm-18/bin:$PATH"
 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
 VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
 mkdir -p salida
-cp "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/free-rail-gauging_${VERSION}_x64-setup.exe" "salida/FreeRailGauging-Setup-${VERSION}.exe"
-sha256sum "salida/FreeRailGauging-Setup-${VERSION}.exe"
-echo "salida/FreeRailGauging-Setup-${VERSION}.exe"
+cp "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Rail Gauging Kit_${VERSION}_x64-setup.exe" "salida/RailGaugingKit-Setup-${VERSION}.exe"
+sha256sum "salida/RailGaugingKit-Setup-${VERSION}.exe"
+echo "salida/RailGaugingKit-Setup-${VERSION}.exe"

@@ -1,6 +1,6 @@
 {
   "app": {
-    "nombre": "free-rail-gauging"
+    "nombre": "Rail Gauging Kit"
   },
   "secciones": {
     "menu": "Sections",
@@ -102,7 +102,7 @@
     "franjasVelocidad": "Split into speed ranges"
   },
   "preguntas": {
-    "titulo": "free-rail-gauging",
+    "titulo": "Rail Gauging Kit",
     "descartarCambios": "The collection has unsaved changes. Discard them?",
     "cerrar": "The collection has unsaved changes. Close without saving?",
     "si": "Yes",

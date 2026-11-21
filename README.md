@@ -1,4 +1,4 @@
-# free-rail-gauging
+# Rail Gauging Kit
 
 Free, open-source, agentic coded desktop application to calculate railway gauges according to the formulae of the European standard EN 15273.
 

@@ -1,4 +1,4 @@
-# Compila free-rail-gauging en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
+# Compila Rail Gauging Kit en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
 # cuando la versión de src-tauri/tauri.conf.json aún no está publicada. Antes pasa las pruebas.
 # Solo se lanza a mano (pestaña Actions, o desde una sesión de Claude): no al subir a main, porque cada
 # compilación sube la versión en main y las locales no se publican (CLAUDE.md, «Publicación»).
@@ -72,11 +72,11 @@ jobs:
       - name: Publicar la versión
         run: |
           ORIGEN="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
-          EXE="FreeRailGauging-Setup-$VERSION.exe"
+          EXE="RailGaugingKit-Setup-$VERSION.exe"
           cp "$ORIGEN" "$EXE"
           SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
           gh release create "app-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
-            --title "free-rail-gauging $VERSION" \
-            --notes "Versión de prueba de free-rail-gauging $VERSION, compilada desde la rama ${GITHUB_REF_NAME}. Instala por usuario sin derechos de administrador.
+            --title "Rail Gauging Kit $VERSION" \
+            --notes "Versión de prueba de Rail Gauging Kit $VERSION, compilada desde la rama ${GITHUB_REF_NAME}. Instala por usuario sin derechos de administrador.
 
           SHA-256 del instalador: \`$SHA\`"

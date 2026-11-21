@@ -1,5 +1,5 @@
 ; PLANTILLA DEL INSTALADOR DE WINDOWS (SPEC.md, sección 10). Es la plantilla NSIS de Tauri (tauri-bundler, la de la versión
-; 2.12.4 de la CLI) con un único cambio, marcado con «free-rail-gauging» en los comentarios: la página que sale al encontrar
+; 2.12.4 de la CLI) con un único cambio, marcado con «Rail Gauging Kit» en los comentarios: la página que sale al encontrar
 ; una instalación anterior ofrece, como opción preferente, «Actualizar» (instalar encima, conservando la configuración) y,
 ; como segunda, «Instalación limpia» (desinstala y borra también la configuración). Al cambiar la versión de la CLI de Tauri
 ; hay que volver a partir de su plantilla y repetir el cambio.
@@ -78,7 +78,7 @@ ${StrLoc}
 
 Var PassiveMode
 Var UpdateMode
-; free-rail-gauging: 1 si la persona eligió la instalación limpia en la página de reinstalación.
+; Rail Gauging Kit: 1 si la persona eligió la instalación limpia en la página de reinstalación.
 Var CleanInstall
 Var NoShortcutMode
 Var WixMode
@@ -258,14 +258,14 @@ Function PageReinstall
 
   ; Reinstalling the same version
   ${If} $R0 = 0
-    ; free-rail-gauging: las mismas dos opciones que al actualizar.
+    ; Rail Gauging Kit: las mismas dos opciones que al actualizar.
     StrCpy $R1 "$(alreadyInstalledLong)"
     StrCpy $R2 "Reinstall over the existing installation (keeps your settings)"
     StrCpy $R3 "Clean install (removes the existing installation and its settings)"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseMaintenanceOption)"
   ; Upgrading
   ${ElseIf} $R0 = 1
-    ; free-rail-gauging: la preferente es actualizar encima; la limpia, la segunda.
+    ; Rail Gauging Kit: la preferente es actualizar encima; la limpia, la segunda.
     StrCpy $R1 "A different version of ${PRODUCTNAME} is installed. Choose how to install this one."
     StrCpy $R2 "Update over the existing installation (keeps your settings)"
     StrCpy $R3 "Clean install (removes the existing installation and its settings)"
@@ -350,7 +350,7 @@ Function PageLeaveReinstall
   ; $R1 holds the radio buttons state:
   ;   1 => first choice was selected
   ;   0 => second choice was selected
-  ; free-rail-gauging: misma versión o una más nueva. La primera opción instala encima y la segunda es la instalación limpia.
+  ; Rail Gauging Kit: misma versión o una más nueva. La primera opción instala encima y la segunda es la instalación limpia.
   ${If} $R0 = 0
   ${OrIf} $R0 = 1
     ${If} $R1 = 1              ; Update over the existing installation
@@ -379,7 +379,7 @@ Function PageLeaveReinstall
       ReadRegStr $R1 SHCTX "${UNINSTKEY}" "UninstallString"
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|} ; append /P
-      ; free-rail-gauging: la instalación limpia desinstala sin más preguntas
+      ; Rail Gauging Kit: la instalación limpia desinstala sin más preguntas
       ${If} $CleanInstall = 1
       ${AndIf} $PassiveMode <> 1
         StrCpy $R1 "$R1 /P"
@@ -419,7 +419,7 @@ Function PageLeaveReinstall
       RMDir "$4"
     ${EndIf}
 
-    ; free-rail-gauging: la instalación limpia borra también la configuración del programa
+    ; Rail Gauging Kit: la instalación limpia borra también la configuración del programa
     ${If} $CleanInstall = 1
       SetShellVarContext current
       RmDir /r "$APPDATA\${BUNDLEID}"

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "free-rail-gauging",
-  "version": "0.2.8",
-  "identifier": "org.free-rail-gauging.app",
+  "productName": "Rail Gauging Kit",
+  "version": "0.2.9",
+  "identifier": "org.rail-gauging-kit.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "free-rail-gauging",
+        "title": "Rail Gauging Kit",
         "width": 1280,
         "height": 820,
         "minWidth": 900,

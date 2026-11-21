@@ -9,7 +9,7 @@ function versiones(): Record<string, string | undefined> {
   const bloqueo = JSON.parse(leer('package-lock.json')) as { version?: string; packages?: Record<string, { version?: string }> };
   const tauri = JSON.parse(leer('src-tauri/tauri.conf.json')) as { version?: string };
   const cargo = /^version\s*=\s*"([^"]+)"/m.exec(leer('src-tauri/Cargo.toml'))?.[1];
-  const cargoBloqueo = /name = "free-rail-gauging"\r?\nversion = "([^"]+)"/.exec(leer('src-tauri/Cargo.lock'))?.[1];
+  const cargoBloqueo = /name = "rail-gauging-kit"\r?\nversion = "([^"]+)"/.exec(leer('src-tauri/Cargo.lock'))?.[1];
   return {
     'package.json': paquete.version,
     'package-lock.json': bloqueo.version,

@@ -1,4 +1,4 @@
-# Especificación: free-rail-gauging
+# Especificación: Rail Gauging Kit
 
 ## 1. Objetivo
 

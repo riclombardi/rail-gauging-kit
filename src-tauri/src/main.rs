@@ -1,4 +1,4 @@
-// Parte de escritorio de free-rail-gauging (SPEC.md, sección 5): una capa fina sin lógica de cálculo.
+// Parte de escritorio de Rail Gauging Kit (SPEC.md, sección 5): una capa fina sin lógica de cálculo.
 // Lee y escribe ficheros (la escritura es atómica y reintenta si OneDrive o el antivirus bloquean el
 // fichero un instante), abre los diálogos nativos mediante tauri-plugin-dialog y mantiene una sola
 // instancia: si la aplicación ya está abierta, un segundo arranque trae al frente la ventana existente.
