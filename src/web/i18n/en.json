@@ -458,6 +458,13 @@
     "sino": {
       "si": "Yes",
       "no": "No"
+    },
+    "masOpciones": "More options",
+    "menosOpciones": "Fewer options",
+    "resumen": {
+      "grupo": "Group",
+      "sobreancho": "Gauge widening",
+      "combinacion": "Combination"
     }
   },
   "edicionInfraestructura": {
