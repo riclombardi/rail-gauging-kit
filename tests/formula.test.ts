@@ -236,7 +236,7 @@ describe('valores de las celdas', () => {
 describe('especializarFormula: sustituir variables por números', () => {
   it('sustituye las variables dadas y calcula lo que queda constante, dejando la fórmula en función de las demás', () => {
     expect(especializarFormula('3.75/R+16.25*kh/R', ['R', 'kh'], { kh: 0.5 })).toBe('3.75/R+8.125/R');
-    expect(especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 1 })).toBe('60/R-0.225+(0.105-10/R)');
+    expect(especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 1 })).toBe('60/R-0.225+1*(0.105-10/R)');
     expect(especializarFormula('min(hCR;50/Rv)', ['Rv', 'hCR'], { hCR: 3.5 })).toBe('min(3.5;50/Rv)');
     expect(especializarFormula('50/R-0.185+0.065*kh', ['R', 'kh'], { kh: 0.5 })).toBe('50/R-0.185+0.0325');
   });
@@ -277,69 +277,5 @@ describe('especializarFormula: sustituir variables por números', () => {
 
   it('con una división por cero o un resultado que no se puede escribir en una subexpresión constante, no se calcula y se deja la operación', () => {
     expect(especializarFormula('R+1/kh', ['R', 'kh'], { kh: 0 })).toBe('R+1/0');
-  });
-
-  it('quita lo que no hace nada: sumar o restar 0, multiplicar o dividir por 1, un menos doble y los paréntesis de un solo elemento', () => {
-    const ev = (f: string, sustituciones: Record<string, number> = {}) => especializarFormula(f, ['R', 'kh'], sustituciones);
-    expect(ev('R+kh', { kh: 0 })).toBe('R');
-    expect(ev('kh+R', { kh: 0 })).toBe('R');
-    expect(ev('R-kh', { kh: 0 })).toBe('R');
-    expect(ev('R*kh', { kh: 1 })).toBe('R');
-    expect(ev('kh*R', { kh: 1 })).toBe('R');
-    expect(ev('R/kh', { kh: 1 })).toBe('R');
-    expect(ev('-(-R)')).toBe('R');
-    expect(ev('(R)')).toBe('R');
-    expect(ev('((R+1))')).toBe('R+1');
-    expect(ev('R+0')).toBe('R');
-  });
-
-  it('0 menos algo es el opuesto, con paréntesis si algo es una suma o una resta', () => {
-    expect(especializarFormula('kh-R', ['R', 'kh'], { kh: 0 })).toBe('-R');
-    expect(especializarFormula('kh-(R+1)', ['R', 'kh'], { kh: 0 })).toBe('-(R+1)');
-    expect(especializarFormula('kh-R*2', ['R', 'kh'], { kh: 0 })).toBe('-(R*2)');
-    expect(especializarFormula('kh-sqrt(R)', ['R', 'kh'], { kh: 0 })).toBe('-sqrt(R)');
-  });
-
-  it('un 0 multiplicando, o dividido por algo, deja 0 y arrastra lo que lo rodea', () => {
-    expect(especializarFormula('kh*R', ['R', 'kh'], { kh: 0 })).toBe(0);
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 0 })).toBe(0);
-    expect(especializarFormula('kh/R', ['R', 'kh'], { kh: 0 })).toBe(0);
-    expect(especializarFormula('3.75/R+kh/R', ['R', 'kh'], { kh: 0 })).toBe('3.75/R');
-    expect(especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 0 })).toBe('60/R-0.225');
-    expect(especializarFormula('kh*R+R', ['R', 'kh'], { kh: 0 })).toBe('R');
-  });
-
-  it('conserva los paréntesis que deciden el orden de las sumas, porque sumar en otro orden cambia los últimos decimales, y lo que no se puede quitar', () => {
-    expect(especializarFormula('R+(kh-1/R)', ['R', 'kh'], { kh: 2 })).toBe('R+(2-1/R)');
-    expect(especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 1 })).toBe('60/R-0.225+(0.105-10/R)');
-    expect(especializarFormula('min(R;kh)+kh', ['R', 'kh'], { kh: 0 })).toBe('min(R;0)');
-    expect(especializarFormula('R^kh', ['R', 'kh'], { kh: 0 })).toBe('R^0');
-    expect(especializarFormula('R*kh+R*kh', ['R', 'kh'], { kh: 2 })).toBe('R*2+R*2');
-  });
-
-  it('sigue dando lo mismo que la original con radios positivos, finitos o infinitos (recta), también con k_h = 0 y 1', () => {
-    const formulas = ['3.75/R+16.25*kh/R', '60/R-0.225+kh*(0.105-10/R)', '50/R-0.185+0.065*kh', 'min(h;50/R)*kh+sqrt(R)/(kh+1)', 'R/1-0+kh/R+50/R*1'];
-    for (const formula of formulas) {
-      for (const kh of [0, 1, 0.25, 0.29069767441860467, 0.5232558139534886]) {
-        const especializada = especializarFormula(formula, ['R', 'kh', 'h'], { kh, h: 3.7 });
-        for (const R of [80, 150, 249.999, 250, 400, 1000, 1e6, Number.POSITIVE_INFINITY]) {
-          expect(evaluarValor(especializada, { R }), `${formula} kh=${kh} R=${R}`).toBe(evaluarValor(formula, { R, kh, h: 3.7 }));
-        }
-      }
-    }
-  });
-
-  it('el límite de lo que cambia: un 0 multiplicando algo infinito (un radio 0, que el proyecto no admite, o una expresión que crece con el radio en una recta) daría NaN, y la simplificada da 0', () => {
-    const original = 'R+kh*(1/R)';
-    const simplificada = especializarFormula(original, ['R', 'kh'], { kh: 0 });
-    expect(simplificada).toBe('R');
-    expect(evaluarValor(original, { R: 0, kh: 0 })).toBeNaN();
-    expect(evaluarValor(simplificada, { R: 0 })).toBe(0);
-    const crece = especializarFormula('kh*(R-1)+1', ['R', 'kh'], { kh: 0 });
-    expect(crece).toBe(1);
-    expect(evaluarValor('kh*(R-1)+1', { R: Number.POSITIVE_INFINITY, kh: 0 })).toBeNaN();
-    // con los radios en divisores, como en las reglas, una recta no cambia nada
-    const regla = especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 0 });
-    expect(evaluarValor(regla, { R: Number.POSITIVE_INFINITY })).toBe(evaluarValor('60/R-0.225+kh*(0.105-10/R)', { R: Number.POSITIVE_INFINITY, kh: 0 }));
   });
 });

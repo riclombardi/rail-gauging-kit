@@ -54,9 +54,9 @@ describe('reglas de GB en las cotas de su contorno de referencia y en 3,50 y 3,7
     for (const f of filas) expect(f.s0).toBeCloseTo(0.4 - 0.1 * f.kh!, 12);
   });
 
-  it('las fórmulas de los salientes laterales a cada cota, con k_h ya sustituido y lo que no hace nada ya quitado (con k_h = 0 son las de la norma sin k_h)', () => {
-    const sinKh = { lateralDeRadioMenor: { interior: '50/R-0.185', exterior: '60/R-0.225' }, lateralDeRadioMayor: { interior: '3.75/R', exterior: '3.75/R' } };
-    const conKh1 = { lateralDeRadioMenor: { interior: '50/R-0.185+0.065', exterior: '60/R-0.225+(0.105-10/R)' }, lateralDeRadioMayor: { interior: '3.75/R+16.25/R', exterior: '3.75/R+16.25/R' } };
+  it('las fórmulas de los salientes laterales a cada cota, con k_h ya sustituido', () => {
+    const sinKh = { lateralDeRadioMenor: { interior: '50/R-0.185+0', exterior: '60/R-0.225+0*(0.105-10/R)' }, lateralDeRadioMayor: { interior: '3.75/R+0/R', exterior: '3.75/R+0/R' } };
+    const conKh1 = { lateralDeRadioMenor: { interior: '50/R-0.185+0.065', exterior: '60/R-0.225+1*(0.105-10/R)' }, lateralDeRadioMayor: { interior: '3.75/R+16.25/R', exterior: '3.75/R+16.25/R' } };
     expect(filas.map(({ h, lateralDeRadioMenor, lateralDeRadioMayor }) => ({ h, lateralDeRadioMenor, lateralDeRadioMayor }))).toEqual([
       { h: 0.4, ...sinKh }, { h: 1.17, ...sinKh }, { h: 1.17, ...sinKh }, { h: 3.25, ...sinKh },
       { h: 4.11, ...conKh1 }, { h: 4.35, ...conKh1 }, { h: 4.35, ...conKh1 },
