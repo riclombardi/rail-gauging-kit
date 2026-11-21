@@ -503,7 +503,8 @@
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm (l_max − l_nom of the upper-part gauge).",
     "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
     "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
-    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated."
+    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated.",
+    "insuficiencia_en_recta": "A straight track cannot have cant deficiency."
   },
   "modo": {
     "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."

@@ -503,7 +503,8 @@
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas).",
     "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe.",
     "expresion_desconocida": "La expresión de T_osc «{detalle}» no existe.",
-    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula."
+    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula.",
+    "insuficiencia_en_recta": "En una recta no puede haber insuficiencia de peralte."
   },
   "modo": {
     "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."

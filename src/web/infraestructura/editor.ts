@@ -30,6 +30,7 @@ import {
   renombrarSeccion,
 } from '../../core/infraestructura/edicion';
 import { calculoAleatorio, configuracionAleatoria, type ConfiguracionAleatoria } from '../../core/infraestructura/aleatorios';
+import { calculoCuasiestatico } from '../../core/infraestructura/cuasiestaticos';
 import { contornoImplantacion } from '../../core/infraestructura/implantacion';
 import type { GrupoParametrosVia } from '../../core/parametrosVia/modelo';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
@@ -452,7 +453,9 @@ export class EditorInfraestructura implements Seccion {
       if (!g || !g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h))) return [];
       const referencia: ContornoDibujo = { puntos: contornoCompleto(g.puntos, tipo), clase };
       if (!calculable || !entrada) return [referencia];
-      const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000, aleatorios ? calculoAleatorio(aleatorios) : undefined);
+      // los efectos cuasiestáticos se suman cuando no hay combinación de efectos cuasiestáticos y aleatorios
+      const cuasiestatico = proyecto.combinacion_efectos === 'sin_combinacion' ? calculoCuasiestatico(entrada) : undefined;
+      const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000, aleatorios ? calculoAleatorio(aleatorios) : undefined, cuasiestatico);
       return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices }];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];

@@ -22,6 +22,7 @@ export type CodigoProblemaInfraestructura =
   | 'valor_no_valido'
   | 'valor_negativo'
   | 'radio_nulo'
+  | 'insuficiencia_en_recta'
   | 'sobreancho_fuera_de_rango';
 
 export interface UbicacionInfraestructura {
@@ -80,6 +81,8 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { seccion, campo } });
       else if (valor === 0) problemas.push({ codigo: 'radio_nulo', donde: { seccion, campo } });
     }
+    // en una recta (radio horizontal infinito) no hay insuficiencia de peralte
+    if (s.radio_horizontal === null && Number.isFinite(s.insuficiencia_peralte) && s.insuficiencia_peralte !== 0) problemas.push({ codigo: 'insuficiencia_en_recta', donde: { seccion, campo: 'insuficiencia_peralte' } });
     return problemas;
   });
 }
