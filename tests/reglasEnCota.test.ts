@@ -77,6 +77,20 @@ describe('reglas de un gálibo en una cota', () => {
   });
 });
 
+describe('cotas con k_h muy pequeño', () => {
+  it('a una altura casi en el límite de una horquilla de k_h, k_h es un número minúsculo y el saliente se calcula igual que sin sustituir', () => {
+    const gb = galibo('partes_altas', 'GB');
+    for (const h of [3.25 + 1e-9, 3.2500000000000004, 3.25 + 1e-12, 4.11 - 1e-12]) {
+      const r = reglasEnCota(gb, h);
+      expect(r.kh).toBeGreaterThan(0);
+      for (const fila of r.salientes.filas) for (const formula of [fila.interior, fila.exterior]) expect(String(formula), `h=${h}`).not.toContain('kh');
+      for (const radio of [150, 300, 1000]) {
+        for (const curva of ['interior', 'exterior'] as const) expect(r.lateral(curva, radio), `h=${h} ${curva} R=${radio}`).toBe(valorSaliente(gb.salientes, gb.kh, curva, radio, h));
+      }
+    }
+  });
+});
+
 describe('reglas en un vector de cotas', () => {
   it('una entrada por cota y en su orden, independientes entre sí, también con cotas repetidas o sin ninguna', () => {
     const ga = galibo('partes_altas', 'GA');
