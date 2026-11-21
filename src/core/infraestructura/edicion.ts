@@ -1,7 +1,7 @@
 // Ediciones de un proyecto de infraestructura (SPEC.md, sección 6). Cada una devuelve un proyecto nuevo sin tocar el anterior y falla
 // con un código de `ErrorEdicionInfraestructura`, que traduce la interfaz. Las que cambian los gálibos los dejan coherentes
 // (`corregirGalibos`): el de partes bajas siempre es compatible con el de partes altas.
-import type { ColeccionGalibos } from '../galibos/modelo';
+import type { GaliboResuelto } from '../galibos/resuelto';
 import { corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
 import {
   CAMPOS_NUMERICOS,
@@ -47,7 +47,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  * Un proyecto nuevo con una sección: el método nominal, el primer gálibo de partes altas, el primero de partes bajas compatible con él
  * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay).
  */
-export function proyectoNuevo(galibos: ColeccionGalibos, gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
+export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   return corregirGalibos(
     { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', secciones: [seccionNueva(nombreSeccion)] },
     galibos,
@@ -62,13 +62,13 @@ export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): Proye
 }
 
 /** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es. */
-export function elegirGaliboDePartesAltas(p: ProyectoInfraestructura, galibos: ColeccionGalibos, nombre: string): ProyectoInfraestructura {
+export function elegirGaliboDePartesAltas(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], nombre: string): ProyectoInfraestructura {
   if (!galibosDePartesAltas(galibos).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_inexistente', nombre);
   return corregirGalibos({ ...p, galibo_partes_altas: nombre }, galibos);
 }
 
 /** Elige el gálibo de partes bajas, entre los compatibles con el de partes altas. */
-export function elegirGaliboDePartesBajas(p: ProyectoInfraestructura, galibos: ColeccionGalibos, nombre: string): ProyectoInfraestructura {
+export function elegirGaliboDePartesBajas(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], nombre: string): ProyectoInfraestructura {
   if (!galibosDePartesBajasCompatibles(galibos, p.galibo_partes_altas).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_no_compatible', nombre);
   return { ...p, galibo_partes_bajas: nombre };
 }

@@ -2,7 +2,9 @@
 // navegador, una plataforma sin ficheros que sirve para desarrollar y probar la interfaz.
 import ejemploGalibos from '../../datos/coleccion-galibos.gauge.json';
 import ejemplo from '../../datos/coleccion-standard.track.json';
-import { leerColeccionGalibos, serializarColeccionGalibos } from '../core/galibos/fichero';
+import { leerColeccionGalibos } from '../core/galibos/fichero';
+import type { ColeccionGalibos } from '../core/galibos/modelo';
+import { resolverGalibos, type GaliboResuelto } from '../core/galibos/resuelto';
 import { leerColeccion } from '../core/parametrosVia/fichero';
 import { plataformaNavegador } from '../plataforma/navegador';
 import { enTauri, plataformaTauri } from '../plataforma/tauri';
@@ -52,28 +54,18 @@ const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ 
 const estadoEditor = estadoInicialEditor(lectura.coleccion);
 const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion);
 
-// El gálibo de infraestructura toma las bibliotecas en su última versión guardada (la colección abierta o guardada por última vez en
-// su editor), no los cambios que aún no se han guardado.
-let galibosGuardados = { texto: estadoGalibos.guardada, coleccion: lecturaGalibos.coleccion };
-let gruposGuardados = { texto: estadoEditor.guardada, grupos: lectura.coleccion.grupos.map((g) => g.nombre) };
+// El gálibo de infraestructura toma las bibliotecas tal como están en memoria en sus editores, con los cambios sin guardar. Los gálibos se
+// resuelven una vez por cada versión de la colección (las ediciones devuelven colecciones nuevas, y la identidad dice cuándo cambió).
+let galibosResueltos: { coleccion: ColeccionGalibos; resueltos: readonly GaliboResuelto[] } | null = null;
 const fuentesInfraestructura: FuentesInfraestructura = {
-  galibosGuardados: () => {
-    if (galibosGuardados.texto !== estadoGalibos.guardada) {
-      const leida = leerColeccionGalibos(estadoGalibos.guardada);
-      if (leida.ok) galibosGuardados = { texto: estadoGalibos.guardada, coleccion: leida.coleccion };
-    }
-    return galibosGuardados.coleccion;
+  galibos: () => {
+    const coleccion = estadoGalibos.historial.valor;
+    if (galibosResueltos?.coleccion !== coleccion) galibosResueltos = { coleccion, resueltos: resolverGalibos(coleccion) };
+    return galibosResueltos.resueltos;
   },
-  gruposViaGuardados: () => {
-    if (gruposGuardados.texto !== estadoEditor.guardada) {
-      const leida = leerColeccion(estadoEditor.guardada);
-      if (leida.ok) gruposGuardados = { texto: estadoEditor.guardada, grupos: leida.coleccion.grupos.map((g) => g.nombre) };
-    }
-    return gruposGuardados.grupos;
-  },
-  galibosConCambiosSinGuardar: () => serializarColeccionGalibos(estadoGalibos.historial.valor) !== estadoGalibos.guardada,
+  gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
 };
-const estadoInfraestructura = estadoInicialInfraestructura(lecturaGalibos.coleccion, gruposGuardados.grupos);
+const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia());
 
 function cambiarTema(nuevo: Tema): void {
   tema = nuevo;

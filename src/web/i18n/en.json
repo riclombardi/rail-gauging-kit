@@ -416,7 +416,6 @@
     "insuficienciaPeralte": "Cant deficiency",
     "radioVertical": "Vertical radius",
     "ayudaRadios": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
-    "cambiosSinGuardar": "The gauge collection has unsaved changes: the calculation uses its last saved version.",
     "dibujo": "Reference contours of the upper parts and lower parts gauges",
     "interior": "Inside",
     "exterior": "Outside",
@@ -445,8 +444,8 @@
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "The calculation method “{detalle}” does not exist.",
-    "galibo_altas_inexistente": "The upper parts gauge “{detalle}” does not exist in the collection.",
-    "galibo_bajas_inexistente": "The lower parts gauge “{detalle}” does not exist in the collection.",
+    "galibo_altas_inexistente": "The upper parts gauge “{detalle}” does not exist in the collection, or its references cannot be resolved.",
+    "galibo_bajas_inexistente": "The lower parts gauge “{detalle}” does not exist in the collection, or its references cannot be resolved.",
     "galibos_no_compatibles": "The gauges {detalle} do not have the same nominal track gauge: it cannot be calculated.",
     "grupo_via_inexistente": "The track parameter group “{detalle}” does not exist in the library.",
     "sin_secciones": "The project has no sections.",
@@ -455,6 +454,8 @@
     "tipo_via_desconocido": "The track type “{detalle}” does not exist.",
     "valor_no_valido": "{campo} is missing or is not a number.",
     "valor_negativo": "{campo} cannot be negative.",
-    "radio_nulo": "A radius cannot be 0: leave it blank for straight track."
+    "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
+    "sin_galibo_altas": "There is no upper parts gauge in the collection.",
+    "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”."
   }
 }

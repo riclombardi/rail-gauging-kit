@@ -18,17 +18,18 @@ import {
   seccionNueva,
 } from '../src/core/infraestructura/edicion';
 import { conExtensionInfraestructura, leerProyecto, serializarProyecto } from '../src/core/infraestructura/fichero';
-import { anchoNominal, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles, sonCompatibles } from '../src/core/infraestructura/galibos';
+import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles, sonCompatibles } from '../src/core/infraestructura/galibos';
 import { TIPOS_VIA, type ProyectoInfraestructura } from '../src/core/infraestructura/modelo';
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
-import type { ColeccionGalibos } from '../src/core/galibos/modelo';
+import { resolverGalibos, type GaliboResuelto } from '../src/core/galibos/resuelto';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
-function galibos(): ColeccionGalibos {
+/** Los gálibos de la colección por defecto, resueltos. */
+function galibos(): GaliboResuelto[] {
   const l = leerColeccionGalibos(TEXTO);
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
-  return l.coleccion;
+  return resolverGalibos(l.coleccion);
 }
 const GRUPOS = ['standard', 'otro'];
 const nuevo = () => proyectoNuevo(galibos(), GRUPOS, 'Sección 1');
@@ -63,7 +64,7 @@ describe('datos de una sección para el cálculo', () => {
 
 describe('elección de los gálibos', () => {
   const c = galibos();
-  const ancho = (nombre: string, tipo: string) => anchoNominal(c, c.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre));
+  const ancho = (nombre: string, tipo: 'partes_altas' | 'partes_bajas') => buscarGalibo(c, tipo, nombre)?.datos.lnom;
 
   it('el ancho nominal sale de los datos básicos, también por referencia', () => {
     expect(ancho('G1', 'partes_altas')).toBe(1.435);
@@ -129,8 +130,16 @@ describe('gálibos del proyecto: el de partes bajas siempre es compatible', () =
     expect(corregirGalibos(p, c)).toBe(p);
     expect(corregirGalibos({ ...p, galibo_partes_bajas: 'GEI1' }, c).galibo_partes_bajas).toBe('GI1');
     expect(corregirGalibos({ ...p, galibo_partes_altas: 'borrado' }, c)).toMatchObject({ galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1' });
-    const sinBajas = { ...c, galibos: c.galibos.filter((g) => g.tipo !== 'partes_bajas') };
+    const sinBajas = c.filter((g) => g.tipo !== 'partes_bajas');
     expect(corregirGalibos(p, sinBajas).galibo_partes_bajas).toBe('');
+  });
+
+  it('si no queda ningún gálibo de partes bajas compatible, o de partes altas, se dice con su propio aviso', () => {
+    const c = galibos();
+    const sinBajas = corregirGalibos(nuevo(), c.filter((g) => g.tipo !== 'partes_bajas'));
+    expect(problemasProyecto(sinBajas, c.filter((g) => g.tipo !== 'partes_bajas'), GRUPOS).map((p) => [p.codigo, p.detalle])).toEqual([['sin_galibo_bajas_compatible', 'G1']]);
+    const sinAltas = corregirGalibos(nuevo(), []);
+    expect(problemasProyecto(sinAltas, [], GRUPOS).map((p) => p.codigo)).toEqual(['sin_galibo_altas', 'sin_galibo_bajas_compatible']);
   });
 
   it('un proyecto con gálibos incompatibles, que solo un fichero puede traer, se señala y bloquea', () => {

@@ -3,10 +3,10 @@
 // grupo de parámetros de vía), y los de la sección elegida (tipo de vía, velocidad, radios, peralte e insuficiencia de peralte). A la
 // derecha, el dibujo, con los contornos de los dos gálibos de referencia. Por ahora no calcula: las fórmulas de implantación llegarán
 // poco a poco. Los datos viven en el núcleo (`core/infraestructura`); esta sección solo los pinta y llama a sus ediciones, y toma las
-// bibliotecas (gálibos y parámetros de vía) en su última versión guardada.
+// bibliotecas (gálibos y parámetros de vía) tal como están en memoria en sus editores, con los cambios aunque no se hayan guardado.
 import { leerNumero, numeroCompleto } from '../../core/formato';
 import { contornoCompleto } from '../../core/galibos/geometria';
-import type { ColeccionGalibos } from '../../core/galibos/modelo';
+import type { GaliboResuelto } from '../../core/galibos/resuelto';
 import { entradaDeSeccion } from '../../core/infraestructura/entrada';
 import {
   anadirSeccion,
@@ -23,7 +23,7 @@ import {
   quitarSeccion,
   renombrarSeccion,
 } from '../../core/infraestructura/edicion';
-import { corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
+import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
 import { problemasProyecto } from '../../core/infraestructura/validacion';
 import type { Plataforma } from '../../plataforma/plataforma';
@@ -41,16 +41,15 @@ export interface EstadoInfraestructura {
   seccion: number;
 }
 
-/** De dónde toma la sección las bibliotecas: siempre su última versión guardada, no los cambios sin guardar de sus editores. */
+/** De dónde toma la sección las bibliotecas: lo que hay en memoria en sus editores, con los cambios aunque no estén guardados. */
 export interface FuentesInfraestructura {
-  galibosGuardados(): ColeccionGalibos;
-  gruposViaGuardados(): string[];
-  /** ¿Tiene la colección de gálibos cambios sin guardar, que el cálculo no usa? */
-  galibosConCambiosSinGuardar(): boolean;
+  /** Los gálibos de la colección vigente con sus reglas resueltas (los de referencias rotas no están). */
+  galibos(): readonly GaliboResuelto[];
+  gruposVia(): string[];
 }
 
 /** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
-export function estadoInicialInfraestructura(galibos: ColeccionGalibos, gruposVia: readonly string[]): EstadoInfraestructura {
+export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): EstadoInfraestructura {
   return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' })), seccion: 0 };
 }
 
@@ -83,7 +82,6 @@ export class EditorInfraestructura implements Seccion {
     quitar: () => void this.borrarSeccion(),
   }, 'seccion-infra', { nombre: t('infraestructura.nombreDeSeccion'), lista: t('infraestructura.listaSecciones'), anadir: t('infraestructura.anadirSeccion'), duplicar: t('infraestructura.duplicarSeccion'), quitar: t('infraestructura.quitarSeccion') });
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
-  private readonly nota = el('p', { class: 'ayuda' });
   private readonly problemas = el('div', { class: 'problemas', hidden: true });
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, RANGO_INFRAESTRUCTURA, this.oyentes.signal);
 
@@ -132,7 +130,6 @@ export class EditorInfraestructura implements Seccion {
       this.fila('radio-vertical-infra', t('infraestructura.radioVertical'), this.campos.radio_vertical, 'm'),
       el('p', { class: 'ayuda' }, t('infraestructura.ayudaRadios')),
       this.aviso,
-      this.nota,
       this.problemas,
     );
     this.contenedor.append(
@@ -159,7 +156,7 @@ export class EditorInfraestructura implements Seccion {
     return true;
   }
 
-  /** Al pasar a esta sección, las bibliotecas pueden haber cambiado (se han guardado cambios): se toman de nuevo. */
+  /** Al pasar a esta sección, las bibliotecas pueden haber cambiado en sus editores: se toman de nuevo. */
   alMostrar(): void {
     this.pintar();
   }
@@ -186,9 +183,9 @@ export class EditorInfraestructura implements Seccion {
   // --- Cambios ---
 
   /** Aplica una edición al proyecto; si no es válida, avisa y deja todo como estaba. */
-  private aplicar(cambio: (p: ProyectoInfraestructura, galibos: ColeccionGalibos) => ProyectoInfraestructura): void {
+  private aplicar(cambio: (p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[]) => ProyectoInfraestructura): void {
     try {
-      this.e.proyecto = cambio(this.e.proyecto, this.fuentes.galibosGuardados());
+      this.e.proyecto = cambio(this.e.proyecto, this.fuentes.galibos());
     } catch (error) {
       if (!(error instanceof ErrorEdicionInfraestructura)) throw error;
       this.avisar(t(`edicionInfraestructura.${error.codigo}`, { detalle: error.detalle ?? '' }));
@@ -255,8 +252,8 @@ export class EditorInfraestructura implements Seccion {
   // --- Pintado ---
 
   private pintar(): void {
-    const galibos = this.fuentes.galibosGuardados();
-    const grupos = this.fuentes.gruposViaGuardados();
+    const galibos = this.fuentes.galibos();
+    const grupos = this.fuentes.gruposVia();
     // Las bibliotecas pueden haber cambiado desde la última vez: los gálibos se mantienen coherentes y el grupo, si ya no existe, pasa al primero.
     let proyecto = corregirGalibos(this.e.proyecto, galibos);
     if (!grupos.includes(proyecto.grupo_parametros_via) && grupos[0] !== undefined) proyecto = cambiarGrupoViaDelProyecto(proyecto, grupos[0]);
@@ -277,7 +274,6 @@ export class EditorInfraestructura implements Seccion {
       this.poner(this.campos.insuficiencia_peralte, seccion.insuficiencia_peralte);
       this.poner(this.campos.radio_vertical, seccion.radio_vertical);
     }
-    this.nota.textContent = this.fuentes.galibosConCambiosSinGuardar() ? t('infraestructura.cambiosSinGuardar') : '';
     this.pintarProblemas(problemasProyecto(proyecto, galibos, grupos));
     this.pintarDibujo(galibos, proyecto, seccion);
   }
@@ -308,10 +304,11 @@ export class EditorInfraestructura implements Seccion {
   }
 
   /** Los contornos de referencia de los dos gálibos elegidos (cuando haya cálculo, también los de implantación) y los lados de la curva. */
-  private pintarDibujo(galibos: ColeccionGalibos, proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined): void {
+  private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined): void {
     const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: ContornoDibujo['clase']): ContornoDibujo[] => {
-      const g = galibos.galibos.find((x) => x.tipo === tipo && x.nombre === nombre);
-      return g ? [{ puntos: contornoCompleto(g.puntos, tipo), clase }] : [];
+      const g = buscarGalibo(galibos, tipo, nombre);
+      // un gálibo a medio escribir (puntos que no son números) no se dibuja
+      return g && g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h)) ? [{ puntos: contornoCompleto(g.puntos, tipo), clase }] : [];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];
     const interior = seccion ? entradaDeSeccion(seccion).interior : null;

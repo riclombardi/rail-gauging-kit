@@ -1,13 +1,15 @@
 // Problemas de un proyecto de infraestructura. Son códigos con su ubicación, y los traduce la interfaz. Un proyecto con problemas no se
-// calcula. Los gálibos y los grupos de parámetros de vía se comprueban contra las colecciones, que se pasan.
-import type { ColeccionGalibos } from '../galibos/modelo';
-import { galibosDePartesAltas, sonCompatibles } from './galibos';
+// calcula. Los gálibos (ya resueltos) y los grupos de parámetros de vía se comprueban contra lo que se pasa.
+import type { GaliboResuelto } from '../galibos/resuelto';
+import { buscarGalibo, sonCompatibles } from './galibos';
 import { METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
 
 export type CodigoProblemaInfraestructura =
   | 'metodo_desconocido'
   | 'galibo_altas_inexistente'
   | 'galibo_bajas_inexistente'
+  | 'sin_galibo_altas'
+  | 'sin_galibo_bajas_compatible'
   | 'galibos_no_compatibles'
   | 'grupo_via_inexistente'
   | 'sin_secciones'
@@ -31,13 +33,14 @@ export interface ProblemaInfraestructura {
   detalle?: string;
 }
 
-function problemasDelProyecto(p: ProyectoInfraestructura, galibos: ColeccionGalibos, gruposVia: readonly string[]): ProblemaInfraestructura[] {
+function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): ProblemaInfraestructura[] {
   const problemas: ProblemaInfraestructura[] = [];
   if (!METODOS.includes(p.metodo)) problemas.push({ codigo: 'metodo_desconocido', donde: {}, detalle: p.metodo });
-  const altas = galibosDePartesAltas(galibos).includes(p.galibo_partes_altas);
-  const bajas = galibos.galibos.some((g) => g.tipo === 'partes_bajas' && g.nombre === p.galibo_partes_bajas);
-  if (!altas) problemas.push({ codigo: 'galibo_altas_inexistente', donde: {}, detalle: p.galibo_partes_altas });
-  if (!bajas) problemas.push({ codigo: 'galibo_bajas_inexistente', donde: {}, detalle: p.galibo_partes_bajas });
+  const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
+  const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;
+  // sin nombre es que no había ninguno al que corregir (`corregirGalibos`): no hay gálibos de partes altas, o ninguno de partes bajas compatible
+  if (!altas) problemas.push(p.galibo_partes_altas === '' ? { codigo: 'sin_galibo_altas', donde: {} } : { codigo: 'galibo_altas_inexistente', donde: {}, detalle: p.galibo_partes_altas });
+  if (!bajas) problemas.push(p.galibo_partes_bajas === '' ? { codigo: 'sin_galibo_bajas_compatible', donde: {}, detalle: p.galibo_partes_altas } : { codigo: 'galibo_bajas_inexistente', donde: {}, detalle: p.galibo_partes_bajas });
   if (altas && bajas && !sonCompatibles(galibos, p.galibo_partes_altas, p.galibo_partes_bajas)) {
     problemas.push({ codigo: 'galibos_no_compatibles', donde: {}, detalle: `${p.galibo_partes_altas}/${p.galibo_partes_bajas}` });
   }
@@ -69,6 +72,6 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
 }
 
 /** Los problemas del proyecto (método, gálibos, grupo de parámetros de vía) y los de cada una de sus secciones. */
-export function problemasProyecto(p: ProyectoInfraestructura, galibos: ColeccionGalibos, gruposVia: readonly string[]): ProblemaInfraestructura[] {
+export function problemasProyecto(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): ProblemaInfraestructura[] {
   return [...problemasDelProyecto(p, galibos, gruposVia), ...problemasDeSecciones(p)];
 }
