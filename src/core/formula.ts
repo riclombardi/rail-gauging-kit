@@ -363,7 +363,51 @@ function sustituir(e: Expr, valores: Variables): Expr {
   }
 }
 
-/** Calcula los subárboles sin variables, de las hojas a la raíz; el orden de las operaciones es el mismo, así que el resultado final no cambia ni un bit. */
+/** El valor de un nodo que es un número escrito, y null si es cualquier otra cosa (un número negativo es un menos con un número, y no cuenta). */
+const valorEscrito = (e: Expr): number | null => (e.tipo === 'numero' ? Number(e.texto) : null);
+
+/** Lo que no necesita paréntesis alrededor ni para ponerle un menos delante: un número, una variable, una función o algo ya entre paréntesis. */
+const esAtomo = (e: Expr): boolean => e.tipo === 'numero' || e.tipo === 'variable' || e.tipo === 'funcion' || e.tipo === 'parentesis';
+
+/** Una expresión precedida de un menos: entre paréntesis si hace falta, para que el menos no la parta. */
+const negativo = (e: Expr): Expr => ({ tipo: 'menos', a: esAtomo(e) ? e : { tipo: 'parentesis', a: e } });
+
+/**
+ * Quita de un nodo, cuyos hijos ya están simplificados, lo que no hace nada: sumar o restar 0, multiplicar o dividir por 1, un menos
+ * doble y los paréntesis alrededor de un solo elemento; y lo que da 0, un 0 multiplicando o dividido por algo. Los paréntesis que
+ * deciden el orden de las operaciones se conservan, porque sumar en otro orden cambia los últimos decimales.
+ *
+ * Todo es exacto con valores finitos. Reducir a 0 `0*x` y `0/x` solo difiere si `x` es infinito o NaN (la original da NaN) o si `x` es 0
+ * en el divisor: con un radio 0 o inválido, que el proyecto no admite, o con un radio infinito (una recta) si lo que se multiplica por 0
+ * crece con el radio. Las fórmulas de las reglas llevan el radio en divisores y no lo cumplen (`kh*(0.105-10/R)` vale 0 en una recta).
+ */
+function simplificarNodo(e: Expr): Expr {
+  switch (e.tipo) {
+    case 'menos':
+      if (e.a.tipo === 'menos') return e.a.a;
+      return e.a.tipo === 'parentesis' && e.a.a.tipo === 'menos' ? e.a.a.a : e;
+    case 'parentesis':
+      return esAtomo(e.a) ? e.a : e;
+    case 'suma':
+      if (valorEscrito(e.b) === 0) return e.a;
+      return valorEscrito(e.a) === 0 ? e.b : e;
+    case 'resta':
+      if (valorEscrito(e.b) === 0) return e.a;
+      return valorEscrito(e.a) === 0 ? negativo(e.b) : e;
+    case 'producto':
+    case 'implicito':
+      if (valorEscrito(e.a) === 0 || valorEscrito(e.b) === 0) return { tipo: 'numero', texto: '0' };
+      if (valorEscrito(e.a) === 1) return e.b;
+      return valorEscrito(e.b) === 1 ? e.a : e;
+    case 'cociente':
+      if (valorEscrito(e.a) === 0) return { tipo: 'numero', texto: '0' };
+      return valorEscrito(e.b) === 1 ? e.a : e;
+    default:
+      return e;
+  }
+}
+
+/** Calcula los subárboles sin variables y quita lo que no hace nada (`simplificarNodo`), de las hojas a la raíz; las operaciones que quedan van en el mismo orden. */
 function plegar(e: Expr): Expr {
   let nuevo: Expr;
   switch (e.tipo) {
@@ -380,23 +424,26 @@ function plegar(e: Expr): Expr {
     default:
       nuevo = { ...e, a: plegar(e.a), b: plegar(e.b) };
   }
-  if (variablesDe(nuevo).size > 0) return nuevo;
+  if (variablesDe(nuevo).size > 0) return simplificarNodo(nuevo);
   return constante(evaluadorDe(nuevo)({})) ?? nuevo;
 }
 
 /**
- * La fórmula con unas variables ya sustituidas por sus valores y lo que queda constante ya calculado, para dejarla en función de las
- * demás: `3.75/R+16.25*kh/R` con kh = 0.5 es `3.75/R+8.125/R`. Da un número si no queda ninguna variable, y si no la fórmula en forma
- * canónica (la multiplicación implícita sale explícita). Un número se devuelve tal cual, y una fórmula que no se lee o una variable sin
- * valor se dejan como estaban. Evaluar la fórmula resultante da exactamente lo mismo que evaluar la original con todas las variables:
- * no hay redondeos, solo se adelantan las operaciones entre constantes, en el mismo orden.
+ * La fórmula con unas variables ya sustituidas por sus valores, lo que queda constante ya calculado y lo que no hace nada ya quitado
+ * (`simplificarNodo`), para dejarla en función de las demás: `3.75/R+16.25*kh/R` con kh = 0.5 es `3.75/R+8.125/R`, y con kh = 0,
+ * `3.75/R`. Da un número si no queda ninguna variable, y si no la fórmula en forma canónica (la multiplicación implícita sale explícita).
+ * Un número se devuelve tal cual, y una fórmula que no se lee o una variable sin valor se dejan como estaban. Evaluar la fórmula
+ * resultante da exactamente lo mismo que evaluar la original con todas las variables (con valores finitos, y con el radio infinito de una
+ * recta en las fórmulas de las reglas; los límites, en `simplificarNodo`): no hay redondeos, solo se adelantan las operaciones entre
+ * constantes y se quitan las que no cambian nada, y las que quedan van en el mismo orden.
  */
 export function especializarFormula(valor: Valor, permitidas: readonly string[], sustituciones: Variables): Valor {
   if (typeof valor === 'number') return valor;
   const compilada = compilarFormula(valor, permitidas);
   if (!compilada.ok) return valor;
   const arbol = plegar(sustituir(compilada.arbol, sustituciones));
-  return variablesDe(arbol).size === 0 ? evaluadorDe(arbol)({}) : imprimir(arbol);
+  const raiz = arbol.tipo === 'parentesis' ? arbol.a : arbol;
+  return variablesDe(raiz).size === 0 ? evaluadorDe(raiz)({}) : imprimir(raiz);
 }
 
 /**
