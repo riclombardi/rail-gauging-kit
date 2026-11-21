@@ -55,7 +55,9 @@ import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../p
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
+import { bloquearEdicion } from '../componentes/soloLectura';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
+import { soloLectura, type Modo } from '../modo';
 import { simboloDe, simboloK, simboloKPantografo, simboloMath } from './simbolo';
 
 /** Un texto de las traducciones con los símbolos h_CR y h_c0 (escritos `hCR` y `hc0`) en notación matemática, como en los gálibos. */
@@ -139,6 +141,7 @@ export class EditorParametrosVia implements Seccion {
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  private readonly avisoLectura = el('p', { class: 'ayuda' }, t('modo.avisoSoloLectura'));
   private readonly contenedorTabla = el('div', { class: 'marco-tabla' });
   private readonly contenedorSeguridad = el('div', { class: 'seguridad' });
   private readonly problemas = el('section', { class: 'problemas', 'aria-label': t('problemas.titulo') });
@@ -148,7 +151,18 @@ export class EditorParametrosVia implements Seccion {
     private readonly plataforma: Plataforma,
     /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
     private readonly e: EstadoEditor,
+    /** El modo de trabajo vigente: en el normal, los parámetros de vía son de solo lectura. */
+    private readonly modo: () => Modo,
   ) {}
+
+  private get soloLectura(): boolean {
+    return soloLectura(this.modo());
+  }
+
+  /** Al pasar a esta sección, el modo puede haber cambiado. */
+  alMostrar(): void {
+    this.pintar();
+  }
 
   /** Solo con la sección a la vista responde al teclado y pone el título de la ventana. */
   private get visible(): boolean {
@@ -221,6 +235,7 @@ export class EditorParametrosVia implements Seccion {
     this.raiz.append(
       el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.parametrosVia')), this.ficheroAbierto),
       barra,
+      this.avisoLectura,
       this.aviso,
       this.contenedorTabla,
       this.contenedorSeguridad,
@@ -249,6 +264,7 @@ export class EditorParametrosVia implements Seccion {
 
   /** Aplica una edición a la colección; devuelve si se hizo. */
   private aplicarColeccion(cambio: CambioColeccion): boolean {
+    if (this.soloLectura) return false;
     let hecho = false;
     try {
       this.e.historial.hacer(cambio(this.coleccion));
@@ -361,6 +377,7 @@ export class EditorParametrosVia implements Seccion {
 
   private alPulsarBarra(destino: HTMLElement): void {
     const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
+    if (this.soloLectura && accion !== 'abrir') return;
     if (accion === 'nueva') void this.nueva();
     else if (accion === 'abrir') void this.abrir();
     else if (accion === 'guardar') void this.guardar(false);
@@ -372,7 +389,7 @@ export class EditorParametrosVia implements Seccion {
   private alTeclear(ev: KeyboardEvent): void {
     if (!this.visible) return;
     if (ev.key === 'Escape') this.cerrarMenu();
-    if (!(ev.ctrlKey || ev.metaKey)) return;
+    if (this.soloLectura || !(ev.ctrlKey || ev.metaKey)) return;
     const enCampo = ev.target instanceof HTMLInputElement;
     const tecla = ev.key.toLowerCase();
     if (tecla === 's') {
@@ -483,7 +500,7 @@ export class EditorParametrosVia implements Seccion {
     const destino = ev.target as HTMLElement;
     const tramo = destino.closest<HTMLElement>('td.v[data-param]');
     const celda = destino.closest<HTMLElement>('td.valor');
-    if (!tramo && !celda) return;
+    if (this.soloLectura || (!tramo && !celda)) return;
     ev.preventDefault();
     const campo = celda?.querySelector<HTMLInputElement>('input');
     const opciones = tramo ? this.opcionesDeTramo(tramo) : campo ? this.opcionesDeCelda(campo.dataset.param ?? '', JSON.parse(campo.dataset.camino ?? '[]') as Paso[]) : [];
@@ -527,6 +544,7 @@ export class EditorParametrosVia implements Seccion {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const raizFoco = this.raiz;
     const c = this.grupo;
+    this.selectorGrupo.bloquear(this.soloLectura);
     this.selectorGrupo.pintar(this.coleccion.grupos.map((g) => g.nombre), this.indiceGrupo);
     if (document.activeElement !== this.descripcion) this.descripcion.value = c.descripcion;
     this.ficheroAbierto.textContent = this.nombreFichero;
@@ -545,7 +563,20 @@ export class EditorParametrosVia implements Seccion {
     vaciar(this.contenedorSeguridad);
     this.contenedorSeguridad.append(this.tablaK(c), this.tablaKPantografo(c));
     this.pintarProblemas(c, problemas.filter((p) => !PROBLEMAS_EN_CELDA.has(p.codigo)));
+    this.aplicarModo();
     if (foco) raizFoco.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
+  }
+
+  /** En solo lectura, los botones de editar y de guardar se desactivan y las tablas y la descripción dejan de poder escribirse. */
+  private aplicarModo(): void {
+    const lectura = this.soloLectura;
+    this.avisoLectura.hidden = !lectura;
+    for (const b of this.raiz.querySelectorAll<HTMLButtonElement>('.fila-barra button[data-accion]')) {
+      if (lectura && b.dataset.accion !== 'abrir') b.disabled = true;
+      else if (!lectura && ['nueva', 'guardar', 'guardarComo'].includes(b.dataset.accion ?? '')) b.disabled = false;
+    }
+    this.descripcion.readOnly = lectura;
+    for (const zona of [this.contenedorTabla, this.contenedorSeguridad]) bloquearEdicion(zona, lectura);
   }
 
   private tabla(c: GrupoParametrosVia): HTMLTableElement {

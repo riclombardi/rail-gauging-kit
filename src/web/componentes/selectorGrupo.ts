@@ -32,6 +32,7 @@ export class SelectorGrupo {
   private readonly flecha: HTMLButtonElement;
   readonly elemento: HTMLElement;
   private nombreActual = '';
+  private soloLectura = false;
 
   /** El campo del nombre tiene el identificador `nombre-<id>`, para su etiqueta. */
   constructor(
@@ -86,7 +87,7 @@ export class SelectorGrupo {
       this.lista.append(opcion);
     });
     const accion = (texto: string, hacer: () => void, desactivada = false) => {
-      const b = el('button', { type: 'button', class: 'combo-accion', disabled: desactivada }, texto);
+      const b = el('button', { type: 'button', class: 'combo-accion', disabled: desactivada || this.soloLectura }, texto);
       b.addEventListener('click', () => this.cerrarY(hacer));
       return b;
     };
@@ -97,6 +98,12 @@ export class SelectorGrupo {
       accion(this.etiquetas.duplicar, () => this.acciones.duplicar(), nombres.length === 0),
       accion(this.etiquetas.quitar, () => this.acciones.quitar(), !puedeQuitar || nombres.length === 0),
     );
+  }
+
+  /** En solo lectura se puede elegir un elemento de la lista, pero no cambiarle el nombre, añadir, duplicar ni quitar. Hay que volver a pintar. */
+  bloquear(activo: boolean): void {
+    this.soloLectura = activo;
+    this.campo.readOnly = activo;
   }
 
   /** Deja el campo con el nombre seleccionado, para escribir el nuevo (por ejemplo, tras duplicar). */

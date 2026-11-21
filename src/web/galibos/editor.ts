@@ -27,7 +27,9 @@ import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
 import { DibujoConZoom } from '../componentes/dibujoConZoom';
 import { MenuContextual } from '../componentes/menuContextual';
+import { bloquearEdicion } from '../componentes/soloLectura';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
+import { soloLectura, type Modo } from '../modo';
 import { el, vaciar } from '../dom';
 import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
@@ -95,6 +97,7 @@ export class EditorGalibos implements Seccion {
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  private readonly avisoLectura = el('p', { class: 'ayuda' }, t('modo.avisoSoloLectura'));
   /** El dibujo del gálibo, con su zoom: se conserva al cambiar de gálibo, para compararlos. */
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, rangoDeDibujo('partes_altas'), this.oyentes.signal);
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
@@ -115,7 +118,18 @@ export class EditorGalibos implements Seccion {
     private readonly plataforma: Plataforma,
     /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
     private readonly e: EstadoEditorGalibos,
+    /** El modo de trabajo vigente: en el normal, los gálibos y sus reglas son de solo lectura. */
+    private readonly modo: () => Modo,
   ) {}
+
+  private get soloLectura(): boolean {
+    return soloLectura(this.modo());
+  }
+
+  /** Al pasar a esta sección, el modo puede haber cambiado. */
+  alMostrar(): void {
+    this.pintar();
+  }
 
   private get visible(): boolean {
     return !this.raiz.hidden;
@@ -192,7 +206,9 @@ export class EditorGalibos implements Seccion {
     this.raiz.append(
       el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.galibos')), this.ficheroAbierto),
       barra,
+      this.avisoLectura,
       this.aviso,
+      el('h2', { class: 'titulo-contornos' }, t('galibos.contornos')),
       this.cuerpo,
       this.vacio,
       this.reglas.elemento,
@@ -214,6 +230,7 @@ export class EditorGalibos implements Seccion {
 
   /** Aplica una edición a la colección; devuelve si se hizo. Si no es válida, avisa y deja todo como estaba. */
   private aplicarColeccion(cambio: CambioColeccion): boolean {
+    if (this.soloLectura) return false;
     let hecho = false;
     try {
       this.e.historial.hacer(cambio(this.coleccion));
@@ -361,6 +378,7 @@ export class EditorGalibos implements Seccion {
 
   private alPulsarBarra(destino: HTMLElement): void {
     const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
+    if (this.soloLectura && accion !== 'abrir') return;
     if (accion === 'nueva') void this.nueva();
     else if (accion === 'abrir') void this.abrir();
     else if (accion === 'guardar') void this.guardar(false);
@@ -370,7 +388,7 @@ export class EditorGalibos implements Seccion {
   }
 
   private alTeclear(ev: KeyboardEvent): void {
-    if (!this.visible || !(ev.ctrlKey || ev.metaKey)) return;
+    if (!this.visible || this.soloLectura || !(ev.ctrlKey || ev.metaKey)) return;
     const enCampo = ev.target instanceof HTMLInputElement;
     const tecla = ev.key.toLowerCase();
     if (tecla === 's') {
@@ -403,7 +421,7 @@ export class EditorGalibos implements Seccion {
    * último, que sustituye a los botones + y − que había encima de la tabla.
    */
   private alMenuDeLaTabla(ev: MouseEvent): void {
-    if (!(ev.target as HTMLElement).closest('tbody tr')) return;
+    if (this.soloLectura || !(ev.target as HTMLElement).closest('tbody tr')) return;
     ev.preventDefault();
     const opciones = [{ texto: t('galibos.tabla.anadir'), accion: () => this.aplicarColeccion((c) => anadirPunto(c, this.indice)) }];
     if (this.galibo.puntos.length > PUNTOS_MINIMOS) opciones.push({ texto: t('galibos.tabla.quitar'), accion: () => this.aplicarColeccion((c) => quitarUltimoPunto(c, this.indice)) });
@@ -442,6 +460,7 @@ export class EditorGalibos implements Seccion {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
     const problemas = problemasColeccion(this.coleccion);
     const delTipo = this.delTipo;
+    this.selector.bloquear(this.soloLectura);
     this.selector.pintar(delTipo.map((i) => this.coleccion.galibos[i]!.nombre), delTipo.indexOf(this.indice), this.coleccion.galibos.length > 1);
     this.ficheroAbierto.textContent = this.nombreFichero;
     this.estado.textContent = this.modificada ? t('barra.cambiosSinGuardar') : '';
@@ -462,7 +481,19 @@ export class EditorGalibos implements Seccion {
       this.reglas.pintar(this.coleccion, this.indice, problemas);
     }
     this.pintarProblemas(problemas.filter((p) => !((PROBLEMAS_EN_PUNTO.has(p.codigo) || PROBLEMAS_EN_REGLAS.has(p.codigo)) && p.donde.galibo === this.indice)));
+    this.aplicarModo();
     if (foco) this.raiz.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
+  }
+
+  /** En solo lectura, los botones de editar y de guardar se desactivan y la tabla de puntos y las reglas dejan de poder escribirse. */
+  private aplicarModo(): void {
+    const lectura = this.soloLectura;
+    this.avisoLectura.hidden = !lectura;
+    for (const b of this.raiz.querySelectorAll<HTMLButtonElement>('.fila-barra button[data-accion]')) {
+      if (lectura && b.dataset.accion !== 'abrir') b.disabled = true;
+      else if (!lectura && ['nueva', 'guardar', 'guardarComo'].includes(b.dataset.accion ?? '')) b.disabled = false;
+    }
+    for (const zona of [this.tabla, this.reglas.elemento, this.vacio]) bloquearEdicion(zona, lectura);
   }
 
   private pintarDibujo(): void {

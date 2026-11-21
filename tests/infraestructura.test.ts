@@ -93,7 +93,7 @@ describe('elección de los gálibos', () => {
 describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
-      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 0,
+      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30,
       secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });

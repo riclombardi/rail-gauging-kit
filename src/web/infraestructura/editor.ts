@@ -24,7 +24,7 @@ import {
   quitarSeccion,
   renombrarSeccion,
 } from '../../core/infraestructura/edicion';
-import { contornoImplantacion, sobreanchoMaximo } from '../../core/infraestructura/implantacion';
+import { contornoImplantacion } from '../../core/infraestructura/implantacion';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
 import { problemasProyecto } from '../../core/infraestructura/validacion';
@@ -69,7 +69,6 @@ export class EditorInfraestructura implements Seccion {
   private readonly galiboBajas = this.selector('galibo-bajas-infra', t('infraestructura.galiboBajas'));
   private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
-  private readonly ayudaSobreancho = el('p', { class: 'ayuda' });
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
@@ -125,7 +124,6 @@ export class EditorInfraestructura implements Seccion {
       this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
       this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
-      this.ayudaSobreancho,
       separacion(),
       el('h2', {}, t('infraestructura.seccion')),
       el('div', { class: 'fila-infra' }, el('label', { for: 'nombre-seccion-infra' }, t('infraestructura.nombreDeSeccion')), this.selectorSeccion.elemento, el('span')),
@@ -326,8 +324,6 @@ export class EditorInfraestructura implements Seccion {
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
     this.rellenar(this.grupoVia, grupos, proyecto.grupo_parametros_via);
     this.poner(this.sobreancho, proyecto.sobreancho);
-    const altas = buscarGalibo(galibos, 'partes_altas', proyecto.galibo_partes_altas);
-    this.ayudaSobreancho.textContent = altas ? t('infraestructura.ayudaSobreancho', { max: numero(sobreanchoMaximo(altas)) }) : '';
     this.selectorSeccion.pintar(proyecto.secciones.map((s) => s.nombre), this.e.seccion);
     if (seccion) {
       this.tipoVia.value = seccion.tipo_via;

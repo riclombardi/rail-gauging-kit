@@ -18,6 +18,12 @@
       "sistema": "Según el sistema",
       "claro": "Claro",
       "oscuro": "Oscuro"
+    },
+    "modo": "Modo",
+    "ayudaModo": "En el modo normal, los parámetros de vía, los contornos de referencia y sus reglas asociadas son de solo lectura. El modo experimental permite editarlos.",
+    "modos": {
+      "normal": "Normal",
+      "experimental": "Experimental"
     }
   },
   "barra": {
@@ -254,7 +260,8 @@
     },
     "anadir": "Nuevo gálibo",
     "nuevo": "Gálibo",
-    "sinGalibos": "No hay gálibos de este tipo. Crea el primero."
+    "sinGalibos": "No hay gálibos de este tipo. Crea el primero.",
+    "contornos": "Contornos de referencia"
   },
   "edicionGalibos": {
     "galibo_inexistente": "Ese gálibo no existe.",
@@ -430,7 +437,6 @@
       "sobreancho": "el sobreancho de vía"
     },
     "sobreancho": "Sobreancho de vía",
-    "ayudaSobreancho": "Sobreancho de vía, común a todas las secciones: de 0 a l_max − l_nom ({max} mm).",
     "vertice": "Vértice",
     "referencia": "Referencia",
     "implantacion": "Implantación",
@@ -469,5 +475,8 @@
     "sin_galibo_altas": "No hay ningún gálibo de partes altas en la colección.",
     "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}».",
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas)."
+  },
+  "modo": {
+    "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
   }
 }

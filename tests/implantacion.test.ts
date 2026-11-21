@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { contornoCompleto } from '../src/core/galibos/geometria';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
-import { cambiarSobreancho, ErrorEdicionInfraestructura, proyectoNuevo } from '../src/core/infraestructura/edicion';
+import { cambiarSobreancho, elegirGaliboDePartesAltas, ErrorEdicionInfraestructura, proyectoNuevo } from '../src/core/infraestructura/edicion';
 import { entradaDeSeccion } from '../src/core/infraestructura/entrada';
 import { contornoImplantacion, sobreanchoMaximo } from '../src/core/infraestructura/implantacion';
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
@@ -68,7 +68,26 @@ describe('contorno de implantación: saliente horizontal', () => {
   });
 });
 
-describe('sobreancho de vía', () => {
+describe('sobreancho de vía (l − l_nom) y su saliente ((l − l_nom) / 2)', () => {
+  // GA con l_max = 1,455 m: su sobreancho máximo es 20 mm, y el de G1, 30 mm
+  const conGaMasEstrecho = todos.map((g) => (g.tipo === 'partes_altas' && g.nombre === 'GA' ? { ...g, datos: { ...g.datos, lmax: 1.455 } } : g));
+
+  it('un proyecto nuevo empieza con el sobreancho máximo, l_max − l_nom del gálibo de partes altas', () => {
+    expect(proyectoNuevo(todos, ['standard'], 'S').sobreancho).toBe(30);
+    expect(sobreanchoMaximo(conGaMasEstrecho.find((g) => g.nombre === 'GA')!)).toBeCloseTo(20, 9);
+  });
+
+  it('al elegir otro gálibo de partes altas, el sobreancho se queda en lo que valía, salvo que supere el máximo del nuevo', () => {
+    const p = { ...proyectoNuevo(todos, ['standard'], 'S'), sobreancho: 12 };
+    expect(elegirGaliboDePartesAltas(p, conGaMasEstrecho, 'GA').sobreancho).toBe(12);
+    const enMaximo = proyectoNuevo(todos, ['standard'], 'S'); // 30 mm
+    expect(elegirGaliboDePartesAltas(enMaximo, conGaMasEstrecho, 'GA').sobreancho).toBeCloseTo(20, 9);
+  });
+
+  it('el saliente por el sobreancho es la mitad del sobreancho: con 30 mm de sobreancho, 15 mm a cada lado', () => {
+    for (const p of desplazamientos(G1, null, 0.03).filter((q) => q.x !== 0)) expect(Math.abs(p.dx)).toBeCloseTo(0.015, 12);
+  });
+
   it('suma a cada lado la mitad del sobreancho: S_l = (l − l_nom) / 2', () => {
     const sin = desplazamientos(G1, 200, 0);
     const con = desplazamientos(G1, 200, 0.02);

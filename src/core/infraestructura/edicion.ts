@@ -50,10 +50,17 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay).
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
-  return corregirGalibos(
+  const p = corregirGalibos(
     { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
+  return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
+}
+
+/** El sobreancho (mm) sin pasar del máximo del gálibo de partes altas del proyecto; 0 si no hay gálibo. */
+function sobreanchoDe(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], deseado: number): number {
+  const galibo = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas);
+  return galibo ? Math.min(deseado, sobreanchoMaximo(galibo)) : 0;
 }
 
 // --- Lo que comparten todas las secciones ---
@@ -63,10 +70,11 @@ export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): Proye
   return { ...p, metodo };
 }
 
-/** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es. */
+/** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es, y si el sobreancho ya no cabe en el máximo del gálibo nuevo, pasa a ese máximo. */
 export function elegirGaliboDePartesAltas(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], nombre: string): ProyectoInfraestructura {
   if (!galibosDePartesAltas(galibos).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_inexistente', nombre);
-  return corregirGalibos({ ...p, galibo_partes_altas: nombre }, galibos);
+  const corregido = corregirGalibos({ ...p, galibo_partes_altas: nombre }, galibos);
+  return { ...corregido, sobreancho: sobreanchoDe(corregido, galibos, p.sobreancho) };
 }
 
 /** Elige el gálibo de partes bajas, entre los compatibles con el de partes altas. */

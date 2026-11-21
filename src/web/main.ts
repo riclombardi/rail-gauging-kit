@@ -16,6 +16,7 @@ import { EditorGalibos, estadoInicialGalibos } from './galibos/editor';
 import { EditorInfraestructura, estadoInicialInfraestructura, type FuentesInfraestructura } from './infraestructura/editor';
 import { EditorParametrosVia, estadoInicialEditor } from './parametrosVia/editor';
 import { iconoConfiguracion, iconoGalibos, iconoInfraestructura, iconoParametrosVia } from './secciones/iconos';
+import { esModo, type Modo } from './modo';
 import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
 
 const lectura = leerColeccion(JSON.stringify(ejemplo));
@@ -31,6 +32,7 @@ if (!raiz) throw new Error('Falta el elemento #app');
 // no estar disponible: entonces se usan los de partida (español y el tema del sistema).
 const CLAVE_IDIOMA = 'free-rail-gauging.idioma';
 const CLAVE_TEMA = 'free-rail-gauging.tema';
+const CLAVE_MODO = 'free-rail-gauging.modo';
 function leerGuardado(clave: string): string | null {
   try {
     return localStorage.getItem(clave);
@@ -49,6 +51,10 @@ const idiomaGuardado = leerGuardado(CLAVE_IDIOMA);
 if (idiomaGuardado && esIdioma(idiomaGuardado)) establecerIdioma(idiomaGuardado);
 const temaGuardado = leerGuardado(CLAVE_TEMA);
 let tema: Tema = temaGuardado && esTema(temaGuardado) ? temaGuardado : 'sistema';
+const modoGuardado = leerGuardado(CLAVE_MODO);
+// Sin elección guardada, el modo normal: las bibliotecas en solo lectura.
+let modo: Modo = modoGuardado && esModo(modoGuardado) ? modoGuardado : 'normal';
+const modoVigente = () => modo;
 
 const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ si: t('preguntas.si'), no: t('preguntas.no') }));
 const estadoEditor = estadoInicialEditor(lectura.coleccion);
@@ -76,11 +82,16 @@ cambiarTema(tema);
 
 const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
   { id: 'infraestructura', texto: 'secciones.infraestructura', icono: iconoInfraestructura, separadorDespues: true, crear: (c) => new EditorInfraestructura(c, plataforma, estadoInfraestructura, fuentesInfraestructura) },
-  { id: 'parametrosVia', texto: 'secciones.parametrosVia', icono: iconoParametrosVia, crear: (c) => new EditorParametrosVia(c, plataforma, estadoEditor) },
-  { id: 'galibos', texto: 'secciones.galibos', icono: iconoGalibos, crear: (c) => new EditorGalibos(c, plataforma, estadoGalibos) },
+  { id: 'parametrosVia', texto: 'secciones.parametrosVia', icono: iconoParametrosVia, crear: (c) => new EditorParametrosVia(c, plataforma, estadoEditor, modoVigente) },
+  { id: 'galibos', texto: 'secciones.galibos', icono: iconoGalibos, crear: (c) => new EditorGalibos(c, plataforma, estadoGalibos, modoVigente) },
   { id: 'configuracion', texto: 'secciones.configuracion', icono: iconoConfiguracion, crear: (c) => new SeccionConfiguracion(c, {
     alCambiarIdioma: (i) => aplicacion.cambiarIdioma(i),
     tema: () => tema,
+    modo: modoVigente,
+    alCambiarModo: (x) => {
+      modo = x;
+      guardar(CLAVE_MODO, x);
+    },
     alCambiarTema: (x) => {
       guardar(CLAVE_TEMA, x);
       cambiarTema(x);

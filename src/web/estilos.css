@@ -239,6 +239,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 
 /* Editor de gálibos: el dibujo a la izquierda y la tabla de puntos a la derecha, en un ancho fijo como la tabla
    de parámetros, para que la barra de arriba (que mide lo mismo) y el cuerpo vayan alineados. */
+.titulo-contornos { margin: 4px 0 0; }
 .cuerpo-galibos { display: grid; grid-template-columns: 540px 300px; gap: 16px; width: 856px; max-width: 100%; align-items: start; }
 .marco-dibujo { position: relative; margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; }
 .lienzo { overflow: hidden; touch-action: none; }
@@ -305,7 +306,7 @@ td.valor input[readonly]:focus, td.valor input[readonly]:focus-visible, .limite-
 .bloque-salientes { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
 .contenedor-salientes { display: grid; gap: 6px; width: 600px; max-width: 100%; }
 .marco-verticales { justify-self: start; }
-.nota-salientes { flex: 1 1 190px; margin: 36px 0 0; font-size: 13px; color: var(--suave); }
+.nota-salientes { flex: 1 1 190px; margin: 4px 0 0; font-size: 13px; color: var(--suave); }
 .nota-salientes math { font-size: 1.5em; }
 .nota-salientes .simbolo-parametro { display: block; margin-top: 4px; }
 select[hidden] { display: none; }
@@ -320,7 +321,7 @@ select[hidden] { display: none; }
 
 /* Gálibo de infraestructura: a la izquierda el cuadro de datos de entrada y, a la derecha, el dibujo, más grande que el de la biblioteca. */
 .seccion.seccion-ancha { width: 100%; max-width: none; margin: 0; }
-.infra { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
+.infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }
 .panel-infra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
 .panel-infra h2 { margin: 0; font-size: 14px; }
 .fila-infra { display: grid; grid-template-columns: 140px minmax(0, 1fr) 36px; align-items: center; gap: 6px; }
@@ -330,8 +331,8 @@ select[hidden] { display: none; }
 .campo-infra::placeholder { color: var(--suave); }
 .unidad-infra { color: var(--suave); font-size: 12px; }
 .separacion-infra { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--borde); }
-.infra .marco-dibujo { justify-self: end; width: 100%; }
-.infra .dibujo-galibo { height: calc(100vh - 170px); min-height: 480px; }
+.infra .marco-dibujo { width: 720px; }
+.infra .dibujo-galibo { width: 704px; height: 760px; }
 .panel-infra .aviso:empty, .panel-infra .ayuda:empty { display: none; }
 .dibujo-galibo .relleno-bajas { fill: var(--ok); fill-opacity: .12; stroke: none; }
 .dibujo-galibo .contorno-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linejoin: round; }

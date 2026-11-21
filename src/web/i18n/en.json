@@ -18,6 +18,12 @@
       "sistema": "Use system setting",
       "claro": "Light",
       "oscuro": "Dark"
+    },
+    "modo": "Mode",
+    "ayudaModo": "In normal mode, the track parameters, the reference profiles and their associated rules are read-only. Experimental mode allows editing them.",
+    "modos": {
+      "normal": "Normal",
+      "experimental": "Experimental"
     }
   },
   "barra": {
@@ -254,7 +260,8 @@
     },
     "anadir": "New gauge",
     "nuevo": "Gauge",
-    "sinGalibos": "There are no gauges of this type. Create the first one."
+    "sinGalibos": "There are no gauges of this type. Create the first one.",
+    "contornos": "Reference profile"
   },
   "edicionGalibos": {
     "galibo_inexistente": "That gauge does not exist.",
@@ -430,7 +437,6 @@
       "sobreancho": "the gauge widening"
     },
     "sobreancho": "Gauge widening",
-    "ayudaSobreancho": "Gauge widening, common to all sections: from 0 to l_max − l_nom ({max} mm).",
     "vertice": "Vertex",
     "referencia": "Reference",
     "implantacion": "Installation",
@@ -469,5 +475,8 @@
     "sin_galibo_altas": "There is no upper parts gauge in the collection.",
     "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm (l_max − l_nom of the upper-part gauge)."
+  },
+  "modo": {
+    "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
   }
 }

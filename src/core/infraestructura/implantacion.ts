@@ -14,7 +14,11 @@ export interface VerticeImplantacion {
   implantacion: PuntoPlano;
 }
 
-/** El sobreancho de vía máximo, en milímetros: lmax − lnom de los datos básicos del gálibo. */
+/**
+ * Dos magnitudes que no hay que confundir: el **sobreancho de vía** es l − l_nom (cuánto más ancha que la nominal es la vía) y el **saliente
+ * debido al sobreancho** es (l − l_nom) / 2 (lo que se ensancha el contorno a cada lado del eje, `salienteSobreancho`).
+ * El sobreancho máximo, en milímetros: l_max − l_nom de los datos básicos del gálibo.
+ */
 export function sobreanchoMaximo(galibo: GaliboResuelto): number {
   return Math.round((galibo.datos.lmax - galibo.datos.lnom) * 1e6) / 1e3;
 }
@@ -30,12 +34,14 @@ function salienteDelLado(reglas: ReglasEnCota, lado: LadoInterior, interior: Lad
 
 /**
  * El contorno de implantación del gálibo: cada vértice del contorno completo (de izquierda a derecha por arriba, como `contornoCompleto`)
- * se aparta del eje, sin cambiar de altura, el saliente de su lado más el del sobreancho de vía, S_l = [l − l_nom]₍>0₎ / 2, con
- * l = l_nom + `sobreancho` (metros). Los vértices del eje (b = 0) no se mueven. NaN si una fórmula no se puede evaluar.
+ * se aparta del eje, sin cambiar de altura, el saliente de su lado por el radio más el saliente debido al sobreancho de vía,
+ * S_l = [l − l_nom]₍>0₎ / 2. `sobreancho` es l − l_nom, en metros. Los vértices del eje (b = 0) no se mueven. NaN si una fórmula no se
+ * puede evaluar.
  */
 export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCalculo, sobreancho: number): VerticeImplantacion[] {
   const { lnom } = galibo.datos;
-  const deSobreancho = salienteSobreancho(lnom + sobreancho, lnom);
+  const ancho = lnom + sobreancho; // l
+  const salienteDelSobreancho = salienteSobreancho(ancho, lnom);
   const reglasPorAltura = new Map<number, ReglasEnCota>();
   const reglasEn = (h: number): ReglasEnCota => {
     let r = reglasPorAltura.get(h);
@@ -45,7 +51,7 @@ export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCal
   return contornoCompleto(galibo.puntos, galibo.tipo).map((p) => {
     if (p.x === 0) return { referencia: p, implantacion: p };
     const lado: LadoInterior = p.x > 0 ? 'derecha' : 'izquierda';
-    const desplazamiento = salienteDelLado(reglasEn(p.h), lado, entrada.interior, entrada.radioHorizontal) + deSobreancho;
+    const desplazamiento = salienteDelLado(reglasEn(p.h), lado, entrada.interior, entrada.radioHorizontal) + salienteDelSobreancho;
     return { referencia: p, implantacion: { x: p.x + Math.sign(p.x) * desplazamiento, h: p.h } };
   });
 }
