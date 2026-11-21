@@ -327,9 +327,20 @@ select[hidden] { display: none; }
 .cabecera-proyecto:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 .marca-plegar { font-size: 14px; }
 .cuerpo-proyecto { display: grid; gap: 8px; padding: 10px 14px; }
-.fila-proyecto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+.fila-proyecto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
 .fila-proyecto[hidden] { display: none; }
-.proyecto-infra .fila-infra { grid-template-columns: 120px minmax(0, 1fr) 28px; }
+.proyecto-infra .fila-infra { grid-template-columns: auto auto auto; gap: 8px; }
+.proyecto-infra .fila-infra label { white-space: nowrap; }
+.proyecto-infra .fila-infra:has(.unidad-infra:empty) { grid-template-columns: auto auto; }
+.proyecto-infra .fila-infra:has(.unidad-infra:empty) .unidad-infra { display: none; }
+/* Los desplegables de la hoja base miden 200 px como mínimo; en el cuadro del proyecto, cada uno el ancho de lo que lleva. */
+.proyecto-infra select { min-width: 0; padding-left: 10px; padding-right: 8px; }
+#metodo-infra { width: 118px; }
+#galibo-altas-infra, #galibo-bajas-infra { width: 84px; }
+#pantografo-infra { width: 72px; }
+#grupo-via-infra { width: 150px; }
+#sobreancho-infra { width: 80px; }
+#combinacion-infra { width: 170px; }
 .infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }
 .panel-infra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
 .panel-infra h2 { margin: 0; font-size: 14px; }
