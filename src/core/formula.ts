@@ -325,6 +325,80 @@ export function compilarFormula(texto: string, permitidas: readonly string[]): C
   return resultado;
 }
 
+// --- Especialización: sustituir variables por números ---
+
+/** Un número como texto de una fórmula, sin notación científica (que el analizador no lee); null si no se puede escribir así. */
+function textoDeNumero(v: number): string | null {
+  if (!Number.isFinite(v)) return null;
+  const texto = String(Math.abs(v));
+  return /e/i.test(texto) ? null : texto;
+}
+
+/** Un número como nodo del árbol: los negativos, entre paréntesis, para poder ponerlos en cualquier sitio. */
+function constante(v: number): Expr | null {
+  const texto = textoDeNumero(v);
+  if (texto === null) return null;
+  const numero: Expr = { tipo: 'numero', texto };
+  return v < 0 ? { tipo: 'parentesis', a: { tipo: 'menos', a: numero } } : numero;
+}
+
+/** El árbol con esas variables sustituidas por sus valores. La multiplicación implícita pasa a explícita, porque un número pegado a otro no se leería. */
+function sustituir(e: Expr, valores: Variables): Expr {
+  switch (e.tipo) {
+    case 'numero':
+      return e;
+    case 'variable': {
+      const valor = valores[e.nombre];
+      return (valor === undefined ? null : constante(valor)) ?? e;
+    }
+    case 'menos':
+    case 'parentesis':
+      return { ...e, a: sustituir(e.a, valores) };
+    case 'funcion':
+      return { ...e, args: e.args.map((a) => sustituir(a, valores)) };
+    case 'implicito':
+      return { tipo: 'producto', a: sustituir(e.a, valores), b: sustituir(e.b, valores) };
+    default:
+      return { ...e, a: sustituir(e.a, valores), b: sustituir(e.b, valores) };
+  }
+}
+
+/** Calcula los subárboles sin variables, de las hojas a la raíz; el orden de las operaciones es el mismo, así que el resultado final no cambia ni un bit. */
+function plegar(e: Expr): Expr {
+  let nuevo: Expr;
+  switch (e.tipo) {
+    case 'numero':
+    case 'variable':
+      return e;
+    case 'menos':
+    case 'parentesis':
+      nuevo = { ...e, a: plegar(e.a) };
+      break;
+    case 'funcion':
+      nuevo = { ...e, args: e.args.map(plegar) };
+      break;
+    default:
+      nuevo = { ...e, a: plegar(e.a), b: plegar(e.b) };
+  }
+  if (variablesDe(nuevo).size > 0) return nuevo;
+  return constante(evaluadorDe(nuevo)({})) ?? nuevo;
+}
+
+/**
+ * La fórmula con unas variables ya sustituidas por sus valores y lo que queda constante ya calculado, para dejarla en función de las
+ * demás: `3.75/R+16.25*kh/R` con kh = 0.5 es `3.75/R+8.125/R`. Da un número si no queda ninguna variable, y si no la fórmula en forma
+ * canónica (la multiplicación implícita sale explícita). Un número se devuelve tal cual, y una fórmula que no se lee o una variable sin
+ * valor se dejan como estaban. Evaluar la fórmula resultante da exactamente lo mismo que evaluar la original con todas las variables:
+ * no hay redondeos, solo se adelantan las operaciones entre constantes, en el mismo orden.
+ */
+export function especializarFormula(valor: Valor, permitidas: readonly string[], sustituciones: Variables): Valor {
+  if (typeof valor === 'number') return valor;
+  const compilada = compilarFormula(valor, permitidas);
+  if (!compilada.ok) return valor;
+  const arbol = plegar(sustituir(compilada.arbol, sustituciones));
+  return variablesDe(arbol).size === 0 ? evaluadorDe(arbol)({}) : imprimir(arbol);
+}
+
 /**
  * Evaluadores de las fórmulas en forma canónica, por su texto. Es la vía rápida de `evaluarValor`: un
  * acierto cuesta una búsqueda por texto, sin construir la clave de `compiladas` (que obliga a ordenar

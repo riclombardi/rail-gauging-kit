@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compilarFormula, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
+import { compilarFormula, especializarFormula, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
 
 const VARIABLES = ['V', 'R', 'h_0', 'Δ'];
 
@@ -230,5 +230,52 @@ describe('valores de las celdas', () => {
 
   it('para editarla, la fórmula se enseña con coma decimal', () => {
     expect(textoDeFormula('0.2*V+max(1.5;R)')).toBe('0,2*V+max(1,5;R)');
+  });
+});
+
+describe('especializarFormula: sustituir variables por números', () => {
+  it('sustituye las variables dadas y calcula lo que queda constante, dejando la fórmula en función de las demás', () => {
+    expect(especializarFormula('3.75/R+16.25*kh/R', ['R', 'kh'], { kh: 0.5 })).toBe('3.75/R+8.125/R');
+    expect(especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 1 })).toBe('60/R-0.225+1*(0.105-10/R)');
+    expect(especializarFormula('min(hCR;50/Rv)', ['Rv', 'hCR'], { hCR: 3.5 })).toBe('min(3.5;50/Rv)');
+    expect(especializarFormula('50/R-0.185+0.065*kh', ['R', 'kh'], { kh: 0.5 })).toBe('50/R-0.185+0.0325');
+  });
+
+  it('da un número si no queda ninguna variable', () => {
+    expect(especializarFormula('(hCR-3.25)/0.86', ['hCR'], { hCR: 3.5 })).toBe((3.5 - 3.25) / 0.86);
+    expect(especializarFormula('0.4-0.1*kh', ['kh'], { kh: 1 })).toBe(0.4 - 0.1 * 1);
+    expect(especializarFormula('min(hCR;50/Rv)', ['Rv', 'hCR'], { hCR: 0.4, Rv: 10 })).toBe(0.4);
+  });
+
+  it('la multiplicación implícita sale explícita, porque un número pegado a otro no se leería', () => {
+    expect(especializarFormula('kh R', ['R', 'kh'], { kh: 2 })).toBe('2*R');
+    expect(especializarFormula('2R+kh(R+1)', ['R', 'kh'], { kh: 3 })).toBe('2*R+3*(R+1)');
+  });
+
+  it('un valor negativo se pone entre paréntesis', () => {
+    expect(especializarFormula('R-kh', ['R', 'kh'], { kh: -1 })).toBe('R-(-1)');
+    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: -2 })).toBe('R*(-2)');
+  });
+
+  it('un número, una fórmula que no se lee o una variable sin valor se dejan como estaban; un valor que no se puede escribir (notación científica o no finito) no se sustituye', () => {
+    expect(especializarFormula(0.4, ['kh'], { kh: 1 })).toBe(0.4);
+    expect(especializarFormula('50/(', ['R'], { R: 1 })).toBe('50/(');
+    expect(especializarFormula('R*kh', ['R', 'kh'], {})).toBe('R*kh');
+    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 })).toBe('R*kh');
+    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: Number.NaN })).toBe('R*kh');
+  });
+
+  it('la fórmula resultante, evaluada, da exactamente lo mismo que la original con todas las variables, sin redondeos', () => {
+    const formulas = ['3.75/R+16.25*kh/R', '60/R-0.225+kh*(0.105-10/R)', '50/R-0.185+0.065*kh', 'min(h;50/R)*kh+sqrt(R)/(kh+1)'];
+    for (const formula of formulas) {
+      for (const kh of [0, 0.25, 0.29069767441860467, 0.5232558139534886, 1]) {
+        const especializada = especializarFormula(formula, ['R', 'kh', 'h'], { kh, h: 3.7 });
+        for (const R of [150, 249.999, 250, 400, 1000, 1e6]) expect(evaluarValor(especializada, { R }), `${formula} kh=${kh} R=${R}`).toBe(evaluarValor(formula, { R, kh, h: 3.7 }));
+      }
+    }
+  });
+
+  it('con una división por cero o un resultado que no se puede escribir en una subexpresión constante, no se calcula y se deja la operación', () => {
+    expect(especializarFormula('R+1/kh', ['R', 'kh'], { kh: 0 })).toBe('R+1/0');
   });
 });

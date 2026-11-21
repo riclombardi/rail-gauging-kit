@@ -4,7 +4,7 @@ import ejemploGalibos from '../../datos/coleccion-galibos.gauge.json';
 import ejemplo from '../../datos/coleccion-standard.track.json';
 import { leerColeccionGalibos } from '../core/galibos/fichero';
 import type { ColeccionGalibos } from '../core/galibos/modelo';
-import { resolverGalibos, type GaliboResuelto } from '../core/galibos/resuelto';
+import { resolverGalibo, type GaliboResuelto } from '../core/galibos/resuelto';
 import { leerColeccion } from '../core/parametrosVia/fichero';
 import { plataformaNavegador } from '../plataforma/navegador';
 import { enTauri, plataformaTauri } from '../plataforma/tauri';
@@ -60,7 +60,7 @@ let galibosResueltos: { coleccion: ColeccionGalibos; resueltos: readonly GaliboR
 const fuentesInfraestructura: FuentesInfraestructura = {
   galibos: () => {
     const coleccion = estadoGalibos.historial.valor;
-    if (galibosResueltos?.coleccion !== coleccion) galibosResueltos = { coleccion, resueltos: resolverGalibos(coleccion) };
+    if (galibosResueltos?.coleccion !== coleccion) galibosResueltos = { coleccion, resueltos: coleccion.galibos.flatMap((_, i) => resolverGalibo(coleccion, i) ?? []) };
     return galibosResueltos.resueltos;
   },
   gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),

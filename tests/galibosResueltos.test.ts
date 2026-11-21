@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { resolverDatos, resolverSalientes, resolverVerticales, valorKh, valorSaliente, valorSalienteVertical } from '../src/core/galibos/cinematica';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import type { ColeccionGalibos } from '../src/core/galibos/modelo';
-import { resolverGalibo, resolverGalibos } from '../src/core/galibos/resuelto';
+import { resolverGalibo } from '../src/core/galibos/resuelto';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
 function coleccion(): ColeccionGalibos {
@@ -13,6 +13,8 @@ function coleccion(): ColeccionGalibos {
 }
 const indice = (c: ColeccionGalibos, tipo: string, nombre: string) => c.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre);
 const resuelto = (c: ColeccionGalibos, tipo: string, nombre: string) => resolverGalibo(c, indice(c, tipo, nombre))!;
+/** Todos los gálibos de la colección que se resuelven, en su orden. */
+const todos = (c: ColeccionGalibos) => c.galibos.flatMap((_, i) => resolverGalibo(c, i) ?? []);
 
 describe('gálibo resuelto', () => {
   it('un gálibo con todo propio se resuelve a sus propios datos, y lleva sus puntos y su tipo', () => {
@@ -31,7 +33,7 @@ describe('gálibo resuelto', () => {
     expect(g2.datos).toBe(g1.datos);
     expect(g2.salientes).toBe(g1.salientes);
     expect(g2.salientes_verticales).toBe(g1.salientes_verticales);
-    for (const g of resolverGalibos(c)) {
+    for (const g of todos(c)) {
       expect('mismos_datos_que' in g.datos, g.nombre).toBe(false);
       expect('mismos_salientes_que' in g.salientes, g.nombre).toBe(false);
       if (g.salientes_verticales) expect('mismos_salientes_verticales_que' in g.salientes_verticales, g.nombre).toBe(false);
@@ -60,9 +62,9 @@ describe('gálibo resuelto', () => {
     const sinG1: ColeccionGalibos = { ...c, galibos: c.galibos.filter((g) => !(g.tipo === 'partes_altas' && g.nombre === 'G1')) };
     expect(resolverGalibo(sinG1, indice(sinG1, 'partes_altas', 'G2'))).toBeNull(); // su G1 ya no existe
     // todos los de partes altas toman de G1 sus salientes verticales, así que ninguno se puede resolver sin él; los de partes bajas, sí
-    expect(resolverGalibos(sinG1).filter((g) => g.tipo === 'partes_altas')).toEqual([]);
-    expect(resolverGalibos(sinG1).filter((g) => g.tipo === 'partes_bajas')).toHaveLength(7);
-    expect(resolverGalibos(c)).toHaveLength(c.galibos.length);
+    expect(todos(sinG1).filter((g) => g.tipo === 'partes_altas')).toEqual([]);
+    expect(todos(sinG1).filter((g) => g.tipo === 'partes_bajas')).toHaveLength(7);
+    expect(todos(c)).toHaveLength(c.galibos.length);
   });
 
   it('con una referencia a otra referencia (una cadena que solo un fichero puede traer), tampoco se resuelve', () => {
@@ -95,7 +97,7 @@ describe('gálibo resuelto', () => {
   it('no modifica la colección: resolver no copia ni cambia ningún objeto', () => {
     const c = coleccion();
     const antes = JSON.stringify(c);
-    resolverGalibos(c);
+    todos(c);
     expect(JSON.stringify(c)).toBe(antes);
   });
 });

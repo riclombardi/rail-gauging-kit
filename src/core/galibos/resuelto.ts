@@ -40,11 +40,3 @@ export function resolverGalibo(c: ColeccionGalibos, i: number): GaliboResuelto |
     ...(verticales?.ok ? { salientes_verticales: verticales.tabla } : {}),
   };
 }
-
-/** Los gálibos de la colección que se pueden resolver, en su orden: los de referencias rotas se dejan fuera. */
-export function resolverGalibos(c: ColeccionGalibos): GaliboResuelto[] {
-  return c.galibos.flatMap((_, i) => {
-    const resuelto = resolverGalibo(c, i);
-    return resuelto ? [resuelto] : [];
-  });
-}
