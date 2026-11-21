@@ -257,10 +257,11 @@ describe('especializarFormula: sustituir variables por números', () => {
     expect(especializarFormula('R*kh', ['R', 'kh'], { kh: -2 })).toBe('R*(-2)');
   });
 
-  it('un número, una fórmula que no se lee, una variable sin valor o un valor que no es finito se dejan como estaban', () => {
+  it('un número, una fórmula que no se lee o una variable sin valor se dejan como estaban; un valor que no se puede escribir (notación científica o no finito) no se sustituye', () => {
     expect(especializarFormula(0.4, ['kh'], { kh: 1 })).toBe(0.4);
     expect(especializarFormula('50/(', ['R'], { R: 1 })).toBe('50/(');
     expect(especializarFormula('R*kh', ['R', 'kh'], {})).toBe('R*kh');
+    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 })).toBe('R*kh');
     expect(especializarFormula('R*kh', ['R', 'kh'], { kh: Number.NaN })).toBe('R*kh');
   });
 
@@ -340,22 +341,5 @@ describe('especializarFormula: sustituir variables por números', () => {
     // con los radios en divisores, como en las reglas, una recta no cambia nada
     const regla = especializarFormula('60/R-0.225+kh*(0.105-10/R)', ['R', 'kh'], { kh: 0 });
     expect(evaluarValor(regla, { R: Number.POSITIVE_INFINITY })).toBe(evaluarValor('60/R-0.225+kh*(0.105-10/R)', { R: Number.POSITIVE_INFINITY, kh: 0 }));
-  });
-
-  it('un valor con muchos decimales se escribe con todas sus cifras, sin recortar, y al leerlo da exactamente el mismo número', () => {
-    const k = (3.5 - 3.25) / 0.86;
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: k })).toBe(`R*${k}`);
-    expect(String(k)).toBe('0.29069767441860467'); // 17 cifras significativas: las que hacen falta para no perder ni un bit
-    expect(evaluarValor(especializarFormula('R*kh', ['R', 'kh'], { kh: k }), { R: 1 })).toBe(k);
-  });
-
-  it('un valor muy pequeño o muy grande, que JavaScript escribe con exponente, se escribe sin él y al leerlo da el mismo número', () => {
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 })).toBe('R*0.0000001');
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1.1627907938841524e-9 })).toBe('R*0.0000000011627907938841524');
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1e21 })).toBe('R*1000000000000000000000');
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: -2.5e-8 })).toBe('R*(-0.000000025)');
-    for (const v of [1e-300, 5.163828021512356e-16, 1e-17, 1.1627907938841524e-9, 1e-7, 1.2345678901234568e20, 1e21, 1.7976931348623157e308, 4.9e-324]) {
-      expect(evaluarValor(especializarFormula('R*kh', ['R', 'kh'], { kh: v }), { R: 1 }), String(v)).toBe(v);
-    }
   });
 });

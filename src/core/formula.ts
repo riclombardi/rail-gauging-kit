@@ -327,21 +327,11 @@ export function compilarFormula(texto: string, permitidas: readonly string[]): C
 
 // --- Especialización: sustituir variables por números ---
 
-/**
- * Un número como texto de una fórmula: sus cifras más cortas que al leerlas dan exactamente ese número (las que escribe JavaScript, hasta
- * 17 significativas), sin recortar ninguna, y sin notación científica, que el analizador no lee: `1.16e-9` se escribe `0.00000000116`.
- * null si el número no es finito.
- */
+/** Un número como texto de una fórmula, sin notación científica (que el analizador no lee); null si no se puede escribir así. */
 function textoDeNumero(v: number): string | null {
   if (!Number.isFinite(v)) return null;
   const texto = String(Math.abs(v));
-  const cientifica = /^(\d+)(?:\.(\d+))?e([+-]\d+)$/i.exec(texto);
-  if (!cientifica) return texto;
-  const [, entera = '', decimales = '', exponente = '0'] = cientifica;
-  const cifras = entera + decimales;
-  const coma = entera.length + Number(exponente); // dónde cae la coma decimal respecto al principio de las cifras
-  if (coma <= 0) return `0.${'0'.repeat(-coma)}${cifras}`;
-  return coma >= cifras.length ? cifras + '0'.repeat(coma - cifras.length) : `${cifras.slice(0, coma)}.${cifras.slice(coma)}`;
+  return /e/i.test(texto) ? null : texto;
 }
 
 /** Un número como nodo del árbol: los negativos, entre paréntesis, para poder ponerlos en cualquier sitio. */
@@ -442,7 +432,7 @@ function plegar(e: Expr): Expr {
  * La fórmula con unas variables ya sustituidas por sus valores, lo que queda constante ya calculado y lo que no hace nada ya quitado
  * (`simplificarNodo`), para dejarla en función de las demás: `3.75/R+16.25*kh/R` con kh = 0.5 es `3.75/R+8.125/R`, y con kh = 0,
  * `3.75/R`. Da un número si no queda ninguna variable, y si no la fórmula en forma canónica (la multiplicación implícita sale explícita).
- * Un número se devuelve tal cual, y una fórmula que no se lee, una variable sin valor o un valor que no es finito se dejan como estaban. Evaluar la fórmula
+ * Un número se devuelve tal cual, y una fórmula que no se lee o una variable sin valor se dejan como estaban. Evaluar la fórmula
  * resultante da exactamente lo mismo que evaluar la original con todas las variables (con valores finitos, y con el radio infinito de una
  * recta en las fórmulas de las reglas; los límites, en `simplificarNodo`): no hay redondeos, solo se adelantan las operaciones entre
  * constantes y se quitan las que no cambian nada, y las que quedan van en el mismo orden.
