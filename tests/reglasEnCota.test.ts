@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { valorKh, valorS0, valorSaliente, valorSalienteVertical } from '../src/core/galibos/cinematica';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
-import { crearBibliotecaGalibos, type GaliboResuelto } from '../src/core/galibos/resuelto';
+import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 import { reglasEnCota, reglasEnCotas } from '../src/core/galibos/reglasEnCota';
 
 const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
 const l = leerColeccionGalibos(TEXTO);
 if (!l.ok) throw new Error(JSON.stringify(l.errores));
-const biblioteca = crearBibliotecaGalibos(l.coleccion);
-const galibo = (tipo: 'partes_altas' | 'partes_bajas', nombre: string): GaliboResuelto => biblioteca.resolver({ tipo, nombre })!;
+const coleccion = l.coleccion;
+const galibo = (tipo: 'partes_altas' | 'partes_bajas', nombre: string): GaliboResuelto => resolverGalibo(coleccion, coleccion.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre))!;
 
 const COTAS = [0.4, 1.17, 3.25, 3.5, 3.88, 4.08, 4.35];
 const RADIOS = [150, 249.999, 250, 400, 1000, 5000];
