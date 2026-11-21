@@ -321,17 +321,17 @@ select[hidden] { display: none; }
 
 /* Gálibo de infraestructura: a la izquierda el cuadro de datos de entrada y, a la derecha, el dibujo, más grande que el de la biblioteca. */
 .seccion.seccion-ancha { width: 100%; max-width: none; margin: 0; }
-.proyecto-infra { position: relative; margin-bottom: 30px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.proyecto-infra { position: relative; margin-bottom: 20px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
 .cabecera-proyecto { display: flex; align-items: center; width: 100%; padding: 8px 14px; border: 0; border-radius: 5px 5px 0 0; background: var(--cabecera); color: var(--cabecera-texto); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .cabecera-proyecto:hover { filter: brightness(1.08); }
 .cabecera-proyecto:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 /* Pestaña con una V colgada del centro del borde inferior: dice que el cuadro se despliega hacia abajo (y, desplegado, con la V al revés, que se recoge). */
-.asa-plegar { position: absolute; left: 50%; bottom: -23px; z-index: 1; display: grid; place-items: center; width: 56px; height: 22px; padding: 0; border: 1px solid var(--borde); border-top-color: var(--superficie); border-radius: 0 0 28px 28px; background: var(--superficie); cursor: pointer; transform: translateX(-50%); }
+.asa-plegar { position: absolute; left: 50%; bottom: -15px; z-index: 1; display: grid; place-items: center; width: 36px; height: 14px; padding: 0; border: 1px solid var(--borde); border-top-color: var(--superficie); border-radius: 0 0 18px 18px; background: var(--superficie); cursor: pointer; transform: translateX(-50%); }
 .asa-plegar:hover { background: var(--cabecera); border-color: var(--cabecera); }
 .asa-plegar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.v-plegar { width: 9px; height: 9px; margin-top: -4px; border: solid var(--suave); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .15s, margin .15s; }
+.v-plegar { width: 5px; height: 5px; margin-top: -3px; border: solid var(--suave); border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate .15s, margin .15s; }
 .asa-plegar:hover .v-plegar { border-color: var(--cabecera-texto); }
-.asa-plegar[aria-expanded="true"] .v-plegar { margin-top: 3px; rotate: 225deg; }
+.asa-plegar[aria-expanded="true"] .v-plegar { margin-top: 2px; rotate: 225deg; }
 .cuerpo-proyecto { display: grid; gap: 8px; padding: 10px 14px; }
 .fila-proyecto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
 .fila-proyecto[hidden] { display: none; }
