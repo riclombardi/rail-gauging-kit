@@ -458,13 +458,6 @@
     "sino": {
       "si": "Sí",
       "no": "No"
-    },
-    "masOpciones": "Más opciones",
-    "menosOpciones": "Menos opciones",
-    "resumen": {
-      "grupo": "Grupo",
-      "sobreancho": "Sobreancho",
-      "combinacion": "Combinación"
     }
   },
   "edicionInfraestructura": {

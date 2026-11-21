@@ -321,17 +321,17 @@ select[hidden] { display: none; }
 
 /* Gálibo de infraestructura: a la izquierda el cuadro de datos de entrada y, a la derecha, el dibujo, más grande que el de la biblioteca. */
 .seccion.seccion-ancha { width: 100%; max-width: none; margin: 0; }
-.proyecto-infra { margin-bottom: 16px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; overflow: hidden; }
-.cabecera-proyecto { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 14px; border: 0; border-radius: 0; background: var(--cabecera); color: var(--cabecera-texto); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.proyecto-infra { position: relative; margin-bottom: 30px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.cabecera-proyecto { display: flex; align-items: center; width: 100%; padding: 8px 14px; border: 0; border-radius: 5px 5px 0 0; background: var(--cabecera); color: var(--cabecera-texto); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .cabecera-proyecto:hover { filter: brightness(1.08); }
 .cabecera-proyecto:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
-.titulo-proyecto { white-space: nowrap; }
-.resumen-proyecto { flex: 1; min-width: 0; margin: 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; opacity: .8; }
-.resumen-proyecto[hidden] { display: none; }
-.cabecera-proyecto .titulo-proyecto { margin-right: auto; }
-.indicador-plegar { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid rgb(255 255 255 / .55); border-radius: 999px; background: rgb(255 255 255 / .12); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background .12s; }
-.cabecera-proyecto:hover .indicador-plegar { background: rgb(255 255 255 / .28); }
-.marca-plegar { font-size: 12px; }
+/* Pestaña con una V colgada del centro del borde inferior: dice que el cuadro se despliega hacia abajo (y, desplegado, con la V al revés, que se recoge). */
+.asa-plegar { position: absolute; left: 50%; bottom: -23px; z-index: 1; display: grid; place-items: center; width: 56px; height: 22px; padding: 0; border: 1px solid var(--borde); border-top-color: var(--superficie); border-radius: 0 0 28px 28px; background: var(--superficie); cursor: pointer; transform: translateX(-50%); }
+.asa-plegar:hover { background: var(--cabecera); border-color: var(--cabecera); }
+.asa-plegar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.v-plegar { width: 9px; height: 9px; margin-top: -4px; border: solid var(--suave); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .15s, margin .15s; }
+.asa-plegar:hover .v-plegar { border-color: var(--cabecera-texto); }
+.asa-plegar[aria-expanded="true"] .v-plegar { margin-top: 3px; rotate: 225deg; }
 .cuerpo-proyecto { display: grid; gap: 8px; padding: 10px 14px; }
 .fila-proyecto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
 .fila-proyecto[hidden] { display: none; }

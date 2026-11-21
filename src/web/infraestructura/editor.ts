@@ -78,10 +78,8 @@ export class EditorInfraestructura implements Seccion {
   private readonly pantografo = this.selector('pantografo-infra', t('infraestructura.pantografo'));
   /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
   private readonly botonPlegar = el('button', { type: 'button', class: 'cabecera-proyecto', 'aria-controls': 'opciones-proyecto-infra' });
-  /** Lo que dice la banda sobre lo que hay al desplegarla: el texto «Más opciones» o «Menos opciones» con una flecha, y plegada, un resumen de los valores ocultos. */
-  private readonly textoPlegar = el('span', { class: 'texto-plegar' });
-  private readonly marcaPlegar = el('span', { class: 'marca-plegar', 'aria-hidden': 'true' });
-  private readonly resumenProyecto = el('span', { class: 'resumen-proyecto' });
+  /** La pestaña con una V en el centro del borde inferior del cuadro, que indica que se despliega hacia abajo; también pliega y despliega. */
+  private readonly asaPlegar = el('button', { type: 'button', class: 'asa-plegar', 'aria-controls': 'opciones-proyecto-infra' }, el('span', { class: 'v-plegar', 'aria-hidden': 'true' }));
   private readonly opcionesProyecto = el('div', { class: 'fila-proyecto', id: 'opciones-proyecto-infra' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
@@ -134,11 +132,7 @@ export class EditorInfraestructura implements Seccion {
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
       this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
     );
-    this.botonPlegar.append(
-      el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')),
-      this.resumenProyecto,
-      el('span', { class: 'indicador-plegar' }, this.textoPlegar, this.marcaPlegar),
-    );
+    this.botonPlegar.append(el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')));
     const proyecto = el('section', { class: 'proyecto-infra', 'aria-label': t('infraestructura.proyecto') },
       this.botonPlegar,
       el('div', { class: 'cuerpo-proyecto' },
@@ -148,6 +142,7 @@ export class EditorInfraestructura implements Seccion {
           this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
           this.fila('pantografo-infra', t('infraestructura.pantografo'), this.pantografo)),
         this.opcionesProyecto),
+      this.asaPlegar,
     );
     const panel = el('div', { class: 'panel-infra' },
       el('h2', {}, t('infraestructura.seccion')),
@@ -215,10 +210,12 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
     alCambiar(this.pantografo, () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.value === 'si')));
     alCambiar(this.combinacion, () => this.aplicar((p) => cambiarCombinacion(p, this.combinacion.value as Combinacion)));
-    this.botonPlegar.addEventListener('click', () => {
-      this.e.plegado = !this.e.plegado;
-      this.pintarPlegado();
-    }, { signal });
+    for (const boton of [this.botonPlegar, this.asaPlegar]) {
+      boton.addEventListener('click', () => {
+        this.e.plegado = !this.e.plegado;
+        this.pintarPlegado();
+      }, { signal });
+    }
     alCambiar(this.tipoVia, () => this.aplicar((p) => escribirTipoVia(p, this.e.seccion, this.tipoVia.value)));
     for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) alCambiar(this.campos[campo], () => this.alEscribirNumero(campo));
     for (const campo of ['radio_horizontal', 'radio_vertical'] as const) alCambiar(this.campos[campo], () => this.alEscribirRadio(campo));
@@ -358,11 +355,6 @@ export class EditorInfraestructura implements Seccion {
     this.metodo.value = proyecto.metodo;
     this.combinacion.value = proyecto.combinacion_efectos;
     this.pantografo.value = proyecto.pantografo ? 'si' : 'no';
-    this.resumenProyecto.textContent = [
-      `${t('infraestructura.resumen.grupo')}: ${proyecto.grupo_parametros_via}`,
-      `${t('infraestructura.resumen.sobreancho')}: ${numero(proyecto.sobreancho)} mm`,
-      `${t('infraestructura.resumen.combinacion')}: ${t(`infraestructura.combinaciones.${proyecto.combinacion_efectos}`)}`,
-    ].join(' · ');
     this.pintarPlegado();
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
@@ -386,13 +378,12 @@ export class EditorInfraestructura implements Seccion {
   private pintarPlegado(): void {
     const plegado = this.e.plegado;
     this.opcionesProyecto.hidden = plegado;
-    this.marcaPlegar.textContent = plegado ? '▾' : '▴';
-    this.textoPlegar.textContent = t(plegado ? 'infraestructura.masOpciones' : 'infraestructura.menosOpciones');
-    this.resumenProyecto.hidden = !plegado;
     const texto = t(plegado ? 'infraestructura.desplegarProyecto' : 'infraestructura.plegarProyecto');
-    this.botonPlegar.title = texto;
-    this.botonPlegar.setAttribute('aria-label', texto);
-    this.botonPlegar.setAttribute('aria-expanded', String(!plegado));
+    for (const boton of [this.botonPlegar, this.asaPlegar]) {
+      boton.title = texto;
+      boton.setAttribute('aria-label', texto);
+      boton.setAttribute('aria-expanded', String(!plegado));
+    }
   }
 
   /** Rellena un desplegable con los nombres dados y deja elegido el actual; sin nombres, queda vacío y desactivado. */
