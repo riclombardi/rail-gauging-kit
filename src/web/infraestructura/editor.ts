@@ -1,0 +1,323 @@
+// Sección «Gálibo de infraestructura» (SPEC.md, sección 6): un proyecto de gálibos de implantación. A la izquierda, un cuadro con los
+// datos de entrada: los del proyecto, comunes a todas sus secciones (el método de cálculo, los gálibos de partes altas y bajas y el
+// grupo de parámetros de vía), y los de la sección elegida (tipo de vía, velocidad, radios, peralte e insuficiencia de peralte). A la
+// derecha, el dibujo, con los contornos de los dos gálibos de referencia. Por ahora no calcula: las fórmulas de implantación llegarán
+// poco a poco. Los datos viven en el núcleo (`core/infraestructura`); esta sección solo los pinta y llama a sus ediciones, y toma las
+// bibliotecas (gálibos y parámetros de vía) en su última versión guardada.
+import { leerNumero, numeroCompleto } from '../../core/formato';
+import { contornoCompleto } from '../../core/galibos/geometria';
+import type { ColeccionGalibos } from '../../core/galibos/modelo';
+import { entradaDeSeccion } from '../../core/infraestructura/entrada';
+import {
+  anadirSeccion,
+  cambiarGrupoViaDelProyecto,
+  cambiarMetodo,
+  duplicarSeccion,
+  elegirGaliboDePartesAltas,
+  elegirGaliboDePartesBajas,
+  ErrorEdicionInfraestructura,
+  escribirNumero,
+  escribirRadio,
+  escribirTipoVia,
+  proyectoNuevo,
+  quitarSeccion,
+  renombrarSeccion,
+} from '../../core/infraestructura/edicion';
+import { corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
+import { METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
+import { problemasProyecto } from '../../core/infraestructura/validacion';
+import type { Plataforma } from '../../plataforma/plataforma';
+import { DibujoConZoom } from '../componentes/dibujoConZoom';
+import { SelectorGrupo } from '../componentes/selectorGrupo';
+import { el, vaciar } from '../dom';
+import { separadorDecimal, t } from '../i18n/i18n';
+import type { Seccion } from '../secciones/seccion';
+import { dibujarInfraestructura, RANGO_INFRAESTRUCTURA, type ContornoDibujo } from './dibujo';
+
+/** Lo que la sección no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma). */
+export interface EstadoInfraestructura {
+  proyecto: ProyectoInfraestructura;
+  /** Posición de la sección a la vista. Es de la interfaz, no del fichero. */
+  seccion: number;
+}
+
+/** De dónde toma la sección las bibliotecas: siempre su última versión guardada, no los cambios sin guardar de sus editores. */
+export interface FuentesInfraestructura {
+  galibosGuardados(): ColeccionGalibos;
+  gruposViaGuardados(): string[];
+  /** ¿Tiene la colección de gálibos cambios sin guardar, que el cálculo no usa? */
+  galibosConCambiosSinGuardar(): boolean;
+}
+
+/** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
+export function estadoInicialInfraestructura(galibos: ColeccionGalibos, gruposVia: readonly string[]): EstadoInfraestructura {
+  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' })), seccion: 0 };
+}
+
+const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
+/** El nombre de un tipo de vía en una sola línea, para los desplegables. */
+const nombreTipoVia = (tipo: string) => t(`criterios.valores.${tipo}`).replace('\n', ' · ');
+
+export class EditorInfraestructura implements Seccion {
+  readonly id = 'infraestructura';
+  private readonly oyentes = new AbortController();
+  private temporizadorAviso: number | undefined;
+
+  private readonly metodo = this.selector('metodo-infra', t('infraestructura.metodo'));
+  private readonly galiboAltas = this.selector('galibo-altas-infra', t('infraestructura.galiboAltas'));
+  private readonly galiboBajas = this.selector('galibo-bajas-infra', t('infraestructura.galiboBajas'));
+  private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
+  private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
+  private readonly campos = {
+    velocidad: this.campo('velocidad-infra', t('infraestructura.velocidad')),
+    radio_horizontal: this.campo('radio-horizontal-infra', t('infraestructura.radioHorizontal'), '∞'),
+    peralte: this.campo('peralte-infra', t('infraestructura.peralte')),
+    insuficiencia_peralte: this.campo('insuficiencia-infra', t('infraestructura.insuficienciaPeralte')),
+    radio_vertical: this.campo('radio-vertical-infra', t('infraestructura.radioVertical'), '∞'),
+  } as const;
+  private readonly selectorSeccion = new SelectorGrupo({
+    elegir: (i) => this.elegirSeccion(i),
+    renombrar: (nombre) => this.aplicar((p) => renombrarSeccion(p, this.e.seccion, nombre)),
+    anadir: () => this.nuevaSeccion(),
+    duplicar: () => this.copiarSeccion(),
+    quitar: () => void this.borrarSeccion(),
+  }, 'seccion-infra', { nombre: t('infraestructura.nombreDeSeccion'), lista: t('infraestructura.listaSecciones'), anadir: t('infraestructura.anadirSeccion'), duplicar: t('infraestructura.duplicarSeccion'), quitar: t('infraestructura.quitarSeccion') });
+  private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  private readonly nota = el('p', { class: 'ayuda' });
+  private readonly problemas = el('div', { class: 'problemas', hidden: true });
+  private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, RANGO_INFRAESTRUCTURA, this.oyentes.signal);
+
+  constructor(
+    private readonly contenedor: HTMLElement,
+    private readonly plataforma: Plataforma,
+    private readonly e: EstadoInfraestructura,
+    private readonly fuentes: FuentesInfraestructura,
+  ) {}
+
+  // --- Elementos ---
+
+  private selector(id: string, etiqueta: string): HTMLSelectElement {
+    return el('select', { id, class: 'selector-infra', 'aria-label': etiqueta });
+  }
+
+  private campo(id: string, etiqueta: string, marca = ''): HTMLInputElement {
+    return el('input', { type: 'text', inputmode: 'decimal', id, class: 'campo-infra', size: 10, placeholder: marca, 'aria-label': etiqueta, autocomplete: 'off' });
+  }
+
+  /** Una fila del cuadro: la etiqueta, el control y, si la hay, la unidad. */
+  private fila(id: string, etiqueta: string, control: HTMLElement, unidad = ''): HTMLElement {
+    return el('div', { class: 'fila-infra' }, el('label', { for: id }, etiqueta), control, el('span', { class: 'unidad-infra' }, unidad));
+  }
+
+  // --- Seccion ---
+
+  montar(): void {
+    this.contenedor.classList.add('seccion-ancha');
+    const separacion = () => el('hr', { class: 'separacion-infra' });
+    const panel = el('div', { class: 'panel-infra' },
+      el('h2', {}, t('infraestructura.proyecto')),
+      this.fila('metodo-infra', t('infraestructura.metodo'), this.metodo),
+      separacion(),
+      this.fila('galibo-altas-infra', t('infraestructura.galiboAltas'), this.galiboAltas),
+      this.fila('galibo-bajas-infra', t('infraestructura.galiboBajas'), this.galiboBajas),
+      this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
+      separacion(),
+      el('h2', {}, t('infraestructura.seccion')),
+      el('div', { class: 'fila-infra' }, el('label', { for: 'nombre-seccion-infra' }, t('infraestructura.nombreDeSeccion')), this.selectorSeccion.elemento, el('span')),
+      this.fila('tipo-via-infra', t('infraestructura.tipoVia'), this.tipoVia),
+      this.fila('velocidad-infra', t('infraestructura.velocidad'), this.campos.velocidad, 'km/h'),
+      this.fila('radio-horizontal-infra', t('infraestructura.radioHorizontal'), this.campos.radio_horizontal, 'm'),
+      this.fila('peralte-infra', t('infraestructura.peralte'), this.campos.peralte, 'mm'),
+      this.fila('insuficiencia-infra', t('infraestructura.insuficienciaPeralte'), this.campos.insuficiencia_peralte, 'mm'),
+      this.fila('radio-vertical-infra', t('infraestructura.radioVertical'), this.campos.radio_vertical, 'm'),
+      el('p', { class: 'ayuda' }, t('infraestructura.ayudaRadios')),
+      this.aviso,
+      this.nota,
+      this.problemas,
+    );
+    this.contenedor.append(
+      el('div', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.infraestructura'))),
+      el('div', { class: 'infra' }, panel, this.dibujo.elemento),
+    );
+    this.rellenarFijos();
+    this.oyentesDeCampos();
+    this.pintar();
+  }
+
+  desmontar(): void {
+    this.oyentes.abort();
+    window.clearTimeout(this.temporizadorAviso);
+    vaciar(this.contenedor);
+    this.contenedor.classList.remove('seccion-ancha');
+  }
+
+  tituloVentana(): string {
+    return t('secciones.infraestructura');
+  }
+
+  async puedeCerrar(): Promise<boolean> {
+    return true;
+  }
+
+  /** Al pasar a esta sección, las bibliotecas pueden haber cambiado (se han guardado cambios): se toman de nuevo. */
+  alMostrar(): void {
+    this.pintar();
+  }
+
+  private rellenarFijos(): void {
+    vaciar(this.metodo);
+    for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
+    vaciar(this.tipoVia);
+    for (const tipo of TIPOS_VIA) this.tipoVia.append(el('option', { value: tipo }, nombreTipoVia(tipo)));
+  }
+
+  private oyentesDeCampos(): void {
+    const { signal } = this.oyentes;
+    const alCambiar = (elemento: HTMLElement, hacer: () => void) => elemento.addEventListener('change', hacer, { signal });
+    alCambiar(this.metodo, () => this.aplicar((p) => cambiarMetodo(p, this.metodo.value as Metodo)));
+    alCambiar(this.galiboAltas, () => this.aplicar((p, c) => elegirGaliboDePartesAltas(p, c, this.galiboAltas.value)));
+    alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
+    alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
+    alCambiar(this.tipoVia, () => this.aplicar((p) => escribirTipoVia(p, this.e.seccion, this.tipoVia.value)));
+    for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) alCambiar(this.campos[campo], () => this.alEscribirNumero(campo));
+    for (const campo of ['radio_horizontal', 'radio_vertical'] as const) alCambiar(this.campos[campo], () => this.alEscribirRadio(campo));
+  }
+
+  // --- Cambios ---
+
+  /** Aplica una edición al proyecto; si no es válida, avisa y deja todo como estaba. */
+  private aplicar(cambio: (p: ProyectoInfraestructura, galibos: ColeccionGalibos) => ProyectoInfraestructura): void {
+    try {
+      this.e.proyecto = cambio(this.e.proyecto, this.fuentes.galibosGuardados());
+    } catch (error) {
+      if (!(error instanceof ErrorEdicionInfraestructura)) throw error;
+      this.avisar(t(`edicionInfraestructura.${error.codigo}`, { detalle: error.detalle ?? '' }));
+    }
+    this.pintar();
+  }
+
+  private avisar(texto: string): void {
+    this.aviso.textContent = texto;
+    window.clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = window.setTimeout(() => (this.aviso.textContent = ''), 8000);
+  }
+
+  private alEscribirNumero(campo: CampoNumerico): void {
+    const leido = leerNumero(this.campos[campo].value);
+    if (leido === null || leido === 'invalido') {
+      this.avisar(t(leido === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.pintar();
+      return;
+    }
+    this.aplicar((p) => escribirNumero(p, this.e.seccion, campo, leido));
+  }
+
+  /** Un radio vacío, o «∞», es infinito. */
+  private alEscribirRadio(campo: CampoRadio): void {
+    const texto = this.campos[campo].value.trim();
+    const infinito = texto === '' || texto === '∞' || /^inf(inito|inity)?$/i.test(texto);
+    const leido = infinito ? null : leerNumero(texto);
+    if (leido === 'invalido') {
+      this.avisar(t('valores.noEsNumero'));
+      this.pintar();
+      return;
+    }
+    this.aplicar((p) => escribirRadio(p, this.e.seccion, campo, leido));
+  }
+
+  private elegirSeccion(i: number): void {
+    this.e.seccion = i;
+    this.pintar();
+  }
+
+  private nuevaSeccion(): void {
+    this.aplicar((p) => anadirSeccion(p, t('infraestructura.nombreSeccion', { n: String(p.secciones.length + 1) })));
+    this.e.seccion = this.e.proyecto.secciones.length - 1;
+    this.pintar();
+    this.selectorSeccion.editarNombre();
+  }
+
+  private copiarSeccion(): void {
+    this.aplicar((p) => duplicarSeccion(p, this.e.seccion));
+    this.e.seccion += 1;
+    this.pintar();
+    this.selectorSeccion.editarNombre();
+  }
+
+  private async borrarSeccion(): Promise<void> {
+    const nombre = this.e.proyecto.secciones[this.e.seccion]?.nombre ?? '';
+    if (!(await this.plataforma.preguntar(t('infraestructura.preguntaQuitar', { seccion: nombre }), t('preguntas.titulo')))) return;
+    this.aplicar((p) => quitarSeccion(p, this.e.seccion));
+    this.e.seccion = Math.min(this.e.seccion, this.e.proyecto.secciones.length - 1);
+    this.pintar();
+  }
+
+  // --- Pintado ---
+
+  private pintar(): void {
+    const galibos = this.fuentes.galibosGuardados();
+    const grupos = this.fuentes.gruposViaGuardados();
+    // Las bibliotecas pueden haber cambiado desde la última vez: los gálibos se mantienen coherentes y el grupo, si ya no existe, pasa al primero.
+    let proyecto = corregirGalibos(this.e.proyecto, galibos);
+    if (!grupos.includes(proyecto.grupo_parametros_via) && grupos[0] !== undefined) proyecto = cambiarGrupoViaDelProyecto(proyecto, grupos[0]);
+    this.e.proyecto = proyecto;
+    this.e.seccion = Math.min(Math.max(this.e.seccion, 0), proyecto.secciones.length - 1);
+    const seccion = proyecto.secciones[this.e.seccion];
+
+    this.metodo.value = proyecto.metodo;
+    this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
+    this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
+    this.rellenar(this.grupoVia, grupos, proyecto.grupo_parametros_via);
+    this.selectorSeccion.pintar(proyecto.secciones.map((s) => s.nombre), this.e.seccion);
+    if (seccion) {
+      this.tipoVia.value = seccion.tipo_via;
+      this.poner(this.campos.velocidad, seccion.velocidad);
+      this.poner(this.campos.radio_horizontal, seccion.radio_horizontal);
+      this.poner(this.campos.peralte, seccion.peralte);
+      this.poner(this.campos.insuficiencia_peralte, seccion.insuficiencia_peralte);
+      this.poner(this.campos.radio_vertical, seccion.radio_vertical);
+    }
+    this.nota.textContent = this.fuentes.galibosConCambiosSinGuardar() ? t('infraestructura.cambiosSinGuardar') : '';
+    this.pintarProblemas(problemasProyecto(proyecto, galibos, grupos));
+    this.pintarDibujo(galibos, proyecto, seccion);
+  }
+
+  /** Rellena un desplegable con los nombres dados y deja elegido el actual; sin nombres, queda vacío y desactivado. */
+  private rellenar(selector: HTMLSelectElement, nombres: readonly string[], actual: string): void {
+    vaciar(selector);
+    for (const nombre of nombres) selector.append(el('option', { value: nombre }, nombre));
+    selector.disabled = nombres.length === 0;
+    selector.value = actual;
+  }
+
+  /** El valor de un campo, salvo si la persona está escribiendo en él. Un radio infinito se deja en blanco (se ve su marca, ∞). */
+  private poner(campo: HTMLInputElement, valor: number | null): void {
+    if (document.activeElement === campo) return;
+    campo.value = valor === null ? '' : numero(valor);
+  }
+
+  private pintarProblemas(problemas: ReturnType<typeof problemasProyecto>): void {
+    vaciar(this.problemas);
+    this.problemas.hidden = problemas.length === 0;
+    if (problemas.length === 0) return;
+    const lineas = problemas.map((p) => {
+      const donde = p.donde.seccion === undefined ? '' : `${this.e.proyecto.secciones[p.donde.seccion]?.nombre.trim() || p.donde.seccion + 1}: `;
+      return `${donde}${t(`problemasInfraestructura.${p.codigo}`, { detalle: p.detalle ?? '', campo: p.donde.campo ? t(`infraestructura.campos.${p.donde.campo}`) : '' })}`;
+    });
+    this.problemas.append(el('h2', {}, t('problemas.titulo')), el('ul', {}, ...lineas.map((l) => el('li', {}, l))));
+  }
+
+  /** Los contornos de referencia de los dos gálibos elegidos (cuando haya cálculo, también los de implantación) y los lados de la curva. */
+  private pintarDibujo(galibos: ColeccionGalibos, proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined): void {
+    const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: ContornoDibujo['clase']): ContornoDibujo[] => {
+      const g = galibos.galibos.find((x) => x.tipo === tipo && x.nombre === nombre);
+      return g ? [{ puntos: contornoCompleto(g.puntos, tipo), clase }] : [];
+    };
+    const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];
+    const interior = seccion ? entradaDeSeccion(seccion).interior : null;
+    this.dibujo.pintar((vista) => dibujarInfraestructura(contornos, interior, vista, {
+      titulo: t('infraestructura.dibujo'), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH'),
+      interior: t('infraestructura.interior'), exterior: t('infraestructura.exterior'),
+    }));
+  }
+}

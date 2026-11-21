@@ -61,6 +61,18 @@ export function iconoGalibos(): SVGSVGElement {
 }
 
 /**
+ * Gálibo de infraestructura: el contorno de un gálibo (arco con los laterales rectos) rodeado por otro mayor, discontinuo, que es
+ * el espacio que la infraestructura debe dejar libre, sobre dos carriles.
+ */
+export function iconoInfraestructura(): SVGSVGElement {
+  return svg(
+    trazo('M3 21V10.5C3 6 7 2.5 12 2.5S21 6 21 10.5V21', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-dasharray': '2.4 2', 'stroke-linecap': 'round' }),
+    trazo('M7 18V12.5C7 10 9 8 12 8S17 10 17 12.5V18', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    trazo('M2 21H22', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round' }),
+  );
+}
+
+/**
  * Vía vista en perspectiva, como una A mayúscula: dos carriles que convergen hacia arriba y traviesas
  * cada vez más largas y separadas hacia abajo. Los parámetros de vía.
  */

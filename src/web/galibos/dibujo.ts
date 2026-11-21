@@ -23,7 +23,7 @@ export interface EtiquetasDibujo {
 
 type Atributos = Record<string, string | number>;
 
-function nodo<K extends keyof SVGElementTagNameMap>(etiqueta: K, atributos: Atributos = {}, texto?: string): SVGElementTagNameMap[K] {
+export function nodo<K extends keyof SVGElementTagNameMap>(etiqueta: K, atributos: Atributos = {}, texto?: string): SVGElementTagNameMap[K] {
   const e = document.createElementNS(SVG, etiqueta);
   for (const [nombre, valor] of Object.entries(atributos)) e.setAttribute(nombre, typeof valor === 'number' ? String(Math.round(valor * 1e4) / 1e4) : valor);
   if (texto !== undefined) e.textContent = texto;
@@ -33,18 +33,17 @@ function nodo<K extends keyof SVGElementTagNameMap>(etiqueta: K, atributos: Atri
 const linea = (x1: number, y1: number, x2: number, y2: number, clase: string) => nodo('line', { x1, y1, x2, y2, class: clase });
 
 /** Los puntos como lista `x,y` de un polígono, con el eje vertical invertido. */
-const lista = (puntos: readonly { x: number; h: number }[]) => puntos.map((p) => `${Math.round(p.x * 1e4) / 1e4},${Math.round(-p.h * 1e4) / 1e4}`).join(' ');
+export const lista = (puntos: readonly { x: number; h: number }[]) => puntos.map((p) => `${Math.round(p.x * 1e4) / 1e4},${Math.round(-p.h * 1e4) / 1e4}`).join(' ');
 
 /** Número de una marca de la cuadrícula: sin decimales si es entera (0, 1, 2) y con uno si no (0.5). */
 const marca = (valor: number) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
 
 /**
- * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre
- * una cuadrícula cada 0,5 m, con el eje de vía, la altura marcada (h = 0,4, en las partes altas y bajas) y los puntos numerados como en la
- * tabla. `rango` es lo que abarca el dibujo y `vista` la parte que se ve (el zoom). `seleccionado` es el punto de la
- * tabla en el que está la persona; los puntos con nombre (P, PT, que dan las reglas de `reglas.ts`) se rotulan.
+ * El lienzo de un dibujo de gálibos, sin ningún contorno: la cuadrícula cada 0,5 m con sus números, el eje de vía, los títulos de los
+ * ejes y, si se da, una altura marcada (h = 0,4 m, la que separa las partes bajas de las altas). `rango` es lo que abarca el dibujo y
+ * `vista` la parte que se ve (el zoom). Lo comparten el dibujo de un gálibo y el de infraestructura, que le añaden sus contornos.
  */
-export function dibujarGalibo(puntos: readonly PuntoGalibo[], tipo: TipoGalibo, seleccionado: number | null, vista: Vista, rango: RangoDibujo, etiquetas: EtiquetasDibujo): SVGSVGElement {
+export function lienzoConRejilla(vista: Vista, rango: RangoDibujo, marcada: number | null, etiquetas: EtiquetasDibujo): SVGSVGElement {
   const { semiancho, alto } = rango;
   const svg = nodo('svg', { viewBox: viewBoxDe(vista), class: 'dibujo-galibo', role: 'img', 'aria-label': etiquetas.titulo });
 
@@ -62,13 +61,22 @@ export function dibujarGalibo(puntos: readonly PuntoGalibo[], tipo: TipoGalibo, 
   numeros.append(nodo('text', { x: -semiancho, y: -alto, class: 'titulo-eje titulo-eje-h' }, etiquetas.ejeH));
   svg.append(numeros);
 
-  // El eje horizontal (h = 0) es una línea más de la cuadrícula. El eje de vía va discontinuo, y la altura que separa
-  // las partes bajas de las altas, marcada y rotulada, en los tipos que la tienen.
+  // El eje horizontal (h = 0) es una línea más de la cuadrícula. El eje de vía va discontinuo, y la altura que separa las partes bajas
+  // de las altas, marcada y rotulada, si se da.
   svg.append(linea(0, 0, 0, -alto, 'eje-via'));
-  const marcada = alturaMarcada(tipo);
   if (marcada !== null) {
     svg.append(linea(-semiancho, -marcada, semiancho, -marcada, 'altura-marcada'), nodo('text', { x: semiancho, y: -marcada, class: 'titulo-altura' }, marca(marcada)));
   }
+  return svg;
+}
+
+/**
+ * El gálibo completo (la mitad guardada y su simétrica, unidas siguiendo los puntos en el orden de la tabla) sobre una cuadrícula cada
+ * 0,5 m, con el eje de vía, la altura marcada (h = 0,4, en las partes altas y bajas) y los puntos numerados como en la tabla.
+ * `seleccionado` es el punto de la tabla en el que está la persona; los puntos con nombre (P, PT, que dan las reglas de `reglas.ts`) se rotulan.
+ */
+export function dibujarGalibo(puntos: readonly PuntoGalibo[], tipo: TipoGalibo, seleccionado: number | null, vista: Vista, rango: RangoDibujo, etiquetas: EtiquetasDibujo): SVGSVGElement {
+  const svg = lienzoConRejilla(vista, rango, alturaMarcada(tipo), etiquetas);
 
   if (puntos.length > 0) {
     const contorno = contornoCompleto(puntos, tipo);

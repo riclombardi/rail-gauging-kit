@@ -48,7 +48,7 @@ html, body { height: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45 var(--fuente); }
 /* Marco de la aplicación: el menú de secciones a la izquierda, de lado a lado de la ventana, y la
    sección elegida a la derecha, con su propio desplazamiento. */
-#app { display: grid; grid-template-columns: 86px minmax(0, 1fr); height: 100%; }
+#app { display: grid; grid-template-columns: 98px minmax(0, 1fr); height: 100%; }
 .menu-secciones { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; background: var(--menu); border-right: 1px solid var(--borde); }
 .boton-seccion {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -57,6 +57,7 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45
 }
 .boton-seccion:hover { background: var(--menu-hover); color: var(--texto); }
 .boton-seccion[aria-current="page"] { color: var(--acento); font-weight: 600; }
+.separador-menu { width: 36px; align-self: center; margin: 6px 0; border: 0; border-top: 1px solid var(--borde); }
 .boton-seccion[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--acento); }
 .boton-seccion .icono { width: 24px; height: 24px; }
 .contenido { overflow: auto; }
@@ -316,3 +317,24 @@ select[hidden] { display: none; }
 .galibos-vacio[hidden] { display: none; }
 .galibos-vacio p { margin: 0; }
 .cuerpo-galibos[hidden], .reglas[hidden] { display: none; }
+
+/* Gálibo de infraestructura: a la izquierda el cuadro de datos de entrada y, a la derecha, el dibujo, más grande que el de la biblioteca. */
+.seccion.seccion-ancha { width: 100%; max-width: none; margin: 0; }
+.infra { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; align-items: start; }
+.panel-infra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
+.panel-infra h2 { margin: 0; font-size: 14px; }
+.fila-infra { display: grid; grid-template-columns: 140px minmax(0, 1fr) 36px; align-items: center; gap: 6px; }
+.fila-infra label { font-size: 13px; }
+.selector-infra, .campo-infra { width: 100%; }
+.campo-infra { font-family: var(--mono); text-align: right; }
+.campo-infra::placeholder { color: var(--suave); }
+.unidad-infra { color: var(--suave); font-size: 12px; }
+.separacion-infra { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--borde); }
+.infra .marco-dibujo { justify-self: end; width: 100%; }
+.infra .dibujo-galibo { height: calc(100vh - 170px); min-height: 480px; }
+.panel-infra .aviso:empty, .panel-infra .ayuda:empty { display: none; }
+.dibujo-galibo .relleno-bajas { fill: var(--ok); fill-opacity: .12; stroke: none; }
+.dibujo-galibo .contorno-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linejoin: round; }
+.dibujo-galibo .lado-curva { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--acento); }
+.dibujo-galibo .lado-derecha { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 16px)); }
+.dibujo-galibo .lado-izquierda { text-anchor: start; transform: translate(calc(var(--u) * 6px), calc(var(--u) * 16px)); }

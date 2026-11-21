@@ -1,0 +1,57 @@
+// Modelo del ambiente de infraestructura (SPEC.md, sección 6): un proyecto de gálibos de implantación. Un proyecto tiene un
+// método de cálculo, un gálibo de partes altas, uno de partes bajas y un grupo de parámetros de vía, comunes a todas sus
+// secciones, y una lista de secciones (puede haber un centenar), cada una con sus datos de vía y de dinámica. Solo datos del
+// usuario: nunca resultados calculados.
+import { criterioDe } from '../parametrosVia/catalogo';
+
+export const VERSION_ESQUEMA = 1;
+
+/** Método de cálculo: el gálibo de implantación nominal o el límite (que lleva los factores de seguridad K). */
+export const METODOS = ['nominal', 'limite'] as const;
+export type Metodo = (typeof METODOS)[number];
+
+/** Los tipos de vía, los del criterio `tipo_via` de los parámetros de vía. */
+export const TIPOS_VIA: readonly string[] = (criterioDe('tipo_via') as { valores: readonly string[] }).valores;
+
+/**
+ * Una sección del proyecto. Los radios van con signo tal como los da la persona o una importación de geometría: el radio
+ * horizontal positivo es una curva a la derecha (el interior queda a la derecha) y negativo, a la izquierda; `null` es una recta
+ * (radio infinito). El radio vertical es siempre un valor absoluto, y `null` es infinito. El peralte es positivo si el carril
+ * exterior de la curva está elevado.
+ */
+export interface SeccionInfraestructura {
+  nombre: string;
+  tipo_via: string;
+  /** km/h. */
+  velocidad: number;
+  /** m, con signo; null si es una recta. */
+  radio_horizontal: number | null;
+  /** mm. */
+  peralte: number;
+  /** mm. */
+  insuficiencia_peralte: number;
+  /** m, sin signo; null si es infinito. */
+  radio_vertical: number | null;
+}
+
+export interface ProyectoInfraestructura {
+  version_esquema: typeof VERSION_ESQUEMA;
+  metodo: Metodo;
+  /** Nombre del gálibo de partes altas, de la colección de gálibos. */
+  galibo_partes_altas: string;
+  /** Nombre del gálibo de partes bajas: tiene el mismo ancho de vía nominal (`lnom`) que el de partes altas. */
+  galibo_partes_bajas: string;
+  /** Nombre del grupo de la biblioteca de parámetros de vía. */
+  grupo_parametros_via: string;
+  secciones: SeccionInfraestructura[];
+}
+
+/** Los campos de una sección que son un número. */
+export const CAMPOS_NUMERICOS = ['velocidad', 'peralte', 'insuficiencia_peralte'] as const;
+export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number];
+
+/** Los radios, que pueden ser infinitos (null). */
+export const CAMPOS_RADIO = ['radio_horizontal', 'radio_vertical'] as const;
+export type CampoRadio = (typeof CAMPOS_RADIO)[number];
+
+export type CampoSeccion = 'nombre' | 'tipo_via' | CampoNumerico | CampoRadio;

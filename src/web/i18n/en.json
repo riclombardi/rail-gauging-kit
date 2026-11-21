@@ -6,7 +6,8 @@
     "menu": "Sections",
     "parametrosVia": "Track parameters",
     "configuracion": "Settings",
-    "galibos": "Gauges"
+    "galibos": "Gauges",
+    "infraestructura": "Infrastructure gauge"
   },
   "configuracion": {
     "idioma": "Language",
@@ -389,5 +390,71 @@
     "variable_desconocida": "The variable “{detalle}” does not exist here. You can only use: {permitidas}.",
     "variable_ambigua": "The name “{detalle}” could be several variables: {candidatas}.",
     "argumentos_funcion": "The function {detalle} needs {esperados} arguments."
+  },
+  "infraestructura": {
+    "proyecto": "Project",
+    "seccion": "Section",
+    "metodo": "Calculation method",
+    "metodos": {
+      "nominal": "Nominal",
+      "limite": "Limit"
+    },
+    "galiboAltas": "Upper parts gauge",
+    "galiboBajas": "Lower parts gauge",
+    "grupoVia": "Track parameter group",
+    "nombreDeSeccion": "Section",
+    "nombreSeccion": "Section {n}",
+    "listaSecciones": "Sections of the project",
+    "anadirSeccion": "New section",
+    "duplicarSeccion": "Duplicate the section",
+    "quitarSeccion": "Remove the section",
+    "preguntaQuitar": "Remove the section “{seccion}”?",
+    "tipoVia": "Track type",
+    "velocidad": "Speed",
+    "radioHorizontal": "Horizontal radius",
+    "peralte": "Cant",
+    "insuficienciaPeralte": "Cant deficiency",
+    "radioVertical": "Vertical radius",
+    "ayudaRadios": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
+    "cambiosSinGuardar": "The gauge collection has unsaved changes: the calculation uses its last saved version.",
+    "dibujo": "Reference contours of the upper parts and lower parts gauges",
+    "interior": "Inside",
+    "exterior": "Outside",
+    "campos": {
+      "nombre": "the name",
+      "tipo_via": "the track type",
+      "velocidad": "the speed",
+      "radio_horizontal": "the horizontal radius",
+      "peralte": "the cant",
+      "insuficiencia_peralte": "the cant deficiency",
+      "radio_vertical": "the vertical radius"
+    }
+  },
+  "edicionInfraestructura": {
+    "metodo_desconocido": "That calculation method does not exist.",
+    "galibo_inexistente": "The gauge “{detalle}” does not exist.",
+    "galibo_no_compatible": "The gauge “{detalle}” does not have the same nominal track gauge as the upper parts one.",
+    "seccion_inexistente": "That section does not exist.",
+    "seccion_sin_nombre": "The section needs a name.",
+    "seccion_repetida": "There is already a section called “{detalle}”.",
+    "ultima_seccion": "The project needs at least one section.",
+    "tipo_via_desconocido": "That track type does not exist.",
+    "campo_desconocido": "That data item does not exist.",
+    "valor_no_valido": "The value must be a number.",
+    "radio_nulo": "A radius cannot be 0: leave it blank for straight track."
+  },
+  "problemasInfraestructura": {
+    "metodo_desconocido": "The calculation method “{detalle}” does not exist.",
+    "galibo_altas_inexistente": "The upper parts gauge “{detalle}” does not exist in the collection.",
+    "galibo_bajas_inexistente": "The lower parts gauge “{detalle}” does not exist in the collection.",
+    "galibos_no_compatibles": "The gauges {detalle} do not have the same nominal track gauge: it cannot be calculated.",
+    "grupo_via_inexistente": "The track parameter group “{detalle}” does not exist in the library.",
+    "sin_secciones": "The project has no sections.",
+    "seccion_sin_nombre": "The section has no name.",
+    "seccion_repetida": "Several sections are called “{detalle}”.",
+    "tipo_via_desconocido": "The track type “{detalle}” does not exist.",
+    "valor_no_valido": "{campo} is missing or is not a number.",
+    "valor_negativo": "{campo} cannot be negative.",
+    "radio_nulo": "A radius cannot be 0: leave it blank for straight track."
   }
 }

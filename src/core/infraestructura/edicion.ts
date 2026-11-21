@@ -1,0 +1,148 @@
+// Ediciones de un proyecto de infraestructura (SPEC.md, sección 6). Cada una devuelve un proyecto nuevo sin tocar el anterior y falla
+// con un código de `ErrorEdicionInfraestructura`, que traduce la interfaz. Las que cambian los gálibos los dejan coherentes
+// (`corregirGalibos`): el de partes bajas siempre es compatible con el de partes altas.
+import type { ColeccionGalibos } from '../galibos/modelo';
+import { corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
+import {
+  CAMPOS_NUMERICOS,
+  CAMPOS_RADIO,
+  METODOS,
+  TIPOS_VIA,
+  VERSION_ESQUEMA,
+  type CampoNumerico,
+  type CampoRadio,
+  type Metodo,
+  type ProyectoInfraestructura,
+  type SeccionInfraestructura,
+} from './modelo';
+
+export type CodigoEdicionInfraestructura =
+  | 'metodo_desconocido'
+  | 'galibo_inexistente'
+  | 'galibo_no_compatible'
+  | 'seccion_inexistente'
+  | 'seccion_sin_nombre'
+  | 'seccion_repetida'
+  | 'ultima_seccion'
+  | 'tipo_via_desconocido'
+  | 'campo_desconocido'
+  | 'valor_no_valido'
+  | 'radio_nulo';
+
+export class ErrorEdicionInfraestructura extends Error {
+  constructor(
+    readonly codigo: CodigoEdicionInfraestructura,
+    readonly detalle?: string,
+  ) {
+    super(detalle === undefined ? codigo : `${codigo}: ${detalle}`);
+  }
+}
+
+/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, recta y con radio vertical infinito. */
+export function seccionNueva(nombre: string): SeccionInfraestructura {
+  return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null };
+}
+
+/**
+ * Un proyecto nuevo con una sección: el método nominal, el primer gálibo de partes altas, el primero de partes bajas compatible con él
+ * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay).
+ */
+export function proyectoNuevo(galibos: ColeccionGalibos, gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
+  return corregirGalibos(
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', secciones: [seccionNueva(nombreSeccion)] },
+    galibos,
+  );
+}
+
+// --- Lo que comparten todas las secciones ---
+
+export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): ProyectoInfraestructura {
+  if (!METODOS.includes(metodo)) throw new ErrorEdicionInfraestructura('metodo_desconocido', metodo);
+  return { ...p, metodo };
+}
+
+/** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es. */
+export function elegirGaliboDePartesAltas(p: ProyectoInfraestructura, galibos: ColeccionGalibos, nombre: string): ProyectoInfraestructura {
+  if (!galibosDePartesAltas(galibos).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_inexistente', nombre);
+  return corregirGalibos({ ...p, galibo_partes_altas: nombre }, galibos);
+}
+
+/** Elige el gálibo de partes bajas, entre los compatibles con el de partes altas. */
+export function elegirGaliboDePartesBajas(p: ProyectoInfraestructura, galibos: ColeccionGalibos, nombre: string): ProyectoInfraestructura {
+  if (!galibosDePartesBajasCompatibles(galibos, p.galibo_partes_altas).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_no_compatible', nombre);
+  return { ...p, galibo_partes_bajas: nombre };
+}
+
+export function cambiarGrupoViaDelProyecto(p: ProyectoInfraestructura, grupo: string): ProyectoInfraestructura {
+  return { ...p, grupo_parametros_via: grupo };
+}
+
+// --- Secciones ---
+
+function seccionEn(p: ProyectoInfraestructura, i: number): SeccionInfraestructura {
+  const s = p.secciones[i];
+  if (!s) throw new ErrorEdicionInfraestructura('seccion_inexistente', String(i));
+  return s;
+}
+
+function conSeccion(p: ProyectoInfraestructura, i: number, cambio: (s: SeccionInfraestructura) => SeccionInfraestructura): ProyectoInfraestructura {
+  const nueva = cambio(seccionEn(p, i));
+  return { ...p, secciones: p.secciones.map((s, k) => (k === i ? nueva : s)) };
+}
+
+const ocupado = (p: ProyectoInfraestructura, nombre: string, salvo: number) => p.secciones.some((s, k) => k !== salvo && s.nombre.trim() === nombre);
+
+/** `base` si ninguna sección se llama así; si no, `base 2`, `base 3`... */
+export function nombreLibreDeSeccion(p: ProyectoInfraestructura, base: string): string {
+  if (!ocupado(p, base, -1)) return base;
+  let n = 2;
+  while (ocupado(p, `${base} ${n}`, -1)) n++;
+  return `${base} ${n}`;
+}
+
+/** Añade al final una sección con los valores de partida. */
+export function anadirSeccion(p: ProyectoInfraestructura, nombre: string): ProyectoInfraestructura {
+  return { ...p, secciones: [...p.secciones, seccionNueva(nombreLibreDeSeccion(p, nombre))] };
+}
+
+/** Añade, justo después de la sección `i`, una copia suya con otro nombre. */
+export function duplicarSeccion(p: ProyectoInfraestructura, i: number): ProyectoInfraestructura {
+  const original = seccionEn(p, i);
+  const copia = { ...original, nombre: nombreLibreDeSeccion(p, original.nombre.trim()) };
+  return { ...p, secciones: [...p.secciones.slice(0, i + 1), copia, ...p.secciones.slice(i + 1)] };
+}
+
+/** Quita la sección `i`. Un proyecto conserva siempre al menos una. */
+export function quitarSeccion(p: ProyectoInfraestructura, i: number): ProyectoInfraestructura {
+  seccionEn(p, i);
+  if (p.secciones.length === 1) throw new ErrorEdicionInfraestructura('ultima_seccion');
+  return { ...p, secciones: p.secciones.filter((_, k) => k !== i) };
+}
+
+export function renombrarSeccion(p: ProyectoInfraestructura, i: number, nombre: string): ProyectoInfraestructura {
+  const limpio = nombre.trim();
+  seccionEn(p, i);
+  if (limpio === '') throw new ErrorEdicionInfraestructura('seccion_sin_nombre');
+  if (ocupado(p, limpio, i)) throw new ErrorEdicionInfraestructura('seccion_repetida', limpio);
+  return conSeccion(p, i, (s) => ({ ...s, nombre: limpio }));
+}
+
+export function escribirTipoVia(p: ProyectoInfraestructura, i: number, tipo: string): ProyectoInfraestructura {
+  if (!TIPOS_VIA.includes(tipo)) throw new ErrorEdicionInfraestructura('tipo_via_desconocido', tipo);
+  return conSeccion(p, i, (s) => ({ ...s, tipo_via: tipo }));
+}
+
+/** Escribe la velocidad, el peralte o la insuficiencia de peralte: un número (la validación señala los que no tienen sentido, como un peralte negativo). */
+export function escribirNumero(p: ProyectoInfraestructura, i: number, campo: CampoNumerico, valor: number): ProyectoInfraestructura {
+  if (!CAMPOS_NUMERICOS.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
+  if (!Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
+  return conSeccion(p, i, (s) => ({ ...s, [campo]: valor }));
+}
+
+/** Escribe un radio: un número distinto de 0 (con signo el horizontal) o `null` para infinito. */
+export function escribirRadio(p: ProyectoInfraestructura, i: number, campo: CampoRadio, valor: number | null): ProyectoInfraestructura {
+  if (!CAMPOS_RADIO.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
+  if (valor !== null && !Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
+  if (valor === 0) throw new ErrorEdicionInfraestructura('radio_nulo');
+  return conSeccion(p, i, (s) => ({ ...s, [campo]: valor }));
+}

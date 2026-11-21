@@ -9,6 +9,8 @@ export interface Seccion {
   montar(): void;
   /** Quita lo que la sección pintó y los oyentes que puso, para volver a crearla (por ejemplo, en otro idioma). */
   desmontar(): void;
+  /** La sección pasa a estar a la vista: puede refrescar lo que toma de otras (por ejemplo, las bibliotecas). Opcional. */
+  alMostrar?(): void;
   /** Título de la ventana mientras la sección está a la vista. */
   tituloVentana(): string;
   /** Al cerrar la aplicación: false si el usuario decide no cerrar (por ejemplo, por cambios sin guardar). */
@@ -22,4 +24,6 @@ export interface EntradaMenu {
   texto: string;
   icono: () => SVGSVGElement;
   crear: (contenedor: HTMLElement) => Seccion;
+  /** Una línea horizontal en el menú, debajo de esta entrada, que la separa de las siguientes. */
+  separadorDespues?: boolean;
 }

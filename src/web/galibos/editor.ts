@@ -21,11 +21,11 @@ import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type
 import { dominioKh } from '../../core/galibos/cinematica';
 import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
-import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
 import { nombresDePuntos, puntoDelEje, puntosCompletos } from '../../core/galibos/reglas';
 import { PROBLEMAS_EN_PUNTO, PROBLEMAS_EN_REGLAS, problemasColeccion, type Problema } from '../../core/galibos/validacion';
 import type { ErrorFichero } from '../../core/ficheroJson';
 import { esErrorPlataforma, type FiltroFicheros, type Plataforma } from '../../plataforma/plataforma';
+import { DibujoConZoom } from '../componentes/dibujoConZoom';
 import { MenuContextual } from '../componentes/menuContextual';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
 import { el, vaciar } from '../dom';
@@ -81,11 +81,6 @@ export class EditorGalibos implements Seccion {
   private pintadoPendiente = false;
   /** Punto de la tabla en el que está la persona, que el dibujo resalta. */
   private seleccionado: number | null = null;
-  /** La parte del dibujo que se ve (el zoom). Se conserva al cambiar de gálibo, para compararlos. */
-  private vista: Vista = vistaCompleta(rangoDeDibujo('partes_altas'));
-  /** La vista completa con la que se calculó `vista`: cambia con el tipo de gálibo, y entonces el zoom vuelve a ver todo. */
-  private completaDeLaVista: Vista = this.vista;
-
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
   private readonly selector = new SelectorGrupo({
     elegir: (i) => this.elegirGalibo(i),
@@ -100,12 +95,10 @@ export class EditorGalibos implements Seccion {
   private readonly botonDeshacer = el('button', { type: 'button', 'data-accion': 'deshacer', title: t('barra.atajoDeshacer') }, t('barra.deshacer'));
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
-  private readonly lienzo = el('div', { class: 'lienzo' });
-  private readonly botonAmpliar = el('button', { type: 'button', 'data-zoom': 'ampliar', title: t('galibos.zoom.ampliar'), 'aria-label': t('galibos.zoom.ampliar') }, '+');
-  private readonly botonReducir = el('button', { type: 'button', 'data-zoom': 'reducir', title: t('galibos.zoom.reducir'), 'aria-label': t('galibos.zoom.reducir') }, '−');
-  private readonly dibujo = el('figure', { class: 'marco-dibujo' }, this.lienzo, el('div', { class: 'controles-zoom' }, this.botonAmpliar, this.botonReducir));
+  /** El dibujo del gálibo, con su zoom: se conserva al cambiar de gálibo, para compararlos. */
+  private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, rangoDeDibujo('partes_altas'), this.oyentes.signal);
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
-  private readonly cuerpo = el('div', { class: 'cuerpo-galibos' }, this.dibujo, this.tabla);
+  private readonly cuerpo = el('div', { class: 'cuerpo-galibos' }, this.dibujo.elemento, this.tabla);
   /** Lo que se ve si no hay ningún gálibo del tipo elegido, con el botón para crear el primero. */
   private readonly vacio = el('div', { class: 'galibos-vacio' },
     el('p', {}, t('galibos.sinGalibos')),
@@ -208,17 +201,6 @@ export class EditorGalibos implements Seccion {
     barra.addEventListener('click', (ev) => this.alPulsarBarra(ev.target as HTMLElement));
     this.tipo.addEventListener('change', () => this.elegirTipo(this.tipo.value as TipoGalibo));
     this.vacio.addEventListener('click', (ev) => (ev.target as HTMLElement).closest('button[data-accion="nuevo-galibo"]') && this.nuevoGalibo());
-    this.dibujo.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
-    this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
-    this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
-    this.lienzo.addEventListener('pointermove', (ev) => this.alArrastrar(ev));
-    this.lienzo.addEventListener('pointerup', (ev) => this.alTerminarArrastre(ev));
-    this.lienzo.addEventListener('pointercancel', (ev) => this.alTerminarArrastre(ev));
-    this.lienzo.addEventListener('dblclick', () => this.aplicarVista(this.completaDeLaVista));
-    // El tamaño de los textos y puntos depende del ancho en pantalla del dibujo, que cambia con la ventana y al mostrar la sección.
-    const observador = new ResizeObserver(() => this.aplicarVista(this.vista));
-    observador.observe(this.lienzo);
-    this.oyentes.signal.addEventListener('abort', () => observador.disconnect());
     this.tabla.addEventListener('change', (ev) => this.alCambiarCampo(ev.target as HTMLElement));
     this.tabla.addEventListener('contextmenu', (ev) => this.alMenuDeLaTabla(ev));
     this.tabla.addEventListener('focusin', (ev) => this.alSeleccionar(ev.target as HTMLElement));
@@ -428,71 +410,6 @@ export class EditorGalibos implements Seccion {
     this.menu.abrir(ev.clientX, ev.clientY, opciones);
   }
 
-  // --- Zoom ---
-
-  private get svg(): SVGSVGElement | null {
-    return this.lienzo.querySelector('svg');
-  }
-
-  /** Muestra esa parte del dibujo, sin repintarlo: solo cambia el `viewBox`. */
-  private aplicarVista(vista: Vista): void {
-    this.vista = vista;
-    const svg = this.svg;
-    svg?.setAttribute('viewBox', viewBoxDe(vista));
-    // Textos y puntos con un tamaño fijo en pantalla: la hoja de estilos los da en píxeles por `--u` (metros por píxel).
-    svg?.style.setProperty('--u', String(metrosPorPixel(vista, this.lienzo.getBoundingClientRect().width)));
-    const ampliacion = ampliacionDe(vista, this.completaDeLaVista);
-    this.botonAmpliar.disabled = ampliacion >= AMPLIACION_MAXIMA - 1e-9;
-    this.botonReducir.disabled = ampliacion <= 1 + 1e-9;
-    this.lienzo.classList.toggle('ampliado', ampliacion > 1 + 1e-9);
-  }
-
-  /** Punto del dibujo (en metros) bajo el ratón. */
-  private puntoDelDibujo(ev: MouseEvent): { x: number; y: number } {
-    const caja = this.lienzo.getBoundingClientRect();
-    return { x: this.vista.x + ((ev.clientX - caja.left) / caja.width) * this.vista.ancho, y: this.vista.y + ((ev.clientY - caja.top) / caja.height) * this.vista.alto };
-  }
-
-  /** La rueda amplía o reduce alrededor del punto que está bajo el ratón. */
-  private alRodar(ev: WheelEvent): void {
-    ev.preventDefault();
-    const p = this.puntoDelDibujo(ev);
-    this.aplicarVista(ampliar(this.vista, Math.exp(-ev.deltaY * 0.002), p.x, p.y, this.completaDeLaVista));
-  }
-
-  private alPulsarZoom(destino: HTMLElement): void {
-    const accion = destino.closest<HTMLElement>('button[data-zoom]')?.dataset.zoom;
-    if (!accion) return;
-    const centro = centroDe(this.vista);
-    this.aplicarVista(ampliar(this.vista, accion === 'ampliar' ? PASO_ZOOM : 1 / PASO_ZOOM, centro.x, centro.y, this.completaDeLaVista));
-  }
-
-  /** Último punto del arrastre, en píxeles, o null si no se está arrastrando. */
-  private arrastre: { x: number; y: number } | null = null;
-
-  private alEmpezarArrastre(ev: PointerEvent): void {
-    if (ev.button !== 0) return;
-    this.arrastre = { x: ev.clientX, y: ev.clientY };
-    this.lienzo.setPointerCapture(ev.pointerId);
-    this.lienzo.classList.add('arrastrando');
-  }
-
-  /** Arrastrar con el ratón desplaza el dibujo: solo tiene efecto con zoom, porque entero no hay a dónde. */
-  private alArrastrar(ev: PointerEvent): void {
-    if (!this.arrastre) return;
-    const caja = this.lienzo.getBoundingClientRect();
-    const dx = ((ev.clientX - this.arrastre.x) / caja.width) * this.vista.ancho;
-    const dy = ((ev.clientY - this.arrastre.y) / caja.height) * this.vista.alto;
-    this.arrastre = { x: ev.clientX, y: ev.clientY };
-    this.aplicarVista(desplazar(this.vista, -dx, -dy, this.completaDeLaVista));
-  }
-
-  private alTerminarArrastre(ev: PointerEvent): void {
-    this.arrastre = null;
-    this.lienzo.classList.remove('arrastrando');
-    if (this.lienzo.hasPointerCapture(ev.pointerId)) this.lienzo.releasePointerCapture(ev.pointerId);
-  }
-
   // --- Selección de un punto ---
 
   /** El punto de la fila del elemento, si está en una. */
@@ -550,14 +467,8 @@ export class EditorGalibos implements Seccion {
 
   private pintarDibujo(): void {
     const rango = rangoDeDibujo(this.galibo.tipo);
-    const completa = vistaCompleta(rango);
-    if (completa.alto !== this.completaDeLaVista.alto || completa.ancho !== this.completaDeLaVista.ancho) {
-      this.completaDeLaVista = completa;
-      this.vista = completa;
-    }
-    vaciar(this.lienzo);
-    this.lienzo.append(dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, this.vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
-    this.aplicarVista(this.vista);
+    this.dibujo.fijarRango(rango);
+    this.dibujo.pintar((vista) => dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
   }
 
   /** La tabla de puntos del gálibo, con las celdas y filas con problemas marcadas. */

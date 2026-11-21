@@ -6,7 +6,8 @@
     "menu": "Secciones",
     "parametrosVia": "Parámetros de vía",
     "configuracion": "Configuración",
-    "galibos": "Gálibos"
+    "galibos": "Gálibos",
+    "infraestructura": "Gálibo de infraestructura"
   },
   "configuracion": {
     "idioma": "Idioma",
@@ -389,5 +390,71 @@
     "variable_desconocida": "La variable «{detalle}» no existe aquí. Solo se puede usar: {permitidas}.",
     "variable_ambigua": "El nombre «{detalle}» puede ser varias variables: {candidatas}.",
     "argumentos_funcion": "La función {detalle} necesita {esperados} argumentos."
+  },
+  "infraestructura": {
+    "proyecto": "Proyecto",
+    "seccion": "Sección",
+    "metodo": "Método de cálculo",
+    "metodos": {
+      "nominal": "Nominal",
+      "limite": "Límite"
+    },
+    "galiboAltas": "Gálibo de partes altas",
+    "galiboBajas": "Gálibo de partes bajas",
+    "grupoVia": "Grupo de parámetros de vía",
+    "nombreDeSeccion": "Sección",
+    "nombreSeccion": "Sección {n}",
+    "listaSecciones": "Secciones del proyecto",
+    "anadirSeccion": "Nueva sección",
+    "duplicarSeccion": "Duplicar la sección",
+    "quitarSeccion": "Quitar la sección",
+    "preguntaQuitar": "¿Quitar la sección «{seccion}»?",
+    "tipoVia": "Tipo de vía",
+    "velocidad": "Velocidad",
+    "radioHorizontal": "Radio horizontal",
+    "peralte": "Peralte",
+    "insuficienciaPeralte": "Insuficiencia de peralte",
+    "radioVertical": "Radio vertical",
+    "ayudaRadios": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
+    "cambiosSinGuardar": "La colección de gálibos tiene cambios sin guardar: el cálculo usa su última versión guardada.",
+    "dibujo": "Contornos de referencia de los gálibos de partes altas y de partes bajas",
+    "interior": "Interior",
+    "exterior": "Exterior",
+    "campos": {
+      "nombre": "el nombre",
+      "tipo_via": "el tipo de vía",
+      "velocidad": "la velocidad",
+      "radio_horizontal": "el radio horizontal",
+      "peralte": "el peralte",
+      "insuficiencia_peralte": "la insuficiencia de peralte",
+      "radio_vertical": "el radio vertical"
+    }
+  },
+  "edicionInfraestructura": {
+    "metodo_desconocido": "Ese método de cálculo no existe.",
+    "galibo_inexistente": "El gálibo «{detalle}» no existe.",
+    "galibo_no_compatible": "El gálibo «{detalle}» no tiene el mismo ancho de vía nominal que el de partes altas.",
+    "seccion_inexistente": "Esa sección no existe.",
+    "seccion_sin_nombre": "La sección necesita un nombre.",
+    "seccion_repetida": "Ya hay una sección llamada «{detalle}».",
+    "ultima_seccion": "El proyecto necesita al menos una sección.",
+    "tipo_via_desconocido": "Ese tipo de vía no existe.",
+    "campo_desconocido": "Ese dato no existe.",
+    "valor_no_valido": "El valor debe ser un número.",
+    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta."
+  },
+  "problemasInfraestructura": {
+    "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",
+    "galibo_altas_inexistente": "El gálibo de partes altas «{detalle}» no existe en la colección.",
+    "galibo_bajas_inexistente": "El gálibo de partes bajas «{detalle}» no existe en la colección.",
+    "galibos_no_compatibles": "Los gálibos {detalle} no tienen el mismo ancho de vía nominal: no se puede calcular.",
+    "grupo_via_inexistente": "El grupo de parámetros de vía «{detalle}» no existe en la biblioteca.",
+    "sin_secciones": "El proyecto no tiene ninguna sección.",
+    "seccion_sin_nombre": "La sección no tiene nombre.",
+    "seccion_repetida": "Hay varias secciones llamadas «{detalle}».",
+    "tipo_via_desconocido": "El tipo de vía «{detalle}» no existe.",
+    "valor_no_valido": "Falta {campo}, o no es un número.",
+    "valor_negativo": "{campo} no puede ser negativo.",
+    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta."
   }
 }

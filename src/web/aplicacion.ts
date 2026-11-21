@@ -46,6 +46,7 @@ export class Aplicacion {
         el('span', { class: 'texto-seccion' }, t(entrada.texto)));
       boton.addEventListener('click', () => this.mostrar(entrada.id));
       menu.append(boton);
+      if (entrada.separadorDespues) menu.append(el('hr', { class: 'separador-menu' }));
       contenido.append(contenedor);
       const seccion = entrada.crear(contenedor);
       return { entrada, contenedor, seccion, boton };
@@ -64,6 +65,7 @@ export class Aplicacion {
     this.activa = id;
     this.marcarActiva();
     document.title = `${m.seccion.tituloVentana()} · ${t('app.nombre')}`;
+    m.seccion.alMostrar?.();
   }
 
   private marcarActiva(): void {
