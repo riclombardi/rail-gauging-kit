@@ -208,7 +208,7 @@ export class EditorGalibos implements Seccion {
       barra,
       this.avisoLectura,
       this.aviso,
-      el('h2', { class: 'titulo-contornos' }, t('galibos.contornos')),
+      el('h2', { class: 'titulo-contornos' }, t('galibos.contorno')),
       this.cuerpo,
       this.vacio,
       this.reglas.elemento,

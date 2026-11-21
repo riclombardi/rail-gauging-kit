@@ -261,7 +261,7 @@
     "anadir": "New gauge",
     "nuevo": "Gauge",
     "sinGalibos": "There are no gauges of this type. Create the first one.",
-    "contornos": "Reference profile"
+    "contorno": "Reference profile"
   },
   "edicionGalibos": {
     "galibo_inexistente": "That gauge does not exist.",

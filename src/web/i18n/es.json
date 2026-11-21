@@ -261,7 +261,7 @@
     "anadir": "Nuevo gálibo",
     "nuevo": "Gálibo",
     "sinGalibos": "No hay gálibos de este tipo. Crea el primero.",
-    "contornos": "Contornos de referencia"
+    "contorno": "Contorno de referencia"
   },
   "edicionGalibos": {
     "galibo_inexistente": "Ese gálibo no existe.",
