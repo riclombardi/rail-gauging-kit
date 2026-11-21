@@ -77,6 +77,18 @@ describe('reglas de un gálibo en una cota', () => {
   });
 });
 
+describe('cotas con k_h muy pequeño', () => {
+  it('en GB, a 3,25 m + 1e-9 (k_h en notación científica) los salientes se evalúan, sin NaN', () => {
+    const r = reglasEnCota(galibo('partes_altas', 'GB'), 3.25 + 1e-9);
+    expect(r.kh).toBeGreaterThan(0);
+    expect(r.kh).toBeLessThan(1e-6);
+    for (const R of [150, 400, 5000]) {
+      expect(Number.isNaN(r.lateral('interior', R))).toBe(false);
+      expect(Number.isNaN(r.lateral('exterior', R))).toBe(false);
+    }
+  });
+});
+
 describe('reglas en un vector de cotas', () => {
   it('una entrada por cota y en su orden, independientes entre sí, también con cotas repetidas o sin ninguna', () => {
     const ga = galibo('partes_altas', 'GA');

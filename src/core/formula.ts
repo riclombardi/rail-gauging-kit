@@ -62,6 +62,8 @@ class FalloAnalisis extends Error {
 const EMPIEZA_IDENTIFICADOR = /[\p{L}_]/u;
 const IDENTIFICADOR = /^[\p{L}_][\p{L}\p{N}_]*/u;
 const NUMERO = /^(\d+([.,]\d*)?|[.,]\d+)/;
+/** Con notación científica (`1e-7`): solo para las fórmulas que salen de `especializarFormula`, nunca para lo que escribe el usuario. */
+const NUMERO_CIENTIFICO = /^(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?/;
 
 function esFuncion(nombre: string): nombre is NombreFuncion {
   return Object.hasOwn(FUNCIONES, nombre);
@@ -79,7 +81,7 @@ function resolverVariable(nombre: string, permitidas: readonly string[]): string
   throw new FalloAnalisis({ codigo: 'variable_desconocida', detalle: nombre, permitidas });
 }
 
-function analizar(texto: string, permitidas: readonly string[]): Expr {
+function analizar(texto: string, permitidas: readonly string[], cientifica: boolean): Expr {
   let i = 0;
   const mirar = (): string | undefined => {
     while (texto[i] === ' ' || texto[i] === '\t') i++;
@@ -173,7 +175,7 @@ function analizar(texto: string, permitidas: readonly string[]): Expr {
       if (mirar() === '(' && esFuncion(comoFuncion) && !permitidas.includes(nombre)) return llamada(comoFuncion);
       return { tipo: 'variable', nombre: resolverVariable(nombre, permitidas) };
     }
-    const numero = NUMERO.exec(texto.slice(i));
+    const numero = (cientifica ? NUMERO_CIENTIFICO : NUMERO).exec(texto.slice(i));
     if (numero) {
       i += numero[0].length;
       return { tipo: 'numero', texto: numero[0].replace(',', '.') };
@@ -309,12 +311,12 @@ const compiladas = new Map<string, Compilada>();
  * Analiza una fórmula con las variables permitidas de su tabla. El resultado se guarda: las consultas
  * repetidas reutilizan el análisis.
  */
-export function compilarFormula(texto: string, permitidas: readonly string[]): Compilada {
-  const clave = `${permitidas.join('\u0001')}\u0000${texto}`;
+export function compilarFormula(texto: string, permitidas: readonly string[], cientifica = false): Compilada {
+  const clave = `${cientifica ? 'c' : 'n'}\u0002${permitidas.join('\u0001')}\u0000${texto}`;
   let resultado = compiladas.get(clave);
   if (!resultado) {
     try {
-      const arbol = analizar(texto, permitidas);
+      const arbol = analizar(texto, permitidas, cientifica);
       resultado = { ok: true, arbol, canonica: imprimir(arbol), variables: [...variablesDe(arbol)], evaluar: evaluadorDe(arbol) };
     } catch (e) {
       if (!(e instanceof FalloAnalisis)) throw e;
@@ -327,11 +329,9 @@ export function compilarFormula(texto: string, permitidas: readonly string[]): C
 
 // --- Especialización: sustituir variables por números ---
 
-/** Un número como texto de una fórmula, sin notación científica (que el analizador no lee); null si no se puede escribir así. */
+/** Un número como texto de una fórmula especializada, con notación científica si hace falta (`1e-7`); null si no es finito. */
 function textoDeNumero(v: number): string | null {
-  if (!Number.isFinite(v)) return null;
-  const texto = String(Math.abs(v));
-  return /e/i.test(texto) ? null : texto;
+  return Number.isFinite(v) ? String(Math.abs(v)) : null;
 }
 
 /** Un número como nodo del árbol: los negativos, entre paréntesis, para poder ponerlos en cualquier sitio. */
@@ -424,6 +424,22 @@ export function evaluarValor(valor: Valor, valores: Variables): number {
   const compilada = compilarFormula(valor, Object.keys(valores).sort());
   if (!compilada.ok) return Number.NaN;
   if (compilada.canonica === valor) evaluadores.set(valor, compilada.evaluar);
+  return compilada.evaluar(valores);
+}
+
+const evaluadoresEspecializados = new Map<string, Evaluador>();
+
+/**
+ * Como `evaluarValor`, para las fórmulas que devuelve `especializarFormula`, que pueden llevar números en notación
+ * científica (`1e-7`). Lo que escribe el usuario no la admite: se lee siempre con `evaluarValor` y `leerValor`.
+ */
+export function evaluarEspecializada(valor: Valor, valores: Variables): number {
+  if (typeof valor === 'number') return valor;
+  const rapido = evaluadoresEspecializados.get(valor);
+  if (rapido) return rapido(valores);
+  const compilada = compilarFormula(valor, Object.keys(valores).sort(), true);
+  if (!compilada.ok) return Number.NaN;
+  if (compilada.canonica === valor) evaluadoresEspecializados.set(valor, compilada.evaluar);
   return compilada.evaluar(valores);
 }
 

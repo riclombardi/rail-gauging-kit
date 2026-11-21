@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compilarFormula, especializarFormula, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
+import { compilarFormula, especializarFormula, evaluarEspecializada, evaluarValor, leerValor, textoDeFormula, type Compilada } from '../src/core/formula';
 
 const VARIABLES = ['V', 'R', 'h_0', 'Δ'];
 
@@ -257,12 +257,25 @@ describe('especializarFormula: sustituir variables por números', () => {
     expect(especializarFormula('R*kh', ['R', 'kh'], { kh: -2 })).toBe('R*(-2)');
   });
 
-  it('un número, una fórmula que no se lee o una variable sin valor se dejan como estaban; un valor que no se puede escribir (notación científica o no finito) no se sustituye', () => {
+  it('un número, una fórmula que no se lee o una variable sin valor se dejan como estaban; un valor no finito no se sustituye', () => {
     expect(especializarFormula(0.4, ['kh'], { kh: 1 })).toBe(0.4);
     expect(especializarFormula('50/(', ['R'], { R: 1 })).toBe('50/(');
     expect(especializarFormula('R*kh', ['R', 'kh'], {})).toBe('R*kh');
-    expect(especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 })).toBe('R*kh');
     expect(especializarFormula('R*kh', ['R', 'kh'], { kh: Number.NaN })).toBe('R*kh');
+  });
+
+  it('un valor muy pequeño o muy grande se escribe en notación científica, que solo lee la evaluación de fórmulas especializadas', () => {
+    const f = especializarFormula('R*kh', ['R', 'kh'], { kh: 1e-7 });
+    expect(f).toBe('R*1e-7');
+    expect(evaluarEspecializada(f, { R: 2 })).toBe(2e-7);
+    expect(evaluarEspecializada('2e3*R', { R: 1 })).toBe(2000);
+    expect(evaluarEspecializada('2e*R', { e: 3, R: 1 })).toBe(6);
+  });
+
+  it('el usuario no puede escribir notación científica', () => {
+    expect(compilarFormula('1e-3*R', ['R']).ok).toBe(false);
+    expect(leerValor('1e-3', ['R']).ok).toBe(false);
+    expect(compilarFormula('2e', ['e']).ok).toBe(true);
   });
 
   it('la fórmula resultante, evaluada, da exactamente lo mismo que la original con todas las variables, sin redondeos', () => {

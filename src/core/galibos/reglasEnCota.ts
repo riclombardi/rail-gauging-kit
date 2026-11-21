@@ -4,7 +4,7 @@
 // cota, y quien calcula miles de secciones no lo repite. Las cotas no se fijan por gálibo: las pone quien llama (los vértices de un
 // gálibo de referencia, los puntos de un vehículo...). Recibe un gálibo resuelto, no la colección. Funciones puras.
 import type { Valor } from '../formula';
-import { especializarFormula, evaluarValor } from '../formula';
+import { especializarFormula, evaluarEspecializada } from '../formula';
 import { horquillaDe, valorKh, valorS0 } from './cinematica';
 import { VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import { type Curva, type SalienteVertical, type TablaSalientes, type TablaVerticales } from './modelo';
@@ -59,11 +59,11 @@ export function reglasEnCota(galibo: GaliboResuelto, cota: number): ReglasEnCota
     ...(verticales ? { salientes_verticales: verticales } : {}),
     lateral: (curva, radio) => {
       const fila = laterales.filas[horquillaDe(laterales.limites, radio)];
-      return fila ? evaluarValor(fila[curva], { [VARIABLE_RADIO]: radio }) : Number.NaN;
+      return fila ? evaluarEspecializada(fila[curva], { [VARIABLE_RADIO]: radio }) : Number.NaN;
     },
     vertical: (cual, radioVertical) => {
       const valor = verticales?.[cual];
-      return valor === undefined ? Number.NaN : evaluarValor(valor, { [VARIABLE_RADIO_VERTICAL]: radioVertical });
+      return valor === undefined ? Number.NaN : evaluarEspecializada(valor, { [VARIABLE_RADIO_VERTICAL]: radioVertical });
     },
   };
 }
