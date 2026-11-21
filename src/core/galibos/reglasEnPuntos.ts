@@ -1,10 +1,10 @@
 // La matriz de reglas por punto de un gálibo (SPEC.md, sección 6): para cada punto del contorno de referencia, las reglas asociadas ya
 // resueltas a su altura (`reglasEnCota`) y lo que solo se sabe mirando el punto dentro del contorno, que no es de todo el gálibo. Hoy
-// eso es la **exposición**: si el punto está expuesto hacia arriba o hacia abajo, es decir, si al desplazarse desde él en ese sentido se
+// eso es si el punto es el **PT** y su **exposición**: si el punto está expuesto hacia arriba o hacia abajo, es decir, si al desplazarse desde él en ese sentido se
 // sale del contorno de referencia. Quien necesite saber si un punto está expuesto lo pregunta aquí; la regla de la exposición no sale de este
 // módulo. Funciones puras.
 import type { PuntoGalibo, TipoGalibo } from './modelo';
-import { puntosCompletos } from './reglas';
+import { nombresDePuntos, puntosCompletos } from './reglas';
 import { reglasEnCota, type ReglasEnCota } from './reglasEnCota';
 import type { GaliboResuelto } from './resuelto';
 
@@ -12,6 +12,8 @@ import type { GaliboResuelto } from './resuelto';
 export interface ReglasEnPunto extends ReglasEnCota {
   /** La coordenada lateral b del punto en la mitad guardada del contorno; 0 en el punto del eje. El punto simétrico hereda todo lo demás. */
   readonly b: number;
+  /** Si el punto es el PT (también si es P y PT a la vez): los efectos del balanceo solo cuentan en él. */
+  readonly esPT: boolean;
   /** Si al desplazarse hacia arriba desde el punto se sale del contorno de referencia. */
   readonly expuestoArriba: boolean;
   /** Si al desplazarse hacia abajo desde el punto se sale del contorno de referencia. */
@@ -66,11 +68,12 @@ const EXPOSICION: Readonly<Record<TipoGalibo, (puntos: readonly PuntoGalibo[]) =
 export function reglasEnPuntos(galibo: GaliboResuelto): ReglasEnPunto[] {
   const puntos = puntosCompletos(galibo.puntos, galibo.tipo);
   const exposicion = EXPOSICION[galibo.tipo](puntos);
+  const nombres = nombresDePuntos(galibo.puntos, galibo.tipo); // el punto del eje, si lo hay, no tiene nombre
   const porAltura = new Map<number, ReglasEnCota>();
   const reglasEn = (h: number): ReglasEnCota => {
     let r = porAltura.get(h);
     if (!r) porAltura.set(h, (r = reglasEnCota(galibo, h)));
     return r;
   };
-  return puntos.map((p, k) => ({ ...reglasEn(p.h), b: p.b, expuestoArriba: exposicion[k]!.arriba, expuestoAbajo: exposicion[k]!.abajo }));
+  return puntos.map((p, k) => ({ ...reglasEn(p.h), b: p.b, esPT: nombres[k]?.includes('PT') ?? false, expuestoArriba: exposicion[k]!.arriba, expuestoAbajo: exposicion[k]!.abajo }));
 }

@@ -436,7 +436,9 @@
       "insuficiencia_peralte": "the cant deficiency",
       "radio_vertical": "the vertical radius",
       "sobreancho": "the gauge widening",
-      "pantografo": "the pantograph gauge"
+      "pantografo": "the pantograph gauge",
+      "desplazamiento_via": "Lateral track displacement (T_voie)",
+      "obstaculos_solidarios": "Lower-part obstacles attached to the track"
     },
     "sobreancho": "Gauge widening",
     "vertice": "Vertex",
@@ -458,7 +460,14 @@
     "sino": {
       "si": "Yes",
       "no": "No"
-    }
+    },
+    "expresionOscilaciones": "T_osc expression",
+    "expresiones": {
+      "peralte": "Cant deficiency",
+      "angulo": "Angle"
+    },
+    "desplazamientoVia": "Lateral track displacement (T_voie)",
+    "obstaculosSolidarios": "Lower-part obstacles attached to the track"
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",
@@ -473,7 +482,8 @@
     "valor_no_valido": "The value must be a number.",
     "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm.",
-    "combinacion_desconocida": "That combination of effects does not exist."
+    "combinacion_desconocida": "That combination of effects does not exist.",
+    "expresion_desconocida": "That T_osc expression does not exist."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "The calculation method “{detalle}” does not exist.",
@@ -491,7 +501,9 @@
     "sin_galibo_altas": "There is no upper parts gauge in the collection.",
     "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm (l_max − l_nom of the upper-part gauge).",
-    "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist."
+    "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
+    "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
+    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated."
   },
   "modo": {
     "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."

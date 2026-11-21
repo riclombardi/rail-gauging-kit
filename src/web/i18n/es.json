@@ -436,7 +436,9 @@
       "insuficiencia_peralte": "la insuficiencia de peralte",
       "radio_vertical": "el radio vertical",
       "sobreancho": "el sobreancho de vía",
-      "pantografo": "el gálibo del pantógrafo"
+      "pantografo": "el gálibo del pantógrafo",
+      "desplazamiento_via": "Desplazamiento lateral de la vía (T_voie)",
+      "obstaculos_solidarios": "Obstáculos de partes bajas solidarios a la vía"
     },
     "sobreancho": "Sobreancho de vía",
     "vertice": "Vértice",
@@ -458,7 +460,14 @@
     "sino": {
       "si": "Sí",
       "no": "No"
-    }
+    },
+    "expresionOscilaciones": "Expresión de T_osc",
+    "expresiones": {
+      "peralte": "Insuficiencia de peralte",
+      "angulo": "Ángulo"
+    },
+    "desplazamientoVia": "Desplazamiento lateral de la vía (T_voie)",
+    "obstaculosSolidarios": "Obstáculos de partes bajas solidarios a la vía"
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",
@@ -473,7 +482,8 @@
     "valor_no_valido": "El valor debe ser un número.",
     "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm.",
-    "combinacion_desconocida": "Esa combinación de efectos no existe."
+    "combinacion_desconocida": "Esa combinación de efectos no existe.",
+    "expresion_desconocida": "Esa expresión de T_osc no existe."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",
@@ -491,7 +501,9 @@
     "sin_galibo_altas": "No hay ningún gálibo de partes altas en la colección.",
     "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}».",
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm (l_max − l_nom del gálibo de partes altas).",
-    "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe."
+    "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe.",
+    "expresion_desconocida": "La expresión de T_osc «{detalle}» no existe.",
+    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula."
   },
   "modo": {
     "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."

@@ -70,6 +70,7 @@ const fuentesInfraestructura: FuentesInfraestructura = {
     return galibosResueltos.resueltos;
   },
   gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
+  grupo: (nombre) => estadoEditor.historial.valor.grupos.find((g) => g.nombre === nombre),
 };
 const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia());
 

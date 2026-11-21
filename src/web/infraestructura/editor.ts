@@ -11,7 +11,10 @@ import { entradaDeSeccion } from '../../core/infraestructura/entrada';
 import {
   anadirSeccion,
   cambiarCombinacion,
+  cambiarDesplazamientoVia,
+  cambiarExpresionOscilaciones,
   cambiarGrupoViaDelProyecto,
+  cambiarObstaculosSolidarios,
   cambiarSobreancho,
   cambiarMetodo,
   cambiarPantografo,
@@ -26,9 +29,11 @@ import {
   quitarSeccion,
   renombrarSeccion,
 } from '../../core/infraestructura/edicion';
+import { calculoAleatorio, configuracionAleatoria, type ConfiguracionAleatoria } from '../../core/infraestructura/aleatorios';
 import { contornoImplantacion } from '../../core/infraestructura/implantacion';
+import type { GrupoParametrosVia } from '../../core/parametrosVia/modelo';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
-import { COMBINACIONES, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
+import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
 import { problemasProyecto } from '../../core/infraestructura/validacion';
 import type { Plataforma } from '../../plataforma/plataforma';
 import { DibujoConZoom } from '../componentes/dibujoConZoom';
@@ -52,6 +57,8 @@ export interface FuentesInfraestructura {
   /** Los gálibos de la colección vigente con sus reglas resueltas (los de referencias rotas no están). */
   galibos(): readonly GaliboResuelto[];
   gruposVia(): string[];
+  /** El grupo de parámetros de vía de ese nombre, si existe. */
+  grupo(nombre: string): GrupoParametrosVia | undefined;
 }
 
 /** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
@@ -75,6 +82,9 @@ export class EditorInfraestructura implements Seccion {
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
   private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
+  private readonly expresionOscilaciones = this.selector('expresion-osc-infra', t('infraestructura.expresionOscilaciones'));
+  private readonly desplazamientoVia = this.selector('desplazamiento-via-infra', t('infraestructura.desplazamientoVia'));
+  private readonly obstaculosSolidarios = this.selector('solidarios-infra', t('infraestructura.obstaculosSolidarios'));
   private readonly pantografo = this.selector('pantografo-infra', t('infraestructura.pantografo'));
   /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
   private readonly botonPlegar = el('button', { type: 'button', class: 'cabecera-proyecto', 'aria-controls': 'opciones-proyecto-infra' });
@@ -131,6 +141,9 @@ export class EditorInfraestructura implements Seccion {
       this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
       this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
+      this.fila('expresion-osc-infra', t('infraestructura.expresionOscilaciones'), this.expresionOscilaciones),
+      this.fila('desplazamiento-via-infra', t('infraestructura.desplazamientoVia'), this.desplazamientoVia),
+      this.fila('solidarios-infra', t('infraestructura.obstaculosSolidarios'), this.obstaculosSolidarios),
     );
     this.botonPlegar.append(el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')));
     const proyecto = el('section', { class: 'proyecto-infra', 'aria-label': t('infraestructura.proyecto') },
@@ -194,6 +207,12 @@ export class EditorInfraestructura implements Seccion {
     for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
     vaciar(this.pantografo);
     for (const v of ['no', 'si']) this.pantografo.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
+    for (const selector of [this.desplazamientoVia, this.obstaculosSolidarios]) {
+      vaciar(selector);
+      for (const v of ['no', 'si']) selector.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
+    }
+    vaciar(this.expresionOscilaciones);
+    for (const x of EXPRESIONES_OSCILACION) this.expresionOscilaciones.append(el('option', { value: x }, t(`infraestructura.expresiones.${x}`)));
     vaciar(this.combinacion);
     for (const c of COMBINACIONES) this.combinacion.append(el('option', { value: c }, t(`infraestructura.combinaciones.${c}`)));
     vaciar(this.tipoVia);
@@ -209,6 +228,9 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
     alCambiar(this.pantografo, () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.value === 'si')));
+    alCambiar(this.expresionOscilaciones, () => this.aplicar((p) => cambiarExpresionOscilaciones(p, this.expresionOscilaciones.value as ExpresionOscilacion)));
+    alCambiar(this.desplazamientoVia, () => this.aplicar((p) => cambiarDesplazamientoVia(p, this.desplazamientoVia.value === 'si')));
+    alCambiar(this.obstaculosSolidarios, () => this.aplicar((p) => cambiarObstaculosSolidarios(p, this.obstaculosSolidarios.value === 'si')));
     alCambiar(this.combinacion, () => this.aplicar((p) => cambiarCombinacion(p, this.combinacion.value as Combinacion)));
     for (const boton of [this.botonPlegar, this.asaPlegar]) {
       boton.addEventListener('click', () => {
@@ -355,6 +377,9 @@ export class EditorInfraestructura implements Seccion {
     this.metodo.value = proyecto.metodo;
     this.combinacion.value = proyecto.combinacion_efectos;
     this.pantografo.value = proyecto.pantografo ? 'si' : 'no';
+    this.expresionOscilaciones.value = proyecto.expresion_oscilaciones;
+    this.desplazamientoVia.value = proyecto.desplazamiento_via ? 'si' : 'no';
+    this.obstaculosSolidarios.value = proyecto.obstaculos_solidarios ? 'si' : 'no';
     this.pintarPlegado();
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
     this.rellenar(this.galiboBajas, galibosDePartesBajasCompatibles(galibos, proyecto.galibo_partes_altas), proyecto.galibo_partes_bajas);
@@ -370,8 +395,12 @@ export class EditorInfraestructura implements Seccion {
       this.poner(this.campos.radio_vertical, seccion.radio_vertical);
     }
     const problemas = problemasProyecto(proyecto, galibos, grupos);
-    this.pintarProblemas(problemas);
-    this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0);
+    // los parámetros de vía de la sección: si el grupo no da un valor, no hay contornos de implantación y se avisa
+    const grupo = seccion ? this.fuentes.grupo(proyecto.grupo_parametros_via) : undefined;
+    const via = seccion && grupo ? configuracionAleatoria(proyecto, grupo, seccion) : null;
+    const sinParametro = via && !via.ok ? [t('problemasInfraestructura.parametro_via_sin_valor', { detalle: via.parametro })] : [];
+    this.pintarProblemas(problemas, sinParametro);
+    this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0 && sinParametro.length === 0, via?.ok ? via.configuracion : null);
   }
 
   /** Pliega o despliega el cuadro del proyecto: plegado, solo se ven el método y los dos gálibos. */
@@ -400,22 +429,22 @@ export class EditorInfraestructura implements Seccion {
     campo.value = valor === null ? '' : numero(valor);
   }
 
-  private pintarProblemas(problemas: ReturnType<typeof problemasProyecto>): void {
+  private pintarProblemas(problemas: ReturnType<typeof problemasProyecto>, extra: readonly string[]): void {
     vaciar(this.problemas);
-    this.problemas.hidden = problemas.length === 0;
-    if (problemas.length === 0) return;
+    this.problemas.hidden = problemas.length === 0 && extra.length === 0;
+    if (this.problemas.hidden) return;
     const lineas = problemas.map((p) => {
       const donde = p.donde.seccion === undefined ? '' : `${this.e.proyecto.secciones[p.donde.seccion]?.nombre.trim() || p.donde.seccion + 1}: `;
       return `${donde}${t(`problemasInfraestructura.${p.codigo}`, { detalle: p.detalle ?? '', campo: p.donde.campo ? t(`infraestructura.campos.${p.donde.campo}`) : '' })}`;
     });
-    this.problemas.append(el('h2', {}, t('problemas.titulo')), el('ul', {}, ...lineas.map((l) => el('li', {}, l))));
+    this.problemas.append(el('h2', {}, t('problemas.titulo')), el('ul', {}, ...[...lineas, ...extra].map((l) => el('li', {}, l))));
   }
 
   /**
    * Los contornos de referencia de los dos gálibos elegidos, los de implantación que salen de ellos (el saliente horizontal y el sobreancho
    * de vía; solo si el proyecto no tiene problemas) y los lados de la curva.
    */
-  private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined, calculable: boolean): void {
+  private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined, calculable: boolean, aleatorios: ConfiguracionAleatoria | null): void {
     const entrada = seccion ? entradaDeSeccion(seccion) : null;
     const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: 'galibo' | 'bajas'): ContornoDibujo[] => {
       const g = buscarGalibo(galibos, tipo, nombre);
@@ -423,7 +452,7 @@ export class EditorInfraestructura implements Seccion {
       if (!g || !g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h))) return [];
       const referencia: ContornoDibujo = { puntos: contornoCompleto(g.puntos, tipo), clase };
       if (!calculable || !entrada) return [referencia];
-      const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000);
+      const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000, aleatorios ? calculoAleatorio(aleatorios) : undefined);
       return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices }];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];

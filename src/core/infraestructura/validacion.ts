@@ -3,11 +3,12 @@
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, sonCompatibles } from './galibos';
 import { sobreanchoMaximo } from './implantacion';
-import { COMBINACIONES, METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
+import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, TIPOS_VIA, type CampoSeccion, type ProyectoInfraestructura } from './modelo';
 
 export type CodigoProblemaInfraestructura =
   | 'metodo_desconocido'
   | 'combinacion_desconocida'
+  | 'expresion_desconocida'
   | 'galibo_altas_inexistente'
   | 'galibo_bajas_inexistente'
   | 'sin_galibo_altas'
@@ -26,7 +27,7 @@ export type CodigoProblemaInfraestructura =
 export interface UbicacionInfraestructura {
   /** Posición de la sección; falta si el problema es del proyecto. */
   seccion?: number;
-  campo?: CampoSeccion | 'sobreancho' | 'pantografo';
+  campo?: CampoSeccion | 'sobreancho' | 'pantografo' | 'desplazamiento_via' | 'obstaculos_solidarios';
 }
 
 export interface ProblemaInfraestructura {
@@ -41,6 +42,9 @@ function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly Gali
   if (!METODOS.includes(p.metodo)) problemas.push({ codigo: 'metodo_desconocido', donde: {}, detalle: p.metodo });
   if (!COMBINACIONES.includes(p.combinacion_efectos)) problemas.push({ codigo: 'combinacion_desconocida', donde: {}, detalle: String(p.combinacion_efectos) });
   if (typeof p.pantografo !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'pantografo' } });
+  if (!EXPRESIONES_OSCILACION.includes(p.expresion_oscilaciones)) problemas.push({ codigo: 'expresion_desconocida', donde: {}, detalle: String(p.expresion_oscilaciones) });
+  if (typeof p.desplazamiento_via !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'desplazamiento_via' } });
+  if (typeof p.obstaculos_solidarios !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'obstaculos_solidarios' } });
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
   const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;
   // sin nombre es que no había ninguno al que corregir (`corregirGalibos`): no hay gálibos de partes altas, o ninguno de partes bajas compatible
@@ -64,10 +68,11 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
     if (nombres[seccion] === '') problemas.push({ codigo: 'seccion_sin_nombre', donde: { seccion, campo: 'nombre' } });
     else if (nombres.indexOf(nombres[seccion]!) !== seccion) problemas.push({ codigo: 'seccion_repetida', donde: { seccion, campo: 'nombre' }, detalle: nombres[seccion]! });
     if (!TIPOS_VIA.includes(s.tipo_via)) problemas.push({ codigo: 'tipo_via_desconocido', donde: { seccion, campo: 'tipo_via' }, detalle: s.tipo_via });
+    // el peralte puede ser negativo (la caja inclinada hacia el exterior); la velocidad y la insuficiencia de peralte, no
     for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) {
       const valor = s[campo];
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { seccion, campo } });
-      else if (valor < 0) problemas.push({ codigo: 'valor_negativo', donde: { seccion, campo } });
+      else if (valor < 0 && campo !== 'peralte') problemas.push({ codigo: 'valor_negativo', donde: { seccion, campo } });
     }
     for (const campo of ['radio_horizontal', 'radio_vertical'] as const) {
       const valor = s[campo];

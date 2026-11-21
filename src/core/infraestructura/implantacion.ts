@@ -8,7 +8,9 @@ import { salienteSobreancho } from '../galibos/cinematica';
 import type { PuntoPlano } from '../galibos/geometria';
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { reglasEnPuntos, type ReglasEnPunto } from '../galibos/reglasEnPuntos';
+import type { Lado } from '../fenomenosAleatorios/modelo';
 import type { EntradaCalculo, LadoInterior } from './entrada';
+import { SIN_INCREMENTOS, type CalculoAleatorio, type IncrementosAleatorios } from './aleatorios';
 
 /** Un vértice del contorno de referencia y el del contorno de implantación que sale de él (a la misma altura h). */
 export interface VerticeImplantacion {
@@ -34,6 +36,12 @@ function salienteDelLado(reglas: ReglasEnPunto, lado: LadoInterior, interior: La
   return reglas.lateral(lado === interior ? 'interior' : 'exterior', radio);
 }
 
+/** El lado de la curva en que está un lado del eje: el interior si es el lado del interior de la curva, y el exterior si no; null en una recta. */
+function ladoDeCurva(lado: LadoInterior, interior: LadoInterior | null): Lado | null {
+  if (interior === null) return null;
+  return lado === interior ? 'interior' : 'exterior';
+}
+
 /** Los salientes laterales por la curva en un lado del eje, sumados al saliente debido al sobreancho: lo que se aparta el punto del eje. */
 function desplazamientoLateral(reglas: ReglasEnPunto, lado: LadoInterior, entrada: EntradaCalculo, deSobreancho: number): number {
   return salienteDelLado(reglas, lado, entrada.interior, entrada.radioHorizontal) + deSobreancho;
@@ -43,13 +51,14 @@ function desplazamientoLateral(reglas: ReglasEnPunto, lado: LadoInterior, entrad
  * Los vértices de implantación de un punto del contorno en uno de sus lados (`signo` +1 a la derecha, −1 a la izquierda), de abajo arriba:
  * el desplazado hacia abajo, si está expuesto hacia abajo, y el desplazado hacia arriba, si lo está hacia arriba. Un punto no expuesto
  * da un solo vértice, a su altura; uno expuesto por los dos lados da dos. Los puntos del eje (b = 0) no se apartan lateralmente.
+ * A los salientes se suman los incrementos de los fenómenos aleatorios del punto (`aleatorios`).
  */
-function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: number, entrada: EntradaCalculo): VerticeImplantacion[] {
+function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: number, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios): VerticeImplantacion[] {
   const referencia: PuntoPlano = { x: reglas.b === 0 ? 0 : signo * reglas.b, h };
-  const x = referencia.x + (reglas.b === 0 ? 0 : signo * lateral);
+  const x = referencia.x + (reglas.b === 0 ? 0 : signo * (lateral + aleatorios.lateral));
   const copias: PuntoPlano[] = [];
-  if (reglas.expuestoAbajo) copias.push({ x, h: h - reglas.vertical('inferior', entrada.radioVertical) });
-  if (reglas.expuestoArriba) copias.push({ x, h: h + reglas.vertical('superior', entrada.radioVertical) });
+  if (reglas.expuestoAbajo) copias.push({ x, h: h - reglas.vertical('inferior', entrada.radioVertical) - aleatorios.abajo });
+  if (reglas.expuestoArriba) copias.push({ x, h: h + reglas.vertical('superior', entrada.radioVertical) + aleatorios.arriba });
   if (copias.length === 0) copias.push({ x, h });
   return copias.map((implantacion) => ({ referencia, implantacion }));
 }
@@ -60,14 +69,15 @@ function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, later
  * S_l = [l − l_nom]₍>0₎ / 2, con `sobreancho` = l − l_nom, en metros) y verticalmente (el saliente hacia abajo o hacia arriba, según
  * esté expuesto, con su altura h_CR). Un punto expuesto por los dos lados se duplica. NaN si una fórmula no se puede evaluar.
  */
-export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCalculo, sobreancho: number): VerticeImplantacion[] {
+export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCalculo, sobreancho: number, aleatorio?: CalculoAleatorio): VerticeImplantacion[] {
   const { lnom } = galibo.datos;
   const deSobreancho = salienteSobreancho(lnom + sobreancho, lnom); // (l − l_nom) / 2, con l = l_nom + sobreancho
   const puntos = reglasEnPuntos(galibo);
   const lateral = (lado: LadoInterior, r: ReglasEnPunto) => (r.b === 0 ? 0 : desplazamientoLateral(r, lado, entrada, deSobreancho));
-  const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada));
+  const aleatorios = (r: ReglasEnPunto, lado: LadoInterior) => (aleatorio ? aleatorio(r, galibo, ladoDeCurva(lado, entrada.interior)) : SIN_INCREMENTOS);
+  const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada, aleatorios(r, 'izquierda')));
   // el punto del eje, si lo hay, es el último y no se repite al bajar por la derecha
   const sinEje = puntos.at(-1)?.b === 0 ? puntos.slice(0, -1) : puntos;
-  const derecha = [...sinEje].reverse().flatMap((r) => verticesDelPunto(r, r.cota, 1, lateral('derecha', r), entrada).reverse());
+  const derecha = [...sinEje].reverse().flatMap((r) => verticesDelPunto(r, r.cota, 1, lateral('derecha', r), entrada, aleatorios(r, 'derecha')).reverse());
   return [...izquierda, ...derecha];
 }

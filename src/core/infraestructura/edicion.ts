@@ -8,6 +8,7 @@ import {
   CAMPOS_NUMERICOS,
   CAMPOS_RADIO,
   COMBINACIONES,
+  EXPRESIONES_OSCILACION,
   METODOS,
   RADIO_HORIZONTAL_INICIAL,
   RADIO_VERTICAL_INICIAL,
@@ -16,6 +17,7 @@ import {
   type CampoNumerico,
   type CampoRadio,
   type Combinacion,
+  type ExpresionOscilacion,
   type Metodo,
   type ProyectoInfraestructura,
   type SeccionInfraestructura,
@@ -24,6 +26,7 @@ import {
 export type CodigoEdicionInfraestructura =
   | 'metodo_desconocido'
   | 'combinacion_desconocida'
+  | 'expresion_desconocida'
   | 'galibo_inexistente'
   | 'galibo_no_compatible'
   | 'seccion_inexistente'
@@ -56,7 +59,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   const p = corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via: true, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
   return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
@@ -79,6 +82,24 @@ export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): Proye
 export function cambiarPantografo(p: ProyectoInfraestructura, pantografo: boolean): ProyectoInfraestructura {
   if (typeof pantografo !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
   return { ...p, pantografo };
+}
+
+/** Elige cómo se da T_osc: como insuficiencia de peralte o como ángulo. */
+export function cambiarExpresionOscilaciones(p: ProyectoInfraestructura, expresion: ExpresionOscilacion): ProyectoInfraestructura {
+  if (!EXPRESIONES_OSCILACION.includes(expresion)) throw new ErrorEdicionInfraestructura('expresion_desconocida', expresion);
+  return { ...p, expresion_oscilaciones: expresion };
+}
+
+/** Elige si se tiene en cuenta el desplazamiento lateral de la vía (T_voie). */
+export function cambiarDesplazamientoVia(p: ProyectoInfraestructura, considerar: boolean): ProyectoInfraestructura {
+  if (typeof considerar !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
+  return { ...p, desplazamiento_via: considerar };
+}
+
+/** Elige si los obstáculos de las partes bajas son solidarios a la vía. */
+export function cambiarObstaculosSolidarios(p: ProyectoInfraestructura, solidarios: boolean): ProyectoInfraestructura {
+  if (typeof solidarios !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
+  return { ...p, obstaculos_solidarios: solidarios };
 }
 
 export function cambiarCombinacion(p: ProyectoInfraestructura, combinacion: Combinacion): ProyectoInfraestructura {
@@ -167,7 +188,7 @@ export function escribirTipoVia(p: ProyectoInfraestructura, i: number, tipo: str
   return conSeccion(p, i, (s) => ({ ...s, tipo_via: tipo }));
 }
 
-/** Escribe la velocidad, el peralte o la insuficiencia de peralte: un número (la validación señala los que no tienen sentido, como un peralte negativo). */
+/** Escribe la velocidad, el peralte o la insuficiencia de peralte: un número (la validación señala los que no tienen sentido, como una velocidad negativa; el peralte sí puede ser negativo). */
 export function escribirNumero(p: ProyectoInfraestructura, i: number, campo: CampoNumerico, valor: number): ProyectoInfraestructura {
   if (!CAMPOS_NUMERICOS.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
   if (!Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');

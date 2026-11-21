@@ -2,7 +2,10 @@
 // método de cálculo, un gálibo de partes altas, uno de partes bajas y un grupo de parámetros de vía, comunes a todas sus
 // secciones, y una lista de secciones (puede haber un centenar), cada una con sus datos de vía y de dinámica. Solo datos del
 // usuario: nunca resultados calculados.
+import { EXPRESIONES_OSCILACION, type ExpresionOscilacion } from '../fenomenosAleatorios/modelo';
 import { criterioDe } from '../parametrosVia/catalogo';
+
+export { EXPRESIONES_OSCILACION, type ExpresionOscilacion };
 
 export const VERSION_ESQUEMA = 1;
 
@@ -51,6 +54,12 @@ export interface ProyectoInfraestructura {
   sobreancho: number;
   /** Si se calcula también el gálibo del pantógrafo. Solo hay uno, y sus reglas asociadas dependen del gálibo de partes altas. */
   pantografo: boolean;
+  /** Cómo se da T_osc en los parámetros de vía: como insuficiencia de peralte (T_osc) o como ángulo de giro de la caja (T_osc_alfa). */
+  expresion_oscilaciones: ExpresionOscilacion;
+  /** Si se tiene en cuenta el desplazamiento lateral de la vía (T_voie): no, si el diseño de vía no permite movimiento respecto a la estructura. */
+  desplazamiento_via: boolean;
+  /** Si los obstáculos de las partes bajas son solidarios a la vía (T_N,u(a)) o no (T_N,u(na)). En las partes altas no los hay. */
+  obstaculos_solidarios: boolean;
   /** Cómo se combinan los efectos cuasiestáticos y los aleatorios. */
   combinacion_efectos: Combinacion;
   secciones: SeccionInfraestructura[];

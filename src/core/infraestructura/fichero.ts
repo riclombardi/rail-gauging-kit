@@ -2,7 +2,7 @@
 // bibliotecas, la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir un proyecto a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
-import { COMBINACIONES, METODOS, VERSION_ESQUEMA, type Combinacion, type Metodo, type ProyectoInfraestructura, type SeccionInfraestructura } from './modelo';
+import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, VERSION_ESQUEMA, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura, type SeccionInfraestructura } from './modelo';
 
 export type LecturaProyecto = { ok: true; proyecto: ProyectoInfraestructura } | { ok: false; errores: ErrorFichero[] };
 
@@ -37,7 +37,7 @@ export function leerProyecto(texto: string): LecturaProyecto {
   const version = typeof bruto === 'object' && bruto !== null ? (bruto as Record<string, unknown>).version_esquema : undefined;
   if (version !== VERSION_ESQUEMA) return { ok: false, errores: [{ codigo: 'version_no_admitida', detalle: String(version) }] };
   const l = new Lector();
-  const o = l.objeto(bruto, '$', ['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'combinacion_efectos', 'secciones']);
+  const o = l.objeto(bruto, '$', ['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'expresion_oscilaciones', 'desplazamiento_via', 'obstaculos_solidarios', 'combinacion_efectos', 'secciones']);
   if (!o) return { ok: false, errores: l.errores };
   const metodo = METODOS.find((m): m is Metodo => m === o.metodo) ?? (l.forma('$.metodo', METODOS.map((m) => `"${m}"`).join(', ')) as null);
   const altas = l.texto(o.galibo_partes_altas, '$.galibo_partes_altas');
@@ -45,10 +45,13 @@ export function leerProyecto(texto: string): LecturaProyecto {
   const grupo = l.texto(o.grupo_parametros_via, '$.grupo_parametros_via');
   const sobreancho = l.numero(o.sobreancho, '$.sobreancho');
   const pantografo = l.logico(o.pantografo, '$.pantografo');
+  const expresion = EXPRESIONES_OSCILACION.find((x): x is ExpresionOscilacion => x === o.expresion_oscilaciones) ?? (l.forma('$.expresion_oscilaciones', EXPRESIONES_OSCILACION.map((x) => `"${x}"`).join(', ')) as null);
+  const desplazamientoVia = l.logico(o.desplazamiento_via, '$.desplazamiento_via');
+  const solidarios = l.logico(o.obstaculos_solidarios, '$.obstaculos_solidarios');
   const combinacion = COMBINACIONES.find((c): c is Combinacion => c === o.combinacion_efectos) ?? (l.forma('$.combinacion_efectos', COMBINACIONES.map((c) => `"${c}"`).join(', ')) as null);
   const secciones = l.lista(o.secciones, '$.secciones', (e, r) => leerSeccion(l, e, r));
-  if (l.errores.length > 0 || !metodo || altas === null || bajas === null || grupo === null || sobreancho === null || pantografo === null || !combinacion || !secciones) return { ok: false, errores: l.errores };
-  return { ok: true, proyecto: { version_esquema: VERSION_ESQUEMA, metodo, galibo_partes_altas: altas, galibo_partes_bajas: bajas, grupo_parametros_via: grupo, sobreancho, pantografo, combinacion_efectos: combinacion, secciones } };
+  if (l.errores.length > 0 || !metodo || altas === null || bajas === null || grupo === null || sobreancho === null || pantografo === null || !expresion || desplazamientoVia === null || solidarios === null || !combinacion || !secciones) return { ok: false, errores: l.errores };
+  return { ok: true, proyecto: { version_esquema: VERSION_ESQUEMA, metodo, galibo_partes_altas: altas, galibo_partes_bajas: bajas, grupo_parametros_via: grupo, sobreancho, pantografo, expresion_oscilaciones: expresion, desplazamiento_via: desplazamientoVia, obstaculos_solidarios: solidarios, combinacion_efectos: combinacion, secciones } };
 }
 
 /** El fichero de un proyecto: JSON legible, con dos espacios de sangría. */
