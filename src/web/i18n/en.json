@@ -467,7 +467,16 @@
       "angulo": "Angle"
     },
     "desplazamientoVia": "Lateral track displacement (T_voie)",
-    "obstaculosSolidarios": "Lower-part obstacles attached to the track"
+    "obstaculosSolidarios": "Lower-part obstacles attached to the track",
+    "desglose": {
+      "lateral": "Lateral (Δb)",
+      "vertical": "Vertical (Δh)",
+      "sobreancho": "Gauge widening",
+      "ayudaSobreancho": "Lateral projection due to gauge widening, (l − l_nom) / 2",
+      "saliente": "Projection",
+      "qs": "qs",
+      "aleatorios": "Random phenomena"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",

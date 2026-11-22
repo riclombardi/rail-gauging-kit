@@ -5,6 +5,7 @@ import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 import { cambiarSobreancho, elegirGaliboDePartesAltas, ErrorEdicionInfraestructura, proyectoNuevo } from '../src/core/infraestructura/edicion';
 import { entradaDeSeccion } from '../src/core/infraestructura/entrada';
+import type { CalculoAleatorio } from '../src/core/infraestructura/aleatorios';
 import { contornoImplantacion, sobreanchoMaximo } from '../src/core/infraestructura/implantacion';
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import type { SeccionInfraestructura } from '../src/core/infraestructura/modelo';
@@ -165,5 +166,63 @@ describe('contorno de implantación: saliente vertical y desplazamiento diagonal
     expect(delPunto(-1).map((q) => q.implantacion.h)).toEqual([1 - 0.1, 1 + 0.1]);
     expect(delPunto(1).map((q) => q.implantacion.h)).toEqual([1 + 0.1, 1 - 0.1]);
     expect(v).toHaveLength(11); // izquierda: 4 puntos, el duplicado y el del eje; derecha: 4 puntos y el duplicado
+  });
+});
+
+describe('desglose del desplazamiento de cada vértice', () => {
+  const aleatorioFijo: CalculoAleatorio = (punto) => ({ lateral: 0.01, arriba: punto.expuestoArriba ? 0.02 : 0, abajo: punto.expuestoAbajo ? 0.03 : 0 });
+  const cuasiestaticoFijo = (): { lateral: number; arriba: number } => ({ lateral: 0.004, arriba: 0.005 });
+  const entradaCurva = entradaDeSeccion(seccion(200, 500));
+  const vertices = contornoImplantacion(G1, entradaCurva, 0.03, aleatorioFijo, cuasiestaticoFijo);
+
+  it('en cada vértice, lo que suma cada dirección es lo que se movió el vértice, con signo', () => {
+    for (const v of vertices) {
+      const l = v.desglose.lateral;
+      const vert = v.desglose.vertical;
+      expect(v.implantacion.x - v.referencia.x).toBeCloseTo(l.sobreancho + l.saliente + l.cuasiestatico + l.aleatorio, 12);
+      expect(v.implantacion.h - v.referencia.h).toBeCloseTo(vert.saliente + vert.cuasiestatico + vert.aleatorio, 12);
+    }
+  });
+
+  it('el punto 4 de G1 (1,645; 3,25), a la derecha, que es el interior: sobreancho 0,015, saliente 50/200 − 0,185 = 0,065, qs y aleatorios, y hacia arriba el saliente 50/500 = 0,1', () => {
+    const d = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 3.25)!.desglose;
+    expect(d.lateral.sobreancho).toBeCloseTo(0.015, 12);
+    expect(d.lateral.saliente).toBeCloseTo(0.065, 12);
+    expect(d.lateral.cuasiestatico).toBeCloseTo(0.004, 12);
+    expect(d.lateral.aleatorio).toBeCloseTo(0.01, 12);
+    expect(d.vertical.saliente).toBeCloseTo(0.1, 12);
+    expect(d.vertical.cuasiestatico).toBeCloseTo(0.005, 12);
+    expect(d.vertical.aleatorio).toBeCloseTo(0.02, 12);
+  });
+
+  it('a la izquierda los términos laterales van con signo negativo (hacia fuera), y los verticales son los mismos', () => {
+    const der = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 3.25)!.desglose;
+    const izq = vertices.find((v) => v.referencia.x === -1.645 && v.referencia.h === 3.25)!.desglose;
+    expect(izq.lateral.sobreancho).toBeCloseTo(-0.015, 12);
+    expect(izq.lateral.cuasiestatico).toBeCloseTo(-0.004, 12);
+    expect(izq.lateral.aleatorio).toBeCloseTo(-0.01, 12);
+    expect(izq.vertical).toEqual(der.vertical);
+  });
+
+  it('un punto expuesto hacia abajo baja: sus términos verticales van con signo negativo, y los qs verticales no cuentan', () => {
+    const d = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 1.17)!.desglose;
+    expect(d.vertical.saliente).toBeCloseTo(-0.1, 12); // min(h_CR; 50/Rv) con h = 1,17
+    expect(d.vertical.cuasiestatico).toBe(0);
+    expect(d.vertical.aleatorio).toBeCloseTo(-0.03, 12);
+  });
+
+  it('los puntos del eje no tienen desglose lateral', () => {
+    const eje = vertices.find((v) => v.referencia.x === 0)!.desglose;
+    expect(Object.values(eje.lateral)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('sin efectos cuasiestáticos ni aleatorios, esos términos valen 0', () => {
+    const solo = contornoImplantacion(G1, entradaCurva, 0.03);
+    for (const v of solo) {
+      expect(v.desglose.lateral.cuasiestatico).toBeCloseTo(0, 12);
+      expect(v.desglose.lateral.aleatorio).toBeCloseTo(0, 12);
+      expect(v.desglose.vertical.cuasiestatico).toBeCloseTo(0, 12);
+      expect(v.desglose.vertical.aleatorio).toBeCloseTo(0, 12);
+    }
   });
 });

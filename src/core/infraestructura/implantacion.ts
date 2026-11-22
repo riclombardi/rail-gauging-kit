@@ -13,10 +13,21 @@ import type { EntradaCalculo, LadoInterior } from './entrada';
 import { SIN_INCREMENTOS, type CalculoAleatorio, type IncrementosAleatorios } from './aleatorios';
 import { SIN_CUASIESTATICOS, type CalculoCuasiestatico, type IncrementosCuasiestaticos } from './cuasiestaticos';
 
-/** Un vértice del contorno de referencia y el del contorno de implantación que sale de él (a la misma altura h). */
+/**
+ * De qué se compone el desplazamiento de un vértice, en metros y con signo (en el sentido del eje b o del eje h, de modo que cada dirección suma
+ * lo que se movió el vértice): lateral, el saliente debido al sobreancho de vía, el saliente por el radio, los efectos cuasiestáticos y los
+ * fenómenos aleatorios; vertical, lo mismo menos el sobreancho.
+ */
+export interface DesgloseDesplazamiento {
+  readonly lateral: { readonly sobreancho: number; readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
+  readonly vertical: { readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
+}
+
+/** Un vértice del contorno de referencia y el del contorno de implantación que sale de él (a la misma altura h), con el desglose de su desplazamiento. */
 export interface VerticeImplantacion {
   referencia: PuntoPlano;
   implantacion: PuntoPlano;
+  desglose: DesgloseDesplazamiento;
 }
 
 /**
@@ -43,25 +54,27 @@ function ladoDeCurva(lado: LadoInterior, interior: LadoInterior | null): Lado | 
   return lado === interior ? 'interior' : 'exterior';
 }
 
-/** Los salientes laterales por la curva en un lado del eje, sumados al saliente debido al sobreancho: lo que se aparta el punto del eje. */
-function desplazamientoLateral(reglas: ReglasEnPunto, lado: LadoInterior, entrada: EntradaCalculo, deSobreancho: number): number {
-  return salienteDelLado(reglas, lado, entrada.interior, entrada.radioHorizontal) + deSobreancho;
-}
-
 /**
  * Los vértices de implantación de un punto del contorno en uno de sus lados (`signo` +1 a la derecha, −1 a la izquierda), de abajo arriba:
  * el desplazado hacia abajo, si está expuesto hacia abajo, y el desplazado hacia arriba, si lo está hacia arriba. Un punto no expuesto
  * da un solo vértice, a su altura; uno expuesto por los dos lados da dos. Los puntos del eje (b = 0) no se apartan lateralmente.
  * A los salientes se suman los incrementos de los fenómenos aleatorios del punto (`aleatorios`) y sus efectos cuasiestáticos (`cuasiestaticos`).
  */
-function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: number, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios, cuasiestaticos: IncrementosCuasiestaticos): VerticeImplantacion[] {
+function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: { sobreancho: number; saliente: number }, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios, cuasiestaticos: IncrementosCuasiestaticos): VerticeImplantacion[] {
   const referencia: PuntoPlano = { x: reglas.b === 0 ? 0 : signo * reglas.b, h };
-  const x = referencia.x + (reglas.b === 0 ? 0 : signo * (lateral + aleatorios.lateral + cuasiestaticos.lateral));
-  const copias: PuntoPlano[] = [];
-  if (reglas.expuestoAbajo) copias.push({ x, h: h - reglas.vertical('inferior', entrada.radioVertical) - aleatorios.abajo });
-  if (reglas.expuestoArriba) copias.push({ x, h: h + reglas.vertical('superior', entrada.radioVertical) + aleatorios.arriba + cuasiestaticos.arriba });
-  if (copias.length === 0) copias.push({ x, h });
-  return copias.map((implantacion) => ({ referencia, implantacion }));
+  // los puntos del eje no se apartan lateralmente; en los demás, hacia fuera, con el signo del lado
+  const fuera = reglas.b === 0 ? 0 : signo;
+  const desgloseLateral = { sobreancho: fuera * lateral.sobreancho, saliente: fuera * lateral.saliente, cuasiestatico: fuera * cuasiestaticos.lateral, aleatorio: fuera * aleatorios.lateral };
+  const desplazamientoLateral = desgloseLateral.sobreancho + desgloseLateral.saliente + desgloseLateral.cuasiestatico + desgloseLateral.aleatorio;
+  const copias: DesgloseDesplazamiento['vertical'][] = [];
+  if (reglas.expuestoAbajo) copias.push({ saliente: -reglas.vertical('inferior', entrada.radioVertical), cuasiestatico: 0, aleatorio: -aleatorios.abajo });
+  if (reglas.expuestoArriba) copias.push({ saliente: reglas.vertical('superior', entrada.radioVertical), cuasiestatico: cuasiestaticos.arriba, aleatorio: aleatorios.arriba });
+  if (copias.length === 0) copias.push({ saliente: 0, cuasiestatico: 0, aleatorio: 0 });
+  return copias.map((vertical) => ({
+    referencia,
+    implantacion: { x: referencia.x + desplazamientoLateral, h: h + vertical.saliente + vertical.cuasiestatico + vertical.aleatorio },
+    desglose: { lateral: desgloseLateral, vertical },
+  }));
 }
 
 /**
@@ -74,7 +87,7 @@ export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCal
   const { lnom } = galibo.datos;
   const deSobreancho = salienteSobreancho(lnom + sobreancho, lnom); // (l − l_nom) / 2, con l = l_nom + sobreancho
   const puntos = reglasEnPuntos(galibo);
-  const lateral = (lado: LadoInterior, r: ReglasEnPunto) => (r.b === 0 ? 0 : desplazamientoLateral(r, lado, entrada, deSobreancho));
+  const lateral = (lado: LadoInterior, r: ReglasEnPunto) => ({ sobreancho: deSobreancho, saliente: salienteDelLado(r, lado, entrada.interior, entrada.radioHorizontal) });
   const aleatorios = (r: ReglasEnPunto, lado: LadoInterior) => (aleatorio ? aleatorio(r, galibo, ladoDeCurva(lado, entrada.interior)) : SIN_INCREMENTOS);
   const cuasiestaticos = (r: ReglasEnPunto, lado: LadoInterior) => (cuasiestatico ? cuasiestatico(r, galibo, lado) : SIN_CUASIESTATICOS);
   const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada, aleatorios(r, 'izquierda'), cuasiestaticos(r, 'izquierda')));

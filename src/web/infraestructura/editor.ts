@@ -275,8 +275,25 @@ export class EditorInfraestructura implements Seccion {
         ...fila(t('infraestructura.implantacion'), dato('impB'), dato('impH')),
         el('span', {}, 'Δ'), el('span', {}, `Δb = ${m(b(dato('impB')) - b(dato('refB')))}`), el('span', {}, `Δh = ${m(dato('impH') - dato('refH'))}`),
       ),
+      // de qué se compone cada desplazamiento, con signo y en el sentido de los ejes
+      el('div', { class: 'vertice-desglose' },
+        el('strong', {}, t('infraestructura.desglose.lateral')),
+        ...this.lineaDesglose(t('infraestructura.desglose.sobreancho'), dato('lSobreancho'), m, t('infraestructura.desglose.ayudaSobreancho')),
+        ...this.lineaDesglose(t('infraestructura.desglose.saliente'), dato('lSaliente'), m),
+        ...this.lineaDesglose(t('infraestructura.desglose.qs'), dato('lQs'), m),
+        ...this.lineaDesglose(t('infraestructura.desglose.aleatorios'), dato('lAlea'), m),
+        el('strong', {}, t('infraestructura.desglose.vertical')),
+        ...this.lineaDesglose(t('infraestructura.desglose.saliente'), dato('vSaliente'), m),
+        ...this.lineaDesglose(t('infraestructura.desglose.qs'), dato('vQs'), m),
+        ...this.lineaDesglose(t('infraestructura.desglose.aleatorios'), dato('vAlea'), m),
+      ),
     );
     this.lectura.hidden = false;
+  }
+
+  /** Una línea del desglose: el término y su valor, con el mismo formato que las coordenadas. */
+  private lineaDesglose(etiqueta: string, valor: number, formato: (v: number) => string, ayuda?: string): HTMLElement[] {
+    return [el('span', { class: 'termino', ...(ayuda ? { title: ayuda } : {}) }, etiqueta), el('span', { class: 'valor-termino' }, formato(valor))];
   }
 
   private ocultarVertice(): void {

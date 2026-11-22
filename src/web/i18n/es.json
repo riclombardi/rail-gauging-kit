@@ -467,7 +467,16 @@
       "angulo": "Ángulo"
     },
     "desplazamientoVia": "Desplazamiento lateral de la vía (T_voie)",
-    "obstaculosSolidarios": "Obstáculos de partes bajas solidarios a la vía"
+    "obstaculosSolidarios": "Obstáculos de partes bajas solidarios a la vía",
+    "desglose": {
+      "lateral": "Lateral (Δb)",
+      "vertical": "Vertical (Δh)",
+      "sobreancho": "Sobreancho",
+      "ayudaSobreancho": "Saliente debido al sobreancho de vía, (l − l_nom) / 2",
+      "saliente": "Saliente",
+      "qs": "qs",
+      "aleatorios": "Fenómenos aleatorios"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",

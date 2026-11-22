@@ -33,11 +33,11 @@ export interface EtiquetasInfraestructura extends EtiquetasDibujo {
 /**
  * Los vértices de un contorno de implantación y los de referencia de los que salen, como puntos sobre los que pasar el ratón. Cada
  * pareja es un grupo con su número (`data-vertice`), el mismo en los dos puntos, para resaltarlos juntos y dar sus coordenadas. Su
- * contenido (`data-ref-*`, `data-imp-*`) son los metros, con toda la precisión.
+ * contenido (`data-ref-*`, `data-imp-*`) y su desglose (`data-l-*` en lateral y `data-v-*` en vertical) son los metros, con toda la precisión.
  */
 function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: string, clase: ContornoDibujo['clase']): SVGGElement {
   const grupo = nodo('g', { class: `vertices vertices-${clase}` });
-  vertices.forEach(({ referencia, implantacion }, k) => {
+  vertices.forEach(({ referencia, implantacion, desglose }, k) => {
     if (!Number.isFinite(implantacion.x) || !Number.isFinite(implantacion.h)) return;
     const celda = nodo('g', {
       class: 'vertice-infra',
@@ -47,6 +47,13 @@ function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: str
       'data-imp-b': String(Math.abs(implantacion.x)),
       'data-imp-h': String(implantacion.h),
       'data-lado': referencia.x === 0 ? '' : referencia.x > 0 ? 'derecha' : 'izquierda',
+      'data-l-sobreancho': String(desglose.lateral.sobreancho),
+      'data-l-saliente': String(desglose.lateral.saliente),
+      'data-l-qs': String(desglose.lateral.cuasiestatico),
+      'data-l-alea': String(desglose.lateral.aleatorio),
+      'data-v-saliente': String(desglose.vertical.saliente),
+      'data-v-qs': String(desglose.vertical.cuasiestatico),
+      'data-v-alea': String(desglose.vertical.aleatorio),
     });
     celda.append(
       nodo('line', { x1: referencia.x, y1: -referencia.h, x2: implantacion.x, y2: -implantacion.h, class: 'desplazamiento' }),
