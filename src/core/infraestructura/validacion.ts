@@ -44,7 +44,10 @@ function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly Gali
   if (!COMBINACIONES.includes(p.combinacion_efectos)) problemas.push({ codigo: 'combinacion_desconocida', donde: {}, detalle: String(p.combinacion_efectos) });
   if (typeof p.pantografo !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'pantografo' } });
   if (!EXPRESIONES_OSCILACION.includes(p.expresion_oscilaciones)) problemas.push({ codigo: 'expresion_desconocida', donde: {}, detalle: String(p.expresion_oscilaciones) });
-  if (typeof p.desplazamiento_via !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'desplazamiento_via' } });
+  if (p.desplazamiento_via_manual !== null) {
+    if (typeof p.desplazamiento_via_manual !== 'number' || !Number.isFinite(p.desplazamiento_via_manual)) problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'desplazamiento_via' } });
+    else if (p.desplazamiento_via_manual < 0) problemas.push({ codigo: 'valor_negativo', donde: { campo: 'desplazamiento_via' } });
+  }
   if (typeof p.obstaculos_solidarios !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'obstaculos_solidarios' } });
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
   const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;

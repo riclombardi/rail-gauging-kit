@@ -437,7 +437,7 @@
       "radio_vertical": "el radio vertical",
       "sobreancho": "el sobreancho de vía",
       "pantografo": "el gálibo del pantógrafo",
-      "desplazamiento_via": "Desplazamiento lateral de la vía (T_voie)",
+      "desplazamiento_via": "el desplazamiento lateral de la vía (T_voie)",
       "obstaculos_solidarios": "Obstáculos de partes bajas solidarios a la vía"
     },
     "sobreancho": "Sobreancho de vía",
@@ -466,7 +466,7 @@
       "peralte": "Insuficiencia de peralte",
       "angulo": "Ángulo"
     },
-    "desplazamientoVia": "Desplazamiento lateral de la vía (T_voie)",
+    "desplazamientoVia": "Sobrescribir T_voie",
     "obstaculosSolidarios": "Obstáculos de partes bajas solidarios a la vía",
     "desglose": {
       "lateral": "Lateral (Δb)",
@@ -476,7 +476,9 @@
       "saliente": "Saliente",
       "qs": "qs",
       "aleatorios": "Fenómenos aleatorios"
-    }
+    },
+    "desplazamientoViaValor": "Valor de T_voie",
+    "desplazamientoViaAyuda": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía)."
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",
@@ -492,7 +494,8 @@
     "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm.",
     "combinacion_desconocida": "Esa combinación de efectos no existe.",
-    "expresion_desconocida": "Esa expresión de T_osc no existe."
+    "expresion_desconocida": "Esa expresión de T_osc no existe.",
+    "desplazamiento_negativo": "El desplazamiento lateral de la vía no puede ser negativo."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",

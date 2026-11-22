@@ -437,7 +437,7 @@
       "radio_vertical": "the vertical radius",
       "sobreancho": "the gauge widening",
       "pantografo": "the pantograph gauge",
-      "desplazamiento_via": "Lateral track displacement (T_voie)",
+      "desplazamiento_via": "the lateral track displacement (T_voie)",
       "obstaculos_solidarios": "Lower-part obstacles attached to the track"
     },
     "sobreancho": "Gauge widening",
@@ -466,7 +466,7 @@
       "peralte": "Cant deficiency",
       "angulo": "Angle"
     },
-    "desplazamientoVia": "Lateral track displacement (T_voie)",
+    "desplazamientoVia": "Override T_voie",
     "obstaculosSolidarios": "Lower-part obstacles attached to the track",
     "desglose": {
       "lateral": "Lateral (Δb)",
@@ -476,7 +476,9 @@
       "saliente": "Projection",
       "qs": "qs",
       "aleatorios": "Random phenomena"
-    }
+    },
+    "desplazamientoViaValor": "T_voie value",
+    "desplazamientoViaAyuda": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track)."
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",
@@ -492,7 +494,8 @@
     "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm.",
     "combinacion_desconocida": "That combination of effects does not exist.",
-    "expresion_desconocida": "That T_osc expression does not exist."
+    "expresion_desconocida": "That T_osc expression does not exist.",
+    "desplazamiento_negativo": "The lateral track displacement cannot be negative."
   },
   "problemasInfraestructura": {
     "metodo_desconocido": "The calculation method “{detalle}” does not exist.",

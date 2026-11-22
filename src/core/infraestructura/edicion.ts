@@ -27,6 +27,7 @@ export type CodigoEdicionInfraestructura =
   | 'metodo_desconocido'
   | 'combinacion_desconocida'
   | 'expresion_desconocida'
+  | 'desplazamiento_negativo'
   | 'galibo_inexistente'
   | 'galibo_no_compatible'
   | 'seccion_inexistente'
@@ -59,7 +60,7 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
   const p = corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via: true, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
+    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
     galibos,
   );
   return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
@@ -90,10 +91,11 @@ export function cambiarExpresionOscilaciones(p: ProyectoInfraestructura, expresi
   return { ...p, expresion_oscilaciones: expresion };
 }
 
-/** Elige si se tiene en cuenta el desplazamiento lateral de la vía (T_voie). */
-export function cambiarDesplazamientoVia(p: ProyectoInfraestructura, considerar: boolean): ProyectoInfraestructura {
-  if (typeof considerar !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
-  return { ...p, desplazamiento_via: considerar };
+/** Sustituye T_voie (mm) en todas las secciones por un valor del proyecto, o deja de sustituirlo (`null`). El valor es un número no negativo. */
+export function cambiarDesplazamientoVia(p: ProyectoInfraestructura, milimetros: number | null): ProyectoInfraestructura {
+  if (milimetros !== null && (typeof milimetros !== 'number' || !Number.isFinite(milimetros))) throw new ErrorEdicionInfraestructura('valor_no_valido');
+  if (milimetros !== null && milimetros < 0) throw new ErrorEdicionInfraestructura('desplazamiento_negativo');
+  return { ...p, desplazamiento_via_manual: milimetros };
 }
 
 /** Elige si los obstáculos de las partes bajas son solidarios a la vía. */

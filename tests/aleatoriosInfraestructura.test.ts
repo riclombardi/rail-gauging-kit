@@ -93,9 +93,31 @@ describe('combinación de los fenómenos aleatorios según el método', () => {
     expect(r.lateral).toBeCloseTo(1.2 * sumaCuadratica([lateral.osc, lateral.charge, lateral.susp]), 12);
   });
 
-  it('sin desplazamiento lateral de la vía (T_voie), ese término no cuenta', () => {
-    const r = calculo(proyecto((p) => cambiarDesplazamientoVia(p, false)))(P4(), G1, 'interior');
+  it('sustituyendo T_voie por 0, ese término no cuenta', () => {
+    const r = calculo(proyecto((p) => cambiarDesplazamientoVia(p, 0)))(P4(), G1, 'interior');
     expect(r.lateral).toBeCloseTo(lateral.osc + lateral.D + lateral.charge + lateral.susp, 12);
+  });
+
+  it('sustituyendo T_voie por 40 mm, se usa ese valor (en lugar del de los parámetros de vía, 25 mm) sea cual sea el tipo de vía: la diferencia con sustituirlo por 0 es siempre 0,04 m', () => {
+    for (const tipo of ['balasto_mal', 'balasto_bueno', 'sin_balasto']) {
+      const con = (mm: number) => proyecto((x) => ({ ...cambiarDesplazamientoVia(x, mm), secciones: [{ ...x.secciones[0]!, tipo_via: tipo }] }));
+      expect(calculo(con(40))(P4(), G1, 'interior').lateral - calculo(con(0))(P4(), G1, 'interior').lateral).toBeCloseTo(0.04, 12);
+    }
+  });
+
+  it('el valor sustituido entra en la suma cuadrática del límite y no cuenta en la verificación, como el T_voie de los parámetros', () => {
+    const p = proyecto((x) => cambiarMetodo(cambiarDesplazamientoVia(x, 40), 'limite'));
+    expect(calculo(p)(P4(), G1, 'interior').lateral).toBeCloseTo(1.2 * sumaCuadratica([lateral.osc, 0.04, lateral.D, lateral.charge, lateral.susp]), 12);
+    const v = proyecto((x) => cambiarMetodo(cambiarDesplazamientoVia(x, 40), 'verificacion'));
+    expect(calculo(v)(P4(), G1, 'interior').lateral).toBeCloseTo(1.2 * sumaCuadratica([lateral.osc, lateral.charge, lateral.susp]), 12);
+  });
+
+  it('si T_voie está sustituido, el grupo de parámetros de vía no tiene por qué darlo', () => {
+    const sinTvoie = { ...grupo, parametros: grupo.parametros.filter((q) => q.id !== 'T_voie') };
+    expect(resolverVia(sinTvoie, proyecto().secciones[0]!)).toEqual({ ok: false, parametro: 'T_voie' });
+    expect(resolverVia(sinTvoie, proyecto().secciones[0]!, true).ok).toBe(true);
+    const p = proyecto((x) => cambiarDesplazamientoVia(x, 40));
+    expect(configuracionAleatoria(p, sinTvoie, p.secciones[0]!).ok).toBe(true);
   });
 
   it('T_osc como ángulo: tan(T_osc_alfa) · (h − h_c0) en lugar de (s0 / L) · T_osc · (h − h_c0)', () => {
@@ -184,24 +206,35 @@ describe('contorno de implantación con fenómenos aleatorios', () => {
 describe('opciones del proyecto', () => {
   const nuevo = () => proyectoNuevo(galibos, [grupo.nombre], 'S');
 
-  it('un proyecto nuevo expresa T_osc como insuficiencia de peralte, tiene en cuenta T_voie y no tiene obstáculos solidarios', () => {
-    expect(nuevo()).toMatchObject({ expresion_oscilaciones: 'peralte', desplazamiento_via: true, obstaculos_solidarios: false });
+  it('un proyecto nuevo expresa T_osc como insuficiencia de peralte, no sustituye T_voie y no tiene obstáculos solidarios', () => {
+    expect(nuevo()).toMatchObject({ expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false });
   });
 
   it('se cambian, y lo que no es de la lista no vale', () => {
     expect(cambiarExpresionOscilaciones(nuevo(), 'angulo').expresion_oscilaciones).toBe('angulo');
-    expect(cambiarDesplazamientoVia(nuevo(), false).desplazamiento_via).toBe(false);
+    expect(cambiarDesplazamientoVia(nuevo(), 40).desplazamiento_via_manual).toBe(40);
+    expect(cambiarDesplazamientoVia(cambiarDesplazamientoVia(nuevo(), 40), null).desplazamiento_via_manual).toBeNull();
     expect(cambiarObstaculosSolidarios(nuevo(), true).obstaculos_solidarios).toBe(true);
     expect(() => cambiarExpresionOscilaciones(nuevo(), 'otra' as never)).toThrow(ErrorEdicionInfraestructura);
     expect(() => cambiarDesplazamientoVia(nuevo(), 'si' as never)).toThrow(ErrorEdicionInfraestructura);
+    expect(() => cambiarDesplazamientoVia(nuevo(), -1)).toThrow(ErrorEdicionInfraestructura);
+    expect(() => cambiarDesplazamientoVia(nuevo(), Number.NaN)).toThrow(ErrorEdicionInfraestructura);
     expect(() => cambiarObstaculosSolidarios(nuevo(), 1 as never)).toThrow(ErrorEdicionInfraestructura);
   });
 
   it('el fichero las guarda y las lee, y la validación señala valores que no son de la lista', () => {
-    const p = cambiarObstaculosSolidarios(cambiarDesplazamientoVia(cambiarExpresionOscilaciones(nuevo(), 'angulo'), false), true);
+    const p = cambiarObstaculosSolidarios(cambiarDesplazamientoVia(cambiarExpresionOscilaciones(nuevo(), 'angulo'), 25), true);
     expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
-    const mal = { ...p, expresion_oscilaciones: 'otra' as never, desplazamiento_via: 'no' as never };
+    const mal = { ...p, expresion_oscilaciones: 'otra' as never, desplazamiento_via_manual: 'no' as never };
     expect(problemasProyecto(mal, galibos, [grupo.nombre]).map((q) => q.codigo)).toEqual(['expresion_desconocida', 'valor_no_valido']);
+  });
+
+  it('la validación señala un T_voie sustituido que es negativo, y el fichero lo guarda con su valor o con null', () => {
+    const p = cambiarDesplazamientoVia(nuevo(), 40);
+    expect(problemasProyecto({ ...p, desplazamiento_via_manual: -5 }, galibos, [grupo.nombre]).map((q) => [q.codigo, q.donde.campo])).toEqual([['valor_negativo', 'desplazamiento_via']]);
+    expect(serializarProyecto(p)).toContain('"desplazamiento_via_manual": 40');
+    expect(serializarProyecto(nuevo())).toContain('"desplazamiento_via_manual": null');
+    expect(leerProyecto(serializarProyecto(nuevo()))).toEqual({ ok: true, proyecto: nuevo() });
   });
 
   it('el radio y el peralte de una sección pasan por la edición: un peralte negativo es válido', () => {

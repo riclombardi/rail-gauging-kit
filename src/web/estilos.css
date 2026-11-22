@@ -348,7 +348,10 @@ select[hidden] { display: none; }
 #sobreancho-infra { width: 80px; }
 #combinacion-infra { width: 170px; }
 #expresion-osc-infra { width: 235px; }
-#desplazamiento-via-infra, #solidarios-infra { width: 72px; }
+#solidarios-infra { width: 72px; }
+#desplazamiento-via-infra { width: 80px; }
+.etiqueta-casilla { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.campo-infra.de-referencia { color: var(--suave); font-style: italic; cursor: default; }
 .infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }
 .panel-infra { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 12px 14px; }
 .panel-infra h2 { margin: 0; font-size: 14px; }

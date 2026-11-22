@@ -84,7 +84,11 @@ export class EditorInfraestructura implements Seccion {
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
   private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
   private readonly expresionOscilaciones = this.selector('expresion-osc-infra', t('infraestructura.expresionOscilaciones'));
-  private readonly desplazamientoVia = this.selector('desplazamiento-via-infra', t('infraestructura.desplazamientoVia'));
+  /** T_voie: la casilla de sustituir el valor de los parámetros de vía y, al lado, la celda (mm), que sin marcar enseña el de la sección elegida. */
+  private readonly desplazamientoViaMarca = el('input', { type: 'checkbox', id: 'desplazamiento-via-marca-infra' });
+  private readonly desplazamientoViaValor = this.campo('desplazamiento-via-infra', t('infraestructura.desplazamientoViaValor'));
+  /** T_voie de los parámetros de vía para la sección elegida, en mm; null si no se conoce. */
+  private tvoieDeLosParametros: number | null = null;
   private readonly obstaculosSolidarios = this.selector('solidarios-infra', t('infraestructura.obstaculosSolidarios'));
   private readonly pantografo = this.selector('pantografo-infra', t('infraestructura.pantografo'));
   /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
@@ -143,7 +147,10 @@ export class EditorInfraestructura implements Seccion {
       this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
       this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
       this.fila('expresion-osc-infra', t('infraestructura.expresionOscilaciones'), this.expresionOscilaciones),
-      this.fila('desplazamiento-via-infra', t('infraestructura.desplazamientoVia'), this.desplazamientoVia),
+      el('div', { class: 'fila-infra' },
+        el('label', { class: 'etiqueta-casilla', title: t('infraestructura.desplazamientoViaAyuda') }, this.desplazamientoViaMarca, t('infraestructura.desplazamientoVia')),
+        this.desplazamientoViaValor,
+        el('span', { class: 'unidad-infra' }, 'mm')),
       this.fila('solidarios-infra', t('infraestructura.obstaculosSolidarios'), this.obstaculosSolidarios),
     );
     this.botonPlegar.append(el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')));
@@ -208,10 +215,8 @@ export class EditorInfraestructura implements Seccion {
     for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
     vaciar(this.pantografo);
     for (const v of ['no', 'si']) this.pantografo.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
-    for (const selector of [this.desplazamientoVia, this.obstaculosSolidarios]) {
-      vaciar(selector);
-      for (const v of ['no', 'si']) selector.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
-    }
+    vaciar(this.obstaculosSolidarios);
+    for (const v of ['no', 'si']) this.obstaculosSolidarios.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
     vaciar(this.expresionOscilaciones);
     for (const x of EXPRESIONES_OSCILACION) this.expresionOscilaciones.append(el('option', { value: x }, t(`infraestructura.expresiones.${x}`)));
     vaciar(this.combinacion);
@@ -230,7 +235,9 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
     alCambiar(this.pantografo, () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.value === 'si')));
     alCambiar(this.expresionOscilaciones, () => this.aplicar((p) => cambiarExpresionOscilaciones(p, this.expresionOscilaciones.value as ExpresionOscilacion)));
-    alCambiar(this.desplazamientoVia, () => this.aplicar((p) => cambiarDesplazamientoVia(p, this.desplazamientoVia.value === 'si')));
+    // al marcar la casilla, el valor de partida es el que se estaba viendo, el de los parámetros de vía; al desmarcarla, se descarta lo escrito
+    this.desplazamientoViaMarca.addEventListener('change', () => this.aplicar((p) => cambiarDesplazamientoVia(p, this.desplazamientoViaMarca.checked ? (this.tvoieDeLosParametros ?? 0) : null)), { signal });
+    alCambiar(this.desplazamientoViaValor, () => this.alEscribirDesplazamientoVia());
     alCambiar(this.obstaculosSolidarios, () => this.aplicar((p) => cambiarObstaculosSolidarios(p, this.obstaculosSolidarios.value === 'si')));
     alCambiar(this.combinacion, () => this.aplicar((p) => cambiarCombinacion(p, this.combinacion.value as Combinacion)));
     for (const boton of [this.botonPlegar, this.asaPlegar]) {
@@ -353,6 +360,16 @@ export class EditorInfraestructura implements Seccion {
     this.aplicar((p, c) => cambiarSobreancho(p, c, leido));
   }
 
+  private alEscribirDesplazamientoVia(): void {
+    const leido = leerNumero(this.desplazamientoViaValor.value);
+    if (leido === null || leido === 'invalido') {
+      this.avisar(t(leido === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.pintar();
+      return;
+    }
+    this.aplicar((p) => cambiarDesplazamientoVia(p, leido));
+  }
+
   private elegirSeccion(i: number): void {
     this.e.seccion = i;
     this.pintar();
@@ -396,7 +413,6 @@ export class EditorInfraestructura implements Seccion {
     this.combinacion.value = proyecto.combinacion_efectos;
     this.pantografo.value = proyecto.pantografo ? 'si' : 'no';
     this.expresionOscilaciones.value = proyecto.expresion_oscilaciones;
-    this.desplazamientoVia.value = proyecto.desplazamiento_via ? 'si' : 'no';
     this.obstaculosSolidarios.value = proyecto.obstaculos_solidarios ? 'si' : 'no';
     this.pintarPlegado();
     this.rellenar(this.galiboAltas, galibosDePartesAltas(galibos), proyecto.galibo_partes_altas);
@@ -417,8 +433,22 @@ export class EditorInfraestructura implements Seccion {
     const grupo = seccion ? this.fuentes.grupo(proyecto.grupo_parametros_via) : undefined;
     const via = seccion && grupo ? configuracionAleatoria(proyecto, grupo, seccion) : null;
     const sinParametro = via && !via.ok ? [t('problemasInfraestructura.parametro_via_sin_valor', { detalle: via.parametro })] : [];
+    this.pintarDesplazamientoVia(proyecto, via?.ok ? (via.configuracion.via.exterior.T_voie ?? null) : null);
     this.pintarProblemas(problemas, sinParametro);
     this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0 && sinParametro.length === 0, via?.ok ? via.configuracion : null);
+  }
+
+  /**
+   * T_voie: con la casilla marcada, la celda tiene el valor del proyecto, que se puede escribir; sin marcar, en gris y sin escribir, el de los parámetros de vía
+   * para la sección elegida (`delGrupo`, en metros), que cambia con su tipo de vía.
+   */
+  private pintarDesplazamientoVia(proyecto: ProyectoInfraestructura, delGrupo: number | null): void {
+    const manual = proyecto.desplazamiento_via_manual;
+    this.tvoieDeLosParametros = delGrupo === null ? null : Math.round(delGrupo * 1e9) / 1e6;
+    this.desplazamientoViaMarca.checked = manual !== null;
+    this.desplazamientoViaValor.readOnly = manual === null;
+    this.desplazamientoViaValor.classList.toggle('de-referencia', manual === null);
+    this.poner(this.desplazamientoViaValor, manual ?? this.tvoieDeLosParametros);
   }
 
   /** Pliega o despliega el cuadro del proyecto: plegado, solo se ven el método y los dos gálibos. */
@@ -453,7 +483,8 @@ export class EditorInfraestructura implements Seccion {
     if (this.problemas.hidden) return;
     const lineas = problemas.map((p) => {
       const donde = p.donde.seccion === undefined ? '' : `${this.e.proyecto.secciones[p.donde.seccion]?.nombre.trim() || p.donde.seccion + 1}: `;
-      return `${donde}${t(`problemasInfraestructura.${p.codigo}`, { detalle: p.detalle ?? '', campo: p.donde.campo ? t(`infraestructura.campos.${p.donde.campo}`) : '' })}`;
+      const texto = t(`problemasInfraestructura.${p.codigo}`, { detalle: p.detalle ?? '', campo: p.donde.campo ? t(`infraestructura.campos.${p.donde.campo}`) : '' });
+      return donde === '' ? texto.charAt(0).toUpperCase() + texto.slice(1) : `${donde}${texto}`;
     });
     this.problemas.append(el('h2', {}, t('problemas.titulo')), el('ul', {}, ...[...lineas, ...extra].map((l) => el('li', {}, l))));
   }

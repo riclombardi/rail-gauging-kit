@@ -96,7 +96,7 @@ describe('elección de los gálibos', () => {
 describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
-      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via: true, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion',
+      version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion',
       secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: 200, peralte: 0, insuficiencia_peralte: 0, radio_vertical: 2000 }],
     });
   });
@@ -299,7 +299,7 @@ describe('fichero de un proyecto', () => {
   });
 
   it('el fichero guarda solo datos del usuario, sin resultados', () => {
-    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'expresion_oscilaciones', 'desplazamiento_via', 'obstaculos_solidarios', 'combinacion_efectos', 'secciones']);
+    expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'expresion_oscilaciones', 'desplazamiento_via_manual', 'obstaculos_solidarios', 'combinacion_efectos', 'secciones']);
   });
 
   it('la doble extensión es .infra.json', () => {

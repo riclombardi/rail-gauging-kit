@@ -56,8 +56,11 @@ export interface ProyectoInfraestructura {
   pantografo: boolean;
   /** Cómo se da T_osc en los parámetros de vía: como insuficiencia de peralte (T_osc) o como ángulo de giro de la caja (T_osc_alfa). */
   expresion_oscilaciones: ExpresionOscilacion;
-  /** Si se tiene en cuenta el desplazamiento lateral de la vía (T_voie): no, si el diseño de vía no permite movimiento respecto a la estructura. */
-  desplazamiento_via: boolean;
+  /**
+   * Valor de T_voie (mm) que sustituye al de los parámetros de vía en todas las secciones, sea cual sea su tipo de vía, o `null` si no se sustituye.
+   * Es para estudios de situaciones específicas; un 0 equivale a no tener en cuenta el desplazamiento lateral de la vía.
+   */
+  desplazamiento_via_manual: number | null;
   /** Si los obstáculos de las partes bajas son solidarios a la vía (T_N,u(a)) o no (T_N,u(na)). En las partes altas no los hay. */
   obstaculos_solidarios: boolean;
   /** Cómo se combinan los efectos cuasiestáticos y los aleatorios. */

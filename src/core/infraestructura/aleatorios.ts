@@ -24,12 +24,15 @@ export interface ViaDeSeccion {
 
 export type ResolucionVia = { ok: true; via: ViaDeSeccion } | { ok: false; parametro: string };
 
-/** Los parámetros de vía de una sección, según su tipo de vía y su velocidad. Falla con el primer parámetro que no se resuelve. */
-export function resolverVia(grupo: GrupoParametrosVia, seccion: SeccionInfraestructura): ResolucionVia {
+/**
+ * Los parámetros de vía de una sección, según su tipo de vía y su velocidad. Falla con el primer parámetro que no se resuelve. Si el proyecto
+ * sustituye T_voie (`sustituyeTvoie`), el grupo no tiene por qué darlo.
+ */
+export function resolverVia(grupo: GrupoParametrosVia, seccion: SeccionInfraestructura, sustituyeTvoie = false): ResolucionVia {
   const consulta = prepararConsulta(grupo);
   const resolver = (lado: Lado) => consulta.resolverEscenario({ tipo_via: seccion.tipo_via, V: seccion.velocidad, lado }).valores;
   const via = { interior: resolver('interior'), exterior: resolver('exterior') };
-  const falta = PARAMETROS.find((p) => via.interior[p] === undefined || via.exterior[p] === undefined);
+  const falta = PARAMETROS.find((p) => !(sustituyeTvoie && p === 'T_voie') && (via.interior[p] === undefined || via.exterior[p] === undefined));
   return falta === undefined ? { ok: true, via } : { ok: false, parametro: falta };
 }
 
@@ -37,7 +40,8 @@ export function resolverVia(grupo: GrupoParametrosVia, seccion: SeccionInfraestr
 export interface ConfiguracionAleatoria {
   readonly metodo: Metodo;
   readonly expresionOscilacion: ExpresionOscilacion;
-  readonly considerarDesplazamientoVia: boolean;
+  /** T_voie en metros, si el proyecto lo sustituye en todas las secciones (sea cual sea su tipo de vía), o null si se toma de los parámetros de vía. */
+  readonly desplazamientoViaManual: number | null;
   readonly obstaculosSolidarios: boolean;
   /** Si el peralte de la sección es negativo (la caja inclinada hacia el exterior). */
   readonly peralteNegativo: boolean;
@@ -46,14 +50,14 @@ export interface ConfiguracionAleatoria {
 }
 
 export function configuracionAleatoria(p: ProyectoInfraestructura, grupo: GrupoParametrosVia, seccion: SeccionInfraestructura): { ok: true; configuracion: ConfiguracionAleatoria } | { ok: false; parametro: string } {
-  const via = resolverVia(grupo, seccion);
+  const via = resolverVia(grupo, seccion, p.desplazamiento_via_manual !== null);
   if (!via.ok) return via;
   return {
     ok: true,
     configuracion: {
       metodo: p.metodo,
       expresionOscilacion: p.expresion_oscilaciones,
-      considerarDesplazamientoVia: p.desplazamiento_via,
+      desplazamientoViaManual: p.desplazamiento_via_manual === null ? null : p.desplazamiento_via_manual / 1000,
       obstaculosSolidarios: p.obstaculos_solidarios,
       peralteNegativo: seccion.peralte < 0,
       via: via.via,
@@ -93,17 +97,16 @@ function clasePuntoK(punto: ReglasEnPunto, hc0: number): PuntoK {
 export function calculoAleatorio(c: ConfiguracionAleatoria): CalculoAleatorio {
   const parametroOscilacion = c.expresionOscilacion === 'peralte' ? 'T_osc' : 'T_osc_alfa';
   const oscilacion = { a: c.via.exterior[parametroOscilacion]!, i: c.via.interior[parametroOscilacion]! };
-  // un término de la vía no cuenta si el proyecto dice que la vía no se mueve respecto a la estructura
-  const cuenta = (t: Termino) => t.fenomeno !== 'T_voie' || c.considerarDesplazamientoVia;
 
   return (punto, galibo, lado) => {
     const caja = { L: galibo.datos.L, s0: punto.s0, hc0: galibo.datos.hc0 };
     const via = c.via[lado ?? 'exterior'];
     const clase = clasePuntoK(punto, caja.hc0);
-    const combinar = (direccion: DireccionK, terminos: readonly Termino[]) => COMBINACION[c.metodo](terminos.filter(cuenta), c.K[direccion][clase]);
+    const combinar = (direccion: DireccionK, terminos: readonly Termino[]) => COMBINACION[c.metodo](terminos, c.K[direccion][clase]);
     const lateral = punto.b === 0 ? 0 : combinar('lateral', fenomenosLaterales({
       h: punto.cota, caja, lado, expresionOscilacion: c.expresionOscilacion, oscilacion,
-      Tvoie: via.T_voie!, TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!,
+      // si el proyecto sustituye T_voie, su valor manda sobre el del tipo de vía
+      Tvoie: c.desplazamientoViaManual ?? via.T_voie!, TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!,
     }));
     const vertical = fenomenosVerticales({
       caja, lado, expuestoArriba: punto.expuestoArriba, expuestoAbajo: punto.expuestoAbajo, esPT: punto.esPT, b: Math.abs(punto.b),
