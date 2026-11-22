@@ -242,3 +242,36 @@ describe('opciones del proyecto', () => {
     expect(problemasProyecto(escribirNumero(p, 1, 'peralte', -60), galibos, [grupo.nombre])).toEqual([]);
   });
 });
+
+describe('detalle de los fenómenos aleatorios de un punto', () => {
+  const pt4 = () => calculo(proyecto())(P4(), G1, 'interior');
+
+  it('da los términos laterales con su valor, y su suma es el incremento lateral', () => {
+    const d = pt4().detalle!;
+    expect(d.lateral.map((t) => t.fenomeno)).toEqual(['T_osc', 'T_voie', 'T_D', 'T_charge', 'T_susp']);
+    expect(d.lateral.every((t) => t.cuenta)).toBe(true);
+    expect(d.lateral.reduce((total, t) => total + t.valor, 0)).toBeCloseTo(pt4().lateral, 12);
+  });
+
+  it('el nominal no usa K; el límite da la K de cada dirección para la clase del punto', () => {
+    expect(pt4().detalle!.K).toEqual({ lateral: null, vertical: null });
+    const l = calculo(proyecto((p) => cambiarMetodo(p, 'limite')))(P4(), G1, 'interior').detalle!;
+    expect(l.metodo).toBe('limite');
+    expect(l.K).toEqual({ lateral: 1.2, vertical: 1 }); // otros puntos con h > h_c0
+  });
+
+  it('en la verificación, los desplazamientos de la vía (T_voie y T_D) están en el detalle pero no cuentan', () => {
+    const d = calculo(proyecto((p) => cambiarMetodo(p, 'verificacion')))(P4(), G1, 'interior').detalle!;
+    expect(d.lateral.map((t) => [t.fenomeno, t.cuenta])).toEqual([['T_osc', true], ['T_voie', false], ['T_D', false], ['T_charge', true], ['T_susp', true]]);
+  });
+
+  it('los términos verticales son los de cada sentido: el PT sube con T_N,o, T_osc y T_D, y el punto 3 baja con T_N,u', () => {
+    const c = calculo(proyecto());
+    expect(c(PT(), G1, 'interior').detalle!.arriba.map((t) => t.fenomeno)).toEqual(['T_No', 'T_osc', 'T_D']);
+    expect(c(P3(), G1, 'interior').detalle!.abajo.map((t) => [t.fenomeno, t.valor])).toEqual([['T_Nu', T.Nu_na]]);
+  });
+
+  it('un punto del eje no tiene términos laterales', () => {
+    expect(calculo(proyecto())(puntos(G1)[7]!, G1, 'interior').detalle!.lateral).toEqual([]);
+  });
+});

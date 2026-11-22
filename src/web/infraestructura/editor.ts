@@ -31,7 +31,7 @@ import {
 } from '../../core/infraestructura/edicion';
 import { calculoAleatorio, configuracionAleatoria, type ConfiguracionAleatoria } from '../../core/infraestructura/aleatorios';
 import { calculoCuasiestatico } from '../../core/infraestructura/cuasiestaticos';
-import { contornoImplantacion } from '../../core/infraestructura/implantacion';
+import { contornoImplantacion, type VerticeImplantacion } from '../../core/infraestructura/implantacion';
 import type { GrupoParametrosVia } from '../../core/parametrosVia/modelo';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
@@ -82,6 +82,14 @@ export class EditorInfraestructura implements Seccion {
   private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
+  /** El detalle de un vértice, que se fija al hacer clic sobre él: los valores básicos y cada fenómeno aleatorio. */
+  private readonly detalle = el('section', { class: 'detalle-vertice', hidden: true, 'aria-live': 'polite' });
+  /** Los vértices de implantación del dibujo, por su identificador (`data-vertice`), con el nombre de su gálibo. */
+  private vertices = new Map<string, { vertice: VerticeImplantacion; galibo: string }>();
+  /** El vértice fijado, si lo hay. */
+  private fijado: string | null = null;
+  /** Dónde y sobre qué vértice empezó la pulsación del ratón, para distinguir un clic de un arrastre. */
+  private pulsacion: { id: string | null; x: number; y: number } | null = null;
   private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
   private readonly expresionOscilaciones = this.selector('expresion-osc-infra', t('infraestructura.expresionOscilaciones'));
   /** T_voie: la casilla de sustituir el valor de los parámetros de vía y, al lado, la celda (mm), que sin marcar enseña el de la sección elegida. */
@@ -189,7 +197,7 @@ export class EditorInfraestructura implements Seccion {
     this.contenedor.append(
       el('div', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.infraestructura'))),
       proyecto,
-      el('div', { class: 'infra' }, panel, this.dibujo.elemento),
+      el('div', { class: 'infra' }, el('div', { class: 'columna-infra' }, panel, this.detalle), this.dibujo.elemento),
     );
     this.dibujo.elemento.append(this.lectura);
     this.rellenarFijos();
@@ -269,6 +277,110 @@ export class EditorInfraestructura implements Seccion {
     marco.addEventListener('pointerout', (ev) => {
       if (vertice(ev)) this.ocultarVertice();
     }, { signal });
+    // Un clic sobre un vértice fija su detalle (otro clic sobre él, o fuera de los vértices, o Escape, lo suelta); arrastrar el dibujo no cuenta como clic.
+    marco.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || (ev.target as Element).closest('.controles-zoom')) return;
+      this.pulsacion = { id: vertice(ev)?.dataset.vertice ?? null, x: ev.clientX, y: ev.clientY };
+    }, { signal });
+    marco.addEventListener('pointerup', (ev) => {
+      const p = this.pulsacion;
+      this.pulsacion = null;
+      if (!p || Math.hypot(ev.clientX - p.x, ev.clientY - p.y) > 4) return;
+      this.fijar(p.id === this.fijado ? null : p.id);
+    }, { signal });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && this.fijado !== null) this.fijar(null);
+    }, { signal });
+  }
+
+  private fijar(id: string | null): void {
+    this.fijado = id;
+    this.aplicarFijado();
+  }
+
+  /** Marca en el dibujo el vértice fijado y pinta su detalle; si ya no existe (el contorno cambió), lo suelta. */
+  private aplicarFijado(): void {
+    this.dibujo.elemento.querySelectorAll('.vertice-infra.fijado').forEach((x) => x.classList.remove('fijado'));
+    const id = this.fijado;
+    const elemento = id === null ? null : this.dibujo.elemento.querySelector(`[data-vertice="${id}"]`);
+    const datos = id === null ? undefined : this.vertices.get(id);
+    if (!elemento || !datos) {
+      this.fijado = null;
+      this.detalle.hidden = true;
+      vaciar(this.detalle);
+      return;
+    }
+    elemento.classList.add('fijado');
+    this.pintarDetalle(datos.vertice, datos.galibo);
+  }
+
+  /**
+   * El detalle de un vértice: sus coordenadas, los valores básicos de los que salen las fórmulas (h, b, k_h, s₀, L, h_c0, D₀, I₀, D e I), el
+   * desglose lateral y el vertical y, de cada dirección, los términos de los fenómenos aleatorios con su combinación.
+   */
+  private pintarDetalle(v: VerticeImplantacion, galibo: string): void {
+    const sep = separadorDecimal();
+    const m = (x: number) => formatearNumero(x, 4, sep);
+    const d = v.desglose;
+    const lado = v.referencia.x === 0 ? '' : ` (${t(`infraestructura.lado.${v.referencia.x > 0 ? 'derecha' : 'izquierda'}`)})`;
+    const rejilla = (filas: readonly (readonly [string, string, string?, string?])[]) => el('div', { class: 'detalle-rejilla' },
+      ...filas.flatMap(([etiqueta, valor, ayuda, clase]) => [el('span', { class: `termino ${clase ?? ''}`.trim(), ...(ayuda ? { title: ayuda } : {}) }, etiqueta), el('span', { class: `valor-termino ${clase ?? ''}`.trim() }, valor)]));
+    const titulo = (texto: string) => el('h3', {}, texto);
+    const nombres = (clave: string) => t(`infraestructura.detalle.${clave}`);
+    const datos = d.datos;
+    const exceso = nombres('datos.D');
+    const filasDatos: (readonly [string, string, string])[] = [
+      ['h_CR', m(datos.h), nombres('datos.h')], ['b', m(datos.b), nombres('datos.b')], ['k_h', datos.kh === null ? '—' : m(datos.kh), nombres('datos.kh')],
+      ['s₀', m(datos.s0), nombres('datos.s0')], ['L', m(datos.L), nombres('datos.L')], ['h_c0', m(datos.hc0), nombres('datos.hc0')],
+      ['D₀', m(datos.D0), nombres('datos.D0')], ['I₀', m(datos.I0), nombres('datos.I0')], ['D', m(datos.D), exceso], ['I', m(datos.I), nombres('datos.I')],
+    ];
+    /** Los términos de los fenómenos aleatorios de una dirección, con su combinación y el total. */
+    const aleatorios = (direccion: 'lateral' | 'vertical', total: number) => {
+      const a = d.aleatorios;
+      if (!a) return [el('p', { class: 'nota-detalle' }, nombres('sinAleatorios'))];
+      const simbolo = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
+      const K = a.K[direccion];
+      return [
+        rejilla([
+          ...a[direccion].map((x) => [simbolo(x.fenomeno), `${m(x.valor)}${x.cuenta ? '' : ` ${nombres('noCuenta')}`}`, nombres(`fenomenos.${x.fenomeno}`), x.cuenta ? '' : 'no-cuenta'] as const),
+          [nombres('total'), m(total)] as const,
+        ]),
+        el('p', { class: 'nota-detalle' }, nombres(`combinacion.${a.metodo}`).replace('{K}', K === null ? '' : numero(K))),
+      ];
+    };
+    const sentido = d.aleatorios?.sentido ?? null;
+    vaciar(this.detalle);
+    this.detalle.append(
+      el('div', { class: 'cabecera-detalle' },
+        el('strong', {}, `${galibo} · ${t('infraestructura.vertice')}${lado}`),
+        el('button', { type: 'button', class: 'cerrar-detalle', title: nombres('cerrar'), 'aria-label': nombres('cerrar') }, '×')),
+      rejilla([
+        [t('infraestructura.referencia'), `b = ${m(v.referencia.x)} · h = ${m(v.referencia.h)}`],
+        [t('infraestructura.implantacion'), `b = ${m(v.implantacion.x)} · h = ${m(v.implantacion.h)}`],
+        ['Δ', `Δb = ${m(v.implantacion.x - v.referencia.x)} · Δh = ${m(v.implantacion.h - v.referencia.h)}`],
+      ]),
+      titulo(nombres('datos.titulo')),
+      rejilla(filasDatos),
+      titulo(t('infraestructura.desglose.lateral')),
+      rejilla([
+        [t('infraestructura.desglose.sobreancho'), m(d.lateral.sobreancho), t('infraestructura.desglose.ayudaSobreancho')],
+        [t('infraestructura.desglose.saliente'), m(d.lateral.saliente)],
+        [t('infraestructura.desglose.qs'), m(d.lateral.cuasiestatico)],
+        [t('infraestructura.desglose.aleatorios'), m(d.lateral.aleatorio)],
+      ]),
+      el('h4', {}, nombres('aleatoriosLateral')),
+      ...aleatorios('lateral', d.lateral.aleatorio),
+      titulo(`${t('infraestructura.desglose.vertical')}${sentido === null ? '' : ` · ${nombres(`sentido.${sentido}`)}`}`),
+      rejilla([
+        [t('infraestructura.desglose.saliente'), m(d.vertical.saliente)],
+        [t('infraestructura.desglose.qs'), m(d.vertical.cuasiestatico)],
+        [t('infraestructura.desglose.aleatorios'), m(d.vertical.aleatorio)],
+      ]),
+      el('h4', {}, nombres('aleatoriosVertical')),
+      ...aleatorios('vertical', d.vertical.aleatorio),
+    );
+    this.detalle.querySelector('.cerrar-detalle')?.addEventListener('click', () => this.fijar(null));
+    this.detalle.hidden = false;
   }
 
   private mostrarVertice(v: SVGGElement): void {
@@ -510,13 +622,17 @@ export class EditorInfraestructura implements Seccion {
       // los efectos cuasiestáticos se suman cuando no hay combinación de efectos cuasiestáticos y aleatorios
       const cuasiestatico = proyecto.combinacion_efectos === 'sin_combinacion' ? calculoCuasiestatico(entrada) : undefined;
       const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000, aleatorios ? calculoAleatorio(aleatorios) : undefined, cuasiestatico);
-      return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices }];
+      return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices, galibo: g.nombre }];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];
     const interior = entrada?.interior ?? null;
+    // los vértices por su identificador, el mismo que lleva cada uno en el dibujo (`${posición del contorno}-${posición del vértice}`)
+    this.vertices = new Map();
+    contornos.forEach((c, i) => c.vertices?.forEach((v, k) => this.vertices.set(`${i}-${k}`, { vertice: v, galibo: c.galibo ?? '' })));
     this.dibujo.pintar((vista) => dibujarInfraestructura(contornos, interior, vista, {
       titulo: t('infraestructura.dibujo'), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH'),
       interior: t('infraestructura.interior'), exterior: t('infraestructura.exterior'),
     }));
+    this.aplicarFijado();
   }
 }

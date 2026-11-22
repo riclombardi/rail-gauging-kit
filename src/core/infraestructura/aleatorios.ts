@@ -69,18 +69,40 @@ export function configuracionAleatoria(p: ProyectoInfraestructura, grupo: GrupoP
 const suma = (terminos: readonly Termino[]): number => terminos.reduce((total, t) => total + t.valor, 0);
 const sumaCuadratica = (terminos: readonly Termino[]): number => Math.sqrt(terminos.reduce((total, t) => total + t.valor * t.valor, 0));
 
-/** Cómo se combinan los incrementos de una dirección en cada método de cálculo, con el coeficiente de seguridad K de esa dirección y de ese punto. */
+/** Qué términos entran en la combinación de cada método: todos, salvo en la verificación, que no tiene en cuenta los desplazamientos de la vía. */
+const CUENTA: Readonly<Record<Metodo, (t: Termino) => boolean>> = {
+  nominal: () => true,
+  limite: () => true,
+  verificacion: (t) => !t.deVia,
+};
+
+/** Cómo se combinan los términos que cuentan de una dirección en cada método, con el coeficiente de seguridad K de esa dirección y de ese punto. */
 const COMBINACION: Readonly<Record<Metodo, (terminos: readonly Termino[], K: number) => number>> = {
   nominal: (terminos) => suma(terminos),
   limite: (terminos, K) => K * sumaCuadratica(terminos),
-  verificacion: (terminos, K) => K * sumaCuadratica(terminos.filter((t) => !t.deVia)),
+  verificacion: (terminos, K) => K * sumaCuadratica(terminos),
 };
 
-/** Los incrementos aleatorios de un punto: el lateral (hacia fuera, a cada lado) y el vertical hacia arriba y hacia abajo, en metros. */
+/** Un término con la marca de si cuenta en la combinación del método (en la verificación, los desplazamientos de la vía no cuentan). */
+export interface TerminoContado extends Termino {
+  readonly cuenta: boolean;
+}
+
+/** De qué sale el incremento aleatorio de un punto: el método, K en cada dirección (null en el nominal, que no lo usa) y los términos de cada dirección. */
+export interface DetalleAleatorio {
+  readonly metodo: Metodo;
+  readonly K: { readonly lateral: number | null; readonly vertical: number | null };
+  readonly lateral: readonly TerminoContado[];
+  readonly arriba: readonly TerminoContado[];
+  readonly abajo: readonly TerminoContado[];
+}
+
+/** Los incrementos aleatorios de un punto: el lateral (hacia fuera, a cada lado) y el vertical hacia arriba y hacia abajo, en metros, con su detalle si lo hay. */
 export interface IncrementosAleatorios {
   readonly lateral: number;
   readonly arriba: number;
   readonly abajo: number;
+  readonly detalle?: DetalleAleatorio;
 }
 
 export const SIN_INCREMENTOS: IncrementosAleatorios = { lateral: 0, arriba: 0, abajo: 0 };
@@ -102,8 +124,10 @@ export function calculoAleatorio(c: ConfiguracionAleatoria): CalculoAleatorio {
     const caja = { L: galibo.datos.L, s0: punto.s0, hc0: galibo.datos.hc0 };
     const via = c.via[lado ?? 'exterior'];
     const clase = clasePuntoK(punto, caja.hc0);
-    const combinar = (direccion: DireccionK, terminos: readonly Termino[]) => COMBINACION[c.metodo](terminos, c.K[direccion][clase]);
-    const lateral = punto.b === 0 ? 0 : combinar('lateral', fenomenosLaterales({
+    const K = (direccion: DireccionK) => c.K[direccion][clase];
+    const contados = (terminos: readonly Termino[]): TerminoContado[] => terminos.map((t) => ({ ...t, cuenta: CUENTA[c.metodo](t) }));
+    const combinar = (direccion: DireccionK, terminos: readonly TerminoContado[]) => COMBINACION[c.metodo](terminos.filter((t) => t.cuenta), K(direccion));
+    const terminosLaterales = punto.b === 0 ? [] : contados(fenomenosLaterales({
       h: punto.cota, caja, lado, expresionOscilacion: c.expresionOscilacion, oscilacion,
       // si el proyecto sustituye T_voie, su valor manda sobre el del tipo de vía
       Tvoie: c.desplazamientoViaManual ?? via.T_voie!, TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!,
@@ -115,6 +139,13 @@ export function calculoAleatorio(c: ConfiguracionAleatoria): CalculoAleatorio {
       // los obstáculos solidarios a la vía solo los hay en las partes bajas
       TNu: galibo.tipo === 'partes_bajas' && c.obstaculosSolidarios ? via.T_Nu_a! : via.T_Nu_na!,
     });
-    return { lateral, arriba: combinar('vertical', vertical.arriba), abajo: combinar('vertical', vertical.abajo) };
+    const arriba = contados(vertical.arriba);
+    const abajo = contados(vertical.abajo);
+    return {
+      lateral: combinar('lateral', terminosLaterales),
+      arriba: combinar('vertical', arriba),
+      abajo: combinar('vertical', abajo),
+      detalle: { metodo: c.metodo, K: c.metodo === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: terminosLaterales, arriba, abajo },
+    };
   };
 }

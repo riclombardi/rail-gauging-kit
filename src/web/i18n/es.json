@@ -478,7 +478,46 @@
       "aleatorios": "Fenómenos aleatorios"
     },
     "desplazamientoViaValor": "Valor de T_voie",
-    "desplazamientoViaAyuda": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía)."
+    "desplazamientoViaAyuda": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía).",
+    "detalle": {
+      "cerrar": "Cerrar el detalle",
+      "total": "Total",
+      "noCuenta": "(no cuenta)",
+      "sinAleatorios": "Sin fenómenos aleatorios: los parámetros de vía no se resuelven.",
+      "datos": {
+        "titulo": "Valores básicos",
+        "h": "Altura del punto, h_CR",
+        "b": "Coordenada lateral del punto",
+        "kh": "k_h a esa altura (— si el gálibo no tiene tabla)",
+        "s0": "s₀, flexibilidad de la suspensión, a esa altura",
+        "L": "L, ancho de referencia de la caja",
+        "hc0": "h_c0, altura del centro de balanceo",
+        "D0": "D₀, valor de referencia del exceso de peralte",
+        "I0": "I₀, valor de referencia de la insuficiencia de peralte",
+        "D": "D, exceso de peralte con el vehículo parado: el peralte en valor absoluto",
+        "I": "I, insuficiencia de peralte a la máxima velocidad"
+      },
+      "sentido": {
+        "arriba": "hacia arriba",
+        "abajo": "hacia abajo"
+      },
+      "combinacion": {
+        "nominal": "Combinación nominal: suma aritmética de los términos.",
+        "limite": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
+        "verificacion": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
+      },
+      "fenomenos": {
+        "T_osc": "Oscilaciones por irregularidades de la vía",
+        "T_voie": "Desplazamiento lateral de la vía",
+        "T_D": "Desviación del peralte (efecto geométrico y de la suspensión)",
+        "T_charge": "Disimetría por el reparto de cargas",
+        "T_susp": "Disimetría por el reglaje de las suspensiones",
+        "T_No": "Desplazamiento vertical de la vía, hacia arriba",
+        "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
+      },
+      "aleatoriosLateral": "Fenómenos aleatorios, lateral",
+      "aleatoriosVertical": "Fenómenos aleatorios, vertical"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",

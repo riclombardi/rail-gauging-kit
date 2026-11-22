@@ -226,3 +226,40 @@ describe('desglose del desplazamiento de cada vértice', () => {
     }
   });
 });
+
+describe('valores básicos y detalle de los vértices', () => {
+  const entradaCurva = entradaDeSeccion({ ...seccion(200, 500), peralte: 100, insuficiencia_peralte: 80 });
+  const fijo: CalculoAleatorio = () => ({ lateral: 0.01, arriba: 0.02, abajo: 0.03, detalle: { metodo: 'nominal', K: { lateral: null, vertical: null }, lateral: [{ fenomeno: 'T_osc', valor: 0.01, deVia: false, cuenta: true }], arriba: [{ fenomeno: 'T_No', valor: 0.02, deVia: true, cuenta: true }], abajo: [{ fenomeno: 'T_Nu', valor: 0.03, deVia: true, cuenta: true }] } });
+  const vertices = contornoImplantacion(G1, entradaCurva, 0.03, fijo);
+
+  it('cada vértice lleva h, b, k_h, s0, L, h_c0, D0 e I0 del gálibo y D (el peralte en valor absoluto) e I (la insuficiencia) de la sección, en metros', () => {
+    const d = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 3.25)!.desglose.datos;
+    expect(d).toEqual({ h: 3.25, b: 1.645, kh: null, s0: 0.4, L: 1.5, hc0: 0.5, D0: 0.05, I0: 0.05, D: 0.1, I: 0.08 });
+  });
+
+  it('el peralte entra en valor absoluto', () => {
+    const e = entradaDeSeccion({ ...seccion(200, 500), peralte: -100, insuficiencia_peralte: 80 });
+    expect(contornoImplantacion(G1, e, 0)[0]!.desglose.datos.D).toBeCloseTo(0.1, 12);
+  });
+
+  it('en GA, k_h y s0 son los de la altura del punto', () => {
+    const ga = galibo('partes_altas', 'GA');
+    const v = contornoImplantacion(ga, entradaCurva, 0).find((q) => q.referencia.x === 1.36 && q.referencia.h === 3.88)!;
+    expect(v.desglose.datos.kh).toBeCloseTo(1, 12);
+    expect(v.desglose.datos.s0).toBeCloseTo(0.3, 12);
+  });
+
+  it('el vértice lleva los términos aleatorios laterales y los verticales del sentido en que se desplaza', () => {
+    const arriba = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 3.25)!.desglose.aleatorios!;
+    expect(arriba.sentido).toBe('arriba');
+    expect(arriba.vertical.map((t) => t.fenomeno)).toEqual(['T_No']);
+    expect(arriba.lateral.map((t) => t.fenomeno)).toEqual(['T_osc']);
+    const abajo = vertices.find((v) => v.referencia.x === 1.645 && v.referencia.h === 1.17)!.desglose.aleatorios!;
+    expect(abajo.sentido).toBe('abajo');
+    expect(abajo.vertical.map((t) => t.fenomeno)).toEqual(['T_Nu']);
+  });
+
+  it('sin cálculo de fenómenos aleatorios no hay detalle', () => {
+    expect(contornoImplantacion(G1, entradaCurva, 0)[0]!.desglose.aleatorios).toBeNull();
+  });
+});

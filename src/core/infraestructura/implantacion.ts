@@ -10,7 +10,7 @@ import type { GaliboResuelto } from '../galibos/resuelto';
 import { reglasEnPuntos, type ReglasEnPunto } from '../galibos/reglasEnPuntos';
 import type { Lado } from '../fenomenosAleatorios/modelo';
 import type { EntradaCalculo, LadoInterior } from './entrada';
-import { SIN_INCREMENTOS, type CalculoAleatorio, type IncrementosAleatorios } from './aleatorios';
+import { SIN_INCREMENTOS, type CalculoAleatorio, type DetalleAleatorio, type IncrementosAleatorios, type TerminoContado } from './aleatorios';
 import { SIN_CUASIESTATICOS, type CalculoCuasiestatico, type IncrementosCuasiestaticos } from './cuasiestaticos';
 
 /**
@@ -21,6 +21,35 @@ import { SIN_CUASIESTATICOS, type CalculoCuasiestatico, type IncrementosCuasiest
 export interface DesgloseDesplazamiento {
   readonly lateral: { readonly sobreancho: number; readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
   readonly vertical: { readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
+  /** Los valores de los que salen las fórmulas en ese vértice. */
+  readonly datos: DatosDelVertice;
+  /** De qué términos sale el incremento aleatorio de cada dirección (en vertical, los del sentido en que se desplaza el vértice); null si no se calculan. */
+  readonly aleatorios: DetalleAleatorioDelVertice | null;
+}
+
+/** Los valores básicos en un vértice, en metros: la altura h_CR y la coordenada b del punto, k_h (null si el gálibo no tiene tabla), s₀, L, h_c0, D₀, I₀ del gálibo, y D e I de la sección. */
+export interface DatosDelVertice {
+  readonly h: number;
+  readonly b: number;
+  readonly kh: number | null;
+  readonly s0: number;
+  readonly L: number;
+  readonly hc0: number;
+  readonly D0: number;
+  readonly I0: number;
+  /** Exceso de peralte, el valor absoluto del peralte (vehículo parado). */
+  readonly D: number;
+  /** Insuficiencia de peralte (a la máxima velocidad). */
+  readonly I: number;
+}
+
+export interface DetalleAleatorioDelVertice {
+  readonly metodo: DetalleAleatorio['metodo'];
+  readonly K: DetalleAleatorio['K'];
+  readonly lateral: readonly TerminoContado[];
+  /** Los términos verticales del sentido en que se desplaza este vértice (hacia arriba o hacia abajo); vacío si no se desplaza verticalmente. */
+  readonly vertical: readonly TerminoContado[];
+  readonly sentido: 'arriba' | 'abajo' | null;
 }
 
 /** Un vértice del contorno de referencia y el del contorno de implantación que sale de él (a la misma altura h), con el desglose de su desplazamiento. */
@@ -60,20 +89,30 @@ function ladoDeCurva(lado: LadoInterior, interior: LadoInterior | null): Lado | 
  * da un solo vértice, a su altura; uno expuesto por los dos lados da dos. Los puntos del eje (b = 0) no se apartan lateralmente.
  * A los salientes se suman los incrementos de los fenómenos aleatorios del punto (`aleatorios`) y sus efectos cuasiestáticos (`cuasiestaticos`).
  */
-function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: { sobreancho: number; saliente: number }, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios, cuasiestaticos: IncrementosCuasiestaticos): VerticeImplantacion[] {
+function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: { sobreancho: number; saliente: number }, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios, cuasiestaticos: IncrementosCuasiestaticos, galibo: GaliboResuelto): VerticeImplantacion[] {
   const referencia: PuntoPlano = { x: reglas.b === 0 ? 0 : signo * reglas.b, h };
   // los puntos del eje no se apartan lateralmente; en los demás, hacia fuera, con el signo del lado
   const fuera = reglas.b === 0 ? 0 : signo;
   const desgloseLateral = { sobreancho: fuera * lateral.sobreancho, saliente: fuera * lateral.saliente, cuasiestatico: fuera * cuasiestaticos.lateral, aleatorio: fuera * aleatorios.lateral };
   const desplazamientoLateral = desgloseLateral.sobreancho + desgloseLateral.saliente + desgloseLateral.cuasiestatico + desgloseLateral.aleatorio;
-  const copias: DesgloseDesplazamiento['vertical'][] = [];
-  if (reglas.expuestoAbajo) copias.push({ saliente: -reglas.vertical('inferior', entrada.radioVertical), cuasiestatico: 0, aleatorio: -aleatorios.abajo });
-  if (reglas.expuestoArriba) copias.push({ saliente: reglas.vertical('superior', entrada.radioVertical), cuasiestatico: cuasiestaticos.arriba, aleatorio: aleatorios.arriba });
-  if (copias.length === 0) copias.push({ saliente: 0, cuasiestatico: 0, aleatorio: 0 });
-  return copias.map((vertical) => ({
+  const copias: { vertical: DesgloseDesplazamiento['vertical']; sentido: 'arriba' | 'abajo' | null }[] = [];
+  if (reglas.expuestoAbajo) copias.push({ vertical: { saliente: -reglas.vertical('inferior', entrada.radioVertical), cuasiestatico: 0, aleatorio: -aleatorios.abajo }, sentido: 'abajo' });
+  if (reglas.expuestoArriba) copias.push({ vertical: { saliente: reglas.vertical('superior', entrada.radioVertical), cuasiestatico: cuasiestaticos.arriba, aleatorio: aleatorios.arriba }, sentido: 'arriba' });
+  if (copias.length === 0) copias.push({ vertical: { saliente: 0, cuasiestatico: 0, aleatorio: 0 }, sentido: null });
+  const datos: DatosDelVertice = {
+    h, b: Math.abs(reglas.b), kh: reglas.kh, s0: reglas.s0, L: galibo.datos.L, hc0: galibo.datos.hc0, D0: galibo.datos.D0, I0: galibo.datos.I0,
+    D: Math.abs(entrada.peralte) / 1000, I: entrada.insuficienciaPeralte / 1000,
+  };
+  const detalle = aleatorios.detalle;
+  return copias.map(({ vertical, sentido }) => ({
     referencia,
     implantacion: { x: referencia.x + desplazamientoLateral, h: h + vertical.saliente + vertical.cuasiestatico + vertical.aleatorio },
-    desglose: { lateral: desgloseLateral, vertical },
+    desglose: {
+      lateral: desgloseLateral,
+      vertical,
+      datos,
+      aleatorios: detalle ? { metodo: detalle.metodo, K: detalle.K, lateral: detalle.lateral, vertical: sentido === null ? [] : detalle[sentido], sentido } : null,
+    },
   }));
 }
 
@@ -90,9 +129,9 @@ export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCal
   const lateral = (lado: LadoInterior, r: ReglasEnPunto) => ({ sobreancho: deSobreancho, saliente: salienteDelLado(r, lado, entrada.interior, entrada.radioHorizontal) });
   const aleatorios = (r: ReglasEnPunto, lado: LadoInterior) => (aleatorio ? aleatorio(r, galibo, ladoDeCurva(lado, entrada.interior)) : SIN_INCREMENTOS);
   const cuasiestaticos = (r: ReglasEnPunto, lado: LadoInterior) => (cuasiestatico ? cuasiestatico(r, galibo, lado) : SIN_CUASIESTATICOS);
-  const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada, aleatorios(r, 'izquierda'), cuasiestaticos(r, 'izquierda')));
+  const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada, aleatorios(r, 'izquierda'), cuasiestaticos(r, 'izquierda'), galibo));
   // el punto del eje, si lo hay, es el último y no se repite al bajar por la derecha
   const sinEje = puntos.at(-1)?.b === 0 ? puntos.slice(0, -1) : puntos;
-  const derecha = [...sinEje].reverse().flatMap((r) => verticesDelPunto(r, r.cota, 1, lateral('derecha', r), entrada, aleatorios(r, 'derecha'), cuasiestaticos(r, 'derecha')).reverse());
+  const derecha = [...sinEje].reverse().flatMap((r) => verticesDelPunto(r, r.cota, 1, lateral('derecha', r), entrada, aleatorios(r, 'derecha'), cuasiestaticos(r, 'derecha'), galibo).reverse());
   return [...izquierda, ...derecha];
 }

@@ -478,7 +478,46 @@
       "aleatorios": "Random phenomena"
     },
     "desplazamientoViaValor": "T_voie value",
-    "desplazamientoViaAyuda": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track)."
+    "desplazamientoViaAyuda": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track).",
+    "detalle": {
+      "cerrar": "Close the detail",
+      "total": "Total",
+      "noCuenta": "(not counted)",
+      "sinAleatorios": "No random phenomena: the track parameters cannot be resolved.",
+      "datos": {
+        "titulo": "Basic values",
+        "h": "Height of the point, h_CR",
+        "b": "Lateral coordinate of the point",
+        "kh": "k_h at that height (— if the gauge has no table)",
+        "s0": "s₀, suspension flexibility, at that height",
+        "L": "L, reference width of the body",
+        "hc0": "h_c0, height of the roll centre",
+        "D0": "D₀, reference value of the cant excess",
+        "I0": "I₀, reference value of the cant deficiency",
+        "D": "D, cant excess with the vehicle stopped: the absolute value of the cant",
+        "I": "I, cant deficiency at maximum speed"
+      },
+      "sentido": {
+        "arriba": "upwards",
+        "abajo": "downwards"
+      },
+      "combinacion": {
+        "nominal": "Nominal combination: arithmetic sum of the terms.",
+        "limite": "Limit combination: quadratic sum multiplied by K = {K}.",
+        "verificacion": "Verification combination: quadratic sum times K = {K}, without the track displacements."
+      },
+      "fenomenos": {
+        "T_osc": "Vehicle oscillations due to track irregularities",
+        "T_voie": "Lateral track displacement",
+        "T_D": "Cross level variation (geometrical and suspension effects)",
+        "T_charge": "Loading dissymmetry",
+        "T_susp": "Suspension adjustment dissymmetry",
+        "T_No": "Vertical track displacement, upward",
+        "T_Nu": "Vertical track displacement, downward"
+      },
+      "aleatoriosLateral": "Random phenomena, lateral",
+      "aleatoriosVertical": "Random phenomena, vertical"
+    }
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",

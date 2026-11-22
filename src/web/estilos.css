@@ -366,6 +366,18 @@ select[hidden] { display: none; }
 .campo-infra::placeholder { color: var(--suave); }
 .unidad-infra { color: var(--suave); font-size: 12px; }
 .separacion-infra { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--borde); }
+.columna-infra { display: grid; gap: 16px; }
+.detalle-vertice { padding: 10px 14px; font-size: 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; }
+.detalle-vertice[hidden] { display: none; }
+.detalle-vertice .cabecera-detalle { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+.detalle-vertice .cerrar-detalle { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; }
+.detalle-vertice h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--borde); font-size: 13px; }
+.detalle-vertice h4 { margin: 6px 0 2px; font-size: 12px; color: var(--suave); font-weight: 600; }
+.detalle-rejilla { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
+.detalle-rejilla .termino { color: var(--suave); }
+.detalle-rejilla .valor-termino { font-family: var(--mono); text-align: right; }
+.detalle-rejilla .no-cuenta { text-decoration: line-through; opacity: .6; }
+.detalle-vertice .nota-detalle { margin: 3px 0 0; color: var(--suave); }
 .infra .marco-dibujo { width: 720px; }
 .infra .dibujo-galibo { width: 704px; height: 760px; }
 .panel-infra .aviso:empty, .panel-infra .ayuda:empty { display: none; }
@@ -375,11 +387,12 @@ select[hidden] { display: none; }
 .dibujo-galibo .contorno-implantacion-galibo { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
 .dibujo-galibo .relleno-implantacion-bajas { fill: var(--ok); fill-opacity: .2; stroke: none; }
 .dibujo-galibo .contorno-implantacion-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
-.dibujo-galibo .vertice-infra { cursor: crosshair; }
+.dibujo-galibo .vertice-infra { cursor: pointer; }
 .dibujo-galibo .vertice-infra .desplazamiento { stroke: var(--suave); stroke-width: 1; opacity: 0; }
 .dibujo-galibo .vertice-infra circle { fill: var(--superficie); fill-opacity: 0; stroke: var(--suave); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
 .dibujo-galibo .vertice-infra .vertice-implantacion { stroke: var(--texto); }
-.dibujo-galibo .vertice-infra.activo .desplazamiento { opacity: 1; }
+.dibujo-galibo .vertice-infra.activo .desplazamiento, .dibujo-galibo .vertice-infra.fijado .desplazamiento { opacity: 1; }
+.dibujo-galibo .vertice-infra.fijado circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--acento); stroke-width: 2.4; r: calc(var(--u) * 5px); }
 .dibujo-galibo .vertice-infra.activo circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--peligro); stroke-width: 2; r: calc(var(--u) * 5px); }
 .lectura-vertice { position: absolute; left: 12px; top: 12px; z-index: 1; display: grid; gap: 2px; padding: 6px 10px; font-size: 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; pointer-events: none; }
 .lectura-vertice[hidden] { display: none; }

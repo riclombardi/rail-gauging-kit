@@ -19,6 +19,8 @@ export interface ContornoDibujo {
   clase: 'galibo' | 'bajas' | 'implantacion-galibo' | 'implantacion-bajas';
   /** En un contorno de implantación, sus vértices con los del contorno de referencia: sobre ellos se pasa el ratón para ver sus coordenadas. */
   vertices?: readonly VerticeImplantacion[];
+  /** El nombre del gálibo del que sale el contorno de implantación. */
+  galibo?: string;
 }
 
 export interface EtiquetasInfraestructura extends EtiquetasDibujo {
