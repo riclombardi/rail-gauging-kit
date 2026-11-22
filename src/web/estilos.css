@@ -334,7 +334,8 @@ select[hidden] { display: none; }
 .asa-plegar[aria-expanded="true"] .v-plegar { margin-top: 2px; rotate: 225deg; }
 .cuerpo-proyecto { display: grid; gap: 8px; padding: 10px 14px; }
 .fila-proyecto { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
-.fila-proyecto[hidden] { display: none; }
+.opciones-proyecto { display: grid; gap: 8px; }
+.opciones-proyecto[hidden] { display: none; }
 .proyecto-infra .fila-infra { grid-template-columns: auto auto auto; gap: 8px; }
 .proyecto-infra .fila-infra label { white-space: nowrap; }
 .proyecto-infra .fila-infra:has(.unidad-infra:empty) { grid-template-columns: auto auto; }
@@ -343,13 +344,16 @@ select[hidden] { display: none; }
 .proyecto-infra select { min-width: 0; padding-left: 10px; padding-right: 8px; }
 #metodo-infra { width: 118px; }
 #galibo-altas-infra, #galibo-bajas-infra { width: 84px; }
-#pantografo-infra { width: 72px; }
+/* la casilla del pantógrafo, más grande que la de T_voie */
+.casilla-grande { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--cabecera); }
 #grupo-via-infra { width: 150px; }
 #sobreancho-infra { width: 80px; }
 #combinacion-infra { width: 170px; }
 #expresion-osc-infra { width: 235px; }
 #solidarios-infra { width: 72px; }
 #desplazamiento-via-infra { width: 80px; }
+.proyecto-infra .fila-infra.etiqueta-ancha { grid-template-columns: 330px auto auto; }
+.proyecto-infra .fila-infra.etiqueta-ancha:has(.unidad-infra:empty) { grid-template-columns: 330px auto; }
 .etiqueta-casilla { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
 .campo-infra.de-referencia { color: var(--suave); font-style: italic; cursor: default; }
 .infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }

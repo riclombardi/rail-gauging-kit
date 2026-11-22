@@ -90,12 +90,13 @@ export class EditorInfraestructura implements Seccion {
   /** T_voie de los parámetros de vía para la sección elegida, en mm; null si no se conoce. */
   private tvoieDeLosParametros: number | null = null;
   private readonly obstaculosSolidarios = this.selector('solidarios-infra', t('infraestructura.obstaculosSolidarios'));
-  private readonly pantografo = this.selector('pantografo-infra', t('infraestructura.pantografo'));
+  /** El gálibo del pantógrafo es una casilla, a la derecha de su etiqueta y más grande que la de T_voie. */
+  private readonly pantografo = el('input', { type: 'checkbox', id: 'pantografo-infra', class: 'casilla-grande' });
   /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
   private readonly botonPlegar = el('button', { type: 'button', class: 'cabecera-proyecto', 'aria-controls': 'opciones-proyecto-infra' });
   /** La pestaña con una V en el centro del borde inferior del cuadro, que indica que se despliega hacia abajo; también pliega y despliega. */
   private readonly asaPlegar = el('button', { type: 'button', class: 'asa-plegar', 'aria-controls': 'opciones-proyecto-infra' }, el('span', { class: 'v-plegar', 'aria-hidden': 'true' }));
-  private readonly opcionesProyecto = el('div', { class: 'fila-proyecto', id: 'opciones-proyecto-infra' });
+  private readonly opcionesProyecto = el('div', { class: 'opciones-proyecto', id: 'opciones-proyecto-infra' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
   private readonly campos = {
     velocidad: this.campo('velocidad-infra', t('infraestructura.velocidad')),
@@ -142,16 +143,23 @@ export class EditorInfraestructura implements Seccion {
   montar(): void {
     this.contenedor.classList.add('seccion-ancha');
     // Lo común a todas las secciones va arriba, a todo el ancho: siempre se ven el método y los dos gálibos; el resto se despliega.
+    // Las opciones de abajo van una por fila (la del grupo y T_voie, juntas en la segunda), con las etiquetas del mismo ancho para que las celdas queden alineadas
+    const ancha = (fila: HTMLElement) => {
+      fila.classList.add('etiqueta-ancha');
+      return fila;
+    };
+    const filaDe = (...filas: HTMLElement[]) => el('div', { class: 'fila-proyecto' }, ...filas);
     this.opcionesProyecto.append(
-      this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia),
-      this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'),
-      this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion),
-      this.fila('expresion-osc-infra', t('infraestructura.expresionOscilaciones'), this.expresionOscilaciones),
-      el('div', { class: 'fila-infra' },
-        el('label', { class: 'etiqueta-casilla', title: t('infraestructura.desplazamientoViaAyuda') }, this.desplazamientoViaMarca, t('infraestructura.desplazamientoVia')),
-        this.desplazamientoViaValor,
-        el('span', { class: 'unidad-infra' }, 'mm')),
-      this.fila('solidarios-infra', t('infraestructura.obstaculosSolidarios'), this.obstaculosSolidarios),
+      filaDe(
+        ancha(this.fila('grupo-via-infra', t('infraestructura.grupoVia'), this.grupoVia)),
+        el('div', { class: 'fila-infra' },
+          el('label', { class: 'etiqueta-casilla', title: t('infraestructura.desplazamientoViaAyuda') }, this.desplazamientoViaMarca, t('infraestructura.desplazamientoVia')),
+          this.desplazamientoViaValor,
+          el('span', { class: 'unidad-infra' }, 'mm'))),
+      filaDe(ancha(this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'))),
+      filaDe(ancha(this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion))),
+      filaDe(ancha(this.fila('expresion-osc-infra', t('infraestructura.expresionOscilaciones'), this.expresionOscilaciones))),
+      filaDe(ancha(this.fila('solidarios-infra', t('infraestructura.obstaculosSolidarios'), this.obstaculosSolidarios))),
     );
     this.botonPlegar.append(el('span', { class: 'titulo-proyecto' }, t('infraestructura.proyecto')));
     const proyecto = el('section', { class: 'proyecto-infra', 'aria-label': t('infraestructura.proyecto') },
@@ -213,8 +221,6 @@ export class EditorInfraestructura implements Seccion {
   private rellenarFijos(): void {
     vaciar(this.metodo);
     for (const m of METODOS) this.metodo.append(el('option', { value: m }, t(`infraestructura.metodos.${m}`)));
-    vaciar(this.pantografo);
-    for (const v of ['no', 'si']) this.pantografo.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
     vaciar(this.obstaculosSolidarios);
     for (const v of ['no', 'si']) this.obstaculosSolidarios.append(el('option', { value: v }, t(`infraestructura.sino.${v}`)));
     vaciar(this.expresionOscilaciones);
@@ -233,7 +239,7 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
-    alCambiar(this.pantografo, () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.value === 'si')));
+    this.pantografo.addEventListener('change', () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.checked)), { signal });
     alCambiar(this.expresionOscilaciones, () => this.aplicar((p) => cambiarExpresionOscilaciones(p, this.expresionOscilaciones.value as ExpresionOscilacion)));
     // al marcar la casilla, el valor de partida es el que se estaba viendo, el de los parámetros de vía; al desmarcarla, se descarta lo escrito
     this.desplazamientoViaMarca.addEventListener('change', () => this.aplicar((p) => cambiarDesplazamientoVia(p, this.desplazamientoViaMarca.checked ? (this.tvoieDeLosParametros ?? 0) : null)), { signal });
@@ -411,7 +417,7 @@ export class EditorInfraestructura implements Seccion {
 
     this.metodo.value = proyecto.metodo;
     this.combinacion.value = proyecto.combinacion_efectos;
-    this.pantografo.value = proyecto.pantografo ? 'si' : 'no';
+    this.pantografo.checked = proyecto.pantografo;
     this.expresionOscilaciones.value = proyecto.expresion_oscilaciones;
     this.obstaculosSolidarios.value = proyecto.obstaculos_solidarios ? 'si' : 'no';
     this.pintarPlegado();
