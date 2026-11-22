@@ -135,7 +135,7 @@ export function calculoAleatorio(c: ConfiguracionAleatoria): CalculoAleatorio {
     const vertical = fenomenosVerticales({
       caja, lado, expuestoArriba: punto.expuestoArriba, expuestoAbajo: punto.expuestoAbajo, esPT: punto.esPT, b: Math.abs(punto.b),
       peralteNegativo: c.peralteNegativo, expresionOscilacion: c.expresionOscilacion, oscilacion,
-      TD: via.T_D!, TNo: via.T_No!,
+      TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!, TNo: via.T_No!,
       // los obstáculos solidarios a la vía solo los hay en las partes bajas
       TNu: galibo.tipo === 'partes_bajas' && c.obstaculosSolidarios ? via.T_Nu_a! : via.T_Nu_na!,
     });

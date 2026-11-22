@@ -51,6 +51,8 @@ const PT = () => puntos(G1)[6]!;
 // Valores del grupo `standard` para 120 km/h y balasto en mal estado
 const T = { voie: 0.025, No: 0.021, Nu_na: 0.021, Nu_a: 0.005, D: 0.015, oscA: 0.065, oscI: 0.013, oscAlfaA: 1, oscAlfaI: 0.2, charge: 0.77, susp: 0.23 };
 const L = 1.5, s0 = 0.4, hc0 = 0.5;
+// disimetrías verticales en el PT (b_PT = 0,525), fórmulas (14) y (15)
+const disimetriasPT = { charge: 0.525 * Math.tan(T.charge * grado), susp: 0.525 * Math.tan(T.susp * grado) };
 
 describe('parámetros de vía de una sección', () => {
   it('se resuelven por tipo de vía y velocidad, con T_osc distinto en el interior y en el exterior', () => {
@@ -141,28 +143,34 @@ describe('combinación de los fenómenos aleatorios según el método', () => {
     expect(c(P3(), G1, 'interior')).toMatchObject({ arriba: 0, abajo: T.Nu_na });
   });
 
-  it('vertical en el PT, nominal y lado interior: T_N,o, oscilaciones con T_osc,a y T_D (la parte geométrica se limita a 0)', () => {
+  it('vertical en el PT, nominal y lado interior: T_N,o, oscilaciones con T_osc,a, T_D (la parte geométrica se limita a 0) y las disimetrías', () => {
     const b = 0.525;
-    const esperado = T.No + b * (s0 / L) * T.oscA + (0 + s0 * b * (T.D / L));
+    const esperado = T.No + b * (s0 / L) * T.oscA + (0 + s0 * b * (T.D / L)) + disimetriasPT.charge + disimetriasPT.susp;
     expect(calculo(proyecto())(PT(), G1, 'interior').arriba).toBeCloseTo(esperado, 12);
   });
 
   it('vertical en el PT, límite: suma cuadrática por K del PT (1,2); la parte geométrica de T_D en el exterior ya no se limita', () => {
     const b = 0.525;
-    const terminos = [T.No, b * (s0 / L) * T.oscI, (b + L / 2) * (T.D / L) + s0 * b * (T.D / L)];
+    const terminos = [T.No, b * (s0 / L) * T.oscI, (b + L / 2) * (T.D / L) + s0 * b * (T.D / L), disimetriasPT.charge, disimetriasPT.susp];
     expect(calculo(proyecto((p) => cambiarMetodo(p, 'limite')))(PT(), G1, 'exterior').arriba).toBeCloseTo(1.2 * sumaCuadratica(terminos), 12);
+  });
+
+  it('vertical en el PT, verificación: solo T_osc y las dos disimetrías, sin T_N,o ni T_D, con K vertical del PT (1,2)', () => {
+    const b = 0.525;
+    const v = calculo(proyecto((p) => cambiarMetodo(p, 'verificacion')))(PT(), G1, 'interior');
+    expect(v.arriba).toBeCloseTo(1.2 * sumaCuadratica([b * (s0 / L) * T.oscA, disimetriasPT.charge, disimetriasPT.susp]), 12);
   });
 
   it('con peralte negativo, el lado interior del PT recibe la fórmula con + L/2', () => {
     const b = 0.525;
     const p = proyecto((x) => escribirNumero(x, 0, 'peralte', -80));
-    const esperado = T.No + b * (s0 / L) * T.oscA + (b + L / 2) * (T.D / L) + s0 * b * (T.D / L);
+    const esperado = T.No + b * (s0 / L) * T.oscA + (b + L / 2) * (T.D / L) + s0 * b * (T.D / L) + disimetriasPT.charge + disimetriasPT.susp;
     expect(calculo(p)(PT(), G1, 'interior').arriba).toBeCloseTo(esperado, 12);
   });
 
   it('en recta (sin lado), T_osc,a y el máximo de las fórmulas de T_D, a los dos lados', () => {
     const b = 0.525;
-    const esperado = T.No + b * (s0 / L) * T.oscA + (b + L / 2) * (T.D / L) + s0 * b * (T.D / L);
+    const esperado = T.No + b * (s0 / L) * T.oscA + (b + L / 2) * (T.D / L) + s0 * b * (T.D / L) + disimetriasPT.charge + disimetriasPT.susp;
     expect(calculo(proyecto())(PT(), G1, null).arriba).toBeCloseTo(esperado, 12);
   });
 
@@ -289,9 +297,9 @@ describe('detalle de los fenómenos aleatorios de un punto', () => {
     expect(d.lateral.map((t) => [t.fenomeno, t.cuenta])).toEqual([['T_osc', true], ['T_voie', false], ['T_D', false], ['T_charge', true], ['T_susp', true]]);
   });
 
-  it('los términos verticales son los de cada sentido: el PT sube con T_N,o, T_osc y T_D, y el punto 3 baja con T_N,u', () => {
+  it('los términos verticales son los de cada sentido: el PT sube con T_N,o, T_osc, T_D y las dos disimetrías, y el punto 3 baja con T_N,u', () => {
     const c = calculo(proyecto());
-    expect(c(PT(), G1, 'interior').detalle!.arriba.map((t) => t.fenomeno)).toEqual(['T_No', 'T_osc', 'T_D']);
+    expect(c(PT(), G1, 'interior').detalle!.arriba.map((t) => t.fenomeno)).toEqual(['T_No', 'T_osc', 'T_D', 'T_charge', 'T_susp']);
     expect(c(P3(), G1, 'interior').detalle!.abajo.map((t) => [t.fenomeno, t.valor])).toEqual([['T_Nu', T.Nu_na]]);
   });
 

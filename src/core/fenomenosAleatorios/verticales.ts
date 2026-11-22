@@ -32,6 +32,14 @@ export function desviacionPeralteVertical(bPT: number, caja: DatosCaja, TD: numb
   return peralteGeometricoVertical(bPT, caja.L, TD, lado, peralteNegativo) + peralteSuspensionVertical(bPT, caja, TD);
 }
 
+/**
+ * Δh₃ o Δh₄, disimetría del vehículo en el PT (fórmulas 14 y 15): b_PT · tan(T), con T en grados (T_charge, el reparto de cargas, o T_susp, el reglaje de las
+ * suspensiones). Como los demás ángulos de giro de la caja, están dados para s₀ = 0,4 y se escalan por s₀ / 0,4.
+ */
+export function disimetriaVertical(bPT: number, caja: DatosCaja, grados: number): number {
+  return bPT * factorDeFlexibilidad(caja.s0) * Math.tan(enRadianes(grados));
+}
+
 /** Lo que necesita el cálculo vertical en un punto. */
 export interface EntradaVertical {
   readonly caja: DatosCaja;
@@ -48,6 +56,10 @@ export interface EntradaVertical {
   readonly expresionOscilacion: ExpresionOscilacion;
   readonly oscilacion: ValorOscilacion;
   readonly TD: number;
+  /** En grados. */
+  readonly Tcharge: number;
+  /** En grados. */
+  readonly Tsusp: number;
   /** T_N,o, el movimiento hacia arriba por el mantenimiento de la vía. */
   readonly TNo: number;
   /** T_N,u, el movimiento hacia abajo, con el valor que corresponda al obstáculo (solidario a la vía o no). */
@@ -67,6 +79,8 @@ export function fenomenosVerticales(e: EntradaVertical): IncrementosVerticales {
     if (e.esPT) {
       arriba.push({ fenomeno: 'T_osc', valor: oscilacionVertical(e.b, e.caja, e.expresionOscilacion, oscilacionDelLado(e.oscilacion, 'vertical', e.lado)), deVia: false });
       arriba.push({ fenomeno: 'T_D', valor: desviacionPeralteVertical(e.b, e.caja, e.TD, e.lado, e.peralteNegativo), deVia: true });
+      arriba.push({ fenomeno: 'T_charge', valor: disimetriaVertical(e.b, e.caja, e.Tcharge), deVia: false });
+      arriba.push({ fenomeno: 'T_susp', valor: disimetriaVertical(e.b, e.caja, e.Tsusp), deVia: false });
     }
   }
   const abajo: Termino[] = e.expuestoAbajo ? [{ fenomeno: 'T_Nu', valor: e.TNu, deVia: true }] : [];

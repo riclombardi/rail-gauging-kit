@@ -11,6 +11,7 @@ import {
 } from '../src/core/fenomenosAleatorios/horizontales';
 import {
   desviacionPeralteVertical,
+  disimetriaVertical,
   fenomenosVerticales,
   oscilacionVertical,
   peralteGeometricoVertical,
@@ -101,14 +102,24 @@ describe('fenómenos aleatorios verticales', () => {
     expect(desviacionPeralteVertical(bPT, caja, TD, 'exterior', false)).toBeCloseTo(0.017 + 0.0028, 12);
   });
 
-  const base = { caja, lado: 'exterior' as const, b: bPT, peralteNegativo: false, expresionOscilacion: 'peralte' as const, oscilacion: { a: 0.05, i: 0.03 }, TD, TNo: 0.01, TNu: 0.02 };
+  const base = { caja, lado: 'exterior' as const, b: bPT, peralteNegativo: false, expresionOscilacion: 'peralte' as const, oscilacion: { a: 0.05, i: 0.03 }, TD, Tcharge: 0.5, Tsusp: 0.3, TNo: 0.01, TNu: 0.02 };
 
-  it('un punto expuesto hacia arriba lleva T_N,o; el PT añade las oscilaciones y T_D; uno expuesto hacia abajo lleva T_N,u', () => {
+  it('disimetrías en el PT, fórmulas (14) y (15): b_PT · tan(T); con T_charge = 0,5° y b_PT = 0,525, 0,525 · tan(0,5°) = 0,004581', () => {
+    expect(disimetriaVertical(bPT, caja, 0.5)).toBeCloseTo(bPT * Math.tan(0.5 * grado), 12);
+    expect(disimetriaVertical(bPT, caja, 0.3)).toBeCloseTo(bPT * Math.tan(0.3 * grado), 12);
+  });
+
+  it('las disimetrías verticales se escalan con s₀ / 0,4, como los demás ángulos de giro de la caja: con s₀ = 0,3, el 75 %', () => {
+    expect(disimetriaVertical(bPT, { L: 1.5, s0: 0.3, hc0: 0.5 }, 0.5)).toBeCloseTo(0.75 * bPT * Math.tan(0.5 * grado), 12);
+  });
+
+  it('un punto expuesto hacia arriba lleva T_N,o; el PT añade las oscilaciones, T_D y las dos disimetrías; uno expuesto hacia abajo lleva T_N,u', () => {
     const noPT = fenomenosVerticales({ ...base, expuestoArriba: true, expuestoAbajo: false, esPT: false });
     expect(noPT.arriba.map((t) => t.fenomeno)).toEqual(['T_No']);
     expect(noPT.abajo).toEqual([]);
     const pt = fenomenosVerticales({ ...base, expuestoArriba: true, expuestoAbajo: false, esPT: true });
-    expect(pt.arriba.map((t) => t.fenomeno)).toEqual(['T_No', 'T_osc', 'T_D']);
+    expect(pt.arriba.map((t) => t.fenomeno)).toEqual(['T_No', 'T_osc', 'T_D', 'T_charge', 'T_susp']);
+    expect(pt.arriba.slice(3).map((t) => [t.valor, t.deVia])).toEqual([[bPT * Math.tan(0.5 * grado), false], [bPT * Math.tan(0.3 * grado), false]]);
     const abajo = fenomenosVerticales({ ...base, expuestoArriba: false, expuestoAbajo: true, esPT: false });
     expect(abajo.arriba).toEqual([]);
     expect(abajo.abajo).toEqual([{ fenomeno: 'T_Nu', valor: 0.02, deVia: true }]);
