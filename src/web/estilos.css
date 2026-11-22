@@ -374,9 +374,26 @@ select[hidden] { display: none; }
 .detalle-vertice h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--borde); font-size: 13px; }
 .detalle-vertice h4 { margin: 6px 0 2px; font-size: 12px; color: var(--suave); font-weight: 600; }
 .detalle-rejilla { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
+.detalle-basicos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
+.detalle-basicos .basico { display: flex; justify-content: space-between; gap: 8px; }
+.detalle-basicos .termino { color: var(--suave); }
+.detalle-basicos .valor-termino { font-family: var(--mono); }
+/* el desglose como un presupuesto: los componentes con sangría en la primera columna de valores, los subtotales en la segunda y el total en la tercera */
+.detalle-presupuesto { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 50px); gap: 1px 8px; }
+.detalle-presupuesto .p-etiqueta { color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detalle-presupuesto .p-nivel-0 { font-weight: 700; color: var(--texto); }
+.detalle-presupuesto .p-etiqueta.p-nivel-0 { margin-top: 8px; }
+.detalle-presupuesto .p-valor.p-nivel-0 { margin-top: 8px; }
+.detalle-presupuesto .p-etiqueta.p-nivel-1 { padding-left: 12px; color: var(--texto); }
+.detalle-presupuesto .p-etiqueta.p-nivel-2 { padding-left: 26px; }
+.detalle-presupuesto .p-valor { font-family: var(--mono); text-align: right; }
+.detalle-presupuesto .p-valor.p-nivel-1 { color: var(--texto); }
+.detalle-presupuesto .p-valor.p-nivel-2 { color: var(--suave); }
+.detalle-presupuesto .p-nota { grid-column: 1 / -1; padding-left: 26px; font-size: 11px; color: var(--suave); }
+.detalle-presupuesto .no-cuenta { text-decoration: line-through; opacity: .6; }
+.lectura-vertice .pista-detalle { margin: 4px 0 0; color: var(--suave); font-size: 11px; }
 .detalle-rejilla .termino { color: var(--suave); }
 .detalle-rejilla .valor-termino { font-family: var(--mono); text-align: right; }
-.detalle-rejilla .no-cuenta { text-decoration: line-through; opacity: .6; }
 .detalle-vertice .nota-detalle { margin: 3px 0 0; color: var(--suave); }
 .infra .marco-dibujo { width: 720px; }
 .infra .dibujo-galibo { width: 704px; height: 760px; }
@@ -396,10 +413,6 @@ select[hidden] { display: none; }
 .dibujo-galibo .vertice-infra.activo circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--peligro); stroke-width: 2; r: calc(var(--u) * 5px); }
 .lectura-vertice { position: absolute; left: 12px; top: 12px; z-index: 1; display: grid; gap: 2px; padding: 6px 10px; font-size: 12px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; pointer-events: none; }
 .lectura-vertice[hidden] { display: none; }
-.lectura-vertice .vertice-desglose { display: grid; grid-template-columns: auto auto; gap: 1px 14px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--borde); }
-.lectura-vertice .vertice-desglose strong { grid-column: 1 / -1; margin-top: 2px; }
-.lectura-vertice .vertice-desglose .termino { padding-left: 8px; color: var(--suave); }
-.lectura-vertice .vertice-desglose .valor-termino { font-family: var(--mono); text-align: right; }
 .lectura-vertice .vertice-datos { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px; font-family: var(--mono); }
 .lectura-vertice .vertice-datos span:nth-child(3n+1) { font-family: inherit; color: var(--suave); }
 .dibujo-galibo .lado-curva { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--acento); }

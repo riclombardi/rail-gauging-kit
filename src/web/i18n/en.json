@@ -471,7 +471,6 @@
     "desglose": {
       "lateral": "Lateral (Δb)",
       "vertical": "Vertical (Δh)",
-      "sobreancho": "Gauge widening",
       "ayudaSobreancho": "Lateral projection due to gauge widening, (l − l_nom) / 2",
       "saliente": "Projection",
       "qs": "qs",
@@ -481,12 +480,10 @@
     "desplazamientoViaAyuda": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track).",
     "detalle": {
       "cerrar": "Close the detail",
-      "total": "Total",
       "noCuenta": "(not counted)",
       "sinAleatorios": "No random phenomena: the track parameters cannot be resolved.",
       "datos": {
         "titulo": "Basic values",
-        "h": "Height of the point, h_CR",
         "b": "Lateral coordinate of the point",
         "kh": "k_h at that height (— if the gauge has no table)",
         "s0": "s₀, suspension flexibility, at that height",
@@ -515,8 +512,13 @@
         "T_No": "Vertical track displacement, upward",
         "T_Nu": "Vertical track displacement, downward"
       },
-      "aleatoriosLateral": "Random phenomena, lateral",
-      "aleatoriosVertical": "Random phenomena, vertical"
+      "pista": "Click for details",
+      "presupuesto": "Breakdown",
+      "saliente": {
+        "geometrico": "Geometric",
+        "ayudaGeometrico": "Projection due to the horizontal (or vertical) radius",
+        "sobreancho": "Due to gauge widening"
+      }
     }
   },
   "edicionInfraestructura": {

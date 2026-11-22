@@ -471,7 +471,6 @@
     "desglose": {
       "lateral": "Lateral (Δb)",
       "vertical": "Vertical (Δh)",
-      "sobreancho": "Sobreancho",
       "ayudaSobreancho": "Saliente debido al sobreancho de vía, (l − l_nom) / 2",
       "saliente": "Saliente",
       "qs": "qs",
@@ -481,12 +480,10 @@
     "desplazamientoViaAyuda": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía).",
     "detalle": {
       "cerrar": "Cerrar el detalle",
-      "total": "Total",
       "noCuenta": "(no cuenta)",
       "sinAleatorios": "Sin fenómenos aleatorios: los parámetros de vía no se resuelven.",
       "datos": {
         "titulo": "Valores básicos",
-        "h": "Altura del punto, h_CR",
         "b": "Coordenada lateral del punto",
         "kh": "k_h a esa altura (— si el gálibo no tiene tabla)",
         "s0": "s₀, flexibilidad de la suspensión, a esa altura",
@@ -515,8 +512,13 @@
         "T_No": "Desplazamiento vertical de la vía, hacia arriba",
         "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
       },
-      "aleatoriosLateral": "Fenómenos aleatorios, lateral",
-      "aleatoriosVertical": "Fenómenos aleatorios, vertical"
+      "pista": "Clic para ver el detalle",
+      "presupuesto": "Desglose",
+      "saliente": {
+        "geometrico": "Geométrico",
+        "ayudaGeometrico": "Saliente por el radio horizontal (o vertical)",
+        "sobreancho": "Por sobreancho"
+      }
     }
   },
   "edicionInfraestructura": {

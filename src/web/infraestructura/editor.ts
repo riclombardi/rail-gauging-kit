@@ -315,40 +315,62 @@ export class EditorInfraestructura implements Seccion {
   }
 
   /**
-   * El detalle de un vértice: sus coordenadas, los valores básicos de los que salen las fórmulas (h, b, k_h, s₀, L, h_c0, D₀, I₀, D e I), el
-   * desglose lateral y el vertical y, de cada dirección, los términos de los fenómenos aleatorios con su combinación.
+   * El detalle de un vértice: sus coordenadas, los valores básicos de los que salen las fórmulas (b, k_h, s₀, L, h_c0, D₀, I₀, D e I) y el desglose
+   * de cada dirección como un presupuesto: los componentes, con sangría, en la columna de la izquierda; los subtotales de cada grupo en la del medio y el
+   * total de la dirección en la de la derecha. Los fenómenos aleatorios llevan cada término, con su combinación.
    */
   private pintarDetalle(v: VerticeImplantacion, galibo: string): void {
     const sep = separadorDecimal();
     const m = (x: number) => formatearNumero(x, 4, sep);
     const d = v.desglose;
     const lado = v.referencia.x === 0 ? '' : ` (${t(`infraestructura.lado.${v.referencia.x > 0 ? 'derecha' : 'izquierda'}`)})`;
-    const rejilla = (filas: readonly (readonly [string, string, string?, string?])[]) => el('div', { class: 'detalle-rejilla' },
-      ...filas.flatMap(([etiqueta, valor, ayuda, clase]) => [el('span', { class: `termino ${clase ?? ''}`.trim(), ...(ayuda ? { title: ayuda } : {}) }, etiqueta), el('span', { class: `valor-termino ${clase ?? ''}`.trim() }, valor)]));
-    const titulo = (texto: string) => el('h3', {}, texto);
     const nombres = (clave: string) => t(`infraestructura.detalle.${clave}`);
+    const rejilla = (filas: readonly (readonly [string, string])[]) => el('div', { class: 'detalle-rejilla' },
+      ...filas.flatMap(([etiqueta, valor]) => [el('span', { class: 'termino' }, etiqueta), el('span', { class: 'valor-termino' }, valor)]));
     const datos = d.datos;
-    const exceso = nombres('datos.D');
-    const filasDatos: (readonly [string, string, string])[] = [
-      ['h_CR', m(datos.h), nombres('datos.h')], ['b', m(datos.b), nombres('datos.b')], ['k_h', datos.kh === null ? '—' : m(datos.kh), nombres('datos.kh')],
-      ['s₀', m(datos.s0), nombres('datos.s0')], ['L', m(datos.L), nombres('datos.L')], ['h_c0', m(datos.hc0), nombres('datos.hc0')],
-      ['D₀', m(datos.D0), nombres('datos.D0')], ['I₀', m(datos.I0), nombres('datos.I0')], ['D', m(datos.D), exceso], ['I', m(datos.I), nombres('datos.I')],
+    // los valores básicos en tres columnas: h_CR ya está en las coordenadas del punto
+    const basicos: readonly (readonly [string, number | null, string])[] = [
+      ['b', datos.b, 'b'], ['k_h', datos.kh, 'kh'], ['s₀', datos.s0, 's0'],
+      ['L', datos.L, 'L'], ['h_c0', datos.hc0, 'hc0'], ['D₀', datos.D0, 'D0'],
+      ['I₀', datos.I0, 'I0'], ['D', datos.D, 'D'], ['I', datos.I, 'I'],
     ];
-    /** Los términos de los fenómenos aleatorios de una dirección, con su combinación y el total. */
-    const aleatorios = (direccion: 'lateral' | 'vertical', total: number) => {
-      const a = d.aleatorios;
-      if (!a) return [el('p', { class: 'nota-detalle' }, nombres('sinAleatorios'))];
-      const simbolo = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
-      const K = a.K[direccion];
+    // una fila del presupuesto: la etiqueta, con su nivel de sangría, y su valor en la columna de un componente, de un subtotal o del total
+    type Columna = 'componente' | 'subtotal' | 'total';
+    const fila = (nivel: 0 | 1 | 2, etiqueta: string, columna: Columna, valor: number, opciones: { ayuda?: string; noCuenta?: boolean } = {}) => {
+      const col = { componente: 1, subtotal: 2, total: 3 }[columna];
+      const clase = `p-nivel-${nivel}${opciones.noCuenta ? ' no-cuenta' : ''}`;
       return [
-        rejilla([
-          ...a[direccion].map((x) => [simbolo(x.fenomeno), `${m(x.valor)}${x.cuenta ? '' : ` ${nombres('noCuenta')}`}`, nombres(`fenomenos.${x.fenomeno}`), x.cuenta ? '' : 'no-cuenta'] as const),
-          [nombres('total'), m(total)] as const,
-        ]),
-        el('p', { class: 'nota-detalle' }, nombres(`combinacion.${a.metodo}`).replace('{K}', K === null ? '' : numero(K))),
+        el('span', { class: `p-etiqueta ${clase}`, ...(opciones.ayuda ? { title: opciones.ayuda } : {}) }, etiqueta),
+        ...[1, 2, 3].map((c) => el('span', { class: `p-valor ${c === col ? clase : ''}`.trim() }, c === col ? m(valor) : '')),
       ];
     };
+    const nota = (texto: string) => [el('span', { class: 'p-nota' }, texto)];
+    const simbolo = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
+    /** Los fenómenos aleatorios de una dirección: el subtotal, cada término con el signo de la dirección y cómo se combinan. */
+    const aleatorios = (direccion: 'lateral' | 'vertical', subtotal: number, signo: number) => {
+      const a = d.aleatorios;
+      if (!a) return [...fila(1, t('infraestructura.desglose.aleatorios'), 'subtotal', subtotal), ...nota(nombres('sinAleatorios'))];
+      const K = a.K[direccion];
+      return [
+        ...fila(1, t('infraestructura.desglose.aleatorios'), 'subtotal', subtotal),
+        ...a[direccion].flatMap((x) => fila(2, `${simbolo(x.fenomeno)}${x.cuenta ? '' : ` ${nombres('noCuenta')}`}`, 'componente', signo * x.valor, { ayuda: nombres(`fenomenos.${x.fenomeno}`), noCuenta: !x.cuenta })),
+        ...nota(nombres(`combinacion.${a.metodo}`).replace('{K}', K === null ? '' : numero(K))),
+      ];
+    };
+    const lateral = d.lateral;
     const sentido = d.aleatorios?.sentido ?? null;
+    const presupuesto = [
+      ...fila(0, t('infraestructura.desglose.lateral'), 'total', lateral.sobreancho + lateral.saliente + lateral.cuasiestatico + lateral.aleatorio),
+      ...fila(1, t('infraestructura.desglose.saliente'), 'subtotal', lateral.saliente + lateral.sobreancho),
+      ...fila(2, nombres('saliente.geometrico'), 'componente', lateral.saliente, { ayuda: nombres('saliente.ayudaGeometrico') }),
+      ...fila(2, nombres('saliente.sobreancho'), 'componente', lateral.sobreancho, { ayuda: t('infraestructura.desglose.ayudaSobreancho') }),
+      ...fila(1, t('infraestructura.desglose.qs'), 'subtotal', lateral.cuasiestatico),
+      ...aleatorios('lateral', lateral.aleatorio, Math.sign(v.referencia.x) || 1),
+      ...fila(0, `${t('infraestructura.desglose.vertical')}${sentido === null ? '' : ` · ${nombres(`sentido.${sentido}`)}`}`, 'total', d.vertical.saliente + d.vertical.cuasiestatico + d.vertical.aleatorio),
+      ...fila(1, t('infraestructura.desglose.saliente'), 'subtotal', d.vertical.saliente),
+      ...fila(1, t('infraestructura.desglose.qs'), 'subtotal', d.vertical.cuasiestatico),
+      ...aleatorios('vertical', d.vertical.aleatorio, sentido === 'abajo' ? -1 : 1),
+    ];
     vaciar(this.detalle);
     this.detalle.append(
       el('div', { class: 'cabecera-detalle' },
@@ -359,25 +381,11 @@ export class EditorInfraestructura implements Seccion {
         [t('infraestructura.implantacion'), `b = ${m(v.implantacion.x)} · h = ${m(v.implantacion.h)}`],
         ['Δ', `Δb = ${m(v.implantacion.x - v.referencia.x)} · Δh = ${m(v.implantacion.h - v.referencia.h)}`],
       ]),
-      titulo(nombres('datos.titulo')),
-      rejilla(filasDatos),
-      titulo(t('infraestructura.desglose.lateral')),
-      rejilla([
-        [t('infraestructura.desglose.sobreancho'), m(d.lateral.sobreancho), t('infraestructura.desglose.ayudaSobreancho')],
-        [t('infraestructura.desglose.saliente'), m(d.lateral.saliente)],
-        [t('infraestructura.desglose.qs'), m(d.lateral.cuasiestatico)],
-        [t('infraestructura.desglose.aleatorios'), m(d.lateral.aleatorio)],
-      ]),
-      el('h4', {}, nombres('aleatoriosLateral')),
-      ...aleatorios('lateral', d.lateral.aleatorio),
-      titulo(`${t('infraestructura.desglose.vertical')}${sentido === null ? '' : ` · ${nombres(`sentido.${sentido}`)}`}`),
-      rejilla([
-        [t('infraestructura.desglose.saliente'), m(d.vertical.saliente)],
-        [t('infraestructura.desglose.qs'), m(d.vertical.cuasiestatico)],
-        [t('infraestructura.desglose.aleatorios'), m(d.vertical.aleatorio)],
-      ]),
-      el('h4', {}, nombres('aleatoriosVertical')),
-      ...aleatorios('vertical', d.vertical.aleatorio),
+      el('h3', {}, nombres('datos.titulo')),
+      el('div', { class: 'detalle-basicos' }, ...basicos.map(([simb, valor, clave]) => el('span', { class: 'basico', title: nombres(`datos.${clave}`) },
+        el('span', { class: 'termino' }, simb), el('span', { class: 'valor-termino' }, valor === null ? '—' : m(valor))))),
+      el('h3', {}, nombres('presupuesto')),
+      el('div', { class: 'detalle-presupuesto' }, ...presupuesto),
     );
     this.detalle.querySelector('.cerrar-detalle')?.addEventListener('click', () => this.fijar(null));
     this.detalle.hidden = false;
@@ -400,25 +408,9 @@ export class EditorInfraestructura implements Seccion {
         ...fila(t('infraestructura.implantacion'), dato('impB'), dato('impH')),
         el('span', {}, 'Δ'), el('span', {}, `Δb = ${m(b(dato('impB')) - b(dato('refB')))}`), el('span', {}, `Δh = ${m(dato('impH') - dato('refH'))}`),
       ),
-      // de qué se compone cada desplazamiento, con signo y en el sentido de los ejes
-      el('div', { class: 'vertice-desglose' },
-        el('strong', {}, t('infraestructura.desglose.lateral')),
-        ...this.lineaDesglose(t('infraestructura.desglose.sobreancho'), dato('lSobreancho'), m, t('infraestructura.desglose.ayudaSobreancho')),
-        ...this.lineaDesglose(t('infraestructura.desglose.saliente'), dato('lSaliente'), m),
-        ...this.lineaDesglose(t('infraestructura.desglose.qs'), dato('lQs'), m),
-        ...this.lineaDesglose(t('infraestructura.desglose.aleatorios'), dato('lAlea'), m),
-        el('strong', {}, t('infraestructura.desglose.vertical')),
-        ...this.lineaDesglose(t('infraestructura.desglose.saliente'), dato('vSaliente'), m),
-        ...this.lineaDesglose(t('infraestructura.desglose.qs'), dato('vQs'), m),
-        ...this.lineaDesglose(t('infraestructura.desglose.aleatorios'), dato('vAlea'), m),
-      ),
+      el('p', { class: 'pista-detalle' }, t('infraestructura.detalle.pista')),
     );
     this.lectura.hidden = false;
-  }
-
-  /** Una línea del desglose: el término y su valor, con el mismo formato que las coordenadas. */
-  private lineaDesglose(etiqueta: string, valor: number, formato: (v: number) => string, ayuda?: string): HTMLElement[] {
-    return [el('span', { class: 'termino', ...(ayuda ? { title: ayuda } : {}) }, etiqueta), el('span', { class: 'valor-termino' }, formato(valor))];
   }
 
   private ocultarVertice(): void {
