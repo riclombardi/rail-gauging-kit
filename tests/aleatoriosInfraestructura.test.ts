@@ -243,6 +243,30 @@ describe('opciones del proyecto', () => {
   });
 });
 
+describe('escala de los ángulos de giro con s₀ en un punto', () => {
+  const GA = galibo('partes_altas', 'GA');
+  // GA: s₀ = 0,4 − 0,1·k_h; a 3,88 m, k_h = 1 y s₀ = 0,3 (el punto de coordenadas 1,36; 3,88)
+  const punto = reglasEnPuntos(GA).find((r) => r.b === 1.36 && r.cota === 3.88)!;
+
+  it('las disimetrías en GA a 3,88 m valen el 75 % de lo que dan con s₀ = 0,4: tan(T) · (h − h_c0) · 0,3 / 0,4', () => {
+    expect(punto.s0).toBeCloseTo(0.3, 12);
+    const lateral = calculo(proyecto())(punto, GA, 'interior').detalle!.lateral;
+    const h = 3.88;
+    const hc0 = GA.datos.hc0;
+    expect(lateral.find((t) => t.fenomeno === 'T_charge')!.valor).toBeCloseTo(0.75 * Math.tan(T.charge * grado) * (h - hc0), 12);
+    expect(lateral.find((t) => t.fenomeno === 'T_susp')!.valor).toBeCloseTo(0.75 * Math.tan(T.susp * grado) * (h - hc0), 12);
+  });
+
+  it('T_osc como ángulo también se escala; como insuficiencia de peralte, usa su propio s₀ / L', () => {
+    const h = 3.88;
+    const hc0 = GA.datos.hc0;
+    const angulo = calculo(proyecto((p) => cambiarExpresionOscilaciones(p, 'angulo')))(punto, GA, 'interior').detalle!.lateral.find((t) => t.fenomeno === 'T_osc')!;
+    expect(angulo.valor).toBeCloseTo(0.75 * Math.tan(T.oscAlfaI * grado) * (h - hc0), 12);
+    const peralte = calculo(proyecto())(punto, GA, 'interior').detalle!.lateral.find((t) => t.fenomeno === 'T_osc')!;
+    expect(peralte.valor).toBeCloseTo((0.3 / GA.datos.L) * T.oscI * (h - hc0), 12);
+  });
+});
+
 describe('detalle de los fenómenos aleatorios de un punto', () => {
   const pt4 = () => calculo(proyecto())(P4(), G1, 'interior');
 

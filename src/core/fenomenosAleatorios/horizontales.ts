@@ -1,5 +1,5 @@
 // Fenómenos aleatorios laterales (EN 15273-3, 5.2.2.3): los incrementos Δb que ensanchan el contorno de referencia en un punto de altura h.
-import { enRadianes, parteSuperior, type DatosCaja, type ExpresionOscilacion, type Lado, type Termino, type ValorOscilacion } from './modelo';
+import { enRadianes, factorDeFlexibilidad, parteSuperior, type DatosCaja, type ExpresionOscilacion, type Lado, type Termino, type ValorOscilacion } from './modelo';
 
 /**
  * El valor de T_osc que actúa en un lado. En lateral, el lado exterior de la curva usa T_osc,a y el interior T_osc,i; en vertical es al
@@ -13,11 +13,11 @@ export function oscilacionDelLado(valor: ValorOscilacion, direccion: 'lateral' |
 
 /**
  * Δb₁, oscilaciones del vehículo por irregularidades de la vía (fórmula 1): (s₀ / L) · T_osc · (h − h_c0)>0 si T_osc es una insuficiencia de
- * peralte, y tan(T_osc_alfa) · (h − h_c0)>0 si es el ángulo de giro de la caja, como las disimetrías.
+ * peralte, y (s₀ / 0,4) · tan(T_osc_alfa) · (h − h_c0)>0 si es el ángulo de giro de la caja, como las disimetrías (ver `factorDeFlexibilidad`).
  */
 export function oscilacionLateral(h: number, caja: DatosCaja, expresion: ExpresionOscilacion, valor: number): number {
   const altura = parteSuperior(h - caja.hc0);
-  return expresion === 'peralte' ? (caja.s0 / caja.L) * valor * altura : Math.tan(enRadianes(valor)) * altura;
+  return expresion === 'peralte' ? (caja.s0 / caja.L) * valor * altura : factorDeFlexibilidad(caja.s0) * Math.tan(enRadianes(valor)) * altura;
 }
 
 /** Δb₂, efecto geométrico de la desviación del peralte (fórmula 2): (T_D / L) · h. */
@@ -35,9 +35,12 @@ export function desviacionPeralteLateral(h: number, caja: DatosCaja, TD: number)
   return peralteGeometricoLateral(h, caja, TD) + peralteSuspensionLateral(h, caja, TD);
 }
 
-/** Δb₄ o Δb₅, disimetría (fórmulas 5 y 6): tan(T) · (h − h_c0)>0, con T en grados (T_charge, el reparto de cargas, o T_susp, el reglaje de las suspensiones). */
+/**
+ * Δb₄ o Δb₅, disimetría (fórmulas 5 y 6): tan(T) · (h − h_c0)>0, con T en grados (T_charge, el reparto de cargas, o T_susp, el reglaje de las suspensiones),
+ * dados para s₀ = 0,4 y escalados por s₀ / 0,4 en un gálibo más o menos flexible.
+ */
 export function disimetriaLateral(h: number, caja: DatosCaja, grados: number): number {
-  return Math.tan(enRadianes(grados)) * parteSuperior(h - caja.hc0);
+  return factorDeFlexibilidad(caja.s0) * Math.tan(enRadianes(grados)) * parteSuperior(h - caja.hc0);
 }
 
 /** Lo que necesita el cálculo lateral en un punto. */

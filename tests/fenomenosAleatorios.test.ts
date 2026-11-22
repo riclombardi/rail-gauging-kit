@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { factorDeFlexibilidad, S0_DE_REFERENCIA } from '../src/core/fenomenosAleatorios/modelo';
 import {
   desviacionPeralteLateral,
   disimetriaLateral,
@@ -121,5 +122,30 @@ describe('fenómenos aleatorios verticales', () => {
   it('un punto que no está expuesto no recibe ningún incremento vertical, aunque sea el PT', () => {
     const r = fenomenosVerticales({ ...base, expuestoArriba: false, expuestoAbajo: false, esPT: true });
     expect(r).toEqual({ arriba: [], abajo: [] });
+  });
+});
+
+describe('los ángulos de giro de la caja están dados para s₀ = 0,4 y se escalan con s₀ / 0,4', () => {
+  const blanda = { L: 1.5, s0: 0.3, hc0: 0.5 }; // un gálibo menos flexible: factor 0,3 / 0,4 = 0,75
+
+  it('el factor es s₀ / 0,4, y vale 1 con s₀ = 0,4', () => {
+    expect(S0_DE_REFERENCIA).toBe(0.4);
+    expect(factorDeFlexibilidad(0.4)).toBe(1);
+    expect(factorDeFlexibilidad(0.3)).toBeCloseTo(0.75, 12);
+  });
+
+  it('disimetrías (T_charge, T_susp): con s₀ = 0,3, el efecto es el 75 % del de s₀ = 0,4', () => {
+    expect(disimetriaLateral(3.5, blanda, 0.5)).toBeCloseTo(0.75 * disimetriaLateral(3.5, caja, 0.5), 12);
+    expect(disimetriaLateral(3.5, blanda, 0.5)).toBeCloseTo(0.75 * Math.tan(0.5 * grado) * 3, 12);
+  });
+
+  it('oscilaciones como ángulo, lateral y vertical: también el 75 %', () => {
+    expect(oscilacionLateral(3.5, blanda, 'angulo', 1)).toBeCloseTo(0.75 * Math.tan(grado) * 3, 12);
+    expect(oscilacionVertical(0.525, blanda, 'angulo', 1)).toBeCloseTo(0.75 * 0.525 * Math.tan(grado), 12);
+  });
+
+  it('oscilaciones como insuficiencia de peralte: ya llevan s₀ en su fórmula, y no se escalan otra vez', () => {
+    expect(oscilacionLateral(3.5, blanda, 'peralte', 0.05)).toBeCloseTo((0.3 / 1.5) * 0.05 * 3, 12);
+    expect(oscilacionVertical(0.525, blanda, 'peralte', 0.05)).toBeCloseTo(0.525 * (0.3 / 1.5) * 0.05, 12);
   });
 });

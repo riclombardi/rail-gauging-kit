@@ -37,6 +37,15 @@ export interface Termino {
   readonly deVia: boolean;
 }
 
+/**
+ * El valor de s₀ para el que están dados los ángulos de giro de la caja (T_osc_alfa, T_charge y T_susp). Con otro s₀, un gálibo más o menos flexible,
+ * el efecto de esos ángulos es proporcional: se multiplica por s₀ / 0,4.
+ */
+export const S0_DE_REFERENCIA = 0.4;
+
+/** El factor por el que se escala el efecto de un ángulo de giro de la caja en un gálibo de flexibilidad s₀: s₀ / 0,4. */
+export const factorDeFlexibilidad = (s0: number): number => s0 / S0_DE_REFERENCIA;
+
 /** La parte positiva, `( )>0` de la norma. */
 export const parteSuperior = (x: number): number => Math.max(x, 0);
 

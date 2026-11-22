@@ -1,11 +1,11 @@
 // Fenómenos aleatorios verticales (EN 15273-3, 5.2.3.3): los desplazamientos de la vía (T_N), que afectan a los puntos expuestos hacia arriba
 // o hacia abajo, y los efectos del balanceo, que solo cuentan en el punto PT.
 import { oscilacionDelLado } from './horizontales';
-import { enRadianes, type DatosCaja, type ExpresionOscilacion, type Lado, type Termino, type ValorOscilacion } from './modelo';
+import { enRadianes, factorDeFlexibilidad, type DatosCaja, type ExpresionOscilacion, type Lado, type Termino, type ValorOscilacion } from './modelo';
 
-/** Δh₁, oscilaciones del vehículo (fórmula 8) en el punto PT, de coordenada lateral b_PT: b_PT · (s₀ / L) · T_osc, o b_PT · tan(T_osc_alfa) si T_osc es el ángulo de giro de la caja. */
+/** Δh₁, oscilaciones del vehículo (fórmula 8) en el punto PT, de coordenada lateral b_PT: b_PT · (s₀ / L) · T_osc, o b_PT · (s₀ / 0,4) · tan(T_osc_alfa) si T_osc es el ángulo de giro de la caja. */
 export function oscilacionVertical(bPT: number, caja: DatosCaja, expresion: ExpresionOscilacion, valor: number): number {
-  return expresion === 'peralte' ? bPT * (caja.s0 / caja.L) * valor : bPT * Math.tan(enRadianes(valor));
+  return expresion === 'peralte' ? bPT * (caja.s0 / caja.L) * valor : bPT * factorDeFlexibilidad(caja.s0) * Math.tan(enRadianes(valor));
 }
 
 /**
