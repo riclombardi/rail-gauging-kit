@@ -1,6 +1,6 @@
 [package]
 name = "rail-gauging-kit"
-version = "0.2.9"
+version = "0.2.10"
 description = "Cálculo de gálibos ferroviarios según EN 15273"
 edition = "2021"
 license = "AGPL-3.0-or-later"
