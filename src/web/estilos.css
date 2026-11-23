@@ -402,7 +402,7 @@ select[hidden] { display: none; }
 .infra .dibujo-galibo { width: 704px; height: 760px; }
 .panel-infra .aviso:empty, .panel-infra .ayuda:empty { display: none; }
 /* los carriles de ayuda: un adorno al fondo del dibujo, que no representa la geometría real de la vía */
-.dibujo-galibo .carril-ayuda { fill: none; stroke: var(--suave); stroke-width: 6; stroke-linecap: round; opacity: .55; vector-effect: non-scaling-stroke; pointer-events: none; }
+.dibujo-galibo .carril-ayuda, .dibujo-galibo .traviesa-ayuda { stroke: var(--suave); stroke-linecap: round; pointer-events: none; }
 .dibujo-galibo .relleno-bajas { fill: var(--ok); fill-opacity: .12; stroke: none; }
 .dibujo-galibo .contorno-bajas { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linejoin: round; }
 .dibujo-galibo .relleno-implantacion-galibo { fill: var(--acento); fill-opacity: .16; stroke: none; }

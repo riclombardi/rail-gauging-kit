@@ -8,7 +8,7 @@ import type { Vista } from '../../core/galibos/vista';
 import type { LadoInterior } from '../../core/infraestructura/entrada';
 import type { VerticeImplantacion } from '../../core/infraestructura/implantacion';
 import { lienzoConRejilla, lista, nodo, type EtiquetasDibujo } from '../galibos/dibujo';
-import { carrilesDeAyuda, type Trazo } from './carriles';
+import { carrilesDeAyuda, type Segmento } from './carriles';
 
 /** Lo que abarca el dibujo de infraestructura: 2,5 m a cada lado del eje de vía y 6 m de alto. */
 export const RANGO_INFRAESTRUCTURA: RangoDibujo = { semiancho: 2.5, alto: 6 };
@@ -61,18 +61,13 @@ function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: str
   return grupo;
 }
 
-/** El trazo de un carril como camino de SVG: una recta o una curva de Bézier cúbica, con el eje vertical invertido (y = −h). */
-function caminoDe(trazo: Trazo): string {
-  const [inicio, ...resto] = trazo;
-  const p = (q: { x: number; h: number }) => `${Math.round(q.x * 1e4) / 1e4},${Math.round(-q.h * 1e4) / 1e4}`;
-  return `M${p(inicio!)} ${resto.length === 1 ? 'L' : 'C'}${resto.map(p).join(' ')}`;
-}
-
-/** Los dos carriles de ayuda, al fondo: detrás de los contornos, pero sobre la cuadrícula. */
+/** Los carriles de ayuda con sus traviesas, al fondo: detrás de los contornos, pero sobre la cuadrícula. */
 function carrilesDeFondo(interior: LadoInterior | null): SVGGElement {
-  const { izquierdo, derecho } = carrilesDeAyuda(interior);
+  const { carriles, traviesas } = carrilesDeAyuda(interior);
   const grupo = nodo('g', { class: 'carriles-ayuda', 'aria-hidden': 'true' });
-  grupo.append(nodo('path', { d: caminoDe(izquierdo), class: 'carril-ayuda' }), nodo('path', { d: caminoDe(derecho), class: 'carril-ayuda' }));
+  const trazo = ({ desde, hasta, grosor, opacidad }: Segmento, clase: string) =>
+    nodo('line', { x1: desde.x, y1: -desde.h, x2: hasta.x, y2: -hasta.h, class: clase, 'stroke-width': grosor, opacity: opacidad });
+  grupo.append(...traviesas.map((s) => trazo(s, 'traviesa-ayuda')), ...carriles.map((s) => trazo(s, 'carril-ayuda')));
   return grupo;
 }
 
