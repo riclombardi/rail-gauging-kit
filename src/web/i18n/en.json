@@ -24,6 +24,14 @@
     "modos": {
       "normal": "Normal",
       "experimental": "Experimental"
+    },
+    "general": "General",
+    "proyectoNuevo": {
+      "titulo": "Default settings for new projects",
+      "ayuda": "The options every new infrastructure project starts with. They apply when a project is created, not to the ones already open.",
+      "primeroDeLaBiblioteca": "First of the library",
+      "maximo": "max.",
+      "ayudaSobreancho": "Blank, the maximum of the upper-part gauge (l_max − l_nom)."
     }
   },
   "barra": {
@@ -532,7 +540,6 @@
     "tipo_via_desconocido": "That track type does not exist.",
     "campo_desconocido": "That data item does not exist.",
     "valor_no_valido": "The value must be a number.",
-    "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm.",
     "combinacion_desconocida": "That combination of effects does not exist.",
     "expresion_desconocida": "That T_osc expression does not exist.",

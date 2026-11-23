@@ -69,6 +69,11 @@ body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.45
 .opcion { display: grid; gap: 6px; }
 .opcion .fila { display: flex; align-items: center; gap: 12px; }
 .opcion label { font-weight: 600; min-width: 80px; }
+.opcion .con-unidad { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); }
+.campo-nuevo { width: 90px; font-family: var(--mono); text-align: right; }
+.campo-nuevo::placeholder { color: var(--suave); }
+.opciones .ayuda { margin: 0; }
+.opciones-nuevo .opcion label { min-width: 340px; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .cabecera-seccion { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }

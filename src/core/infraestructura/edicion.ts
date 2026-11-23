@@ -4,14 +4,13 @@
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
 import { sobreanchoMaximo } from './implantacion';
+import { OPCIONES_PROYECTO_NUEVO, type OpcionesProyectoNuevo } from './opcionesProyectoNuevo';
 import {
   CAMPOS_NUMERICOS,
   CAMPOS_RADIO,
   COMBINACIONES,
   EXPRESIONES_OSCILACION,
   METODOS,
-  RADIO_HORIZONTAL_INICIAL,
-  RADIO_VERTICAL_INICIAL,
   TIPOS_VIA,
   VERSION_ESQUEMA,
   type CampoNumerico,
@@ -37,7 +36,6 @@ export type CodigoEdicionInfraestructura =
   | 'tipo_via_desconocido'
   | 'campo_desconocido'
   | 'valor_no_valido'
-  | 'radio_nulo'
   | 'sobreancho_fuera_de_rango';
 
 export class ErrorEdicionInfraestructura extends Error {
@@ -49,21 +47,28 @@ export class ErrorEdicionInfraestructura extends Error {
   }
 }
 
-/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, con un radio horizontal de 200 m y uno vertical de 2000 m. */
+/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, recta y con radio vertical infinito. */
 export function seccionNueva(nombre: string): SeccionInfraestructura {
-  return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: RADIO_HORIZONTAL_INICIAL, peralte: 0, insuficiencia_peralte: 0, radio_vertical: RADIO_VERTICAL_INICIAL };
+  return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null };
 }
 
 /**
  * Un proyecto nuevo con una sección: el método nominal, el primer gálibo de partes altas, el primero de partes bajas compatible con él
  * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay).
  */
-export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string): ProyectoInfraestructura {
+export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string, opciones: OpcionesProyectoNuevo = OPCIONES_PROYECTO_NUEVO): ProyectoInfraestructura {
+  // el grupo elegido en la configuración, si existe; si no, el primero de la biblioteca
+  const grupo = opciones.grupo_parametros_via !== null && gruposVia.includes(opciones.grupo_parametros_via) ? opciones.grupo_parametros_via : (gruposVia[0] ?? '');
   const p = corregirGalibos(
-    { version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: gruposVia[0] ?? '', sobreancho: 0, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion', secciones: [seccionNueva(nombreSeccion)] },
+    {
+      version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: grupo, sobreancho: 0, pantografo: false,
+      expresion_oscilaciones: opciones.expresion_oscilaciones, desplazamiento_via_manual: null, obstaculos_solidarios: opciones.obstaculos_solidarios,
+      combinacion_efectos: opciones.combinacion_efectos, secciones: [seccionNueva(nombreSeccion)],
+    },
     galibos,
   );
-  return { ...p, sobreancho: sobreanchoDe(p, galibos, Number.POSITIVE_INFINITY) };
+  // el sobreancho de la configuración, sin pasar del máximo del gálibo; sin él, el máximo
+  return { ...p, sobreancho: sobreanchoDe(p, galibos, opciones.sobreancho ?? Number.POSITIVE_INFINITY) };
 }
 
 /** El sobreancho (mm) sin pasar del máximo del gálibo de partes altas del proyecto; 0 si no hay gálibo. */
@@ -197,10 +202,9 @@ export function escribirNumero(p: ProyectoInfraestructura, i: number, campo: Cam
   return conSeccion(p, i, (s) => ({ ...s, [campo]: valor }));
 }
 
-/** Escribe un radio: un número distinto de 0 (con signo el horizontal) o `null` para infinito. */
+/** Escribe un radio: un número (con signo el horizontal) o `null` para infinito. Un radio 0 se convierte en infinito. */
 export function escribirRadio(p: ProyectoInfraestructura, i: number, campo: CampoRadio, valor: number | null): ProyectoInfraestructura {
   if (!CAMPOS_RADIO.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
   if (valor !== null && !Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
-  if (valor === 0) throw new ErrorEdicionInfraestructura('radio_nulo');
-  return conSeccion(p, i, (s) => ({ ...s, [campo]: valor }));
+  return conSeccion(p, i, (s) => ({ ...s, [campo]: valor === 0 ? null : valor }));
 }

@@ -32,6 +32,7 @@ import {
 import { calculoAleatorio, configuracionAleatoria, type ConfiguracionAleatoria } from '../../core/infraestructura/aleatorios';
 import { calculoCuasiestatico } from '../../core/infraestructura/cuasiestaticos';
 import { contornoImplantacion, type VerticeImplantacion } from '../../core/infraestructura/implantacion';
+import type { OpcionesProyectoNuevo } from '../../core/infraestructura/opcionesProyectoNuevo';
 import type { GrupoParametrosVia } from '../../core/parametrosVia/modelo';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
@@ -63,8 +64,8 @@ export interface FuentesInfraestructura {
 }
 
 /** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
-export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): EstadoInfraestructura {
-  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' })), seccion: 0, plegado: false };
+export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], opciones?: OpcionesProyectoNuevo): EstadoInfraestructura {
+  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' }), opciones), seccion: 0, plegado: false };
 }
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
@@ -194,6 +195,7 @@ export class EditorInfraestructura implements Seccion {
       this.aviso,
       this.problemas,
     );
+    panel.addEventListener('keydown', (ev) => this.alNavegar(ev), { signal: this.oyentes.signal });
     this.contenedor.append(
       el('div', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.infraestructura'))),
       proyecto,
@@ -458,6 +460,30 @@ export class EditorInfraestructura implements Seccion {
       return;
     }
     this.aplicar((p) => escribirRadio(p, this.e.seccion, campo, leido));
+    // un radio 0 se convierte en infinito: la celda se queda en blanco (se ve su marca, ∞) aunque conserve el foco
+    if (leido === 0) this.campos[campo].value = '';
+  }
+
+  /** Los datos de la sección, en el orden en que se ven, para recorrerlos con las flechas. */
+  private get datosDeLaSeccion(): HTMLElement[] {
+    const c = this.campos;
+    return [this.tipoVia, c.velocidad, c.radio_horizontal, c.peralte, c.insuficiencia_peralte, c.radio_vertical];
+  }
+
+  /**
+   * Las flechas arriba y abajo pasan de un dato de la sección al anterior o al siguiente, como el tabulador. En el desplegable del tipo de vía no
+   * hacen nada, porque ahí cambian la opción elegida.
+   */
+  private alNavegar(ev: KeyboardEvent): void {
+    if ((ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    const datos = this.datosDeLaSeccion;
+    const i = datos.indexOf(ev.target as HTMLElement);
+    if (i === -1 || !(ev.target instanceof HTMLInputElement)) return;
+    const destino = datos[i + (ev.key === 'ArrowDown' ? 1 : -1)];
+    if (!destino) return;
+    ev.preventDefault();
+    destino.focus();
+    if (destino instanceof HTMLInputElement) destino.select();
   }
 
   private alEscribirSobreancho(): void {

@@ -17,6 +17,7 @@ import { EditorInfraestructura, estadoInicialInfraestructura, type FuentesInfrae
 import { EditorParametrosVia, estadoInicialEditor } from './parametrosVia/editor';
 import { iconoConfiguracion, iconoGalibos, iconoInfraestructura, iconoParametrosVia } from './secciones/iconos';
 import { esModo, type Modo } from './modo';
+import { leerOpcionesProyectoNuevo, serializarOpcionesProyectoNuevo, type OpcionesProyectoNuevo } from '../core/infraestructura/opcionesProyectoNuevo';
 import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
 
 const lectura = leerColeccion(JSON.stringify(ejemplo));
@@ -33,6 +34,7 @@ if (!raiz) throw new Error('Falta el elemento #app');
 const CLAVE_IDIOMA = 'rail-gauging-kit.idioma';
 const CLAVE_TEMA = 'rail-gauging-kit.tema';
 const CLAVE_MODO = 'rail-gauging-kit.modo';
+const CLAVE_PROYECTO_NUEVO = 'rail-gauging-kit.proyectoNuevo';
 function leerGuardado(clave: string): string | null {
   try {
     return localStorage.getItem(clave);
@@ -72,7 +74,9 @@ const fuentesInfraestructura: FuentesInfraestructura = {
   gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
   grupo: (nombre) => estadoEditor.historial.valor.grupos.find((g) => g.nombre === nombre),
 };
-const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia());
+// las opciones con las que empieza un proyecto nuevo, de la configuración
+let opcionesProyectoNuevo: OpcionesProyectoNuevo = leerOpcionesProyectoNuevo(leerGuardado(CLAVE_PROYECTO_NUEVO));
+const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia(), opcionesProyectoNuevo);
 
 function cambiarTema(nuevo: Tema): void {
   tema = nuevo;
@@ -89,6 +93,12 @@ const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
     alCambiarIdioma: (i) => aplicacion.cambiarIdioma(i),
     tema: () => tema,
     modo: modoVigente,
+    opcionesProyectoNuevo: () => opcionesProyectoNuevo,
+    alCambiarOpcionesProyectoNuevo: (o) => {
+      opcionesProyectoNuevo = o;
+      guardar(CLAVE_PROYECTO_NUEVO, serializarOpcionesProyectoNuevo(o));
+    },
+    gruposVia: () => fuentesInfraestructura.gruposVia(),
     alCambiarModo: (x) => {
       modo = x;
       guardar(CLAVE_MODO, x);

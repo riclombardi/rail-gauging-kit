@@ -34,7 +34,7 @@ const grado = Math.PI / 180;
 /** Un proyecto de G1 y GI1 con una sección de 120 km/h, curva a la derecha de 200 m (el interior queda a la derecha) y sin peralte. */
 const proyecto = (cambio: (p: ReturnType<typeof proyectoNuevo>) => ReturnType<typeof proyectoNuevo> = (p) => p) => {
   let p = proyectoNuevo(galibos, [grupo.nombre], 'S');
-  p = escribirNumero(p, 0, 'velocidad', 120);
+  p = escribirNumero(escribirRadio(p, 0, 'radio_horizontal', 200), 0, 'velocidad', 120);
   return cambio(p);
 };
 const calculo = (p: ReturnType<typeof proyectoNuevo>): CalculoAleatorio => {

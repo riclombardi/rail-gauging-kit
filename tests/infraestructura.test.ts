@@ -97,7 +97,7 @@ describe('proyecto nuevo', () => {
   it('empieza con el método nominal, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
     expect(nuevo()).toEqual({
       version_esquema: 1, metodo: 'nominal', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion',
-      secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: 200, peralte: 0, insuficiencia_peralte: 0, radio_vertical: 2000 }],
+      secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });
 
@@ -198,11 +198,11 @@ describe('combinación de efectos cuasiestáticos y aleatorios', () => {
 });
 
 describe('valores de partida de una sección', () => {
-  it('una sección nueva empieza con un radio horizontal de 200 m y uno vertical de 2000 m', () => {
-    expect(seccionNueva('S')).toMatchObject({ radio_horizontal: 200, radio_vertical: 2000 });
+  it('una sección nueva empieza recta, con los dos radios infinitos', () => {
+    expect(seccionNueva('S')).toMatchObject({ radio_horizontal: null, radio_vertical: null });
     const p = anadirSeccion(nuevo(), 'Otra');
-    expect(p.secciones[1]).toMatchObject({ radio_horizontal: 200, radio_vertical: 2000 });
-    expect(entradaDeSeccion(p.secciones[1]!)).toMatchObject({ radioHorizontal: 200, interior: 'derecha', radioVertical: 2000 });
+    expect(p.secciones[1]).toMatchObject({ radio_horizontal: null, radio_vertical: null });
+    expect(entradaDeSeccion(p.secciones[1]!)).toMatchObject({ radioHorizontal: Number.POSITIVE_INFINITY, interior: null, radioVertical: Number.POSITIVE_INFINITY });
   });
 });
 
@@ -234,10 +234,12 @@ describe('secciones', () => {
     expect(p.secciones[1]!.peralte).toBe(0); // el proyecto anterior no cambia
   });
 
-  it('los radios admiten null (infinito) pero no 0; los números, solo valores finitos', () => {
+  it('los radios admiten null (infinito), y un radio 0 se convierte en infinito; los números, solo valores finitos', () => {
     const p = nuevo();
     expect(escribirRadio(escribirRadio(p, 0, 'radio_vertical', 3000), 0, 'radio_vertical', null).secciones[0]!.radio_vertical).toBeNull();
-    expect(codigoDe(() => escribirRadio(p, 0, 'radio_horizontal', 0))).toBe('radio_nulo');
+    expect(escribirRadio(escribirRadio(p, 0, 'radio_horizontal', 400), 0, 'radio_horizontal', 0).secciones[0]!.radio_horizontal).toBeNull();
+    expect(escribirRadio(escribirRadio(p, 0, 'radio_vertical', 3000), 0, 'radio_vertical', 0).secciones[0]!.radio_vertical).toBeNull();
+    expect(escribirRadio(p, 0, 'radio_horizontal', -250).secciones[0]!.radio_horizontal).toBe(-250);
     expect(codigoDe(() => escribirRadio(p, 0, 'radio_horizontal', Number.NaN))).toBe('valor_no_valido');
     expect(codigoDe(() => escribirNumero(p, 0, 'velocidad', Number.POSITIVE_INFINITY))).toBe('valor_no_valido');
     expect(codigoDe(() => escribirTipoVia(p, 0, 'adoquines'))).toBe('tipo_via_desconocido');
@@ -246,7 +248,8 @@ describe('secciones', () => {
 });
 
 describe('validación de las secciones', () => {
-  const con = (cambio: (p: ProyectoInfraestructura) => ProyectoInfraestructura) => problemasProyecto(cambio(nuevo()), galibos(), GRUPOS).map((p) => [p.codigo, p.donde.seccion, p.donde.campo]);
+  // una curva: en una recta no puede haber insuficiencia de peralte
+  const con = (cambio: (p: ProyectoInfraestructura) => ProyectoInfraestructura) => problemasProyecto(cambio(escribirRadio(nuevo(), 0, 'radio_horizontal', 300)), galibos(), GRUPOS).map((p) => [p.codigo, p.donde.seccion, p.donde.campo]);
 
   it('señala una velocidad o una insuficiencia de peralte negativas, en su campo, y acepta un peralte negativo (la caja inclinada hacia el exterior)', () => {
     expect(con((p) => escribirNumero(p, 0, 'peralte', -1))).toEqual([]);

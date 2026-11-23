@@ -24,6 +24,14 @@
     "modos": {
       "normal": "Normal",
       "experimental": "Experimental"
+    },
+    "general": "General",
+    "proyectoNuevo": {
+      "titulo": "Configuración de nuevos proyectos por defecto",
+      "ayuda": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos.",
+      "primeroDeLaBiblioteca": "Primero de la biblioteca",
+      "maximo": "máx.",
+      "ayudaSobreancho": "En blanco, el máximo del gálibo de partes altas (l_max − l_nom)."
     }
   },
   "barra": {
@@ -532,7 +540,6 @@
     "tipo_via_desconocido": "Ese tipo de vía no existe.",
     "campo_desconocido": "Ese dato no existe.",
     "valor_no_valido": "El valor debe ser un número.",
-    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y {detalle} mm.",
     "combinacion_desconocida": "Esa combinación de efectos no existe.",
     "expresion_desconocida": "Esa expresión de T_osc no existe.",
