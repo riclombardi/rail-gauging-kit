@@ -50,7 +50,7 @@ export interface EstadoInfraestructura {
   proyecto: ProyectoInfraestructura;
   /** Posición de la sección a la vista. Es de la interfaz, no del fichero. */
   seccion: number;
-  /** Si el cuadro del proyecto está plegado (solo se ven el método y los dos gálibos). Es de la interfaz, no del fichero. */
+  /** Si el cuadro del proyecto está plegado (solo se ven el método y los dos gálibos), como empieza siempre. Es de la interfaz, no del fichero. */
   plegado: boolean;
 }
 
@@ -65,7 +65,7 @@ export interface FuentesInfraestructura {
 
 /** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
 export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], opciones?: OpcionesProyectoNuevo): EstadoInfraestructura {
-  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' }), opciones), seccion: 0, plegado: false };
+  return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' }), opciones), seccion: 0, plegado: true };
 }
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());

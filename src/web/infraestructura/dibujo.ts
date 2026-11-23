@@ -8,6 +8,7 @@ import type { Vista } from '../../core/galibos/vista';
 import type { LadoInterior } from '../../core/infraestructura/entrada';
 import type { VerticeImplantacion } from '../../core/infraestructura/implantacion';
 import { lienzoConRejilla, lista, nodo, type EtiquetasDibujo } from '../galibos/dibujo';
+import { carrilesDeAyuda, type Trazo } from './carriles';
 
 /** Lo que abarca el dibujo de infraestructura: 2,5 m a cada lado del eje de vía y 6 m de alto. */
 export const RANGO_INFRAESTRUCTURA: RangoDibujo = { semiancho: 2.5, alto: 6 };
@@ -60,8 +61,24 @@ function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: str
   return grupo;
 }
 
+/** El trazo de un carril como camino de SVG: una recta o una curva de Bézier cúbica, con el eje vertical invertido (y = −h). */
+function caminoDe(trazo: Trazo): string {
+  const [inicio, ...resto] = trazo;
+  const p = (q: { x: number; h: number }) => `${Math.round(q.x * 1e4) / 1e4},${Math.round(-q.h * 1e4) / 1e4}`;
+  return `M${p(inicio!)} ${resto.length === 1 ? 'L' : 'C'}${resto.map(p).join(' ')}`;
+}
+
+/** Los dos carriles de ayuda, al fondo: detrás de los contornos, pero sobre la cuadrícula. */
+function carrilesDeFondo(interior: LadoInterior | null): SVGGElement {
+  const { izquierdo, derecho } = carrilesDeAyuda(interior);
+  const grupo = nodo('g', { class: 'carriles-ayuda', 'aria-hidden': 'true' });
+  grupo.append(nodo('path', { d: caminoDe(izquierdo), class: 'carril-ayuda' }), nodo('path', { d: caminoDe(derecho), class: 'carril-ayuda' }));
+  return grupo;
+}
+
 export function dibujarInfraestructura(contornos: readonly ContornoDibujo[], interior: LadoInterior | null, vista: Vista, etiquetas: EtiquetasInfraestructura): SVGSVGElement {
   const svg = lienzoConRejilla(vista, RANGO_INFRAESTRUCTURA, ALTURA_DE_SEPARACION, etiquetas);
+  svg.append(carrilesDeFondo(interior));
   for (const { puntos, clase } of contornos) {
     if (puntos.length === 0) continue;
     svg.append(nodo('polygon', { points: lista(puntos), class: `relleno-${clase}` }), nodo('polyline', { points: lista(puntos), class: `contorno-${clase}` }));
