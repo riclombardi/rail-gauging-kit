@@ -30,8 +30,11 @@
       "titulo": "Default settings for new projects",
       "ayuda": "The options every new infrastructure project starts with. They apply when a project is created, not to the ones already open.",
       "primeroDeLaBiblioteca": "First of the library",
-      "maximo": "max.",
-      "ayudaSobreancho": "Blank, the maximum of the upper-part gauge (l_max − l_nom)."
+      "ayudaSobreancho": "Max. is l_max − l_nom of the upper-part gauge.",
+      "sobreanchos": {
+        "cero": "0",
+        "maximo": "Max. (l_max − l_nom)"
+      }
     }
   },
   "barra": {

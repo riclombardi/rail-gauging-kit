@@ -31,9 +31,9 @@ const GI1 = galibo('partes_bajas', 'GI1');
 const grupo = v.coleccion.grupos[0]!;
 const grado = Math.PI / 180;
 
-/** Un proyecto de G1 y GI1 con una sección de 120 km/h, curva a la derecha de 200 m (el interior queda a la derecha) y sin peralte. */
+/** Un proyecto nominal de G1 y GI1 con una sección de 120 km/h, curva a la derecha de 200 m (el interior queda a la derecha) y sin peralte. */
 const proyecto = (cambio: (p: ReturnType<typeof proyectoNuevo>) => ReturnType<typeof proyectoNuevo> = (p) => p) => {
-  let p = proyectoNuevo(galibos, [grupo.nombre], 'S');
+  let p = cambiarMetodo(proyectoNuevo(galibos, [grupo.nombre], 'S'), 'nominal'); // el método de partida de un proyecto nuevo es el límite
   p = escribirNumero(escribirRadio(p, 0, 'radio_horizontal', 200), 0, 'velocidad', 120);
   return cambio(p);
 };

@@ -1,9 +1,8 @@
 // Sección de configuración: las opciones de la aplicación. De momento, el idioma, el tema de colores y el modo de trabajo.
-import { COMBINACIONES, EXPRESIONES_OSCILACION, type Combinacion, type ExpresionOscilacion } from '../../core/infraestructura/modelo';
-import type { OpcionesProyectoNuevo } from '../../core/infraestructura/opcionesProyectoNuevo';
-import { leerNumero } from '../../core/formato';
+import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, type Combinacion, type ExpresionOscilacion, type Metodo } from '../../core/infraestructura/modelo';
+import { SOBREANCHOS_POR_DEFECTO, type OpcionesProyectoNuevo, type SobreanchoPorDefecto } from '../../core/infraestructura/opcionesProyectoNuevo';
 import { el, vaciar } from '../dom';
-import { IDIOMAS, idiomaActual, separadorDecimal, t, type Idioma } from '../i18n/i18n';
+import { IDIOMAS, idiomaActual, t, type Idioma } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
 import { MODOS, type Modo } from '../modo';
 import { TEMAS, type Tema } from '../tema';
@@ -50,7 +49,6 @@ export class SeccionConfiguracion implements Seccion {
   /** Las opciones con las que empieza un proyecto de infraestructura nuevo: se guardan al cambiar cada una. */
   private opcionesProyectoNuevo(): HTMLElement {
     let actuales = this.opciones.opcionesProyectoNuevo();
-    const separador = separadorDecimal();
     const guardar = (cambio: Partial<OpcionesProyectoNuevo>) => {
       actuales = { ...actuales, ...cambio };
       this.opciones.alCambiarOpcionesProyectoNuevo(actuales);
@@ -61,24 +59,17 @@ export class SeccionConfiguracion implements Seccion {
       el('option', { value: '' }, t('configuracion.proyectoNuevo.primeroDeLaBiblioteca')),
       ...grupos.map((g) => el('option', { value: g, selected: g === actuales.grupo_parametros_via }, g)));
     grupo.addEventListener('change', () => guardar({ grupo_parametros_via: grupo.value === '' ? null : grupo.value }));
-    // el sobreancho en mm; en blanco, el máximo del gálibo
-    const mostrar = (valor: number | null) => (valor === null ? '' : String(valor).replace('.', separador));
-    const sobreancho = el('input', { type: 'text', inputmode: 'decimal', id: 'nuevo-sobreancho', class: 'campo-nuevo', placeholder: t('configuracion.proyectoNuevo.maximo'), autocomplete: 'off', value: mostrar(actuales.sobreancho) });
-    sobreancho.addEventListener('change', () => {
-      const leido = sobreancho.value.trim() === '' ? null : leerNumero(sobreancho.value);
-      if (leido === 'invalido' || (leido !== null && leido < 0)) {
-        sobreancho.value = mostrar(actuales.sobreancho);
-        return;
-      }
-      guardar({ sobreancho: leido });
-    });
+    // el sobreancho: 0 o el máximo del gálibo (l_max − l_nom)
+    const sobreancho = this.desplegable('nuevo-sobreancho', SOBREANCHOS_POR_DEFECTO, actuales.sobreancho, (v) => t(`configuracion.proyectoNuevo.sobreanchos.${v}`), (v: SobreanchoPorDefecto) => guardar({ sobreancho: v }));
+    const metodo = this.desplegable('nuevo-metodo', METODOS, actuales.metodo, (m) => t(`infraestructura.metodos.${m}`), (m: Metodo) => guardar({ metodo: m }));
     const combinacion = this.desplegable('nuevo-combinacion', COMBINACIONES, actuales.combinacion_efectos, (c) => t(`infraestructura.combinaciones.${c}`), (c: Combinacion) => guardar({ combinacion_efectos: c }));
     const expresion = this.desplegable('nuevo-expresion', EXPRESIONES_OSCILACION, actuales.expresion_oscilaciones, (x) => t(`infraestructura.expresiones.${x}`), (x: ExpresionOscilacion) => guardar({ expresion_oscilaciones: x }));
     const solidarios = this.desplegable('nuevo-solidarios', ['no', 'si'] as const, actuales.obstaculos_solidarios ? 'si' : 'no', (v) => t(`infraestructura.sino.${v}`), (v) => guardar({ obstaculos_solidarios: v === 'si' }));
     return el('section', { class: 'opciones opciones-nuevo' },
       el('p', { class: 'ayuda' }, t('configuracion.proyectoNuevo.ayuda')),
+      this.opcion('nuevo-metodo', t('infraestructura.metodo'), metodo, ''),
       this.opcion('nuevo-grupo', t('infraestructura.grupoVia'), grupo, ''),
-      this.opcion('nuevo-sobreancho', t('infraestructura.sobreancho'), el('span', { class: 'con-unidad' }, sobreancho, 'mm'), t('configuracion.proyectoNuevo.ayudaSobreancho')),
+      this.opcion('nuevo-sobreancho', t('infraestructura.sobreancho'), sobreancho, t('configuracion.proyectoNuevo.ayudaSobreancho')),
       this.opcion('nuevo-combinacion', t('infraestructura.combinacion'), combinacion, ''),
       this.opcion('nuevo-expresion', t('infraestructura.expresionOscilaciones'), expresion, ''),
       this.opcion('nuevo-solidarios', t('infraestructura.obstaculosSolidarios'), solidarios, ''),

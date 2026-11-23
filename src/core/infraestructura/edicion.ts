@@ -61,14 +61,14 @@ export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: rea
   const grupo = opciones.grupo_parametros_via !== null && gruposVia.includes(opciones.grupo_parametros_via) ? opciones.grupo_parametros_via : (gruposVia[0] ?? '');
   const p = corregirGalibos(
     {
-      version_esquema: VERSION_ESQUEMA, metodo: 'nominal', galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: grupo, sobreancho: 0, pantografo: false,
+      version_esquema: VERSION_ESQUEMA, metodo: opciones.metodo, galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: grupo, sobreancho: 0, pantografo: false,
       expresion_oscilaciones: opciones.expresion_oscilaciones, desplazamiento_via_manual: null, obstaculos_solidarios: opciones.obstaculos_solidarios,
       combinacion_efectos: opciones.combinacion_efectos, secciones: [seccionNueva(nombreSeccion)],
     },
     galibos,
   );
-  // el sobreancho de la configuración, sin pasar del máximo del gálibo; sin él, el máximo
-  return { ...p, sobreancho: sobreanchoDe(p, galibos, opciones.sobreancho ?? Number.POSITIVE_INFINITY) };
+  // el sobreancho de la configuración: 0 o el máximo del gálibo de partes altas
+  return { ...p, sobreancho: sobreanchoDe(p, galibos, opciones.sobreancho === 'cero' ? 0 : Number.POSITIVE_INFINITY) };
 }
 
 /** El sobreancho (mm) sin pasar del máximo del gálibo de partes altas del proyecto; 0 si no hay gálibo. */

@@ -13,25 +13,29 @@ const GRUPOS = ['standard', 'otro'];
 const con = (cambio: Partial<OpcionesProyectoNuevo>) => proyectoNuevo(galibos, GRUPOS, 'S', { ...OPCIONES_PROYECTO_NUEVO, ...cambio });
 
 describe('un proyecto nuevo con las opciones de la configuración', () => {
-  it('sin opciones, o con las de partida: el primer grupo, el sobreancho máximo, sin combinación, T_osc como insuficiencia de peralte y obstáculos no solidarios', () => {
+  it('sin opciones, o con las de partida: el método límite, el primer grupo, el sobreancho máximo, sin combinación, T_osc como insuficiencia de peralte y obstáculos no solidarios', () => {
     const p = proyectoNuevo(galibos, GRUPOS, 'S');
-    expect(p).toMatchObject({ grupo_parametros_via: 'standard', sobreancho: 30, combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'peralte', obstaculos_solidarios: false });
+    expect(p).toMatchObject({ metodo: 'limite', grupo_parametros_via: 'standard', sobreancho: 30, combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'peralte', obstaculos_solidarios: false });
     expect(con({})).toEqual(p);
   });
 
   it('cada opción se aplica al proyecto', () => {
-    const p = con({ grupo_parametros_via: 'otro', sobreancho: 12, combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
-    expect(p).toMatchObject({ grupo_parametros_via: 'otro', sobreancho: 12, combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
+    const p = con({ metodo: 'verificacion', grupo_parametros_via: 'otro', sobreancho: 'cero', combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
+    expect(p).toMatchObject({ metodo: 'verificacion', grupo_parametros_via: 'otro', sobreancho: 0, combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
     expect(problemasProyecto(p, galibos, GRUPOS)).toEqual([]);
+  });
+
+  it('el método puede ser cualquiera de los tres', () => {
+    for (const metodo of ['nominal', 'limite', 'verificacion'] as const) expect(con({ metodo }).metodo).toBe(metodo);
   });
 
   it('un grupo que ya no existe en la biblioteca deja el primero', () => {
     expect(con({ grupo_parametros_via: 'borrado' }).grupo_parametros_via).toBe('standard');
   });
 
-  it('el sobreancho nunca pasa del máximo del gálibo de partes altas (30 mm en G1)', () => {
-    expect(con({ sobreancho: 50 }).sobreancho).toBe(30);
-    expect(con({ sobreancho: 0 }).sobreancho).toBe(0);
+  it('el sobreancho es 0 o el máximo del gálibo de partes altas, l_max − l_nom (30 mm en G1)', () => {
+    expect(con({ sobreancho: 'maximo' }).sobreancho).toBe(30);
+    expect(con({ sobreancho: 'cero' }).sobreancho).toBe(0);
   });
 
   it('una sección nueva empieza recta, con los dos radios infinitos', () => {
@@ -41,7 +45,7 @@ describe('un proyecto nuevo con las opciones de la configuración', () => {
 
 describe('lectura y escritura de las opciones guardadas', () => {
   it('lo que se guarda se lee igual', () => {
-    const o: OpcionesProyectoNuevo = { grupo_parametros_via: 'otro', sobreancho: 15.5, combinacion_efectos: 'en_15273_3_2014', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true };
+    const o: OpcionesProyectoNuevo = { metodo: 'verificacion', grupo_parametros_via: 'otro', sobreancho: 'cero', combinacion_efectos: 'en_15273_3_2014', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true };
     expect(leerOpcionesProyectoNuevo(serializarOpcionesProyectoNuevo(o))).toEqual(o);
     expect(leerOpcionesProyectoNuevo(serializarOpcionesProyectoNuevo(OPCIONES_PROYECTO_NUEVO))).toEqual(OPCIONES_PROYECTO_NUEVO);
   });
@@ -53,7 +57,13 @@ describe('lectura y escritura de las opciones guardadas', () => {
   });
 
   it('un valor no válido se queda con el de partida y no estropea los demás', () => {
-    const leido = leerOpcionesProyectoNuevo(JSON.stringify({ grupo_parametros_via: 'otro', sobreancho: -5, combinacion_efectos: 'otra', expresion_oscilaciones: 'angulo', obstaculos_solidarios: 'si' }));
-    expect(leido).toEqual({ grupo_parametros_via: 'otro', sobreancho: null, combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'angulo', obstaculos_solidarios: false });
+    const leido = leerOpcionesProyectoNuevo(JSON.stringify({ metodo: 'otro', grupo_parametros_via: 'otro', sobreancho: 'mucho', combinacion_efectos: 'otra', expresion_oscilaciones: 'angulo', obstaculos_solidarios: 'si' }));
+    expect(leido).toEqual({ metodo: 'limite', grupo_parametros_via: 'otro', sobreancho: 'maximo', combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'angulo', obstaculos_solidarios: false });
+  });
+
+  it('un sobreancho guardado antes como número de mm: el 0 sigue siendo 0 y cualquier otro valor, el máximo', () => {
+    expect(leerOpcionesProyectoNuevo(JSON.stringify({ sobreancho: 0 })).sobreancho).toBe('cero');
+    expect(leerOpcionesProyectoNuevo(JSON.stringify({ sobreancho: 12.5 })).sobreancho).toBe('maximo');
+    expect(leerOpcionesProyectoNuevo(JSON.stringify({ sobreancho: null })).sobreancho).toBe('maximo');
   });
 });

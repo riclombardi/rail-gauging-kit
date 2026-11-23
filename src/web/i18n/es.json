@@ -30,8 +30,11 @@
       "titulo": "Configuración de nuevos proyectos por defecto",
       "ayuda": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos.",
       "primeroDeLaBiblioteca": "Primero de la biblioteca",
-      "maximo": "máx.",
-      "ayudaSobreancho": "En blanco, el máximo del gálibo de partes altas (l_max − l_nom)."
+      "ayudaSobreancho": "Máx. es l_max − l_nom del gálibo de partes altas.",
+      "sobreanchos": {
+        "cero": "0",
+        "maximo": "Máx. (l_max − l_nom)"
+      }
     }
   },
   "barra": {
