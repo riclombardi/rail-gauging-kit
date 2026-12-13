@@ -14,7 +14,7 @@ mkdirSync('vista-previa', { recursive: true });
 copyFileSync(`dist/${js[0]}`, 'vista-previa/editor.js');
 if (css[0]) copyFileSync(`dist/${css[0]}`, 'vista-previa/editor.css');
 writeFileSync('vista-previa/index.html', [
-  '<title>Vista previa del editor</title>',
+  '<title>App-Preview</title>',
   css[0] ? '<link rel="stylesheet" href="editor.css">' : '',
   '<div id="app"></div>',
   '<script type="module" src="editor.js"></script>',

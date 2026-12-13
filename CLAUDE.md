@@ -75,7 +75,7 @@ npm run tauri dev  # la aplicación de escritorio en desarrollo (necesita Window
 npm run tauri build
 ```
 
-Para revisar cambios de la interfaz sin compilar la aplicación, se publica la vista previa como página de Claude con el Artifact `vista-previa/index.html` y sus ficheros `editor.js` y `editor.css` (en la sesión actual, https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG). Usa la plataforma del navegador: no abre ni guarda ficheros y pregunta con una ventana de la página. El instalador solo se compila cuando hay un bloque terminado.
+Para revisar cambios de la interfaz sin compilar la aplicación, se publica la vista previa como página de Claude, el Artifact **«App-Preview»** (https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG), con `vista-previa/index.html` y sus ficheros `editor.js` y `editor.css`. **Cada vez que el usuario pide añadir o cambiar una funcionalidad, se actualiza también este Artifact** (`npm run vista-previa` y publicar sobre esa misma URL) para que pueda comprobar los cambios. Usa la plataforma del navegador: no abre ni guarda ficheros y pregunta con una ventana de la página. El instalador solo se compila cuando hay un bloque terminado.
 
 Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la parte en Rust se comprueba para Windows con `cargo check --target x86_64-pc-windows-msvc` dentro de `src-tauri/`.
 
