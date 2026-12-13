@@ -534,7 +534,8 @@
         "ayudaGeometrico": "Projection due to the horizontal (or vertical) radius",
         "sobreancho": "Due to gauge widening"
       }
-    }
+    },
+    "avisos": "Warnings"
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "That calculation method does not exist.",
@@ -570,10 +571,12 @@
     "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
     "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
     "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
-    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated.",
-    "insuficiencia_en_recta": "A straight track cannot have cant deficiency."
+    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated."
   },
   "modo": {
     "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
+  },
+  "avisosInfraestructura": {
+    "recta_sin_equilibrio": "On a straight track, the cant deficiency and the cant normally add up to zero (I + D = 0), and here they add up to {detalle} mm. It is calculated anyway."
   }
 }

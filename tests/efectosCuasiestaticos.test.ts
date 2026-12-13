@@ -9,7 +9,7 @@ import { anadirSeccion, escribirNumero, escribirRadio, proyectoNuevo } from '../
 import { entradaDeSeccion } from '../src/core/infraestructura/entrada';
 import { contornoImplantacion } from '../src/core/infraestructura/implantacion';
 import type { SeccionInfraestructura } from '../src/core/infraestructura/modelo';
-import { problemasProyecto } from '../src/core/infraestructura/validacion';
+import { avisosProyecto, problemasProyecto } from '../src/core/infraestructura/validacion';
 
 // Casos resueltos a mano con G1: L = 1,5 m, s0 = 0,4, h_c0 = 0,5 m, D0 = I0 = 0,05 m
 const caja = { L: 1.5, s0: 0.4, hc0: 0.5, D0: 0.05, I0: 0.05 };
@@ -123,12 +123,19 @@ describe('efectos cuasiestáticos de una sección', () => {
 describe('insuficiencia de peralte en una recta', () => {
   const nuevo = () => proyectoNuevo(galibos, ['standard'], 'S');
 
-  it('una recta no puede tener insuficiencia de peralte: la validación lo señala, y con un radio sí puede', () => {
+  it('en una recta, si I + D no es 0 se avisa pero no es un problema: el proyecto sigue siendo válido y se calcula', () => {
     let p = escribirRadio(nuevo(), 0, 'radio_horizontal', null);
     p = escribirNumero(p, 0, 'insuficiencia_peralte', 50);
-    expect(problemasProyecto(p, galibos, ['standard']).map((q) => [q.codigo, q.donde.seccion, q.donde.campo])).toEqual([['insuficiencia_en_recta', 0, 'insuficiencia_peralte']]);
-    expect(problemasProyecto(escribirRadio(p, 0, 'radio_horizontal', 300), galibos, ['standard'])).toEqual([]);
-    expect(problemasProyecto(escribirNumero(p, 0, 'insuficiencia_peralte', 0), galibos, ['standard'])).toEqual([]);
+    expect(problemasProyecto(p, galibos, ['standard'])).toEqual([]);
+    expect(avisosProyecto(p).map((q) => [q.codigo, q.donde.seccion, q.donde.campo, q.detalle])).toEqual([['recta_sin_equilibrio', 0, 'insuficiencia_peralte', '50']]);
+    expect(avisosProyecto(escribirNumero(p, 0, 'peralte', 20)).map((q) => q.detalle)).toEqual(['70']);
+  });
+
+  it('en una recta con I + D = 0, y en una curva, no hay aviso', () => {
+    const recta = escribirRadio(nuevo(), 0, 'radio_horizontal', null);
+    expect(avisosProyecto(recta)).toEqual([]); // I = 0 y D = 0
+    expect(avisosProyecto(escribirNumero(escribirNumero(recta, 0, 'peralte', -30), 0, 'insuficiencia_peralte', 30))).toEqual([]);
+    expect(avisosProyecto(escribirNumero(escribirRadio(nuevo(), 0, 'radio_horizontal', 300), 0, 'insuficiencia_peralte', 50))).toEqual([]);
   });
 
   it('una recta con peralte es válida', () => {

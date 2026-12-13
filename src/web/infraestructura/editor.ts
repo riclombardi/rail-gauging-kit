@@ -36,7 +36,7 @@ import type { OpcionesProyectoNuevo } from '../../core/infraestructura/opcionesP
 import type { GrupoParametrosVia } from '../../core/parametrosVia/modelo';
 import { buscarGalibo, corregirGalibos, galibosDePartesAltas, galibosDePartesBajasCompatibles } from '../../core/infraestructura/galibos';
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, TIPOS_VIA, type CampoNumerico, type CampoRadio, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura } from '../../core/infraestructura/modelo';
-import { problemasProyecto } from '../../core/infraestructura/validacion';
+import { avisosProyecto, problemasProyecto } from '../../core/infraestructura/validacion';
 import type { Plataforma } from '../../plataforma/plataforma';
 import { DibujoConZoom } from '../componentes/dibujoConZoom';
 import { SelectorGrupo } from '../componentes/selectorGrupo';
@@ -126,6 +126,8 @@ export class EditorInfraestructura implements Seccion {
   private readonly avisoSobreancho = el('p', { class: 'aviso aviso-campo', role: 'alert' });
   private temporizadorAvisoSobreancho: number | undefined;
   private readonly problemas = el('div', { class: 'problemas', hidden: true });
+  /** Los avisos, que no impiden calcular. */
+  private readonly avisos = el('div', { class: 'avisos', hidden: true });
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, RANGO_INFRAESTRUCTURA, this.oyentes.signal);
 
   constructor(
@@ -197,6 +199,7 @@ export class EditorInfraestructura implements Seccion {
       el('p', { class: 'ayuda' }, t('infraestructura.ayudaRadios')),
       this.aviso,
       this.problemas,
+      this.avisos,
     );
     panel.addEventListener('keydown', (ev) => this.alNavegar(ev), { signal: this.oyentes.signal });
     this.contenedor.append(
@@ -596,6 +599,7 @@ export class EditorInfraestructura implements Seccion {
     }
     if (delSobreancho.length > 0) this.avisoSobreancho.dataset.persistente = '1';
     if (delSobreancho.length > 0) this.avisoSobreancho.textContent = t(`problemasInfraestructura.${delSobreancho[0]!.codigo}`, { detalle: delSobreancho[0]!.detalle ?? '', campo: t('infraestructura.campos.sobreancho') });
+    this.pintarAvisos();
     this.pintarProblemas(problemas.filter((p) => !delSobreancho.includes(p)), sinParametro);
     this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0 && sinParametro.length === 0, via?.ok ? via.configuracion : null);
   }
@@ -637,6 +641,16 @@ export class EditorInfraestructura implements Seccion {
   private poner(campo: HTMLInputElement, valor: number | null): void {
     if (document.activeElement === campo) return;
     campo.value = valor === null ? '' : numero(valor);
+  }
+
+  /** Los avisos del proyecto (no impiden calcular), cada uno con el nombre de su sección. */
+  private pintarAvisos(): void {
+    const avisos = avisosProyecto(this.e.proyecto);
+    vaciar(this.avisos);
+    this.avisos.hidden = avisos.length === 0;
+    if (avisos.length === 0) return;
+    const lineas = avisos.map((a) => `${this.e.proyecto.secciones[a.donde.seccion ?? -1]?.nombre.trim() || (a.donde.seccion ?? 0) + 1}: ${t(`avisosInfraestructura.${a.codigo}`, { detalle: a.detalle ?? '' })}`);
+    this.avisos.append(el('h2', {}, t('infraestructura.avisos')), el('ul', {}, ...lineas.map((l) => el('li', {}, l))));
   }
 
   private pintarProblemas(problemas: ReturnType<typeof problemasProyecto>, extra: readonly string[]): void {

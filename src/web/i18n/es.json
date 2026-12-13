@@ -534,7 +534,8 @@
         "ayudaGeometrico": "Saliente por el radio horizontal (o vertical)",
         "sobreancho": "Por sobreancho"
       }
-    }
+    },
+    "avisos": "Avisos"
   },
   "edicionInfraestructura": {
     "metodo_desconocido": "Ese método de cálculo no existe.",
@@ -570,10 +571,12 @@
     "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detalle} mm en el gálibo de partes altas).",
     "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe.",
     "expresion_desconocida": "La expresión de T_osc «{detalle}» no existe.",
-    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula.",
-    "insuficiencia_en_recta": "En una recta no puede haber insuficiencia de peralte."
+    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula."
   },
   "modo": {
     "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
+  },
+  "avisosInfraestructura": {
+    "recta_sin_equilibrio": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero (I + D = 0), y aquí suman {detalle} mm. Se calcula igualmente."
   }
 }

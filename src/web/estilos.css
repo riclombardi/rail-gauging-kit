@@ -436,3 +436,7 @@ select[hidden] { display: none; }
 .interruptor.interruptor-opcion { margin-left: 0; }
 .aviso-campo { margin: 0; align-self: center; }
 .proyecto-infra input[aria-invalid="true"] { background: var(--error-fondo); color: var(--peligro); }
+.avisos { background: var(--aviso-fondo); border: 1px solid var(--aviso); border-left-width: 4px; border-radius: 6px; padding: 10px 14px; }
+.avisos[hidden] { display: none; }
+.avisos h2 { margin: 0 0 4px; font-size: 14px; }
+.avisos ul { margin: 4px 0 0; padding-left: 18px; }

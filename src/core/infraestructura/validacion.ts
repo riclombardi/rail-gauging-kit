@@ -22,7 +22,6 @@ export type CodigoProblemaInfraestructura =
   | 'valor_no_valido'
   | 'valor_negativo'
   | 'radio_nulo'
-  | 'insuficiencia_en_recta'
   | 'sobreancho_fuera_de_rango';
 
 export interface UbicacionInfraestructura {
@@ -84,8 +83,6 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { seccion, campo } });
       else if (valor === 0) problemas.push({ codigo: 'radio_nulo', donde: { seccion, campo } });
     }
-    // en una recta (radio horizontal infinito) no hay insuficiencia de peralte
-    if (s.radio_horizontal === null && Number.isFinite(s.insuficiencia_peralte) && s.insuficiencia_peralte !== 0) problemas.push({ codigo: 'insuficiencia_en_recta', donde: { seccion, campo: 'insuficiencia_peralte' } });
     return problemas;
   });
 }
@@ -93,4 +90,27 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
 /** Los problemas del proyecto (método, gálibos, grupo de parámetros de vía) y los de cada una de sus secciones. */
 export function problemasProyecto(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): ProblemaInfraestructura[] {
   return [...problemasDelProyecto(p, galibos, gruposVia), ...problemasDeSecciones(p)];
+}
+
+/** Avisos que no impiden calcular, a diferencia de los problemas: lo que el cálculo admite pero es raro. */
+export type CodigoAvisoInfraestructura = 'recta_sin_equilibrio';
+
+export interface AvisoInfraestructura {
+  codigo: CodigoAvisoInfraestructura;
+  donde: UbicacionInfraestructura;
+  /** El valor de I + D de la sección, en mm. */
+  detalle?: string;
+}
+
+/**
+ * Los avisos del proyecto, que no impiden calcularlo. En una recta (radio horizontal infinito), el equilibrio de un vehículo pide que la insuficiencia de
+ * peralte I y el peralte D sumen cero (I + D = 0): si no es así, se avisa. El cálculo sigue, y como en una recta no hay exterior hacia el que se incline
+ * la caja, la insuficiencia no produce efecto (`inclinacionesDeLaCaja`).
+ */
+export function avisosProyecto(p: ProyectoInfraestructura): AvisoInfraestructura[] {
+  return p.secciones.flatMap((s, seccion): AvisoInfraestructura[] => {
+    if (s.radio_horizontal !== null || !Number.isFinite(s.insuficiencia_peralte) || !Number.isFinite(s.peralte)) return [];
+    const suma = s.insuficiencia_peralte + s.peralte;
+    return Math.abs(suma) > 1e-9 ? [{ codigo: 'recta_sin_equilibrio', donde: { seccion, campo: 'insuficiencia_peralte' }, detalle: String(suma) }] : [];
+  });
 }
