@@ -196,17 +196,17 @@ describe('ediciones de los puntos', () => {
 describe('rangos de las coordenadas según el tipo', () => {
   it('las anchuras van de 0 a 2 m en todos los tipos y las alturas dependen del tipo', () => {
     expect(RANGO_B).toEqual({ min: 0, max: 2, minIncluido: true, maxIncluido: true });
-    expect(RANGOS_H.partes_altas).toEqual({ min: 0.4, max: 5, minIncluido: true, maxIncluido: true });
+    expect(RANGOS_H.partes_altas).toEqual({ min: 0.1, max: 5, minIncluido: true, maxIncluido: true });
     expect(RANGOS_H.partes_bajas).toEqual({ min: 0, max: 0.4, minIncluido: true, maxIncluido: true });
     expect(RANGOS_H.pantografo).toEqual({ min: 4, max: 6.5, minIncluido: false, maxIncluido: false });
     for (const tipo of ['partes_altas', 'partes_bajas', 'pantografo'] as const) expect(rangoDe(tipo, 'b')).toBe(RANGO_B);
     expect(rangoDe('pantografo', 'h')).toBe(RANGOS_H.pantografo);
   });
 
-  it('en partes altas la h va de 0,4 a 5, extremos incluidos', () => {
+  it('en partes altas la h va de 0,1 a 5, extremos incluidos', () => {
     const r = rangoDe('partes_altas', 'h');
-    expect([0.4, 0.4001, 3, 4.999, 5].every((v) => enRango(v, r))).toBe(true);
-    expect([0.3999, 0, 5.0001, -1].some((v) => enRango(v, r))).toBe(false);
+    expect([0.1, 0.4, 0.4001, 3, 4.999, 5].every((v) => enRango(v, r))).toBe(true);
+    expect([0.0999, 0, 5.0001, -1].some((v) => enRango(v, r))).toBe(false);
   });
 
   it('en partes bajas la h va de 0 a 0,4, extremos incluidos', () => {
@@ -236,7 +236,7 @@ describe('rangos de las coordenadas según el tipo', () => {
 
   it('escribir una coordenada fuera del rango de su tipo se rechaza, y dentro se acepta', () => {
     const c = coleccion();
-    expect(codigoDe(() => escribirCoordenada(c, 0, 0, 'h', 0.3))).toBe('fuera_de_rango');
+    expect(codigoDe(() => escribirCoordenada(c, 0, 0, 'h', 0.05))).toBe('fuera_de_rango');
     expect(codigoDe(() => escribirCoordenada(c, 0, 6, 'h', 5.01))).toBe('fuera_de_rango');
     expect(codigoDe(() => escribirCoordenada(c, 0, 0, 'b', 2.01))).toBe('fuera_de_rango');
     expect(codigoDe(() => escribirCoordenada(c, 0, 0, 'b', -0.1))).toBe('fuera_de_rango');
@@ -476,7 +476,7 @@ describe('geometría del dibujo', () => {
 
   it('la altura marcada es la que separa las partes bajas de las altas, h = 0,4, y el pantógrafo no la tiene', () => {
     expect(ALTURA_DE_SEPARACION).toBe(0.4);
-    expect(RANGOS_H.partes_altas.min).toBe(ALTURA_DE_SEPARACION);
+    expect(RANGOS_H.partes_bajas.max).toBe(ALTURA_DE_SEPARACION);
     expect(RANGOS_H.partes_bajas.max).toBe(ALTURA_DE_SEPARACION);
     expect(alturaMarcada('partes_altas')).toBe(0.4);
     expect(alturaMarcada('partes_bajas')).toBe(0.4);

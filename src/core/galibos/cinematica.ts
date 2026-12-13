@@ -82,10 +82,14 @@ const DOMINIOS_KH: Record<Galibo['tipo'], (g: Galibo) => DominioKh | null> = {
 
 /**
  * Los extremos entre los que tienen que caer los límites de las horquillas de altura de los salientes laterales: el dominio de la
- * tabla de k_h (partes altas y bajas) o, en el pantógrafo, que no la tiene, el rango de sus alturas. null si no se sabe (partes altas sin PT).
+ * tabla de k_h (partes altas y bajas) o, en el pantógrafo, que no la tiene, el rango de sus alturas. En las partes altas, el extremo
+ * de abajo baja hasta el punto más bajo del gálibo si está por debajo de 0,4 m (BE1 llega a 0,1 m). null si no se sabe (partes altas sin PT).
  */
 export function dominioAlturasSalientes(g: Galibo): DominioKh | null {
-  return g.tipo === 'pantografo' ? { min: RANGOS_H.pantografo.min, max: RANGOS_H.pantografo.max } : dominioKh(g);
+  if (g.tipo === 'pantografo') return { min: RANGOS_H.pantografo.min, max: RANGOS_H.pantografo.max };
+  const dominio = dominioKh(g);
+  if (!dominio || g.tipo !== 'partes_altas') return dominio;
+  return { min: Math.min(dominio.min, ...g.puntos.map((p) => p.h).filter(Number.isFinite)), max: dominio.max };
 }
 
 /** Índice de la horquilla de la tabla a la que pertenece una altura: cada límite pertenece a la horquilla de arriba. */

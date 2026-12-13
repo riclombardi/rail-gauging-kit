@@ -2,7 +2,7 @@
 // El caso resuelto es BE1 (tabla 51 de EN 15273-3), que está en la colección por defecto.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { resolverSalientes, valorSaliente } from '../src/core/galibos/cinematica';
+import { dominioAlturasSalientes, resolverSalientes, valorSaliente } from '../src/core/galibos/cinematica';
 import { ErrorEdicionGalibos } from '../src/core/galibos/edicion';
 import { escribirDato } from '../src/core/galibos/edicionReglas';
 import {
@@ -57,9 +57,10 @@ describe('BE1 (tabla 51)', () => {
     expect(i).toBeGreaterThan(-1);
     expect(problemasColeccion(c).filter((p) => p.donde.galibo === i)).toEqual([]);
     const nombres = nombresDePuntos(be1.puntos, be1.tipo);
-    expect(nombres.findIndex((n) => n.includes('P'))).toBe(3);
-    expect(nombres.findIndex((n) => n.includes('PT'))).toBe(8);
-    expect(be1.puntos).toHaveLength(9);
+    expect(nombres.findIndex((n) => n.includes('P'))).toBe(5);
+    expect(nombres.findIndex((n) => n.includes('PT'))).toBe(10);
+    expect(be1.puntos).toHaveLength(11);
+    expect(be1.puntos.slice(0, 3).map((p) => [p.b, p.h])).toEqual([[1.185, 0.1], [1.4, 0.315], [1.62, 0.315]]);
     expect(c.galibos[i]!.reglas.datos).toEqual({ mismos_datos_que: 'G1' });
     expect(c.galibos[i]!.reglas.salientes_verticales).toEqual({ mismos_salientes_verticales_que: 'G1' });
   });
@@ -105,6 +106,14 @@ describe('BE1 (tabla 51)', () => {
     const ref = usarSalientesDe(c, g1, 'BE1');
     const r = resolverSalientes(ref, g1);
     expect(r.ok && tieneHorquillasAltura(r.tabla)).toBe(true);
+  });
+});
+
+describe('dominio de las horquillas de altura', () => {
+  it('en las partes altas baja hasta el punto más bajo si pasa de 0,4 m (BE1 llega a 0,1 m); si no, empieza en 0,4 m', () => {
+    const c = porDefecto();
+    expect(dominioAlturasSalientes(c.galibos[indiceDe(c, 'BE1')]!)).toEqual({ min: 0.1, max: 4.63 });
+    expect(dominioAlturasSalientes(c.galibos[indiceDe(c, 'G1')]!)?.min).toBe(0.4);
   });
 });
 

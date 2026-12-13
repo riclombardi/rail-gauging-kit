@@ -1,5 +1,5 @@
 // Rangos de las coordenadas de un gálibo (SPEC.md, sección 6). Son fijos y dependen del tipo: las alturas de los
-// gálibos de partes altas van de 0,4 a 5 m, las de partes bajas de 0 a 0,4 m, y las del pantógrafo son mayores que
+// gálibos de partes altas van de 0,1 a 5 m (BE1 baja hasta 0,1 m y se solapa con los de partes bajas), las de partes bajas de 0 a 0,4 m, y las del pantógrafo son mayores que
 // 4 m y menores que 6,5 m; las anchuras de todos van de 0 a 2 m. Los extremos de los rangos cerrados valen.
 import type { Coordenada, TipoGalibo } from './modelo';
 
@@ -20,7 +20,7 @@ export const RANGO_B: Rango = cerrado(0, 2);
 
 /** La altura `h` de cada tipo de gálibo, en metros. */
 export const RANGOS_H: Readonly<Record<TipoGalibo, Rango>> = {
-  partes_altas: cerrado(ALTURA_DE_SEPARACION, 5),
+  partes_altas: cerrado(0.1, 5),
   partes_bajas: cerrado(0, ALTURA_DE_SEPARACION),
   pantografo: { min: 4, max: 6.5, minIncluido: false, maxIncluido: false },
 };
