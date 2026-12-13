@@ -245,7 +245,7 @@ td.no-representable { color: var(--aviso); background: var(--aviso-fondo); }
 .titulo-contornos { margin: 4px 0 0; }
 .cuerpo-galibos { display: grid; grid-template-columns: 540px 300px; gap: 16px; width: 856px; max-width: 100%; align-items: start; }
 .marco-dibujo { position: relative; margin: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: 6px; padding: 8px; }
-.lienzo { overflow: hidden; touch-action: none; }
+.lienzo { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; } /* arrastrar el dibujo no selecciona sus rótulos; el detalle del cálculo está fuera del lienzo y se puede seleccionar */
 .lienzo.ampliado { cursor: grab; }
 .lienzo.arrastrando { cursor: grabbing; }
 .controles-zoom { position: absolute; top: 12px; right: 12px; display: grid; gap: 4px; }

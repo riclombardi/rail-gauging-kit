@@ -35,6 +35,7 @@ export class DibujoConZoom {
     this.elemento.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
     this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
     this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
+    this.lienzo.addEventListener('dragstart', (ev) => ev.preventDefault()); // sin arrastrar y soltar nativo (el cursor de «prohibido»)
     this.lienzo.addEventListener('pointermove', (ev) => this.alArrastrar(ev));
     this.lienzo.addEventListener('pointerup', (ev) => this.alTerminarArrastre(ev));
     this.lienzo.addEventListener('pointercancel', (ev) => this.alTerminarArrastre(ev));
