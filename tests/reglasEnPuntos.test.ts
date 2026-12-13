@@ -4,7 +4,7 @@ import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { reglasEnPuntos } from '../src/core/galibos/reglasEnPuntos';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 
-const l = leerColeccionGalibos(readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8'));
+const l = leerColeccionGalibos(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errores));
 const coleccion = l.coleccion;
 const galibo = (tipo: 'partes_altas' | 'partes_bajas', nombre: string): GaliboResuelto => resolverGalibo(coleccion, coleccion.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre))!;

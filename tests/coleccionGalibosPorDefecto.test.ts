@@ -4,10 +4,10 @@ import { resolverDatos, resolverSalientes, valorKh, valorSaliente } from '../src
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
 import { problemasColeccion } from '../src/core/galibos/validacion';
 
-// La colección que abre la aplicación (`datos/coleccion-galibos.gauge.json`). Los valores concretos los edita la
+// La colección que abre la aplicación (`datos/default.gauge.json`). Los valores concretos los edita la
 // persona que mantiene la biblioteca, así que aquí solo se comprueba que es una colección válida y que se resuelve.
 // Las pruebas de los cálculos y las ediciones usan su propia copia fija, en `tests/datos/`.
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
 
 function coleccion() {
   const lectura = leerColeccionGalibos(TEXTO);

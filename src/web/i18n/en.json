@@ -19,22 +19,13 @@
       "claro": "Light",
       "oscuro": "Dark"
     },
-    "modo": "Mode",
-    "ayudaModo": "In normal mode, the track parameters, the reference profiles and their associated rules are read-only. Experimental mode allows editing them.",
-    "modos": {
-      "normal": "Normal",
-      "experimental": "Experimental"
-    },
+    "modo": "Experimental mode",
+    "ayudaModo": "Off, the track parameters, the reference gauges and their associated rules are read-only. On, they can be edited.",
     "general": "General",
     "proyectoNuevo": {
       "titulo": "Default settings for new projects",
-      "ayuda": "The options every new infrastructure project starts with. They apply when a project is created, not to the ones already open.",
-      "primeroDeLaBiblioteca": "First of the library",
-      "ayudaSobreancho": "Max. is l_max − l_nom of the upper-part gauge.",
-      "sobreanchos": {
-        "cero": "0",
-        "maximo": "Max. (l_max − l_nom)"
-      }
+      "ayuda": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
+      "ayudaMetodo": "The starting track widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
     }
   },
   "barra": {
@@ -556,7 +547,7 @@
     "tipo_via_desconocido": "That track type does not exist.",
     "campo_desconocido": "That data item does not exist.",
     "valor_no_valido": "The value must be a number.",
-    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm.",
+    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
     "combinacion_desconocida": "That combination of effects does not exist.",
     "expresion_desconocida": "That T_osc expression does not exist.",
     "desplazamiento_negativo": "The lateral track displacement cannot be negative."
@@ -576,7 +567,7 @@
     "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sin_galibo_altas": "There is no upper parts gauge in the collection.",
     "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
-    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and {detalle} mm (l_max − l_nom of the upper-part gauge).",
+    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
     "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
     "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
     "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated.",

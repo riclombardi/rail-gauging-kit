@@ -6,7 +6,7 @@ import { conExtensionColeccion, leerColeccion, serializarColeccion } from '../sr
 import type { ColeccionParametrosVia, GrupoParametrosVia, Nodo, Parametro, Tramificacion } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
-const TEXTO_STANDARD = readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8');
+const TEXTO_STANDARD = readFileSync(new URL('../datos/default.track.json', import.meta.url), 'utf8');
 
 function coleccionStandard(): ColeccionParametrosVia {
   const l = leerColeccion(TEXTO_STANDARD);

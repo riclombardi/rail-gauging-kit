@@ -30,7 +30,7 @@ function leer(ruta: string): ColeccionGalibos {
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion;
 }
-const porDefecto = () => leer('../datos/coleccion-galibos.gauge.json');
+const porDefecto = () => leer('../datos/default.gauge.json');
 const prueba = () => leer('./datos/galibos-prueba.gauge.json');
 const indiceDe = (c: ColeccionGalibos, nombre: string, tipo = 'partes_altas') => c.galibos.findIndex((g) => g.nombre === nombre && g.tipo === tipo);
 const propios = (c: ColeccionGalibos, nombre: string) => {
@@ -244,7 +244,7 @@ describe('fichero con horquillas de altura', () => {
   });
 
   it('rechaza las claves que no conoce y las formas que no son', () => {
-    const base = JSON.parse(readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8'));
+    const base = JSON.parse(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
     const i = base.galibos.findIndex((g: { nombre: string }) => g.nombre === 'BE1');
     const rara = structuredClone(base);
     rara.galibos[i].reglas.salientes.otra = 1;

@@ -1,7 +1,7 @@
 // Arranque de la interfaz. Dentro de la aplicación de escritorio usa la plataforma de Tauri; en un
 // navegador, una plataforma sin ficheros que sirve para desarrollar y probar la interfaz.
-import ejemploGalibos from '../../datos/coleccion-galibos.gauge.json';
-import ejemplo from '../../datos/coleccion-standard.track.json';
+import ejemploGalibos from '../../datos/default.gauge.json';
+import ejemplo from '../../datos/default.track.json';
 import { leerColeccionGalibos } from '../core/galibos/fichero';
 import type { ColeccionGalibos } from '../core/galibos/modelo';
 import { resolverGalibo, type GaliboResuelto } from '../core/galibos/resuelto';
@@ -59,8 +59,8 @@ let modo: Modo = modoGuardado && esModo(modoGuardado) ? modoGuardado : 'normal';
 const modoVigente = () => modo;
 
 const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ si: t('preguntas.si'), no: t('preguntas.no') }));
-const estadoEditor = estadoInicialEditor(lectura.coleccion);
-const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion);
+const estadoEditor = estadoInicialEditor(lectura.coleccion, 'default.track.json');
+const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion, 'default.gauge.json');
 
 // El gálibo de infraestructura toma las bibliotecas tal como están en memoria en sus editores, con los cambios sin guardar. Los gálibos se
 // resuelven una vez por cada versión de la colección (las ediciones devuelven colecciones nuevas, y la identidad dice cuándo cambió).
@@ -98,7 +98,6 @@ const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
       opcionesProyectoNuevo = o;
       guardar(CLAVE_PROYECTO_NUEVO, serializarOpcionesProyectoNuevo(o));
     },
-    gruposVia: () => fuentesInfraestructura.gruposVia(),
     alCambiarModo: (x) => {
       modo = x;
       guardar(CLAVE_MODO, x);

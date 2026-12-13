@@ -65,13 +65,15 @@ export interface EstadoEditorGalibos {
   /** Posición, en la colección, del gálibo a la vista. Es de la interfaz, no del fichero. */
   galibo: number;
   ruta: string | null;
+  /** El nombre de la colección por defecto con la que arranca la aplicación, que se enseña mientras no hay fichero; null en cuanto se crea o se abre otra. */
+  nombrePorDefecto: string | null;
   /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
   guardada: string;
 }
 
-/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios, en su primer gálibo. */
-export function estadoInicialGalibos(ejemplo: ColeccionGalibos): EstadoEditorGalibos {
-  return { historial: new Historial(ejemplo), tipo: ejemplo.galibos[0]?.tipo ?? 'partes_altas', galibo: 0, ruta: null, guardada: serializarColeccionGalibos(ejemplo) };
+/** Estado de partida: la colección por defecto, sin fichero y sin cambios, en su primer gálibo. */
+export function estadoInicialGalibos(ejemplo: ColeccionGalibos, nombrePorDefecto: string): EstadoEditorGalibos {
+  return { historial: new Historial(ejemplo), tipo: ejemplo.galibos[0]?.tipo ?? 'partes_altas', galibo: 0, ruta: null, nombrePorDefecto, guardada: serializarColeccionGalibos(ejemplo) };
 }
 
 export class EditorGalibos implements Seccion {
@@ -136,7 +138,7 @@ export class EditorGalibos implements Seccion {
   }
 
   private get nombreFichero(): string {
-    return this.e.ruta ? nombreDeFichero(this.e.ruta) : t('barra.nuevaColeccion');
+    return this.e.ruta ? nombreDeFichero(this.e.ruta) : (this.e.nombrePorDefecto ?? t('barra.nuevaColeccion'));
   }
 
   tituloVentana(): string {
@@ -331,6 +333,7 @@ export class EditorGalibos implements Seccion {
     this.e.tipo = coleccion.galibos[0]?.tipo ?? 'partes_altas';
     this.e.galibo = 0;
     this.e.ruta = ruta;
+    this.e.nombrePorDefecto = null;
     this.e.guardada = guardada;
     this.seleccionado = null;
     this.pintar();
@@ -366,6 +369,7 @@ export class EditorGalibos implements Seccion {
       const contenido = serializarColeccionGalibos(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);
       this.e.ruta = ruta;
+      this.e.nombrePorDefecto = null;
       this.e.guardada = contenido;
       this.avisar(t('fichero.guardadoEn', { ruta }));
       this.pintar();

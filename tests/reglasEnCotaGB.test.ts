@@ -9,7 +9,7 @@ import { resolverGalibo } from '../src/core/galibos/resuelto';
 
 // Las reglas asociadas de GB resueltas en las cotas de los puntos de su contorno de referencia (un punto, una fila) y en 3,50 y 3,70 m.
 // GB toma de GA sus datos básicos y sus salientes laterales, de G1 sus salientes verticales, y tiene su propia tabla de k_h.
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
 const lectura = leerColeccionGalibos(TEXTO);
 if (!lectura.ok) throw new Error(JSON.stringify(lectura.errores));
 const coleccion = lectura.coleccion;

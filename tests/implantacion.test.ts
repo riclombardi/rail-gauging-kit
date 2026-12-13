@@ -10,7 +10,7 @@ import { contornoImplantacion, sobreanchoMaximo } from '../src/core/infraestruct
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import type { SeccionInfraestructura } from '../src/core/infraestructura/modelo';
 
-const l = leerColeccionGalibos(readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8'));
+const l = leerColeccionGalibos(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errores));
 const coleccion = l.coleccion;
 const galibo = (tipo: 'partes_altas' | 'partes_bajas', nombre: string): GaliboResuelto => resolverGalibo(coleccion, coleccion.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre))!;

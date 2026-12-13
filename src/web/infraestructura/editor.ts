@@ -16,7 +16,7 @@ import {
   cambiarGrupoViaDelProyecto,
   cambiarObstaculosSolidarios,
   cambiarSobreancho,
-  cambiarMetodo,
+  cambiarMetodoConSobreancho,
   cambiarPantografo,
   duplicarSeccion,
   elegirGaliboDePartesAltas,
@@ -122,6 +122,9 @@ export class EditorInfraestructura implements Seccion {
     quitar: () => void this.borrarSeccion(),
   }, 'seccion-infra', { nombre: t('infraestructura.nombreDeSeccion'), lista: t('infraestructura.listaSecciones'), anadir: t('infraestructura.anadirSeccion'), duplicar: t('infraestructura.duplicarSeccion'), quitar: t('infraestructura.quitarSeccion') });
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
+  /** El aviso del sobreancho de vía, junto a su celda y no en la sección: por qué no vale lo que se escribió o lo que trae un proyecto. */
+  private readonly avisoSobreancho = el('p', { class: 'aviso aviso-campo', role: 'alert' });
+  private temporizadorAvisoSobreancho: number | undefined;
   private readonly problemas = el('div', { class: 'problemas', hidden: true });
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, RANGO_INFRAESTRUCTURA, this.oyentes.signal);
 
@@ -165,7 +168,7 @@ export class EditorInfraestructura implements Seccion {
           el('label', { class: 'etiqueta-casilla', title: t('infraestructura.desplazamientoViaAyuda') }, this.desplazamientoViaMarca, t('infraestructura.desplazamientoVia')),
           this.desplazamientoViaValor,
           el('span', { class: 'unidad-infra' }, 'mm'))),
-      filaDe(ancha(this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm'))),
+      filaDe(ancha(this.fila('sobreancho-infra', t('infraestructura.sobreancho'), this.sobreancho, 'mm')), this.avisoSobreancho),
       filaDe(ancha(this.fila('combinacion-infra', t('infraestructura.combinacion'), this.combinacion))),
       filaDe(ancha(this.fila('expresion-osc-infra', t('infraestructura.expresionOscilaciones'), this.expresionOscilaciones))),
       filaDe(ancha(this.fila('solidarios-infra', t('infraestructura.obstaculosSolidarios'), this.obstaculosSolidarios))),
@@ -244,7 +247,7 @@ export class EditorInfraestructura implements Seccion {
   private oyentesDeCampos(): void {
     const { signal } = this.oyentes;
     const alCambiar = (elemento: HTMLElement, hacer: () => void) => elemento.addEventListener('change', hacer, { signal });
-    alCambiar(this.metodo, () => this.aplicar((p) => cambiarMetodo(p, this.metodo.value as Metodo)));
+    alCambiar(this.metodo, () => this.aplicar((p, c) => cambiarMetodoConSobreancho(p, c, this.metodo.value as Metodo)));
     alCambiar(this.galiboAltas, () => this.aplicar((p, c) => elegirGaliboDePartesAltas(p, c, this.galiboAltas.value)));
     alCambiar(this.galiboBajas, () => this.aplicar((p, c) => elegirGaliboDePartesBajas(p, c, this.galiboBajas.value)));
     alCambiar(this.grupoVia, () => this.aplicar((p) => cambiarGrupoViaDelProyecto(p, this.grupoVia.value)));
@@ -486,14 +489,28 @@ export class EditorInfraestructura implements Seccion {
     if (destino instanceof HTMLInputElement) destino.select();
   }
 
+  /** Un aviso junto a la celda del sobreancho, que se quita solo a los 8 s. */
+  private avisarSobreancho(texto: string): void {
+    this.avisoSobreancho.textContent = texto;
+    window.clearTimeout(this.temporizadorAvisoSobreancho);
+    this.temporizadorAvisoSobreancho = window.setTimeout(() => (this.avisoSobreancho.textContent = ''), 8000);
+  }
+
   private alEscribirSobreancho(): void {
     const leido = leerNumero(this.sobreancho.value);
     if (leido === null || leido === 'invalido') {
-      this.avisar(t(leido === null ? 'valores.vacio' : 'valores.noEsNumero'));
+      this.avisarSobreancho(t(leido === null ? 'valores.vacio' : 'valores.noEsNumero'));
       this.pintar();
       return;
     }
-    this.aplicar((p, c) => cambiarSobreancho(p, c, leido));
+    try {
+      this.e.proyecto = cambiarSobreancho(this.e.proyecto, this.fuentes.galibos(), leido);
+      this.avisoSobreancho.textContent = '';
+    } catch (error) {
+      if (!(error instanceof ErrorEdicionInfraestructura)) throw error;
+      this.avisarSobreancho(t(`edicionInfraestructura.${error.codigo}`, { detalle: error.detalle ?? '' }));
+    }
+    this.pintar();
   }
 
   private alEscribirDesplazamientoVia(): void {
@@ -570,7 +587,16 @@ export class EditorInfraestructura implements Seccion {
     const via = seccion && grupo ? configuracionAleatoria(proyecto, grupo, seccion) : null;
     const sinParametro = via && !via.ok ? [t('problemasInfraestructura.parametro_via_sin_valor', { detalle: via.parametro })] : [];
     this.pintarDesplazamientoVia(proyecto, via?.ok ? (via.configuracion.via.exterior.T_voie ?? null) : null);
-    this.pintarProblemas(problemas, sinParametro);
+    // los problemas del sobreancho se dicen junto a su celda; el resto, en la lista de la sección
+    const delSobreancho = problemas.filter((p) => p.donde.campo === 'sobreancho' || p.codigo === 'sobreancho_fuera_de_rango');
+    this.sobreancho.setAttribute('aria-invalid', String(delSobreancho.length > 0));
+    if (delSobreancho.length === 0 && this.avisoSobreancho.dataset.persistente) {
+      this.avisoSobreancho.textContent = '';
+      delete this.avisoSobreancho.dataset.persistente;
+    }
+    if (delSobreancho.length > 0) this.avisoSobreancho.dataset.persistente = '1';
+    if (delSobreancho.length > 0) this.avisoSobreancho.textContent = t(`problemasInfraestructura.${delSobreancho[0]!.codigo}`, { detalle: delSobreancho[0]!.detalle ?? '', campo: t('infraestructura.campos.sobreancho') });
+    this.pintarProblemas(problemas.filter((p) => !delSobreancho.includes(p)), sinParametro);
     this.pintarDibujo(galibos, proyecto, seccion, problemas.length === 0 && sinParametro.length === 0, via?.ok ? via.configuracion : null);
   }
 

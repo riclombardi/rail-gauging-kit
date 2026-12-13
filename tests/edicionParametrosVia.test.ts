@@ -24,7 +24,7 @@ import type { GrupoParametrosVia, NodoLista } from '../src/core/parametrosVia/mo
 import { esValorValido, PROBLEMAS_EN_CELDA, problemasGrupo } from '../src/core/parametrosVia/validacion';
 
 function standard(): GrupoParametrosVia {
-  const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
+  const l = leerColeccion(readFileSync(new URL('../datos/default.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion.grupos[0]!;
 }

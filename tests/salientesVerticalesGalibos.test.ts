@@ -8,7 +8,7 @@ import type { ColeccionGalibos, TablaVerticales } from '../src/core/galibos/mode
 import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES, verticalesIniciales } from '../src/core/galibos/salientesVerticales';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
 
 function coleccion(): ColeccionGalibos {
   const l = leerColeccionGalibos(TEXTO);

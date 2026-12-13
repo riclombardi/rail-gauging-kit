@@ -110,13 +110,15 @@ export interface EstadoEditor {
   /** Posición del grupo a la vista. Es de la interfaz, no del fichero: deshacer no la cambia, salvo si ese grupo desaparece. */
   grupo: number;
   ruta: string | null;
+  /** El nombre de la colección por defecto con la que arranca la aplicación, que se enseña mientras no hay fichero; null en cuanto se crea o se abre otra. */
+  nombrePorDefecto: string | null;
   /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
   guardada: string;
 }
 
-/** Estado de partida: la colección de ejemplo, sin fichero y sin cambios, en su primer grupo. */
-export function estadoInicialEditor(ejemplo: ColeccionParametrosVia): EstadoEditor {
-  return { historial: new Historial(ejemplo), grupo: 0, ruta: null, guardada: serializarColeccion(ejemplo) };
+/** Estado de partida: la colección por defecto, sin fichero y sin cambios, en su primer grupo. */
+export function estadoInicialEditor(ejemplo: ColeccionParametrosVia, nombrePorDefecto: string): EstadoEditor {
+  return { historial: new Historial(ejemplo), grupo: 0, ruta: null, nombrePorDefecto, guardada: serializarColeccion(ejemplo) };
 }
 
 export class EditorParametrosVia implements Seccion {
@@ -171,7 +173,7 @@ export class EditorParametrosVia implements Seccion {
 
   /** El fichero abierto o, si no hay ninguno, «Nueva colección». */
   private get nombreFichero(): string {
-    return this.e.ruta ? nombreDeFichero(this.e.ruta) : t('barra.nuevaColeccion');
+    return this.e.ruta ? nombreDeFichero(this.e.ruta) : (this.e.nombrePorDefecto ?? t('barra.nuevaColeccion'));
   }
 
   tituloVentana(): string {
@@ -331,6 +333,7 @@ export class EditorParametrosVia implements Seccion {
     this.e.historial.reiniciar({ version_esquema: VERSION_ESQUEMA, grupos: [grupoNuevo(t('barra.grupoInicial'))] });
     this.e.grupo = 0;
     this.e.ruta = null;
+    this.e.nombrePorDefecto = null;
     this.e.guardada = '';
     this.pintar();
   }
@@ -348,6 +351,7 @@ export class EditorParametrosVia implements Seccion {
       this.e.historial.reiniciar(lectura.coleccion);
       this.e.grupo = 0;
       this.e.ruta = ruta;
+      this.e.nombrePorDefecto = null;
       this.e.guardada = serializarColeccion(lectura.coleccion);
       this.pintar();
     } catch (e) {
@@ -365,6 +369,7 @@ export class EditorParametrosVia implements Seccion {
       const contenido = serializarColeccion(this.coleccion);
       await this.plataforma.escribir(ruta, contenido);
       this.e.ruta = ruta;
+      this.e.nombrePorDefecto = null;
       this.e.guardada = contenido;
       this.avisar(t('fichero.guardadoEn', { ruta }));
       this.pintar();

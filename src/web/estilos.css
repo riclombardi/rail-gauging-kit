@@ -433,3 +433,6 @@ select[hidden] { display: none; }
 .dibujo-galibo .lado-curva { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--acento); }
 .dibujo-galibo .lado-derecha { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 16px)); }
 .dibujo-galibo .lado-izquierda { text-anchor: start; transform: translate(calc(var(--u) * 6px), calc(var(--u) * 16px)); }
+.interruptor.interruptor-opcion { margin-left: 0; }
+.aviso-campo { margin: 0; align-self: center; }
+.proyecto-infra input[aria-invalid="true"] { background: var(--error-fondo); color: var(--peligro); }

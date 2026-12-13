@@ -26,7 +26,7 @@ import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
 /** Los gálibos de la colección por defecto, resueltos. */
 function galibos(): GaliboResuelto[] {
   const l = leerColeccionGalibos(TEXTO);

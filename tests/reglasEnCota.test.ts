@@ -5,7 +5,7 @@ import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 import { reglasEnCota, reglasEnCotas } from '../src/core/galibos/reglasEnCota';
 
-const TEXTO = readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8');
+const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
 const l = leerColeccionGalibos(TEXTO);
 if (!l.ok) throw new Error(JSON.stringify(l.errores));
 const coleccion = l.coleccion;

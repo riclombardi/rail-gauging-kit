@@ -84,7 +84,7 @@ describe('hacia qué lado se inclina la caja', () => {
   });
 });
 
-const l = leerColeccionGalibos(readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8'));
+const l = leerColeccionGalibos(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errores));
 const galibos = l.coleccion.galibos.flatMap((_, i) => resolverGalibo(l.coleccion, i) ?? []);
 const G1: GaliboResuelto = galibos.find((g) => g.tipo === 'partes_altas' && g.nombre === 'G1')!;

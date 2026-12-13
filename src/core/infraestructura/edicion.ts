@@ -54,11 +54,11 @@ export function seccionNueva(nombre: string): SeccionInfraestructura {
 
 /**
  * Un proyecto nuevo con una sección: el método nominal, el primer gálibo de partes altas, el primero de partes bajas compatible con él
- * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay).
+ * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay), que es el de la colección de parámetros por defecto. El sobreancho
+ * es el de partida del método (`sobreanchoPorDefecto`).
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string, opciones: OpcionesProyectoNuevo = OPCIONES_PROYECTO_NUEVO): ProyectoInfraestructura {
-  // el grupo elegido en la configuración, si existe; si no, el primero de la biblioteca
-  const grupo = opciones.grupo_parametros_via !== null && gruposVia.includes(opciones.grupo_parametros_via) ? opciones.grupo_parametros_via : (gruposVia[0] ?? '');
+  const grupo = gruposVia[0] ?? '';
   const p = corregirGalibos(
     {
       version_esquema: VERSION_ESQUEMA, metodo: opciones.metodo, galibo_partes_altas: '', galibo_partes_bajas: '', grupo_parametros_via: grupo, sobreancho: 0, pantografo: false,
@@ -67,8 +67,15 @@ export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: rea
     },
     galibos,
   );
-  // el sobreancho de la configuración: 0 o el máximo del gálibo de partes altas
-  return { ...p, sobreancho: sobreanchoDe(p, galibos, opciones.sobreancho === 'cero' ? 0 : Number.POSITIVE_INFINITY) };
+  return { ...p, sobreancho: sobreanchoDe(p, galibos, sobreanchoPorDefecto(p.metodo)) };
+}
+
+/**
+ * El sobreancho de vía (mm) con el que empieza un método: el máximo del gálibo de partes altas (l_max − l_nom) en el nominal y en el límite, que
+ * cuentan con el ancho de vía más desfavorable, y 0 en la verificación, que se hace con el ancho medido. Se acota después al máximo del gálibo (`sobreanchoDe`).
+ */
+export function sobreanchoPorDefecto(metodo: Metodo): number {
+  return metodo === 'verificacion' ? 0 : Number.POSITIVE_INFINITY;
 }
 
 /** El sobreancho (mm) sin pasar del máximo del gálibo de partes altas del proyecto; 0 si no hay gálibo. */
@@ -82,6 +89,12 @@ function sobreanchoDe(p: ProyectoInfraestructura, galibos: readonly GaliboResuel
 export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): ProyectoInfraestructura {
   if (!METODOS.includes(metodo)) throw new ErrorEdicionInfraestructura('metodo_desconocido', metodo);
   return { ...p, metodo };
+}
+
+/** Elige el método y pone el sobreancho de partida de ese método (`sobreanchoPorDefecto`), acotado al máximo del gálibo de partes altas; lo escrito antes se sustituye. */
+export function cambiarMetodoConSobreancho(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], metodo: Metodo): ProyectoInfraestructura {
+  const nuevo = cambiarMetodo(p, metodo);
+  return { ...nuevo, sobreancho: sobreanchoDe(nuevo, galibos, sobreanchoPorDefecto(metodo)) };
 }
 
 /** Elige si se calcula también el gálibo del pantógrafo. */

@@ -1,10 +1,10 @@
 // Sección de configuración: las opciones de la aplicación. De momento, el idioma, el tema de colores y el modo de trabajo.
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, type Combinacion, type ExpresionOscilacion, type Metodo } from '../../core/infraestructura/modelo';
-import { SOBREANCHOS_POR_DEFECTO, type OpcionesProyectoNuevo, type SobreanchoPorDefecto } from '../../core/infraestructura/opcionesProyectoNuevo';
+import type { OpcionesProyectoNuevo } from '../../core/infraestructura/opcionesProyectoNuevo';
 import { el, vaciar } from '../dom';
 import { IDIOMAS, idiomaActual, t, type Idioma } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
-import { MODOS, type Modo } from '../modo';
+import type { Modo } from '../modo';
 import { TEMAS, type Tema } from '../tema';
 
 /** Lo que la sección necesita de la aplicación, que guarda las elecciones y las aplica. */
@@ -18,8 +18,6 @@ export interface OpcionesAplicacion {
   /** Las opciones con las que empieza un proyecto de infraestructura nuevo, y cómo se guardan. */
   opcionesProyectoNuevo(): OpcionesProyectoNuevo;
   alCambiarOpcionesProyectoNuevo(opciones: OpcionesProyectoNuevo): void;
-  /** Los nombres de los grupos de parámetros de vía de la biblioteca, para elegir el de los proyectos nuevos. */
-  gruposVia(): string[];
 }
 
 export class SeccionConfiguracion implements Seccion {
@@ -33,7 +31,7 @@ export class SeccionConfiguracion implements Seccion {
   montar(): void {
     const idioma = this.desplegable('opcion-idioma', IDIOMAS, idiomaActual(), (i) => t(`idiomas.${i}`), (i) => this.opciones.alCambiarIdioma(i));
     const tema = this.desplegable('opcion-tema', TEMAS, this.opciones.tema(), (x) => t(`configuracion.temas.${x}`), (x) => this.opciones.alCambiarTema(x));
-    const modo = this.desplegable('opcion-modo', MODOS, this.opciones.modo(), (x) => t(`configuracion.modos.${x}`), (x) => this.opciones.alCambiarModo(x));
+    const modo = this.interruptor('opcion-modo', this.opciones.modo() === 'experimental', (activo) => this.opciones.alCambiarModo(activo ? 'experimental' : 'normal'));
     this.raiz.append(
       el('header', { class: 'cabecera-seccion' }, el('h1', {}, t('secciones.configuracion'))),
       el('h2', {}, t('configuracion.general')),
@@ -53,27 +51,24 @@ export class SeccionConfiguracion implements Seccion {
       actuales = { ...actuales, ...cambio };
       this.opciones.alCambiarOpcionesProyectoNuevo(actuales);
     };
-    // el grupo, entre los de la biblioteca; vacío, el primero (también si el elegido ya no existe)
-    const grupos = this.opciones.gruposVia();
-    const grupo = el('select', { id: 'nuevo-grupo' },
-      el('option', { value: '' }, t('configuracion.proyectoNuevo.primeroDeLaBiblioteca')),
-      ...grupos.map((g) => el('option', { value: g, selected: g === actuales.grupo_parametros_via }, g)));
-    grupo.addEventListener('change', () => guardar({ grupo_parametros_via: grupo.value === '' ? null : grupo.value }));
-    // el sobreancho: 0 o el máximo del gálibo (l_max − l_nom)
-    const sobreancho = this.desplegable('nuevo-sobreancho', SOBREANCHOS_POR_DEFECTO, actuales.sobreancho, (v) => t(`configuracion.proyectoNuevo.sobreanchos.${v}`), (v: SobreanchoPorDefecto) => guardar({ sobreancho: v }));
     const metodo = this.desplegable('nuevo-metodo', METODOS, actuales.metodo, (m) => t(`infraestructura.metodos.${m}`), (m: Metodo) => guardar({ metodo: m }));
     const combinacion = this.desplegable('nuevo-combinacion', COMBINACIONES, actuales.combinacion_efectos, (c) => t(`infraestructura.combinaciones.${c}`), (c: Combinacion) => guardar({ combinacion_efectos: c }));
     const expresion = this.desplegable('nuevo-expresion', EXPRESIONES_OSCILACION, actuales.expresion_oscilaciones, (x) => t(`infraestructura.expresiones.${x}`), (x: ExpresionOscilacion) => guardar({ expresion_oscilaciones: x }));
     const solidarios = this.desplegable('nuevo-solidarios', ['no', 'si'] as const, actuales.obstaculos_solidarios ? 'si' : 'no', (v) => t(`infraestructura.sino.${v}`), (v) => guardar({ obstaculos_solidarios: v === 'si' }));
     return el('section', { class: 'opciones opciones-nuevo' },
       el('p', { class: 'ayuda' }, t('configuracion.proyectoNuevo.ayuda')),
-      this.opcion('nuevo-metodo', t('infraestructura.metodo'), metodo, ''),
-      this.opcion('nuevo-grupo', t('infraestructura.grupoVia'), grupo, ''),
-      this.opcion('nuevo-sobreancho', t('infraestructura.sobreancho'), sobreancho, t('configuracion.proyectoNuevo.ayudaSobreancho')),
+      this.opcion('nuevo-metodo', t('infraestructura.metodo'), metodo, t('configuracion.proyectoNuevo.ayudaMetodo')),
       this.opcion('nuevo-combinacion', t('infraestructura.combinacion'), combinacion, ''),
       this.opcion('nuevo-expresion', t('infraestructura.expresionOscilaciones'), expresion, ''),
       this.opcion('nuevo-solidarios', t('infraestructura.obstaculosSolidarios'), solidarios, ''),
     );
+  }
+
+  /** Una opción de sí o no como interruptor: activada a la derecha y en el color de acento, desactivada a la izquierda y en gris. */
+  private interruptor(id: string, activo: boolean, alCambiar: (activo: boolean) => void): HTMLElement {
+    const casilla = el('input', { type: 'checkbox', role: 'switch', id, checked: activo });
+    casilla.addEventListener('change', () => alCambiar(casilla.checked));
+    return el('label', { class: 'interruptor interruptor-opcion', for: id }, casilla, el('span', { class: 'pista' }));
   }
 
   private desplegable<T extends string>(id: string, valores: readonly T[], actual: T, texto: (v: T) => string, alCambiar: (v: T) => void): HTMLSelectElement {

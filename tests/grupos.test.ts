@@ -7,7 +7,7 @@ import type { ColeccionParametrosVia } from '../src/core/parametrosVia/modelo';
 import { problemasColeccion } from '../src/core/parametrosVia/validacion';
 
 function standard(): ColeccionParametrosVia {
-  const l = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
+  const l = leerColeccion(readFileSync(new URL('../datos/default.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion;
 }

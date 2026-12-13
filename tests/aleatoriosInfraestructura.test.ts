@@ -21,8 +21,8 @@ import { contornoImplantacion } from '../src/core/infraestructura/implantacion';
 import { problemasProyecto } from '../src/core/infraestructura/validacion';
 import { leerColeccion } from '../src/core/parametrosVia/fichero';
 
-const g = leerColeccionGalibos(readFileSync(new URL('../datos/coleccion-galibos.gauge.json', import.meta.url), 'utf8'));
-const v = leerColeccion(readFileSync(new URL('../datos/coleccion-standard.track.json', import.meta.url), 'utf8'));
+const g = leerColeccionGalibos(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
+const v = leerColeccion(readFileSync(new URL('../datos/default.track.json', import.meta.url), 'utf8'));
 if (!g.ok || !v.ok) throw new Error('bibliotecas de ejemplo no válidas');
 const galibos = g.coleccion.galibos.flatMap((_, i) => resolverGalibo(g.coleccion, i) ?? []);
 const galibo = (tipo: 'partes_altas' | 'partes_bajas', nombre: string): GaliboResuelto => galibos.find((x) => x.tipo === tipo && x.nombre === nombre)!;
