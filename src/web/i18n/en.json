@@ -577,6 +577,6 @@
     "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
   },
   "avisosInfraestructura": {
-    "recta_sin_equilibrio": "On a straight track, the cant deficiency and the cant normally add up to zero (I + D = 0), and here they add up to {detalle} mm. It is calculated anyway."
+    "recta_sin_equilibrio": "On a straight track, the cant deficiency and the cant normally add up to zero."
   }
 }

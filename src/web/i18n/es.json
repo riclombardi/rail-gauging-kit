@@ -577,6 +577,6 @@
     "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
   },
   "avisosInfraestructura": {
-    "recta_sin_equilibrio": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero (I + D = 0), y aquí suman {detalle} mm. Se calcula igualmente."
+    "recta_sin_equilibrio": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero."
   }
 }
