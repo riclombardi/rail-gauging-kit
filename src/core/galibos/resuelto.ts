@@ -4,7 +4,7 @@
 // clases de referencia rotas. La colección solo la necesita `resolverGalibo`. Comparte con la colección los objetos, que no se modifican
 // nunca (las ediciones devuelven objetos nuevos), así que resolver no copia nada.
 import { resolverDatos, resolverSalientes, resolverVerticales } from './cinematica';
-import type { ColeccionGalibos, DatosBasicos, PuntoGalibo, TablaKh, TablaSalientes, TablaVerticales, TipoGalibo } from './modelo';
+import type { ColeccionGalibos, DatosBasicos, PuntoGalibo, SalientesPropios, TablaKh, TablaVerticales, TipoGalibo } from './modelo';
 
 export interface GaliboResuelto {
   readonly nombre: string;
@@ -16,7 +16,7 @@ export interface GaliboResuelto {
   /** La tabla de k_h, que es siempre propia del gálibo; falta si ni `s0` ni sus salientes llevan k_h. */
   readonly kh?: TablaKh;
   /** Los salientes laterales, propios o los del gálibo al que se refería. */
-  readonly salientes: TablaSalientes;
+  readonly salientes: SalientesPropios;
   /** Los salientes verticales, propios o los del gálibo al que se refería; faltan en los tipos que no los tienen (el pantógrafo). */
   readonly salientes_verticales?: TablaVerticales;
 }

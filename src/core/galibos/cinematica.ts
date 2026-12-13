@@ -2,10 +2,10 @@
 // de k_h a una altura y el de s0. Funciones puras.
 import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, SalienteVertical, TablaKh, TablaSalientes, TablaVerticales } from './modelo';
-import { ALTURA_DE_SEPARACION } from './rangos';
+import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, SalienteVertical, SalientesPropios, TablaKh, TablaSalientes, TablaVerticales } from './modelo';
+import { ALTURA_DE_SEPARACION, RANGOS_H } from './rangos';
 import { puntoDelEje } from './reglas';
-import { esReferenciaSalientes, VARIABLE_RADIO } from './salientes';
+import { esReferenciaSalientes, tablaDeRadiosEn, VARIABLE_RADIO } from './salientes';
 import { esReferenciaVerticales, VARIABLE_RADIO_VERTICAL } from './salientesVerticales';
 
 /** Por qué no se pueden resolver unos datos que son una referencia. */
@@ -26,7 +26,7 @@ export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
   return esReferencia(destino.reglas.datos) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, datos: destino.reglas.datos };
 }
 
-export type SalientesResueltos = { ok: true; tabla: TablaSalientes } | { ok: false; error: ErrorReferencia; galibo: string };
+export type SalientesResueltos = { ok: true; tabla: SalientesPropios } | { ok: false; error: ErrorReferencia; galibo: string };
 
 /** La tabla de salientes del gálibo `i`: la suya o, si es una referencia, la del gálibo al que se refiere, que tiene que existir y tener tabla propia. */
 export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResueltos {
@@ -80,6 +80,14 @@ const DOMINIOS_KH: Record<Galibo['tipo'], (g: Galibo) => DominioKh | null> = {
   pantografo: () => null,
 };
 
+/**
+ * Los extremos entre los que tienen que caer los límites de las horquillas de altura de los salientes laterales: el dominio de la
+ * tabla de k_h (partes altas y bajas) o, en el pantógrafo, que no la tiene, el rango de sus alturas. null si no se sabe (partes altas sin PT).
+ */
+export function dominioAlturasSalientes(g: Galibo): DominioKh | null {
+  return g.tipo === 'pantografo' ? { min: RANGOS_H.pantografo.min, max: RANGOS_H.pantografo.max } : dominioKh(g);
+}
+
 /** Índice de la horquilla de la tabla a la que pertenece una altura: cada límite pertenece a la horquilla de arriba. */
 export function horquillaDe(limites: readonly number[], hCR: number): number {
   return limites.filter((limite) => hCR >= limite).length;
@@ -101,11 +109,13 @@ export function valorS0(datos: DatosBasicos, kh: TablaKh | undefined, hCR: numbe
 }
 
 /**
- * El saliente lateral por la curva (S_R,i o S_R,a) a un radio R: la fórmula de la horquilla de la tabla a la que
- * pertenece R, con R y con el k_h de la tabla a la altura h_CR. NaN si la fórmula no es válida o hace falta k_h y no hay tabla.
+ * El saliente lateral por la curva (S_R,i o S_R,a) a un radio R: la fórmula de la horquilla de radio a la que pertenece R (dentro de la
+ * horquilla de altura de h_CR, si la tabla las tiene), con R y con el k_h de la tabla a la altura h_CR. NaN si la fórmula no es
+ * válida o hace falta k_h y no hay tabla.
  */
-export function valorSaliente(tabla: TablaSalientes, kh: TablaKh | undefined, curva: Curva, radio: number, hCR: number): number {
-  return valorSalienteConKh(tabla, kh ? valorKh(kh, hCR) : Number.NaN, curva, radio);
+export function valorSaliente(tabla: SalientesPropios, kh: TablaKh | undefined, curva: Curva, radio: number, hCR: number): number {
+  const deRadios = tablaDeRadiosEn(tabla, hCR);
+  return deRadios ? valorSalienteConKh(deRadios, kh ? valorKh(kh, hCR) : Number.NaN, curva, radio) : Number.NaN;
 }
 
 /** Lo mismo con el k_h ya calculado a la altura que toque (NaN si no hay tabla), para no volver a buscarlo en cada radio. */

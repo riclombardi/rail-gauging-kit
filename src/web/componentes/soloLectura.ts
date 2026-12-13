@@ -8,7 +8,7 @@ export function bloquearEdicion(zona: HTMLElement, activo: boolean): void {
   zona.classList.toggle('solo-lectura', activo);
   for (const x of zona.querySelectorAll<HTMLElement>('input, textarea, select, button')) {
     if (x.dataset.lecturaPermitida !== undefined) continue;
-    const campo = x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement;
+    const campo = (x instanceof HTMLInputElement && x.type !== 'checkbox') || x instanceof HTMLTextAreaElement; // una casilla no tiene readOnly: se desactiva
     const bloqueado = campo ? x.readOnly : (x as HTMLButtonElement | HTMLSelectElement).disabled;
     if (activo && !bloqueado) {
       if (campo) x.readOnly = true;

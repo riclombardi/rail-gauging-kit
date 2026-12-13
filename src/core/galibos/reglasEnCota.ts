@@ -7,9 +7,9 @@ import type { Valor } from '../formula';
 import { especializarFormula, evaluarValor } from '../formula';
 import { horquillaDe, valorKh, valorS0 } from './cinematica';
 import { VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import { type Curva, type SalienteVertical, type TablaSalientes, type TablaVerticales } from './modelo';
+import { type Curva, type SalienteVertical, type SalientesPropios, type TablaSalientes, type TablaVerticales } from './modelo';
 import type { GaliboResuelto } from './resuelto';
-import { VARIABLE_RADIO, VARIABLES_SALIENTES } from './salientes';
+import { tablaDeRadiosEn, VARIABLE_RADIO, VARIABLES_SALIENTES } from './salientes';
 import { VARIABLE_RADIO_VERTICAL, VARIABLES_VERTICALES } from './salientesVerticales';
 
 export interface ReglasEnCota {
@@ -19,7 +19,7 @@ export interface ReglasEnCota {
   readonly kh: number | null;
   /** s0 a esa altura: el número escrito o, si es una fórmula en kh, con el k_h de esa altura (NaN si hace falta y no hay tabla). */
   readonly s0: number;
-  /** La tabla de salientes laterales con k_h ya sustituido: sus fórmulas solo llevan `R`. */
+  /** La tabla de radios de los salientes laterales a esa altura, con k_h ya sustituido: sus fórmulas solo llevan `R`. */
   readonly salientes: TablaSalientes;
   /** Las fórmulas de los salientes verticales con h_CR ya sustituida: solo llevan `Rv`. Faltan si el gálibo no tiene salientes verticales. */
   readonly salientes_verticales?: TablaVerticales;
@@ -29,8 +29,12 @@ export interface ReglasEnCota {
   vertical(cual: SalienteVertical, radioVertical: number): number;
 }
 
-/** Las fórmulas de la tabla de salientes con k_h sustituido por su valor a esa altura (si el gálibo no tiene tabla de k_h, se dejan como están). */
-function lateralesEnCota(tabla: TablaSalientes, kh: number | null): TablaSalientes {
+/**
+ * La tabla de radios que rige a esa altura (la horquilla de altura de la cota, si los salientes las tienen), con k_h sustituido por
+ * su valor (si el gálibo no tiene tabla de k_h, se dejan las fórmulas como están). Sin tabla para esa altura, una vacía: todo NaN.
+ */
+function lateralesEnCota(salientes: SalientesPropios, cota: number, kh: number | null): TablaSalientes {
+  const tabla = tablaDeRadiosEn(salientes, cota) ?? { limites: [], filas: [] };
   if (kh === null) return tabla;
   const en = (valor: Valor): Valor => especializarFormula(valor, VARIABLES_SALIENTES, { [VARIABLE_KH]: kh });
   return { limites: tabla.limites, filas: tabla.filas.map((fila) => ({ interior: en(fila.interior), exterior: en(fila.exterior) })) };
@@ -49,7 +53,7 @@ function verticalesEnCota(tabla: TablaVerticales, cota: number): TablaVerticales
 /** Las reglas del gálibo en una cota. */
 export function reglasEnCota(galibo: GaliboResuelto, cota: number): ReglasEnCota {
   const kh = galibo.kh ? valorKh(galibo.kh, cota) : null;
-  const laterales = lateralesEnCota(galibo.salientes, kh);
+  const laterales = lateralesEnCota(galibo.salientes, cota, kh);
   const verticales = galibo.salientes_verticales ? verticalesEnCota(galibo.salientes_verticales, cota) : undefined;
   return {
     cota,

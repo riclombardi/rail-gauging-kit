@@ -79,7 +79,7 @@ describe('elección de los gálibos', () => {
   });
 
   it('los de partes altas, todos; los de partes bajas, solo los del mismo ancho, en el orden de la colección', () => {
-    expect(galibosDePartesAltas(c)).toEqual(['G1', 'G2', 'GA', 'GB', 'GC', 'GEA16', 'GEB16', 'GEC16', 'GHE16', 'GEE10', 'GED10']);
+    expect(galibosDePartesAltas(c)).toEqual(['G1', 'G2', 'GA', 'GB', 'GC', 'GEA16', 'GEB16', 'GEC16', 'GHE16', 'GEE10', 'GED10', 'BE1']);
     expect(galibosDePartesBajasCompatibles(c, 'G1')).toEqual(['GI1', 'GI2', 'GI3']);
     expect(galibosDePartesBajasCompatibles(c, 'GEA16')).toEqual(['GEI1', 'GEI2', 'GEI3']);
     expect(galibosDePartesBajasCompatibles(c, 'GED10')).toEqual(['GEE10']);

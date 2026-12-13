@@ -598,6 +598,108 @@
       }
     },
     {
+      "nombre": "BE1",
+      "tipo": "partes_altas",
+      "puntos": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.35
+        },
+        {
+          "b": 1.5,
+          "h": 3.7
+        },
+        {
+          "b": 1.31,
+          "h": 4.01
+        },
+        {
+          "b": 1.025,
+          "h": 4.31
+        },
+        {
+          "b": 0.7,
+          "h": 4.51
+        },
+        {
+          "b": 0.3,
+          "h": 4.63
+        }
+      ],
+      "reglas": {
+        "datos": {
+          "mismos_datos_que": "G1"
+        },
+        "salientes": {
+          "limites_hcr": [
+            1.17
+          ],
+          "tablas": [
+            {
+              "limites": [
+                165,
+                1000
+              ],
+              "filas": [
+                {
+                  "interior": "26.47/R-0.0215",
+                  "exterior": "60/R-0.225"
+                },
+                {
+                  "interior": "26.47/R-0.0215",
+                  "exterior": "26.47/R-0.0215"
+                },
+                {
+                  "interior": "5/R",
+                  "exterior": "5/R"
+                }
+              ]
+            },
+            {
+              "limites": [
+                162.5,
+                250,
+                400
+              ],
+              "filas": [
+                {
+                  "interior": "40.5/R-0.105",
+                  "exterior": "60/R-0.225"
+                },
+                {
+                  "interior": "40.5/R-0.105",
+                  "exterior": "40.5/R-0.105"
+                },
+                {
+                  "interior": "28/R-0.055",
+                  "exterior": "28/R-0.055"
+                },
+                {
+                  "interior": "6/R",
+                  "exterior": "6/R"
+                }
+              ]
+            }
+          ]
+        },
+        "salientes_verticales": {
+          "mismos_salientes_verticales_que": "G1"
+        }
+      }
+    },
+    {
       "nombre": "GI1",
       "tipo": "partes_bajas",
       "puntos": [

@@ -302,7 +302,9 @@
     "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them.",
     "dato_obligatorio": "The data item cannot be removed: it is required.",
     "verticales_no_propios": "The formulas are those of another gauge: choose “Own values” to change them.",
-    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection."
+    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection.",
+    "salientes_banda_no_valida": "That projections table does not have that height bracket.",
+    "salientes_sin_alturas": "The projections have no height brackets: turn them on first."
   },
   "problemasGalibos": {
     "sin_galibos": "The collection has no gauges.",
@@ -343,7 +345,12 @@
     "verticales_referencia_no_propia": "The gauge “{detalle}”, referred to for the vertical projections, has no own formulas: it must have them.",
     "saliente_vertical_no_valido": "A vertical projection is neither a number nor a formula in Rv and hCR.",
     "saliente_vertical_sin_escribir": "The formula of a vertical projection has not been written yet.",
-    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection."
+    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection.",
+    "salientes_alturas_sin_limites": "The height brackets of the projections need at least one limit.",
+    "salientes_alturas_numero_de_tablas": "The projections need one more radius table than height limits ({detalle}).",
+    "salientes_limite_altura_no_valido": "A height limit of the projections is not a number.",
+    "salientes_limite_altura_no_creciente": "A height limit of the projections is not greater than the previous one.",
+    "salientes_limite_altura_fuera_de_rango": "A height limit of the projections is outside the ends of the table: {rango}."
   },
   "reglas": {
     "titulo": "Associated rules",
@@ -385,7 +392,13 @@
       "sinReferibles": "There is no other gauge with its own projections to refer to, or another gauge refers to this one.",
       "referenciaNoValida": "“{galibo}” (does not exist or has no own projections)",
       "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
-      "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections."
+      "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections.",
+      "alturas": "Brackets of",
+      "anadirEnAltura": "Add a radius bracket at the top (at this height)",
+      "quitarEnAltura": "Remove the top radius bracket (at this height)",
+      "anadirAltura": "Add a height bracket at the top",
+      "quitarAltura": "Remove the top height bracket",
+      "limiteAltura": "Limit between height brackets: {n}"
     },
     "verticales": {
       "titulo": "Vertical projections",

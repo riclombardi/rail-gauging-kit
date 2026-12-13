@@ -4,21 +4,38 @@
 // que no está en su sitio. Si una fórmula pasa a llevar k_h, o deja de llevarlo, la tabla de k_h aparece o desaparece
 // (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
-import { resolverDatos, resolverSalientes } from './cinematica';
+import { dominioAlturasSalientes, resolverDatos, resolverSalientes } from './cinematica';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import { normalizarKh } from './edicionReglas';
-import { type ColeccionGalibos, type Curva, type Galibo, type TablaSalientes } from './modelo';
+import { type ColeccionGalibos, type Curva, type Galibo, type SalientesPropios, type TablaSalientes } from './modelo';
 import { tieneKh } from './datosBasicos';
-import { esReferenciaSalientes, salientesIniciales, usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
+import { esReferenciaSalientes, salientesIniciales, tieneHorquillasAltura, usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
 
 /** Cambia la tabla propia del gálibo `i`; si es una referencia, no se toca (`salientes_no_propios`). */
-function conSalientes(c: ColeccionGalibos, i: number, cambio: (tabla: TablaSalientes, g: Galibo) => TablaSalientes): ColeccionGalibos {
+function conSalientes(c: ColeccionGalibos, i: number, cambio: (tabla: SalientesPropios, g: Galibo) => SalientesPropios): ColeccionGalibos {
   return normalizarKh(
     cambiarGalibo(c, i, (g) => {
       if (esReferenciaSalientes(g.reglas.salientes)) throw new ErrorEdicionGalibos('salientes_no_propios');
       return { ...g, reglas: { ...g.reglas, salientes: cambio(g.reglas.salientes, g) } };
     }),
   );
+}
+
+/**
+ * Cambia una tabla de radios del gálibo `i`: la única, si no tiene horquillas de altura (`banda` no se da), o la de la horquilla de
+ * altura `banda` (0 es la de menor altura). Una `banda` que no corresponde a la forma de la tabla es un error (`salientes_banda_no_valida`),
+ * y una horquilla de altura que no existe, `horquilla_inexistente`.
+ */
+function conRadios(c: ColeccionGalibos, i: number, banda: number | undefined, cambio: (tabla: TablaSalientes, g: Galibo) => TablaSalientes): ColeccionGalibos {
+  return conSalientes(c, i, (propia, g) => {
+    if (!tieneHorquillasAltura(propia)) {
+      if (banda !== undefined) throw new ErrorEdicionGalibos('salientes_banda_no_valida');
+      return cambio(propia, g);
+    }
+    if (banda === undefined) throw new ErrorEdicionGalibos('salientes_banda_no_valida');
+    if (!propia.tablas[banda]) throw new ErrorEdicionGalibos('horquilla_inexistente', String(banda));
+    return { ...propia, tablas: propia.tablas.map((t, b) => (b === banda ? cambio(t, g) : t)) };
+  });
 }
 
 /**
@@ -50,14 +67,14 @@ export function usarSalientesDe(c: ColeccionGalibos, i: number, galibo: string):
  * número o una fórmula en R y kh, que se guarda en forma canónica. El pantógrafo no tiene tabla de k_h,
  * así que no puede llevar kh.
  */
-export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, curva: Curva, valor: Valor): ColeccionGalibos {
+export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, curva: Curva, valor: Valor, banda?: number): ColeccionGalibos {
   let guardado: Valor = valor;
   if (typeof valor === 'string') {
     const compilada = compilarFormula(valor, VARIABLES_SALIENTES);
     if (!compilada.ok) throw new ErrorEdicionGalibos('formula_no_valida', compilada.error.codigo);
     guardado = compilada.canonica;
   } else if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
-  return conSalientes(c, i, (tabla, g) => {
+  return conRadios(c, i, banda, (tabla, g) => {
     if (!tabla.filas[fila]) throw new ErrorEdicionGalibos('horquilla_inexistente', String(fila));
     if (usaKhEnSaliente(guardado) && !tieneKh(g.tipo)) throw new ErrorEdicionGalibos('kh_no_aplicable');
     return { ...tabla, filas: tabla.filas.map((f, j) => (j === fila ? { ...f, [curva]: guardado } : f)) };
@@ -68,11 +85,11 @@ export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, c
  * Escribe el límite `k` entre horquillas de radio: mayor que R_min (el de los datos básicos del gálibo), que es el
  * extremo de abajo de la tabla, mayor que el límite anterior y menor que el siguiente.
  */
-export function escribirLimiteSaliente(c: ColeccionGalibos, i: number, k: number, valor: number): ColeccionGalibos {
+export function escribirLimiteSaliente(c: ColeccionGalibos, i: number, k: number, valor: number, banda?: number): ColeccionGalibos {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
   const datos = resolverDatos(c, i);
   const minimo = datos.ok && Number.isFinite(datos.datos.Rmin) ? datos.datos.Rmin : 0;
-  return conSalientes(c, i, (tabla) => {
+  return conRadios(c, i, banda, (tabla) => {
     if (tabla.limites[k] === undefined) throw new ErrorEdicionGalibos('horquilla_inexistente', String(k));
     if (valor <= minimo) throw new ErrorEdicionGalibos('saliente_limite_fuera_de_rango');
     const anterior = tabla.limites[k - 1];
@@ -82,15 +99,70 @@ export function escribirLimiteSaliente(c: ColeccionGalibos, i: number, k: number
   });
 }
 
-/** Añade una horquilla por arriba, con el mismo límite y las mismas fórmulas que la última, que la persona cambia después. */
-export function anadirFilaSalientes(c: ColeccionGalibos, i: number): ColeccionGalibos {
-  return conSalientes(c, i, (tabla) => ({ limites: [...tabla.limites, tabla.limites.at(-1) ?? 0], filas: [...tabla.filas, { ...tabla.filas.at(-1)! }] }));
+/** Añade una horquilla de radio por arriba (en la horquilla de altura `banda`, si las hay), con el mismo límite y las mismas fórmulas que la última, que la persona cambia después. */
+export function anadirFilaSalientes(c: ColeccionGalibos, i: number, banda?: number): ColeccionGalibos {
+  return conRadios(c, i, banda, (tabla) => ({ limites: [...tabla.limites, tabla.limites.at(-1) ?? 0], filas: [...tabla.filas, { ...tabla.filas.at(-1)! }] }));
 }
 
-/** Quita la horquilla de más arriba; quedan siempre al menos dos, con un límite entre ellas. */
-export function quitarFilaSalientes(c: ColeccionGalibos, i: number): ColeccionGalibos {
-  return conSalientes(c, i, (tabla) => {
+/** Quita la horquilla de radio de más arriba (en la horquilla de altura `banda`, si las hay); quedan siempre al menos dos, con un límite entre ellas. */
+export function quitarFilaSalientes(c: ColeccionGalibos, i: number, banda?: number): ColeccionGalibos {
+  return conRadios(c, i, banda, (tabla) => {
     if (tabla.limites.length <= 1) throw new ErrorEdicionGalibos('saliente_filas_minimas');
     return { limites: tabla.limites.slice(0, -1), filas: tabla.filas.slice(0, -1) };
+  });
+}
+
+// --- Horquillas de altura (h_CR) ---
+
+/**
+ * Activa las horquillas de altura: la tabla que había pasa a ser la de las dos horquillas, con un límite entre ellas en el extremo de
+ * abajo del dominio de h_CR, que se señala hasta que se escribe. Si ya las tenía, no cambia nada.
+ */
+export function activarHorquillasAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
+  return conSalientes(c, i, (propia, g) => {
+    if (tieneHorquillasAltura(propia)) return propia;
+    return { limites_hcr: [dominioAlturasSalientes(g)?.min ?? 0], tablas: [structuredClone(propia), structuredClone(propia)] };
+  });
+}
+
+/** Desactiva las horquillas de altura: se conserva la tabla de radios de la horquilla de arriba, la primera de la norma. Si no las tenía, no cambia nada. */
+export function desactivarHorquillasAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
+  return conSalientes(c, i, (propia) => (tieneHorquillasAltura(propia) ? structuredClone(propia.tablas.at(-1)!) : propia));
+}
+
+function conAlturas(c: ColeccionGalibos, i: number, cambio: (limites: number[], tablas: TablaSalientes[], g: Galibo) => { limites_hcr: number[]; tablas: TablaSalientes[] }): ColeccionGalibos {
+  return conSalientes(c, i, (propia, g) => {
+    if (!tieneHorquillasAltura(propia)) throw new ErrorEdicionGalibos('salientes_sin_alturas');
+    return cambio(propia.limites_hcr, propia.tablas, g);
+  });
+}
+
+/**
+ * Escribe el límite `k` entre horquillas de altura: como los de la tabla de k_h, tiene que quedar dentro del dominio de h_CR (sin llegar a
+ * sus extremos, que no se cambian), mayor que el anterior y menor que el siguiente.
+ */
+export function escribirLimiteAltura(c: ColeccionGalibos, i: number, k: number, valor: number): ColeccionGalibos {
+  if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
+  return conAlturas(c, i, (limites, tablas, g) => {
+    const dominio = dominioAlturasSalientes(g);
+    if (dominio && (valor <= dominio.min || valor >= dominio.max)) throw new ErrorEdicionGalibos('kh_limite_fuera_de_rango', 'kh');
+    if (limites[k] === undefined) throw new ErrorEdicionGalibos('horquilla_inexistente', String(k));
+    const anterior = limites[k - 1];
+    const siguiente = limites[k + 1];
+    if ((anterior !== undefined && valor <= anterior) || (siguiente !== undefined && valor >= siguiente)) throw new ErrorEdicionGalibos('kh_limite_fuera_de_orden');
+    return { limites_hcr: limites.map((l, j) => (j === k ? valor : l)), tablas };
+  });
+}
+
+/** Añade una horquilla de altura por arriba, con el mismo límite y una copia de la tabla de radios de la última, que la persona cambia después. */
+export function anadirHorquillaAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
+  return conAlturas(c, i, (limites, tablas) => ({ limites_hcr: [...limites, limites.at(-1) ?? 0], tablas: [...tablas, structuredClone(tablas.at(-1)!)] }));
+}
+
+/** Quita la horquilla de altura de más arriba; quedan siempre al menos dos, con un límite entre ellas (para quitarlas todas, se desactiva la opción). */
+export function quitarHorquillaAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
+  return conAlturas(c, i, (limites, tablas) => {
+    if (limites.length <= 1) throw new ErrorEdicionGalibos('kh_limites_minimos');
+    return { limites_hcr: limites.slice(0, -1), tablas: tablas.slice(0, -1) };
   });
 }

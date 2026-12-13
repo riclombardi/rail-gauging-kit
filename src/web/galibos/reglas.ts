@@ -5,10 +5,23 @@
 // núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
-import { dominioKh, resolverDatos, resolverSalientes, resolverVerticales } from '../../core/galibos/cinematica';
+import { dominioAlturasSalientes, dominioKh, resolverDatos, resolverSalientes, resolverVerticales } from '../../core/galibos/cinematica';
 import { CATALOGO_DATOS, esDatoOpcional, esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from '../../core/galibos/datosBasicos';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
-import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../../core/galibos/edicionSalientes';
+import {
+  activarHorquillasAltura,
+  anadirFilaSalientes,
+  anadirHorquillaAltura,
+  desactivarHorquillasAltura,
+  escribirLimiteAltura,
+  escribirLimiteSaliente,
+  escribirSaliente,
+  galibosConSalientesReferibles,
+  quitarFilaSalientes,
+  quitarHorquillaAltura,
+  usarSalientesDe,
+  usarSalientesPropios,
+} from '../../core/galibos/edicionSalientes';
 import {
   anadirHorquillaKh,
   escribirDato,
@@ -19,8 +32,8 @@ import {
   usarDatosDe,
   usarDatosPropios,
 } from '../../core/galibos/edicionReglas';
-import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo, type SalienteVertical, type TablaSalientes, type TablaVerticales } from '../../core/galibos/modelo';
-import { esReferenciaSalientes, VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
+import { CURVAS, type ColeccionGalibos, type Curva, type IdDato, type Galibo, type SalienteVertical, type SalientesPropios, type TablaSalientes, type TablaVerticales } from '../../core/galibos/modelo';
+import { esReferenciaSalientes, tablasDeRadios, tieneHorquillasAltura, VARIABLE_RADIO, VARIABLES_SALIENTES } from '../../core/galibos/salientes';
 import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES } from '../../core/galibos/salientesVerticales';
 import { escribirSalienteVertical, galibosConVerticalesReferibles, usarVerticalesDe, usarVerticalesPropios } from '../../core/galibos/edicionVerticales';
 import type { Problema } from '../../core/galibos/validacion';
@@ -45,6 +58,9 @@ const ANCHO_S0 = 120;
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
 
+/** La horquilla de altura de un campo de la tabla de salientes, si la tabla las tiene. */
+const bandaDe = (campo: HTMLElement): number | undefined => (campo.dataset.banda === undefined ? undefined : Number(campo.dataset.banda));
+
 /** El mensaje de una fórmula que no se lee, en el idioma actual. */
 function textoErrorFormula(e: ErrorFormula): string {
   const parametros: Record<string, string> = {};
@@ -63,6 +79,8 @@ export class PanelReglas {
   /** Lo mismo para la tabla de salientes, que tiene su propio origen: propia o referencia a la de otro gálibo. */
   private readonly origenSalientes = el('select', { id: 'origen-salientes', class: 'selector-origen', 'aria-label': t('reglas.salientes.origen') });
   private readonly referidoSalientes = el('select', { id: 'galibo-referido-salientes', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
+  /** El interruptor de las horquillas de altura (h_CR) de los salientes laterales: la mayoría de los gálibos no las tiene. */
+  private readonly interruptorAlturas = el('input', { type: 'checkbox', role: 'switch', id: 'alturas-salientes' });
   /** Y para las fórmulas de los salientes verticales. */
   private readonly origenVerticales = el('select', { id: 'origen-verticales', class: 'selector-origen', 'aria-label': t('reglas.verticales.origen') });
   private readonly referidoVerticales = el('select', { id: 'galibo-referido-verticales', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
@@ -196,7 +214,7 @@ export class PanelReglas {
 
   /** Dónde tienen que caer los límites de la tabla de k_h, entre sus extremos fijos: `0,4 < hCR < 4,35 m`. */
   private textoDominio(): string {
-    const dominio = dominioKh(this.galibo);
+    const dominio = dominioAlturasSalientes(this.galibo);
     return dominio ? `${numero(dominio.min)} < ${VARIABLE_ALTURA} < ${numero(dominio.max)} m` : '';
   }
 
@@ -257,10 +275,17 @@ export class PanelReglas {
    * básicos) y, debajo, la tabla con sus botones y a su derecha la nota del saliente por sobreancho de vía, cuya fórmula es fija.
    */
   private contenidoSalientes(): HTMLElement[] {
-    const cabecera = el('div', { class: 'fila-barra' }, el('label', { for: 'origen-salientes' }, t('reglas.salientes.titulo')), this.origenSalientes, this.referidoSalientes);
+    const interruptor = el('label', { class: 'interruptor', for: 'alturas-salientes' }, this.interruptorAlturas, el('span', { class: 'pista' }), el('span', {}, t('reglas.salientes.alturas'), ' ', simboloMath('h', 'CR', VARIABLE_ALTURA)));
+    const cabecera = el('div', { class: 'fila-barra' }, el('label', { for: 'origen-salientes' }, t('reglas.salientes.titulo')), this.origenSalientes, this.referidoSalientes, interruptor);
     const resuelta = resolverSalientes(this.coleccion, this.indice);
-    if (!resuelta.ok) return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.salientes.referenciaRota', { galibo: resuelta.galibo }))];
+    if (!resuelta.ok) {
+      this.interruptorAlturas.checked = false;
+      this.interruptorAlturas.disabled = true;
+      return [cabecera, el('p', { class: 'ayuda ayuda-error' }, t('reglas.salientes.referenciaRota', { galibo: resuelta.galibo }))];
+    }
     const propia = !esReferenciaSalientes(this.galibo.reglas.salientes);
+    this.interruptorAlturas.checked = tieneHorquillasAltura(resuelta.tabla);
+    this.interruptorAlturas.disabled = !propia;
     const nota = el('p', { class: 'nota-salientes' }, t('reglas.salientes.sobreancho'), formulaSobreancho());
     const contenido = el('div', { class: 'bloque-salientes' }, el('div', { class: 'contenedor-salientes' }, this.tablaSalientes(resuelta.tabla, propia)), nota);
     const salientes = this.galibo.reglas.salientes;
@@ -270,42 +295,69 @@ export class PanelReglas {
   /**
    * Una fila por horquilla de radio, de la de mayor radio (hasta infinito) a la de menor, como en la norma: `∞ ≥ R ≥ 250`,
    * `250 > R ≥ 150`. El límite se edita en la fila en que es el inferior, y el extremo de abajo es el R_min de los datos básicos.
+   * Con horquillas de altura, una columna más a la izquierda (`1,17 < h_CR ≤ 4,63`, una celda por horquilla, de la de mayor altura a la
+   * de menor, como la tabla 51 de la norma) y, dentro de cada una, sus filas de radio; el límite de altura se edita en la celda de la
+   * horquilla de la que es el inferior.
    */
-  private tablaSalientes({ limites, filas }: TablaSalientes, propia: boolean): HTMLElement {
-    const n = limites.length;
+  private tablaSalientes(salientes: SalientesPropios, propia: boolean): HTMLElement {
+    const porAltura = tieneHorquillasAltura(salientes);
+    const tablas = tablasDeRadios(salientes);
     const radio = () => simboloMath('R', '', VARIABLE_RADIO);
+    const alturaCR = () => simboloMath('h', 'CR', VARIABLE_ALTURA);
     const datos = resolverDatos(this.coleccion, this.indice);
     const minimo = datos.ok ? numero(datos.datos.Rmin) : '—';
-    const limite = (k: number) => {
-      const problema = this.problemas.find((p) => p.donde.limiteRadio === k);
-      return el('span', { class: `limite-kh${problema ? ' invalida' : ''}${propia ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
+    const dominio = dominioAlturasSalientes(this.galibo);
+    const enBanda = (p: Problema, banda: number | undefined) => p.donde.banda === banda;
+    const campoLimite = (valor: number, accion: string, k: number, banda: number | undefined, problema: Problema | undefined, etiqueta: string) =>
+      el('span', { class: `limite-kh${problema ? ' invalida' : ''}${propia ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`, { rango: this.textoDominio() }) : undefined },
         el('input', {
-          type: 'text', inputmode: 'decimal', size: 5, value: numero(limites[k]!), readonly: !propia, 'data-accion': 'limite-saliente', 'data-k': k, 'data-foco': `r:limiteR:${k}`,
-          'aria-label': t('reglas.salientes.limite', { n: k + 1 }),
+          type: 'text', inputmode: 'decimal', size: 5, value: numero(valor), readonly: !propia, 'data-accion': accion, 'data-k': k, ...(banda === undefined ? {} : { 'data-banda': banda }),
+          'data-foco': `r:${accion}:${banda ?? ''}:${k}`, 'aria-label': etiqueta,
         }));
-    };
-    const condicion = (j: number): (Node | string)[] => {
-      const arriba = j === n ? '∞ ≥ ' : `${numero(limites[j]!)} > `;
-      return [arriba, radio(), ' ≥ ', j === 0 ? minimo : limite(j - 1)];
-    };
-    const celda = (j: number, curva: Curva) => {
-      const valor = filas[j]![curva];
-      const problema = this.problemas.find((p) => p.donde.saliente?.fila === j && p.donde.saliente.curva === curva);
+    const limiteRadio = (tabla: TablaSalientes, banda: number | undefined, k: number) =>
+      campoLimite(tabla.limites[k]!, 'limite-saliente', k, banda, this.problemas.find((p) => p.donde.limiteRadio === k && enBanda(p, banda)), t('reglas.salientes.limite', { n: k + 1 }));
+    const celda = (tabla: TablaSalientes, banda: number | undefined, j: number, curva: Curva) => {
+      const valor = tabla.filas[j]![curva];
+      const problema = this.problemas.find((p) => p.donde.saliente?.fila === j && p.donde.saliente.curva === curva && enBanda(p, banda));
       return el('td', { class: `valor${problema ? ' invalida' : ''}${propia ? '' : ' de-referencia'}`, title: problema ? t(`problemasGalibos.${problema.codigo}`) : undefined },
         el('input', {
-          type: 'text', size: 16, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), readonly: !propia, 'data-accion': 'saliente', 'data-fila': j, 'data-curva': curva, 'data-foco': `r:saliente:${j}:${curva}`,
+          type: 'text', size: 16, value: typeof valor === 'string' ? textoDeFormula(valor) : numero(valor), readonly: !propia, 'data-accion': 'saliente', 'data-fila': j, 'data-curva': curva,
+          ...(banda === undefined ? {} : { 'data-banda': banda }), 'data-foco': `r:saliente:${banda ?? ''}:${j}:${curva}`,
           'aria-label': t('reglas.salientes.valorCelda', { curva: t(`reglas.salientes.${curva}`), n: j + 1 }),
         }));
     };
-    const cuerpo = Array.from({ length: n + 1 }, (_, orden) => {
-      const j = n - orden;
-      return el('tr', {}, el('td', { class: 'condicion-kh' }, ...condicion(j)), ...CURVAS.map((curva) => celda(j, curva)));
+    const condicionRadio = (tabla: TablaSalientes, banda: number | undefined, j: number): (Node | string)[] => {
+      const n = tabla.limites.length;
+      const arriba = j === n ? '∞ ≥ ' : `${numero(tabla.limites[j]!)} > `;
+      return [arriba, radio(), ' ≥ ', j === 0 ? minimo : limiteRadio(tabla, banda, j - 1)];
+    };
+    /** La condición de una horquilla de altura: `límite < h_CR ≤ límite` (el límite pertenece a la de abajo); los extremos de abajo y de arriba son los del dominio. */
+    const condicionAltura = (b: number): (Node | string)[] => {
+      const limites = (salientes as { limites_hcr: number[] }).limites_hcr;
+      const n = limites.length;
+      const arriba = b === n ? (dominio ? numero(dominio.max) : '—') : numero(limites[b]!);
+      if (b === 0) return [`${dominio ? numero(dominio.min) : '—'} ≤ `, alturaCR(), ` ≤ ${arriba}`];
+      return [campoLimite(limites[b - 1]!, 'limite-altura', b - 1, undefined, this.problemas.find((p) => p.donde.limiteAltura === b - 1), t('reglas.salientes.limiteAltura', { n: b })), ' < ', alturaCR(), ` ≤ ${arriba}`];
+    };
+    const cuerpo: HTMLElement[] = [];
+    [...tablas.keys()].reverse().forEach((b) => {
+      const tabla = tablas[b]!;
+      const banda = porAltura ? b : undefined;
+      const n = tabla.limites.length;
+      for (let orden = 0; orden <= n; orden++) {
+        const j = n - orden;
+        const fila = el('tr', { ...(banda === undefined ? {} : { 'data-banda': banda }) },
+          ...(porAltura && orden === 0 ? [el('td', { class: 'condicion-kh condicion-altura', rowspan: n + 1 }, ...condicionAltura(b))] : []),
+          el('td', { class: 'condicion-kh' }, ...condicionRadio(tabla, banda, j)),
+          ...CURVAS.map((curva) => celda(tabla, banda, j, curva)));
+        cuerpo.push(fila);
+      }
     });
     const simbolo = (curva: Curva) => (curva === 'interior' ? simboloMath('S', 'R,i', 'S_R,i') : simboloMath('S', 'R,a', 'S_R,a'));
     return el('div', { class: 'marco-tabla marco-salientes' },
       el('table', { class: 'tabla-parametros tabla-salientes', 'aria-label': t('reglas.salientes.tabla') },
-        el('colgroup', {}, el('col', { style: 'width: 130px' }), el('col', {}), el('col', {})),
-        el('thead', {}, el('tr', {}, el('th', {}, t('reglas.salientes.radio'), ' ', radio()), ...CURVAS.map((curva) => el('th', {}, t(`reglas.salientes.${curva}`), ' ', simbolo(curva))))),
+        el('colgroup', {}, ...(porAltura ? [el('col', { style: 'width: 200px' })] : []), el('col', { style: `width: ${porAltura ? 150 : 130}px` }), el('col', {}), el('col', {})),
+        el('thead', {}, el('tr', {}, ...(porAltura ? [el('th', {}, t('reglas.kh.altura'), ' ', alturaCR())] : []), el('th', {}, t('reglas.salientes.radio'), ' ', radio()), ...CURVAS.map((curva) => el('th', {}, t(`reglas.salientes.${curva}`), ' ', simbolo(curva))))),
         el('tbody', {}, ...cuerpo)));
   }
 
@@ -359,6 +411,11 @@ export class PanelReglas {
       return;
     }
     if (destino === this.origenSalientes) return this.alElegirOrigenSalientes(this.origenSalientes.value);
+    if (destino === this.interruptorAlturas) {
+      const activar = this.interruptorAlturas.checked;
+      this.acciones.aplicar((c, i) => (activar ? activarHorquillasAltura(c, i) : desactivarHorquillasAltura(c, i)));
+      return;
+    }
     if (destino === this.referidoSalientes) {
       const nombre = this.referidoSalientes.value;
       this.acciones.aplicar((c, i) => usarSalientesDe(c, i, nombre));
@@ -374,9 +431,10 @@ export class PanelReglas {
     if (accion === 'dato') this.alEscribirDato(destino, destino.dataset.dato as IdDato);
     else if (accion === 'limite-kh') this.alEscribirLimite(destino, Number(destino.dataset.k));
     else if (accion === 'valor-kh') this.alEscribirValorKh(destino, Number(destino.dataset.k));
-    else if (accion === 'limite-saliente') this.alEscribirLimiteSaliente(destino, Number(destino.dataset.k));
+    else if (accion === 'limite-saliente') this.alEscribirLimiteSaliente(destino, Number(destino.dataset.k), bandaDe(destino));
+    else if (accion === 'limite-altura') this.alEscribirLimiteAltura(destino, Number(destino.dataset.k));
     else if (accion === 'vertical') this.alEscribirVertical(destino, destino.dataset.vertical as SalienteVertical);
-    else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva);
+    else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva, bandaDe(destino));
   }
 
   /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
@@ -455,9 +513,14 @@ export class PanelReglas {
     if (valor !== null) this.acciones.aplicar((c, i) => escribirValorKh(c, i, k, valor));
   }
 
-  private alEscribirLimiteSaliente(campo: HTMLInputElement, k: number): void {
+  private alEscribirLimiteSaliente(campo: HTMLInputElement, k: number, banda: number | undefined): void {
     const valor = this.leerNumeroDe(campo);
-    if (valor !== null) this.acciones.aplicar((c, i) => escribirLimiteSaliente(c, i, k, valor));
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirLimiteSaliente(c, i, k, valor, banda));
+  }
+
+  private alEscribirLimiteAltura(campo: HTMLInputElement, k: number): void {
+    const valor = this.leerNumeroDe(campo);
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirLimiteAltura(c, i, k, valor));
   }
 
   private alEscribirVertical(campo: HTMLInputElement, cual: SalienteVertical): void {
@@ -465,27 +528,40 @@ export class PanelReglas {
     if (valor !== null) this.acciones.aplicar((c, i) => escribirSalienteVertical(c, i, cual, valor));
   }
 
-  private alEscribirSaliente(campo: HTMLInputElement, fila: number, curva: Curva): void {
+  private alEscribirSaliente(campo: HTMLInputElement, fila: number, curva: Curva, banda: number | undefined): void {
     const valor = this.leerValorDe(campo, VARIABLES_SALIENTES);
-    if (valor !== null) this.acciones.aplicar((c, i) => escribirSaliente(c, i, fila, curva, valor));
+    if (valor !== null) this.acciones.aplicar((c, i) => escribirSaliente(c, i, fila, curva, valor, banda));
   }
 
   /**
    * Clic derecho en una fila de la tabla de k_h o de salientes laterales (si son propias, no las de una referencia): añadir una
-   * horquilla por arriba o quitar la de arriba, que sustituye a los botones + y − que había encima de cada tabla.
+   * horquilla por arriba o quitar la de arriba, que sustituye a los botones + y − que había encima de cada tabla. En los salientes con
+   * horquillas de altura, el menú ofrece las de radio de la horquilla de altura de la fila y, además, las de altura.
    */
   private alMenuContextual(ev: MouseEvent): void {
     const destino = ev.target as HTMLElement;
     const kh = !!destino.closest('.tabla-kh tbody tr');
-    const lateral = !kh && !!destino.closest('.tabla-salientes tbody tr');
-    if (!kh && !lateral) return;
+    const fila = destino.closest<HTMLElement>('.tabla-salientes tbody tr');
+    if (!kh && !fila) return;
     const tabla = kh ? this.galibo.reglas.kh : this.galibo.reglas.salientes;
     if (!tabla || ('mismos_salientes_que' in tabla)) return; // sin tabla, o es una referencia y no se edita
     ev.preventDefault();
-    const nombre = kh ? 'kh' : 'salientes';
-    const [anadir, quitar] = kh ? [anadirHorquillaKh, quitarHorquillaKh] : [anadirFilaSalientes, quitarFilaSalientes];
-    const opciones = [{ texto: t(`reglas.${nombre}.anadir`), accion: () => this.acciones.aplicar((c, i) => anadir(c, i)) }];
-    if ('limites' in tabla && tabla.limites.length > 1) opciones.push({ texto: t(`reglas.${nombre}.quitar`), accion: () => this.acciones.aplicar((c, i) => quitar(c, i)) });
+    const opciones: { texto: string; accion: () => void }[] = [];
+    if (kh) {
+      opciones.push({ texto: t('reglas.kh.anadir'), accion: () => this.acciones.aplicar((c, i) => anadirHorquillaKh(c, i)) });
+      if ('limites' in tabla && tabla.limites.length > 1) opciones.push({ texto: t('reglas.kh.quitar'), accion: () => this.acciones.aplicar((c, i) => quitarHorquillaKh(c, i)) });
+    } else {
+      const banda = fila!.dataset.banda === undefined ? undefined : Number(fila!.dataset.banda);
+      const propia = tabla as SalientesPropios;
+      const deRadios = tieneHorquillasAltura(propia) ? propia.tablas[banda ?? -1] : propia;
+      const sufijo = banda === undefined ? '' : 'EnAltura';
+      opciones.push({ texto: t(`reglas.salientes.anadir${sufijo}`), accion: () => this.acciones.aplicar((c, i) => anadirFilaSalientes(c, i, banda)) });
+      if (deRadios && deRadios.limites.length > 1) opciones.push({ texto: t(`reglas.salientes.quitar${sufijo}`), accion: () => this.acciones.aplicar((c, i) => quitarFilaSalientes(c, i, banda)) });
+      if (tieneHorquillasAltura(propia)) {
+        opciones.push({ texto: t('reglas.salientes.anadirAltura'), accion: () => this.acciones.aplicar((c, i) => anadirHorquillaAltura(c, i)) });
+        if (propia.limites_hcr.length > 1) opciones.push({ texto: t('reglas.salientes.quitarAltura'), accion: () => this.acciones.aplicar((c, i) => quitarHorquillaAltura(c, i)) });
+      }
+    }
     this.menu.abrir(ev.clientX, ev.clientY, opciones);
   }
 }

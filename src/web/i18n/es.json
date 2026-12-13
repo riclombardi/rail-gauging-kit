@@ -302,7 +302,9 @@
     "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
     "dato_obligatorio": "El dato no se puede quitar: es obligatorio.",
     "verticales_no_propios": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
-    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical."
+    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical.",
+    "salientes_banda_no_valida": "Esa tabla de salientes no tiene esa horquilla de altura.",
+    "salientes_sin_alturas": "Los salientes no tienen horquillas de altura: actívalas primero."
   },
   "problemasGalibos": {
     "sin_galibos": "La colección no tiene ningún gálibo.",
@@ -343,7 +345,12 @@
     "verticales_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
     "saliente_vertical_no_valido": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
     "saliente_vertical_sin_escribir": "Falta escribir la fórmula de un saliente vertical.",
-    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical."
+    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical.",
+    "salientes_alturas_sin_limites": "Las horquillas de altura de los salientes necesitan al menos un límite.",
+    "salientes_alturas_numero_de_tablas": "Los salientes necesitan una tabla de radios más que límites de altura ({detalle}).",
+    "salientes_limite_altura_no_valido": "Hay un límite de altura de los salientes que no es un número.",
+    "salientes_limite_altura_no_creciente": "Un límite de altura de los salientes no es mayor que el anterior.",
+    "salientes_limite_altura_fuera_de_rango": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {rango}."
   },
   "reglas": {
     "titulo": "Reglas asociadas",
@@ -385,7 +392,13 @@
       "sinReferibles": "No hay otro gálibo con salientes propios al que hacer referencia, o algún gálibo hace referencia a este.",
       "referenciaNoValida": "«{galibo}» (no existe o no tiene salientes propios)",
       "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
-      "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios."
+      "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios.",
+      "alturas": "Horquillas de",
+      "anadirEnAltura": "Añadir una horquilla de radio por arriba (en esta altura)",
+      "quitarEnAltura": "Quitar la horquilla de radio de arriba (en esta altura)",
+      "anadirAltura": "Añadir una horquilla de altura por arriba",
+      "quitarAltura": "Quitar la horquilla de altura de arriba",
+      "limiteAltura": "Límite entre horquillas de altura: {n}"
     },
     "verticales": {
       "titulo": "Salientes verticales",

@@ -2,11 +2,11 @@
 // datos que» y la tabla de k_h. Son códigos con su ubicación, y los traduce la interfaz. Los que tienen una celda en el
 // editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
 import { compilarFormula } from '../formula';
-import { dominioKh, resolverDatos, resolverSalientes, resolverVerticales, type DominioKh } from './cinematica';
+import { dominioAlturasSalientes, dominioKh, resolverDatos, resolverSalientes, resolverVerticales, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esDatoOpcional, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
-import { CURVAS, type ColeccionGalibos, type TablaKh, type TablaSalientes } from './modelo';
+import { CURVAS, type ColeccionGalibos, type SalientesPropios, type TablaKh, type TablaSalientes } from './modelo';
 import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, VARIABLES_VERTICALES } from './salientesVerticales';
-import { esReferenciaSalientes, usaKhEnSaliente, usaKhEnSalientes, VARIABLES_SALIENTES } from './salientes';
+import { esReferenciaSalientes, tieneHorquillasAltura, usaKhEnSaliente, usaKhEnSalientes, tablasDeRadios, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
 /** Los problemas de las reglas del gálibo `i`. */
@@ -75,22 +75,45 @@ function problemasSalientes(c: ColeccionGalibos, i: number, tieneKh: boolean, ra
   const resuelta = resolverSalientes(c, i);
   if (!resuelta.ok) return [{ codigo: `salientes_referencia_${resuelta.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelta.galibo }];
   if (esReferenciaSalientes(propia)) return sinKhEnSalientes(i, resuelta.tabla, tieneKh);
-  return [...problemasTabla(i, resuelta.tabla, radioMinimo), ...sinKhEnSalientes(i, resuelta.tabla, tieneKh)];
+  const alturas = tieneHorquillasAltura(resuelta.tabla) ? problemasAlturas(c, i, resuelta.tabla) : [];
+  const radios = tablasDeRadios(resuelta.tabla).flatMap((tabla, banda) => problemasTabla(i, tabla, radioMinimo, tieneHorquillasAltura(resuelta.tabla) ? banda : undefined));
+  return [...alturas, ...radios, ...sinKhEnSalientes(i, resuelta.tabla, tieneKh)];
+}
+
+/**
+ * Los problemas de las horquillas de altura de una tabla propia: sus límites (como los de la tabla de k_h, dentro del dominio de h_CR,
+ * crecientes) y que haya una tabla de radios por horquilla.
+ */
+function problemasAlturas(c: ColeccionGalibos, i: number, tabla: { limites_hcr: number[]; tablas: TablaSalientes[] }): Problema[] {
+  if (tabla.limites_hcr.length === 0) return [{ codigo: 'salientes_alturas_sin_limites', donde: { galibo: i } }];
+  if (tabla.tablas.length !== tabla.limites_hcr.length + 1) return [{ codigo: 'salientes_alturas_numero_de_tablas', donde: { galibo: i }, detalle: `${tabla.tablas.length}/${tabla.limites_hcr.length + 1}` }];
+  const dominio = dominioAlturasSalientes(c.galibos[i]!);
+  const problemas: Problema[] = [];
+  tabla.limites_hcr.forEach((limite, k) => {
+    const donde = { galibo: i, limiteAltura: k };
+    if (!Number.isFinite(limite)) problemas.push({ codigo: 'salientes_limite_altura_no_valido', donde });
+    else if (dominio && (limite <= dominio.min || limite >= dominio.max)) problemas.push({ codigo: 'salientes_limite_altura_fuera_de_rango', donde });
+    else if (k > 0 && limite <= tabla.limites_hcr[k - 1]!) problemas.push({ codigo: 'salientes_limite_altura_no_creciente', donde });
+  });
+  return problemas;
 }
 
 /** Las fórmulas de la tabla que llevan kh, en un gálibo sin tabla de k_h. */
-function sinKhEnSalientes(i: number, tabla: TablaSalientes, tieneKh: boolean): Problema[] {
+function sinKhEnSalientes(i: number, salientes: SalientesPropios, tieneKh: boolean): Problema[] {
   if (tieneKh) return [];
-  return tabla.filas.flatMap((fila, j) => CURVAS.filter((curva) => usaKhEnSaliente(fila[curva])).map((curva): Problema => ({ codigo: 'saliente_sin_kh', donde: { galibo: i, saliente: { fila: j, curva } } })));
+  const porAltura = tieneHorquillasAltura(salientes);
+  return tablasDeRadios(salientes).flatMap((tabla, banda) =>
+    tabla.filas.flatMap((fila, j) => CURVAS.filter((curva) => usaKhEnSaliente(fila[curva])).map((curva): Problema => ({ codigo: 'saliente_sin_kh', donde: { galibo: i, ...(porAltura ? { banda } : {}), saliente: { fila: j, curva } } }))));
 }
 
-/** Los problemas de los límites y de las fórmulas de una tabla propia. */
-function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | null): Problema[] {
-  if (tabla.limites.length === 0) return [{ codigo: 'salientes_sin_limites', donde: { galibo: i } }];
-  if (tabla.filas.length !== tabla.limites.length + 1) return [{ codigo: 'salientes_numero_de_filas', donde: { galibo: i }, detalle: `${tabla.filas.length}/${tabla.limites.length + 1}` }];
+/** Los problemas de los límites y de las fórmulas de una tabla de radios propia; `banda` es su horquilla de altura, si la tabla las tiene. */
+function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | null, banda: number | undefined): Problema[] {
+  const en = banda === undefined ? {} : { banda };
+  if (tabla.limites.length === 0) return [{ codigo: 'salientes_sin_limites', donde: { galibo: i, ...en } }];
+  if (tabla.filas.length !== tabla.limites.length + 1) return [{ codigo: 'salientes_numero_de_filas', donde: { galibo: i, ...en }, detalle: `${tabla.filas.length}/${tabla.limites.length + 1}` }];
   const problemas: Problema[] = [];
   tabla.limites.forEach((limite, k) => {
-    const donde = { galibo: i, limiteRadio: k };
+    const donde = { galibo: i, ...en, limiteRadio: k };
     if (!Number.isFinite(limite)) problemas.push({ codigo: 'salientes_limite_no_valido', donde });
     else if (limite <= (radioMinimo !== null && Number.isFinite(radioMinimo) ? radioMinimo : 0)) problemas.push({ codigo: 'salientes_limite_fuera_de_rango', donde });
     else if (k > 0 && limite <= tabla.limites[k - 1]!) problemas.push({ codigo: 'salientes_limite_no_creciente', donde });
@@ -98,7 +121,7 @@ function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | 
   tabla.filas.forEach((fila, j) => {
     for (const curva of CURVAS) {
       const valor = fila[curva];
-      const donde = { galibo: i, saliente: { fila: j, curva } };
+      const donde = { galibo: i, ...en, saliente: { fila: j, curva } };
       if (typeof valor === 'string' ? !compilarFormula(valor, VARIABLES_SALIENTES).ok : !Number.isFinite(valor)) problemas.push({ codigo: 'saliente_no_valido', donde });
     }
   });

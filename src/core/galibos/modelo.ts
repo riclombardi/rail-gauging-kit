@@ -80,6 +80,20 @@ export interface TablaSalientes {
 }
 
 /**
+ * La tabla de salientes con horquillas de altura (opción de los gálibos cuyos salientes dependen de h_CR, como BE1): primero se
+ * elige la horquilla de h_CR y, dentro de ella, la de radio. `limites_hcr` son los extremos de las horquillas de altura,
+ * crecientes, y **cada uno pertenece a la horquilla de abajo** (`h_CR ≤ límite`), como en la norma; `tablas` tiene una más que
+ * límites, de la horquilla de menor altura a la de mayor, y cada una es una tabla de radios con sus propios límites y filas.
+ */
+export interface TablaSalientesPorAltura {
+  limites_hcr: number[];
+  tablas: TablaSalientes[];
+}
+
+/** Los salientes de un gálibo cuando no son una referencia: una tabla de radios o, con horquillas de altura, una por horquilla. */
+export type SalientesPropios = TablaSalientes | TablaSalientesPorAltura;
+
+/**
  * En lugar de repetir su tabla de salientes, una referencia a la de otro gálibo de la colección, por su nombre. Como en
  * los datos básicos, el gálibo al que se refiere tiene que tener tabla propia, no otra referencia.
  */
@@ -107,8 +121,8 @@ export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
   /** La tabla de k_h: solo la hay si el s0 de los datos, o algún saliente, lleva k_h. */
   kh?: TablaKh;
-  /** La tabla de salientes laterales: propia, o una referencia a la de otro gálibo. */
-  salientes: TablaSalientes | ReferenciaSalientes;
+  /** La tabla de salientes laterales: propia (con o sin horquillas de altura), o una referencia a la de otro gálibo. */
+  salientes: SalientesPropios | ReferenciaSalientes;
   /** Las fórmulas de los salientes verticales, propias o una referencia: solo las hay en los tipos que los tienen. */
   salientes_verticales?: TablaVerticales | ReferenciaVerticales;
 }

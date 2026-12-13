@@ -37,6 +37,8 @@ export type CodigoEdicion =
   | 'saliente_limite_fuera_de_rango'
   | 'saliente_limite_fuera_de_orden'
   | 'saliente_filas_minimas'
+  | 'salientes_banda_no_valida'
+  | 'salientes_sin_alturas'
   | 'tipo_no_valido';
 
 export class ErrorEdicionGalibos extends Error {

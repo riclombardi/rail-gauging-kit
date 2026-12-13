@@ -18,7 +18,7 @@ import {
 } from '../../core/galibos/edicion';
 import { conExtensionGalibos, EXTENSION_GALIBOS, leerColeccionGalibos, serializarColeccionGalibos } from '../../core/galibos/fichero';
 import { COORDENADAS, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type Coordenada, type Galibo, type TipoGalibo } from '../../core/galibos/modelo';
-import { dominioKh } from '../../core/galibos/cinematica';
+import { dominioAlturasSalientes } from '../../core/galibos/cinematica';
 import { rangoDeDibujo } from '../../core/galibos/geometria';
 import { enRango, rangoDe, type Rango } from '../../core/galibos/rangos';
 import { nombresDePuntos, puntoDelEje, puntosCompletos } from '../../core/galibos/reglas';
@@ -262,9 +262,9 @@ export class EditorGalibos implements Seccion {
     return coordenada === 'b' || coordenada === 'h' ? textoRango(rangoDe(galibo.tipo, coordenada), coordenada) : '';
   }
 
-  /** Dónde tienen que caer los límites de la tabla de k_h: `0,4 < h_CR < 4,35 m`, entre los extremos, que no se cambian. */
+  /** Dónde tienen que caer los límites de la tabla de k_h y de las horquillas de altura de los salientes: `0,4 < h_CR < 4,35 m`, entre los extremos, que no se cambian. */
   private dominioEnTexto(galibo: Galibo): string {
-    const dominio = dominioKh(galibo);
+    const dominio = dominioAlturasSalientes(galibo);
     return dominio ? `${numeroCompleto(dominio.min, separadorDecimal())} < hCR < ${numeroCompleto(dominio.max, separadorDecimal())} m` : '';
   }
 

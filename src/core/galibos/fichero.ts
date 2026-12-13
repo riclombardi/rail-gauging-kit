@@ -3,7 +3,7 @@
 // problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { CATALOGO_DATOS, esDatoOpcional } from './datosBasicos';
-import { CURVAS, IDS_DATOS, SALIENTES_VERTICALES, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReferenciaVerticales, type ReglasGalibo, type TablaVerticales, type TablaKh, type TipoGalibo } from './modelo';
+import { CURVAS, IDS_DATOS, SALIENTES_VERTICALES, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReferenciaVerticales, type ReglasGalibo, type TablaSalientes, type TablaVerticales, type TablaKh, type TipoGalibo } from './modelo';
 import type { Valor } from '../formula';
 
 export type LecturaColeccionGalibos = { ok: true; coleccion: ColeccionGalibos } | { ok: false; errores: ErrorFichero[] };
@@ -50,17 +50,30 @@ function leerFilaSalientes(l: Lector, x: unknown, ruta: string): FilaSalientes |
   return interior !== null && exterior !== null ? { interior, exterior } : null;
 }
 
+/** Una tabla de radios: sus límites y una fila por horquilla. */
+function leerTablaRadios(l: Lector, x: unknown, ruta: string): TablaSalientes | null {
+  const o = l.objeto(x, ruta, ['limites', 'filas']);
+  if (!o) return null;
+  const limites = l.lista(o.limites, `${ruta}.limites`, (e, r) => l.numero(e, r));
+  const filas = l.lista(o.filas, `${ruta}.filas`, (e, r) => leerFilaSalientes(l, e, r));
+  return limites && filas ? { limites, filas } : null;
+}
+
+/** Los salientes laterales: una referencia, una tabla de radios o, con horquillas de altura, los límites de altura y una tabla de radios por horquilla. */
 function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salientes'] | null {
   if (typeof x === 'object' && x !== null && 'mismos_salientes_que' in x) {
     const r = l.objeto(x, ruta, ['mismos_salientes_que']);
     const galibo = r && l.texto(r.mismos_salientes_que, `${ruta}.mismos_salientes_que`);
     return galibo !== null && galibo !== undefined ? { mismos_salientes_que: galibo } : null;
   }
-  const o = l.objeto(x, ruta, ['limites', 'filas']);
-  if (!o) return null;
-  const limites = l.lista(o.limites, `${ruta}.limites`, (e, r) => l.numero(e, r));
-  const filas = l.lista(o.filas, `${ruta}.filas`, (e, r) => leerFilaSalientes(l, e, r));
-  return limites && filas ? { limites, filas } : null;
+  if (typeof x === 'object' && x !== null && 'limites_hcr' in x) {
+    const o = l.objeto(x, ruta, ['limites_hcr', 'tablas']);
+    if (!o) return null;
+    const limites = l.lista(o.limites_hcr, `${ruta}.limites_hcr`, (e, r) => l.numero(e, r));
+    const tablas = l.lista(o.tablas, `${ruta}.tablas`, (e, r) => leerTablaRadios(l, e, r));
+    return limites && tablas ? { limites_hcr: limites, tablas } : null;
+  }
+  return leerTablaRadios(l, x, ruta);
 }
 
 /** Los salientes verticales: propios (una fórmula por saliente que tenga) o una referencia. Que estén los del tipo lo comprueba la validación. */

@@ -30,6 +30,11 @@ export type CodigoProblema =
   | 'kh_valor_no_valido'
   | 'kh_no_aplicable'
   | 'kh_limite_fuera_de_rango'
+  | 'salientes_alturas_sin_limites'
+  | 'salientes_alturas_numero_de_tablas'
+  | 'salientes_limite_altura_no_valido'
+  | 'salientes_limite_altura_no_creciente'
+  | 'salientes_limite_altura_fuera_de_rango'
   | 'salientes_sin_limites'
   | 'salientes_numero_de_filas'
   | 'salientes_limite_no_valido'
@@ -59,6 +64,10 @@ export interface Ubicacion {
   limite?: number;
   /** La horquilla de la tabla de k_h, si el problema es de una. */
   horquilla?: number;
+  /** La horquilla de altura de la tabla de salientes (0 es la de menor altura) a la que pertenece el problema; falta si la tabla no tiene horquillas de altura. */
+  banda?: number;
+  /** El límite entre horquillas de altura (h_CR) de la tabla de salientes, si el problema es de uno. */
+  limiteAltura?: number;
   /** El límite entre horquillas de radio de la tabla de salientes, si el problema es de uno. */
   limiteRadio?: number;
   /** El saliente vertical, si el problema es de uno. */
@@ -102,6 +111,9 @@ export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoPr
   'kh_limite_no_creciente',
   'kh_limite_fuera_de_rango',
   'kh_valor_no_valido',
+  'salientes_limite_altura_no_valido',
+  'salientes_limite_altura_no_creciente',
+  'salientes_limite_altura_fuera_de_rango',
   'salientes_limite_no_valido',
   'salientes_limite_no_creciente',
   'salientes_limite_fuera_de_rango',

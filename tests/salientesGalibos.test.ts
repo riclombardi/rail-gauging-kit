@@ -6,7 +6,7 @@ import { escribirDato } from '../src/core/galibos/edicionReglas';
 import { anadirFilaSalientes, escribirLimiteSaliente, escribirSaliente, galibosConSalientesReferibles, quitarFilaSalientes, usarSalientesDe, usarSalientesPropios } from '../src/core/galibos/edicionSalientes';
 import { leerColeccionGalibos, serializarColeccionGalibos } from '../src/core/galibos/fichero';
 import { CURVAS, type ColeccionGalibos, type TablaSalientes } from '../src/core/galibos/modelo';
-import { esReferenciaSalientes, salientesIniciales, usaKhEnSalientes, VARIABLES_SALIENTES } from '../src/core/galibos/salientes';
+import { esReferenciaSalientes, tieneHorquillasAltura, salientesIniciales, usaKhEnSalientes, VARIABLES_SALIENTES } from '../src/core/galibos/salientes';
 import { PROBLEMAS_EN_REGLAS, problemasColeccion } from '../src/core/galibos/validacion';
 
 const TEXTO = readFileSync(new URL('./datos/galibos-prueba.gauge.json', import.meta.url), 'utf8');
@@ -22,7 +22,7 @@ const reglasDe = (c: ColeccionGalibos, nombre: string) => c.galibos[indiceDe(c, 
 /** La tabla de salientes propia de un gálibo (falla si es una referencia). */
 const salientesDe = (c: ColeccionGalibos, nombre: string): TablaSalientes => {
   const s = reglasDe(c, nombre).salientes;
-  if (esReferenciaSalientes(s)) throw new Error('es una referencia');
+  if (esReferenciaSalientes(s) || tieneHorquillasAltura(s)) throw new Error('es una referencia o tiene horquillas de altura');
   return s;
 };
 const codigoDe = (f: () => unknown) => {
