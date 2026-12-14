@@ -10,7 +10,7 @@ The application is organised in sections: rolling stock and infrastructure (kine
 
 Early development. The first test version contains the editor for track parameter collections and the settings.
 
-The user interface is in Spanish and English. Project documentation (`SPEC.md`, `CLAUDE.md`) is in Spanish.
+The user interface is in Spanish and English. The code, the tests and the project documentation (`SPEC.md`, `CLAUDE.md`) are in English.
 
 ## License
 

@@ -1,114 +1,135 @@
 # Rail Gauging Kit
 
-Aplicación de escritorio para calcular gálibos ferroviarios según la norma EN 15273. Tiene dos ambientes de cálculo del método cinemático, material rodante e infraestructura, y en el futuro tendrá otros métodos (absolute gauging, comparative gauging). Además tiene bibliotecas editables de contornos de referencia con sus reglas y de parámetros de vía, y una sección de configuración. Los contornos se calculan y dibujan de forma interactiva, con hover, superposición y paso entre el plano horizontal y el de rodadura, y se exportan a DXF o al portapapeles para AutoCAD.
+Desktop application to calculate railway gauges according to the EN 15273 standard. It has two calculation environments of the kinematic method, rolling stock and infrastructure, and in the future it will have other methods (absolute gauging, comparative gauging). It also has editable libraries of reference contours with their rules and of track parameters, and a settings section. Contours are calculated and drawn interactively, with hover, overlay and switching between the horizontal plane and the running table, and are exported to DXF or to the clipboard for AutoCAD.
 
-La arquitectura y las decisiones están en `SPEC.md`. Léela antes de proponer cambios de estructura.
+The architecture and the decisions are in `SPEC.md`. Read it before proposing structural changes.
 
-Licencia AGPL-3.0. El repositorio es privado hasta que la aplicación esté lista para producción, y entonces se hará público con todo su historial.
+License: AGPL-3.0. The repository is private until the application is ready for production, and then it will be made public with its whole history.
 
-## Estado
+## Status
 
-Arquitectura decidida: Tauri 2 (el porqué, en `SPEC.md`, sección 13). Versión de prueba de la aplicación: un menú de secciones a la izquierda, con el editor de colecciones de parámetros de vía (sobre el núcleo de `src/core/parametrosVia/`), el editor de colecciones de gálibos con su dibujo y sus reglas asociadas (`src/core/galibos/`: datos básicos, tablas de k_h, salientes laterales y salientes verticales) el esqueleto del ambiente de infraestructura, el gálibo de implantación (`src/core/infraestructura/`: proyectos con secciones, gálibos de referencia y dibujo, y los primeros cálculos, los salientes horizontal y vertical con el sobreancho de vía los fenómenos aleatorios de `src/core/fenomenosAleatorios/` y los efectos cuasiestáticos de `src/core/efectosCuasiestaticos/`) y la configuración, que de momento tiene el idioma, el tema de colores, el modo y las opciones por defecto de los proyectos nuevos. Faltan el resto de fórmulas de los gálibos de implantación, el ambiente de material rodante y el resto de opciones.
+The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). Test version of the application: a sections menu on the left, with the editor of track parameter collections (on top of the core in `src/core/trackParameters/`), the editor of gauge collections with their drawing and their associated rules (`src/core/gauges/`: basic data, k_h tables, lateral projections and vertical projections), the skeleton of the infrastructure environment, the installation gauge (`src/core/infrastructure/`: projects with sections, reference gauges and drawing, and the first calculations, the horizontal and vertical projections with the track gauge widening, the random phenomena of `src/core/randomPhenomena/` and the quasi-static effects of `src/core/quasiStaticEffects/`) and the settings, which for the moment have the language, the colour theme, the mode and the default options of new projects. Still missing are the rest of the installation gauge formulas, the rolling stock environment and the rest of the options.
 
-## Restricciones de despliegue
+## Deployment constraints
 
-- Debe funcionar en un equipo sin derechos de administrador.
-- Se instala por usuario en `%LOCALAPPDATA%`, con el instalador NSIS de Tauri, que no pregunta nada. Los trabajos se guardan donde el usuario quiera, incluido OneDrive.
-- Ventana propia con WebView2, el motor de Edge que trae Windows. Ni navegador ni servidor local.
-- Sin llamadas a internet salvo la comprobación de actualizaciones. Ninguna dependencia se carga desde un CDN.
-- Cualquier ejecutable de terceros que se distribuya se compila desde su código fuente en una versión fijada, o se descarga de su origen oficial verificando su suma de comprobación. Ningún binario se guarda en el repositorio; los iconos se generan desde un SVG.
-- El instalador y el ejecutable aún no están firmados: SmartScreen avisa en la primera instalación (ver `SPEC.md`, sección 10).
+- It must work on a computer without administrator rights.
+- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer, which asks nothing. Work files are saved wherever the user wants, including OneDrive.
+- Own window with WebView2, the Edge engine that comes with Windows. No browser or local server.
+- No calls to the internet except the update check. No dependency is loaded from a CDN.
+- Any third-party executable that is distributed is built from its source code at a pinned version, or downloaded from its official origin verifying its checksum. No binary is stored in the repository; icons are generated from an SVG.
+- The installer and the executable are not signed yet: SmartScreen warns on the first installation (see `SPEC.md`, section 10).
 
-## Arquitectura
+## Architecture
 
 ```
-src/core/         cálculo de EN 15273: funciones puras, sin DOM, disco ni red
-src/export/       DXF, texto para el portapapeles e informe: funciones puras
-src/web/          interfaz: secciones, formularios, dibujo SVG, traducciones
-src/plataforma/   acceso de la interfaz a la parte de escritorio (comandos de Tauri)
-src-tauri/        parte de escritorio en Rust: diálogos, ficheros, configuración, instancia única, actualizaciones
-datos/            colecciones que abre la aplicación (parámetros de vía "standard" y gálibos); las pruebas de gálibos usan su copia fija en tests/datos/
+src/core/         EN 15273 calculation: pure functions, no DOM, disk or network
+src/export/       DXF, clipboard text and report: pure functions
+src/web/          interface: sections, forms, SVG drawing, translations
+src/platform/     access of the interface to the desktop side (Tauri commands)
+src-tauri/        desktop side in Rust: dialogs, files, settings, single instance, updates
+data/             collections the application opens (track parameters "default" and gauges); the gauge tests use their fixed copy in tests/data/
 tests/
 ```
 
-`src/` y `src-tauri/` es la estructura habitual de Tauri: TypeScript de la ventana por un lado y el programa en Rust (con su `Cargo.toml`) por otro. La interfaz está en TypeScript sin framework, con un pequeño `el()` para crear elementos, como en alineaciones-planta. Vite la compila a `dist/`, que Tauri incorpora. Node.js y npm solo se usan para desarrollar; no se distribuyen.
+`src/` and `src-tauri/` is the usual Tauri structure: the TypeScript of the window on one side and the Rust program (with its `Cargo.toml`) on the other. The interface is in TypeScript without a framework, with a small `el()` to create elements, as in alineaciones-planta. Vite builds it into `dist/`, which Tauri embeds. Node.js and npm are only used for development; they are not distributed.
 
-- La ventana ejecuta `core` en cada cambio y dibuja al instante. También ejecuta `export` y pasa el texto ya generado a la parte de escritorio, que solo lo escribe en disco.
-- La parte en Rust es una capa fina: no contiene lógica de cálculo.
-- Los ambientes de cálculo son independientes entre sí. Nada debe suponer que solo existe el método cinemático.
+- The window runs `core` on every change and draws instantly. It also runs `export` and passes the already generated text to the desktop side, which only writes it to disk.
+- The Rust part is a thin layer: it contains no calculation logic.
+- The calculation environments are independent of each other. Nothing should assume that only the kinematic method exists.
 
-## Reglas del proyecto
+## Project rules
 
-1. Toda la lógica de cálculo vive en `src/core` como funciones puras.
-2. Los diálogos, el disco y la red solo se usan en `src-tauri` y, desde la interfaz, a través de `src/plataforma`, detrás de interfaces que se puedan sustituir por dobles en las pruebas.
-3. Nunca se escriben valores normativos en el código: contornos de referencia, reglas y parámetros de vía salen de las bibliotecas.
-4. Un trabajo copia los datos de biblioteca y de otros ficheros que usa, con su origen, versión y huella, en lugar de enlazarlos, para que se pueda volver a calcular igual aunque la biblioteca cambie.
-5. Los cálculos usan doble precisión sin redondeos intermedios. El redondeo es solo de presentación.
-6. Cada procedimiento de `core` tiene pruebas con Vitest contra casos resueltos.
-7. Un cambio de comportamiento se refleja en `SPEC.md` y en una prueba nueva en el mismo commit.
-8. Los trabajos y las bibliotecas guardan solo datos del usuario, nunca resultados calculados, con `version_esquema`. Se validan al cargar, y un fichero inválido nunca sustituye al estado actual.
-9. Las escrituras son atómicas (fichero temporal y renombrado) y reintentan si OneDrive o el antivirus bloquean el fichero un instante.
-10. Una función hace una cosa. Si una regla depende de un tipo, se resuelve con una función por tipo y no con una cadena larga de condiciones.
-11. Al quitar o sustituir una funcionalidad se elimina todo lo que queda sin uso, incluidos sus textos en `SPEC.md` y en este fichero.
+1. All the calculation logic lives in `src/core` as pure functions.
+2. Dialogs, disk and network are only used in `src-tauri` and, from the interface, through `src/platform`, behind interfaces that can be replaced by doubles in the tests.
+3. Normative values are never written in the code: reference contours, rules and track parameters come from the libraries.
+4. A work file copies the library data and other files it uses, with their origin, version and fingerprint, instead of linking to them, so that it can be calculated again in the same way even if the library changes.
+5. Calculations use double precision without intermediate rounding. Rounding is for presentation only.
+6. Every procedure of `core` has tests with Vitest against solved cases.
+7. A change of behaviour is reflected in `SPEC.md` and in a new test in the same commit.
+8. Work files and libraries only store user data, never calculated results, with `schema_version`. They are validated on loading, and an invalid file never replaces the current state.
+9. Writes are atomic (temporary file and rename) and retry if OneDrive or the antivirus lock the file for a moment.
+10. A function does one thing. If a rule depends on a type, it is solved with one function per type and not with a long chain of conditions.
+11. When a feature is removed or replaced, everything left unused is deleted, including its texts in `SPEC.md` and in this file.
+12. **Everything is in English except what the user reads.** Identifiers (variables, functions, types, files, CSS classes, i18n keys, JSON keys and enumerated values of the file formats), comments, tests, commit messages, `SPEC.md` and this file are in English, so that contributors from anywhere can follow the code. Names follow the vocabulary of EN 15273 in English (see «Vocabulary»). When a file format changes, `schema_version` is raised and `scripts/migrate-files.mjs` is extended so that files saved by earlier versions can be converted.
 
-## Datos
+## Vocabulary
 
-No se suben datos de proyectos reales ni de clientes, porque el historial se hará público.
+The same English word is used for the same concept in the code, the tests, the file formats, the documents and the interface:
 
-## Idioma
+| Concept | Name |
+| --- | --- |
+| gauge (reference contour), upper parts, lower parts, pantograph | `gauge`, `upper_parts`, `lower_parts`, `pantograph` |
+| basic data, k_h table, bracket (range of a table), limit | `data`, `kh`, `bracket`, `limit` |
+| lateral / vertical projection (saliente) | `projections`, `vertical_projections` |
+| track gauge widening (sobreancho de vía), not to be confused with a widening of the gauge | `track_gauge_widening` |
+| cant, cant deficiency, cant excess | `cant`, `cant_deficiency`, `cant_excess` |
+| random phenomena, quasi-static effects | `random_phenomena` (`randomPhenomena`), `quasi_static_effects` |
+| installation gauge (gálibo de implantación) | `installation` |
+| track parameters, group, collection | `track_parameters`, `group`, `collection` |
+| section, project, method (`nominal`, `limit`, `verification`) | `section`, `project`, `method` |
+| inside / outside of the curve | `inside`, `outside` |
+| elevation (the height h_CR a rule is evaluated at) | `elevation` |
 
-- La interfaz y los textos al usuario están en español (idioma de partida) e inglés, en ficheros de traducción (`src/web/i18n/es.json`, `en.json`), nunca escritos directamente en el código. Todo texto nuevo va en todos los idiomas: `tests/traducciones.test.ts` falla si a uno le falta una clave.
-- La parte de escritorio devuelve códigos de error, que traduce la interfaz.
-- Los números se presentan con el separador decimal del idioma (`formato.separadorDecimal`: coma en español, punto en inglés) y se leen con cualquiera de los dos.
-- Los términos técnicos siguen la terminología oficial de EN 15273 en cada idioma: en español, la de la versión UNE-EN.
-- Identificadores del código en español sin tildes ni eñes. Documentación en español, salvo `README.md`, que va en inglés.
+The symbols of the standard (`L`, `D0`, `I0`, `hc0`, `s0`, `kh`, `hCR`, `Rmin`, `T_voie`, `T_osc`...) keep their names.
 
-## Comandos
+## Data
+
+No data of real projects or clients is uploaded, because the history will be made public.
+
+## Language
+
+- The interface and the texts for the user are in Spanish (the starting language) and English, in translation files (`src/web/i18n/es.json`, `en.json`), never written directly in the code. Every new text goes in all the languages: `tests/translations.test.ts` fails if a language lacks a key.
+- The desktop side returns error codes, which the interface translates.
+- Numbers are presented with the decimal separator of the language (`format.decimalSeparator`: comma in Spanish, point in English) and are read with either.
+- Technical terms follow the official terminology of EN 15273 in each language: in Spanish, that of the UNE-EN version.
+- Code, comments, tests and documentation are in English (rule 12).
+
+## Commands
 
 ```
-npm install        # con legacy-peer-deps (ver .npmrc)
+npm install        # with legacy-peer-deps (see .npmrc)
 npm test           # Vitest
 npm run typecheck  # tsc --noEmit
-npm run dev        # la interfaz en el navegador (http://localhost:1420), sin ficheros
-npm run vista-previa  # compila la interfaz y prepara vista-previa/ para publicarla como página de Claude
-npm run tauri dev  # la aplicación de escritorio en desarrollo (necesita Windows o las librerías de WebView)
+npm run dev        # the interface in the browser (http://localhost:1420), without files
+npm run preview    # builds the interface and prepares preview/ to publish it as a Claude page
+npm run tauri dev  # the desktop application in development (needs Windows or the WebView libraries)
 npm run tauri build
 ```
 
-Para revisar cambios de la interfaz sin compilar la aplicación, se publica la vista previa como página de Claude, el Artifact **«App-Preview»** (https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG), con `vista-previa/index.html` y sus ficheros `editor.js` y `editor.css`. **Cada vez que el usuario pide añadir o cambiar una funcionalidad, se actualiza también este Artifact** (`npm run vista-previa` y publicar sobre esa misma URL) para que pueda comprobar los cambios. Usa la plataforma del navegador: no abre ni guarda ficheros y pregunta con una ventana de la página. El instalador solo se compila cuando hay un bloque terminado.
+To review interface changes without building the application, the preview is published as a Claude page, the **«App-Preview»** Artifact (https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG), with `preview/index.html` and its files `editor.js` and `editor.css`. **Every time the user asks to add or change a feature, this Artifact is also updated** (`npm run preview` and publishing over that same URL) so that the user can check the changes. It uses the browser platform: it does not open or save files and it asks with a window of the page. The installer is only built when a block is finished.
 
-Los iconos se generan con `npx tauri icon src-tauri/icono.svg`. En Linux, la parte en Rust se comprueba para Windows con `cargo check --target x86_64-pc-windows-msvc` dentro de `src-tauri/`.
+Icons are generated with `npx tauri icon src-tauri/icon.svg`. On Linux, the Rust part is checked for Windows with `cargo check --target x86_64-pc-windows-msvc` inside `src-tauri/`.
 
-## Publicación
+## Publishing
 
-### Numeración
+### Numbering
 
-La versión son **tres números** (`0.2.1285`), los que admiten Cargo, npm, Tauri y el instalador de Windows.
+The version is **three numbers** (`0.2.1285`), the ones that Cargo, npm, Tauri and the Windows installer accept.
 
-1. **Primero**: siempre 0 hasta que haya una versión estable. Lo cambia solo el usuario.
-2. **Segundo**: hitos mayores de funcionalidad (de 0.2.x a 0.3.0). Lo cambia solo el usuario, con su autorización expresa.
-3. **Tercero**: **sube en cada compilación**, sea local o de GitHub, sin que el usuario lo pida, y nunca se compila dos veces con el mismo número. Así el instalador reconoce que instala una versión más nueva que la instalada. Cada número admite hasta 65535 (límite del instalador), así que no hay problema de longitud.
+1. **First**: always 0 until there is a stable version. Only the user changes it.
+2. **Second**: major feature milestones (from 0.2.x to 0.3.0). Only the user changes it, with their express authorisation.
+3. **Third**: **it goes up on every build**, local or GitHub, without the user asking, and the same number is never built twice. This way the installer recognises that it installs a newer version than the installed one. Each number admits up to 65535 (installer limit), so length is not a problem.
 
-La versión es la misma en cinco ficheros: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (la entrada de `rail-gauging-kit`), `package.json` y `package-lock.json` (dos veces). `tests/version.test.ts` falla si no coinciden. Cada compilación sube el número, hace commit y push a `main`, para que el repositorio en línea diga en qué versión se está. Como el tercer número sube con las compilaciones locales y solo algunas se publican, las releases de GitHub tienen saltos (0.2.5, luego 0.2.9): es normal.
+The version is the same in five files: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` (the `rail-gauging-kit` entry), `package.json` and `package-lock.json` (twice). `tests/version.test.ts` fails if they do not match. Each build raises the number, commits and pushes to `main`, so that the online repository says which version is current. As the third number goes up with local builds and only some are published, the GitHub releases have gaps (0.2.5, then 0.2.9): this is normal.
 
-### Dos modos de compilar
+### Two ways of building
 
-Se compila en una sesión en la nube del entorno «rail-gauging-kit». Hay una sesión dedicada, con un modelo barato, a la que el usuario pide «compila»; también puede hacerlo cualquier otra.
+Building is done in a cloud session of the «rail-gauging-kit» environment. There is a dedicated session, with a cheap model, to which the user says «build»; any other can also do it.
 
-- **Modo local** (el de por defecto cuando el usuario dice «compila»): crea el instalador aquí, desde Linux, sin gastar minutos de GitHub Actions y sin publicar nada.
-  1. `git pull` de `main`.
-  2. Subir el tercer número en los cinco ficheros, y hacer commit y push a `main`. Este push no lanza ningún workflow.
-  3. `bash scripts/instalador-windows.sh`, que deja en `salida/` el instalador `RailGaugingKit-Setup-X.Y.Z.exe`. La primera compilación de una sesión tarda varios minutos.
-  4. Comprimir el instalador en `salida/RailGaugingKit-Setup-X.Y.Z.zip` (`zip` desde dentro de `salida/`, solo con el `.exe`) y enviar ese zip al usuario, con su versión y la suma SHA-256 del `.exe`. El zip es necesario porque la descarga de un `.exe` suelto desde la aplicación se bloquea. Si el usuario lo quiere en GitHub, crea él la release a mano y sube el fichero.
-- **Modo GitHub** (solo cuando el usuario diga «publica», «sube a GitHub» o similar): publica una release desde GitHub Actions.
-  1. Los pasos 1 y 2 del modo local.
-  2. Lanzar el workflow `Aplicación` (`.github/workflows/app.yml`) con la herramienta de Actions de la sesión. Solo se lanza a mano, no al subir a `main`. Compila en Windows (unos 10 minutos, que cuentan doble en la cuota de minutos), pasa las pruebas y crea la pre-release `app-vX.Y.Z` con el instalador y su SHA-256 en la descripción.
-  3. Esperar a que termine, comprobando la ejecución cada pocos minutos, y decir al usuario el resultado y el enlace de la release. En este modo la sesión no puede adjuntar el `.exe`: lo descarga el usuario de la release.
+- **Local mode** (the default when the user says «build»): it creates the installer here, from Linux, without spending GitHub Actions minutes and without publishing anything.
+  1. `git pull` of `main`.
+  2. Raise the third number in the five files, and commit and push to `main`. This push does not launch any workflow.
+  3. `bash scripts/installer-windows.sh`, which leaves in `output/` the installer `RailGaugingKit-Setup-X.Y.Z.exe`. The first build of a session takes several minutes.
+  4. Compress the installer into `output/RailGaugingKit-Setup-X.Y.Z.zip` (`zip` from inside `output/`, only with the `.exe`) and send that zip to the user, with its version and the SHA-256 of the `.exe`. The zip is necessary because the download of a bare `.exe` from the application is blocked. If the user wants it on GitHub, they create the release by hand and upload the file.
+- **GitHub mode** (only when the user says «publish», «upload to GitHub» or similar): it publishes a release from GitHub Actions.
+  1. Steps 1 and 2 of the local mode.
+  2. Launch the `Application` workflow (`.github/workflows/app.yml`) with the session's Actions tool. It is only launched by hand, not on pushes to `main`. It builds on Windows (about 10 minutes, which count double in the minutes quota), passes the tests and creates the pre-release `app-vX.Y.Z` with the installer and its SHA-256 in the description.
+  3. Wait for it to finish, checking the run every few minutes, and tell the user the result and the link to the release. In this mode the session cannot attach the `.exe`: the user downloads it from the release.
 
-Si algo falla y no es rutinario (un error de compilación de Rust o de TypeScript, una versión que no cuadra), se informa al usuario con el error y no se cambia código. El setup script del entorno instala cargo-xwin 0.23.1, el target `x86_64-pc-windows-msvc`, LLVM 18, NSIS y zip, y el entorno permite `aka.ms` y `download.visualstudio.microsoft.com`, de donde cargo-xwin descarga las librerías de Windows. Esta sesión no puede crear Releases ni subir o borrar etiquetas directamente: la release la crea el workflow.
+If something fails and is not routine (a Rust or TypeScript build error, a version that does not match), the user is told the error and no code is changed. The environment setup script installs cargo-xwin 0.23.1, the `x86_64-pc-windows-msvc` target, LLVM 18, NSIS and zip, and the environment allows `aka.ms` and `download.visualstudio.microsoft.com`, from where cargo-xwin downloads the Windows libraries. This session cannot create Releases or push or delete tags directly: the workflow creates the release.
 
 ## Git
 
-Commits pequeños, uno por funcionalidad, directamente en `main`.
+Small commits, one per feature, directly on `main`.
 
-**Se trabaja siempre en `main`, también en las sesiones en la nube. No se crean ramas, ni aunque la sesión sugiera una, salvo que el usuario lo pida expresamente.** Si la sesión arranca en otra rama, se pasa a `main` (con `git pull`) antes de empezar.
+**Work is always done on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** If the session starts on another branch, switch to `main` (with `git pull`) before starting.
