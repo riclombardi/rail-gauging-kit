@@ -79,7 +79,7 @@ export function drawGauge(points: readonly GaugePoint[], type: GaugeType, select
 
   if (points.length > 0) {
     const contour = fullContour(points, type);
-    svg.append(node('polygon', { points: list(contour), class: 'gauge-fill' }), node('polyline', { points: list(contour), class: 'gauge-contour' }));
+    svg.append(node('polygon', { points: list(contour), class: 'fill-gauge' }), node('polyline', { points: list(contour), class: 'contour-gauge' }));
   }
 
   // All the points are hollow circles of the same size, named or not. To the right of each one, its number in the table and, if it has one, its name
