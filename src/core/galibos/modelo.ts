@@ -1,78 +1,73 @@
-// Modelo de una colección de gálibos de referencia (SPEC.md, sección 6). Una colección es un fichero con uno o
-// varios gálibos ("G1", "GA", "GB"...). Cada gálibo es la mitad derecha de un contorno simétrico respecto al eje
-// de vía: una lista de puntos (b, h), donde `b` es la distancia lateral al eje y `h` la altura sobre el plano de
-// rodadura, ambas en metros. El contorno se dibuja uniendo los puntos en el orden de la lista, de abajo arriba, y
-// se cierra con un último punto en el eje de vía (b = 0) a la altura del punto PT, que no se guarda: se deduce
-// (`puntoDelEje`, en `reglas.ts`).
+// Model of a collection of reference gauges (SPEC.md, section 6). A collection is a file with one or several gauges ("G1", "GA", "GB"...). Each gauge
+// is the right half of a contour symmetric about the track axis: a list of points (b, h), where `b` is the lateral distance to the axis and `h` the
+// height above the running table, both in metres. The contour is drawn by joining the points in list order, from bottom to top, and is closed with a
+// last point on the track axis (b = 0) at the height of the PT point, which is not stored: it is deduced (`puntoDelEje`, in `reglas.ts`).
 //
-// Tampoco se guarda el nombre de un punto (P o PT): lo da la aplicación cada vez que cambia el gálibo, con las
-// reglas de `reglas.ts`.
+// The name of a point (P or PT) is not stored either: the application gives it every time the gauge changes, with the rules of `reglas.ts`.
 
 import type { Valor } from '../formula';
 
 export const VERSION_ESQUEMA = 1;
 
 export interface PuntoGalibo {
-  /** Distancia lateral al eje de vía, en metros. */
+  /** Lateral distance to the track axis, in metres. */
   b: number;
-  /** Altura sobre el plano de rodadura, en metros. */
+  /** Height above the running table, in metres. */
   h: number;
 }
 
-/** Las dos coordenadas de un punto. */
+/** The two coordinates of a point. */
 export const COORDENADAS = ['b', 'h'] as const;
 export type Coordenada = (typeof COORDENADAS)[number];
 
-/** Tipos de gálibo, fijos: las partes altas, las partes bajas y el gálibo del pantógrafo. */
+/** Gauge types, fixed: the upper parts, the lower parts and the pantograph gauge. */
 export const TIPOS_GALIBO = ['partes_altas', 'partes_bajas', 'pantografo'] as const;
 export type TipoGalibo = (typeof TIPOS_GALIBO)[number];
 
-// Reglas asociadas a un gálibo: las tablas de valores que usa el cálculo cinemático (EN 15273, «values to be
-// considered for kinematic gauge calculations»). Todo gálibo las tiene: sus datos básicos son propios o «referencia a»
-// los de otro gálibo, y la tabla de k_h existe si y solo si el s0 de esos datos, o algún saliente, lleva k_h.
+// Rules associated with a gauge: the tables of values used by the kinematic calculation (EN 15273, «values to be considered for kinematic gauge
+// calculations»). Every gauge has them: its basic data are own or «reference to» those of another gauge, and the k_h table exists if and only if the
+// s0 of that data, or some projection, carries k_h.
 
-/** Los datos básicos de las reglas, fijos: su identificador es también su clave en el JSON. */
+/** The basic data of the rules, fixed: their identifier is also their key in the JSON. */
 export const IDS_DATOS = ['L', 'D0', 'I0', 'hc0', 's0', 'eta0r', 'Dmax', 'Imax', 'Ic', 'lnom', 'lmax', 'Rmin', 'Rvmin'] as const;
 export type IdDato = (typeof IDS_DATOS)[number];
 
 /**
- * Los datos básicos. Todos son números, salvo `s0`, que puede ser también una fórmula (en forma canónica) cuya única
- * variable posible es `kh` (k_h). `Ic` es opcional en los gálibos de partes bajas (GEI1 lo tiene y GI1 no): falta si no se da (`esDatoOpcional`).
+ * The basic data. All are numbers, except `s0`, which can also be a formula (in canonical form) whose only possible variable is `kh` (k_h). `Ic` is
+ * optional in the lower-parts gauges (GEI1 has it and GI1 does not): it is missing if not given (`esDatoOpcional`).
  */
 export type DatosBasicos = { [K in Exclude<IdDato, 'Ic'>]: K extends 's0' ? Valor : number } & { Ic?: number };
 
 /**
- * En lugar de repetir los datos básicos, una referencia a otro gálibo de la colección, por su nombre. El gálibo al que se
- * refiere tiene que tener datos propios, no otra referencia: así no hay cadenas ni ciclos.
+ * Instead of repeating the basic data, a reference to another gauge of the collection, by name. The gauge it refers to must have own data, not
+ * another reference: so there are no chains or cycles.
  */
 export interface ReferenciaDatos {
   mismos_datos_que: string;
 }
 
 /**
- * La tabla de k_h: sus valores dependen de la altura h_CR, que se divide en horquillas. `limites` son los extremos
- * de las horquillas, crecientes, y cada uno pertenece a la horquilla de arriba; `valores` tiene uno más que
- * `limites`: el de la horquilla por debajo del primer límite, y luego el de cada una hasta la que está por encima
- * del último. Cada valor es un número o una fórmula (en forma canónica) cuya única variable posible es `hCR` (h_CR).
+ * The k_h table: its values depend on the height h_CR, which is divided into brackets. `limites` are the ends of the brackets, increasing, and each
+ * belongs to the upper bracket; `valores` has one more than `limites`: that of the bracket below the first limit, and then that of each one up to the
+ * one above the last. Each value is a number or a formula (in canonical form) whose only possible variable is `hCR` (h_CR).
  */
 export interface TablaKh {
   limites: number[];
   valores: Valor[];
 }
 
-/** Los dos lados de una curva de la vía, de los que la tabla de salientes da cada fórmula. */
+/** The two sides of a curve of the track, for which the projections table gives each formula. */
 export const CURVAS = ['interior', 'exterior'] as const;
 export type Curva = (typeof CURVAS)[number];
 
-/** Una fila de la tabla de salientes: la fórmula del saliente en la curva interior y en la exterior. */
+/** A row of the projections table: the formula of the projection on the inside curve and on the outside one. */
 export type FilaSalientes = { [C in Curva]: Valor };
 
 /**
- * La tabla de salientes laterales por la curva (S_R,i y S_R,a): sus fórmulas dependen del radio R, que se divide en
- * horquillas como la altura en la tabla de k_h. `limites` son los extremos de las horquillas, crecientes, y cada uno
- * pertenece a la horquilla de arriba (`R ≥ límite`); `filas` tiene una más que límites, de la horquilla de menor
- * radio a la de mayor (que llega hasta infinito). Cada valor es un número o una fórmula (en forma canónica) cuyas
- * únicas variables posibles son `R` y `kh`. El saliente por sobreancho de vía no se guarda: su fórmula es fija.
+ * The table of lateral projections by the curve (S_R,i and S_R,a): its formulas depend on the radius R, which is divided into brackets like the
+ * height in the k_h table. `limites` are the ends of the brackets, increasing, and each belongs to the upper bracket (`R ≥ limit`); `filas` has one
+ * more than limits, from the smallest-radius bracket to the largest (which goes up to infinity). Each value is a number or a formula (in canonical
+ * form) whose only possible variables are `R` and `kh`. The projection due to track gauge widening is not stored: its formula is fixed.
  */
 export interface TablaSalientes {
   limites: number[];
@@ -80,54 +75,54 @@ export interface TablaSalientes {
 }
 
 /**
- * La tabla de salientes con horquillas de altura (opción de los gálibos cuyos salientes dependen de h_CR, como BE1): primero se
- * elige la horquilla de h_CR y, dentro de ella, la de radio. `limites_hcr` son los extremos de las horquillas de altura,
- * crecientes, y **cada uno pertenece a la horquilla de abajo** (`h_CR ≤ límite`), como en la norma; `tablas` tiene una más que
- * límites, de la horquilla de menor altura a la de mayor, y cada una es una tabla de radios con sus propios límites y filas.
+ * The projections table with height brackets (an option of the gauges whose projections depend on h_CR, like BE1): first the h_CR bracket is chosen
+ * and, inside it, the radius one. `limites_hcr` are the ends of the height brackets, increasing, and **each belongs to the lower bracket** (`h_CR ≤
+ * limit`), as in the standard; `tablas` has one more than limits, from the lowest-height bracket to the highest, and each is a radius table with its
+ * own limits and rows.
  */
 export interface TablaSalientesPorAltura {
   limites_hcr: number[];
   tablas: TablaSalientes[];
 }
 
-/** Los salientes de un gálibo cuando no son una referencia: una tabla de radios o, con horquillas de altura, una por horquilla. */
+/** The projections of a gauge when they are not a reference: a radius table or, with height brackets, one per bracket. */
 export type SalientesPropios = TablaSalientes | TablaSalientesPorAltura;
 
 /**
- * En lugar de repetir su tabla de salientes, una referencia a la de otro gálibo de la colección, por su nombre. Como en
- * los datos básicos, el gálibo al que se refiere tiene que tener tabla propia, no otra referencia.
+ * Instead of repeating its projections table, a reference to that of another gauge of the collection, by name. As with the basic data, the gauge it
+ * refers to must have its own table, not another reference.
  */
 export interface ReferenciaSalientes {
   mismos_salientes_que: string;
 }
 
-/** Los salientes verticales: hacia abajo (S_v,u) y hacia arriba (S_v,o). */
+/** The vertical projections: downwards (S_v,u) and upwards (S_v,o). */
 export const SALIENTES_VERTICALES = ['inferior', 'superior'] as const;
 export type SalienteVertical = (typeof SALIENTES_VERTICALES)[number];
 
 /**
- * Las fórmulas de los salientes verticales de un gálibo, cada una un número o una fórmula (en forma canónica) cuyas únicas
- * variables posibles son `Rv` (el radio vertical) y `hCR` (la altura del punto). Qué salientes tiene cada tipo de gálibo lo da
- * `salientesVerticalesDe`: las partes altas, los dos; las partes bajas, solo el inferior, y el pantógrafo, ninguno.
+ * The formulas of the vertical projections of a gauge, each a number or a formula (in canonical form) whose only possible variables are `Rv` (the
+ * vertical radius) and `hCR` (the height of the point). Which projections each type of gauge has is given by `salientesVerticalesDe`: the upper
+ * parts, both; the lower parts, only the lower one, and the pantograph, none.
  */
 export type TablaVerticales = { [S in SalienteVertical]?: Valor };
 
-/** En lugar de repetir sus fórmulas, una referencia a las de otro gálibo del mismo tipo, por su nombre, que tiene que tenerlas propias. */
+/** Instead of repeating its formulas, a reference to those of another gauge of the same type, by name, which must have its own. */
 export interface ReferenciaVerticales {
   mismos_salientes_verticales_que: string;
 }
 
 export interface ReglasGalibo {
   datos: DatosBasicos | ReferenciaDatos;
-  /** La tabla de k_h: solo la hay si el s0 de los datos, o algún saliente, lleva k_h. */
+  /** The k_h table: it only exists if the s0 of the data, or some projection, carries k_h. */
   kh?: TablaKh;
-  /** La tabla de salientes laterales: propia (con o sin horquillas de altura), o una referencia a la de otro gálibo. */
+  /** The lateral projections table: own (with or without height brackets), or a reference to that of another gauge. */
   salientes: SalientesPropios | ReferenciaSalientes;
-  /** Las fórmulas de los salientes verticales, propias o una referencia: solo las hay en los tipos que los tienen. */
+  /** The formulas of the vertical projections, own or a reference: they only exist in the types that have them. */
   salientes_verticales?: TablaVerticales | ReferenciaVerticales;
 }
 
-/** Un gálibo: su nombre, que lo identifica en la colección, su tipo, sus puntos, en el orden en que se unen para dibujarlo, y sus reglas, que siempre tiene. */
+/** A gauge: its name, which identifies it in the collection, its type, its points, in the order in which they are joined to draw it, and its rules, which it always has. */
 export interface Galibo {
   nombre: string;
   tipo: TipoGalibo;
@@ -135,7 +130,7 @@ export interface Galibo {
   reglas: ReglasGalibo;
 }
 
-/** El fichero: uno o varios gálibos, cada uno con un nombre distinto. */
+/** The file: one or several gauges, each with a different name. */
 export interface ColeccionGalibos {
   version_esquema: typeof VERSION_ESQUEMA;
   galibos: Galibo[];

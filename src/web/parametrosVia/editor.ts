@@ -1,21 +1,20 @@
-// Editor de una colección de parámetros de vía (SPEC.md, sección 6). La colección tiene uno o varios grupos
-// de valores, que se eligen, renombran, duplican y quitan con el desplegable de grupos; se edita el elegido:
-// una tabla con un parámetro por fila
-// (fijos: los del catálogo, con su descripción y su símbolo), el tipo de vía y el lado en las columnas, una fila por tramo de velocidad y las celdas combinadas que
-// calcula `disposicion`. Cada gesto llama a una edición del núcleo; la tabla se repinta entera después de
-// cada cambio, recuperando el foco del campo en el que se estaba.
+// Editor of a track parameter collection (SPEC.md, section 6). The collection has one or several groups of values, which are chosen, renamed,
+// duplicated and removed with the groups dropdown; the chosen one is edited: a table with one parameter per row (fixed: those of the catalogue, with
+// their description and symbol), the track type and the side in the columns, one row per speed segment and the merged cells calculated by
+// `disposicion`. Each gesture calls a core edit; the table is repainted whole after every change, recovering the focus of the field the person was
+// in.
 import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import { definicionDe, ordenEnCatalogo } from '../../core/parametrosVia/catalogo';
 
 /**
- * Anchos fijos de las columnas, en píxeles: la tabla no cambia al ampliar la ventana, y queda centrada.
- * La descripción de un grupo es algo más ancha que la de sus parámetros (unos 4/3).
+ * Fixed column widths, in pixels: the table does not change when the window is enlarged, and stays centred. The description of a group is somewhat
+ * wider than that of its parameters (about 4/3).
  */
-// grupo: 4/5 de los 150 px de antes; velocidad: sin los botones de dividir y unir, que están en el menú contextual del tramo; valor: 5/6 de los 100 px de antes.
-// parametro: 3/4 de los 160 px de antes, ya sin los botones de dependencia.
+// group: 4/5 of the earlier 150 px; speed: without the split and merge buttons, which are in the context menu of the segment; value: 5/6 of the
+// earlier 100 px. parameter: 3/4 of the earlier 160 px, now without the dependency buttons.
 const ANCHO = { grupo: 120, descripcion: 110, parametro: 120, velocidad: 118, valor: 83 } as const;
-/** Anchos de las tablas de factores de seguridad, más estrechas que la de parámetros. */
+/** Widths of the safety factor tables, narrower than that of the parameters. */
 const ANCHO_SEGURIDAD = { descripcion: 150, simbolo: 84, direccion: 76, valor: 92, descripcionPantografo: 140 } as const;
 import {
   activarDependencia,
@@ -60,7 +59,7 @@ import { SelectorGrupo } from '../componentes/selectorGrupo';
 import { soloLectura, type Modo } from '../modo';
 import { simboloDe, simboloK, simboloKPantografo, simboloMath } from './simbolo';
 
-/** Un texto de las traducciones con los símbolos h_CR y h_c0 (escritos `hCR` y `hc0`) en notación matemática, como en los gálibos. */
+/** A text from the translations with the symbols h_CR and h_c0 (written `hCR` and `hc0`) in mathematical notation, as in the gauges. */
 function conSimbolosDeAltura(texto: string): (Node | string)[] {
   return texto.split(/(hCR|hc0)/).map((trozo) => {
     if (trozo === 'hCR') return simboloMath('h', 'CR', 'hCR');
@@ -72,7 +71,7 @@ function conSimbolosDeAltura(texto: string): (Node | string)[] {
 type Cambio = (c: GrupoParametrosVia) => GrupoParametrosVia;
 type CambioColeccion = (c: ColeccionParametrosVia) => ColeccionParametrosVia;
 
-/** Una opción del menú contextual. `marcada` señala la vigente en una lista de opciones; `confirmar` es la pregunta que se hace antes de aplicar un cambio que pierde valores. */
+/** An option of the context menu. `marcada` flags the current one in a list of options; `confirmar` is the question asked before applying a change that loses values. */
 interface OpcionMenu {
   texto: string;
   cambio: Cambio;
@@ -80,17 +79,17 @@ interface OpcionMenu {
   confirmar?: string;
 }
 
-/** Lo que puede tener un menú contextual: opciones, títulos de grupo y separadores. */
+/** What a context menu can have: options, group titles and separators. */
 type EntradaMenu = OpcionMenu | { titulo: string } | { separador: true };
 
-/** Tipos de fichero de los diálogos, en el idioma actual. */
+/** File types of the dialogs, in the current language. */
 const filtros = (): FiltroFicheros[] => [{ nombre: t('fichero.filtro'), extensiones: [EXTENSION_COLECCION] }];
-/** Al abrir, también cualquier JSON, para las colecciones guardadas antes de la doble extensión. */
+/** When opening, any JSON as well, for collections saved before the double extension. */
 const filtrosAbrir = (): FiltroFicheros[] => [...filtros(), { nombre: t('fichero.filtroJson'), extensiones: ['json'] }];
 
-/** Número de una celda o de un tramo, con el separador decimal del idioma. */
+/** Number of a cell or a segment, with the decimal separator of the language. */
 const numero = (valor: number | null) => numeroCompleto(valor, separadorDecimal());
-/** Decimales mínimos de los valores en metros: 0,02 se ve «0,020», y 0,0125 conserva todos los suyos. */
+/** Minimum decimals of the values in metres: 0,02 is seen as «0,020», and 0,0125 keeps all its own. */
 const DECIMALES_METROS = 3;
 
 function nombreDeFichero(ruta: string): string {
@@ -102,33 +101,33 @@ function textoErrorFichero(e: ErrorFichero): string {
 }
 
 /**
- * Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma): la
- * colección con su historial, el grupo elegido y el fichero del que viene.
+ * What the editor cannot lose when the interface is rebuilt (for example, when the language changes): the collection with its history, the chosen
+ * group and the file it comes from.
  */
 export interface EstadoEditor {
   historial: Historial<ColeccionParametrosVia>;
-  /** Posición del grupo a la vista. Es de la interfaz, no del fichero: deshacer no la cambia, salvo si ese grupo desaparece. */
+  /** Position of the group in view. It belongs to the interface, not to the file: undo does not change it, unless that group disappears. */
   grupo: number;
   ruta: string | null;
-  /** El nombre de la colección por defecto con la que arranca la aplicación, que se enseña mientras no hay fichero; null en cuanto se crea o se abre otra. */
+  /** The name of the default collection the application starts with, which is shown while there is no file; null as soon as another one is created or opened. */
   nombrePorDefecto: string | null;
-  /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
+  /** Content of the file when it was opened or last saved, to know whether there are changes. */
   guardada: string;
 }
 
-/** Estado de partida: la colección por defecto, sin fichero y sin cambios, en su primer grupo. */
+/** Starting state: the default collection, without a file and without changes, at its first group. */
 export function estadoInicialEditor(ejemplo: ColeccionParametrosVia, nombrePorDefecto: string): EstadoEditor {
   return { historial: new Historial(ejemplo), grupo: 0, ruta: null, nombrePorDefecto, guardada: serializarColeccion(ejemplo) };
 }
 
 export class EditorParametrosVia implements Seccion {
   readonly id = 'parametrosVia';
-  /** Corta los oyentes del documento al desmontar el editor. */
+  /** Cuts off the document listeners when the editor is unmounted. */
   private readonly oyentes = new AbortController();
   private menu: HTMLElement | null = null;
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
-  /** Los tramos de velocidad con problemas del grupo a la vista, como `parámetro|criterio|tramo`, para pintarlos en rojo. */
+  /** The speed segments with problems of the group in view, as `parameter|criterion|segment`, to paint them red. */
   private tramosConProblemas = new Set<string>();
 
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
@@ -151,9 +150,9 @@ export class EditorParametrosVia implements Seccion {
   constructor(
     private readonly raiz: HTMLElement,
     private readonly plataforma: Plataforma,
-    /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
+    /** The editor works on this object, which outlives it: a new editor continues where the previous one left off. */
     private readonly e: EstadoEditor,
-    /** El modo de trabajo vigente: en el normal, los parámetros de vía son de solo lectura. */
+    /** The current working mode: in the normal one, the track parameters are read-only. */
     private readonly modo: () => Modo,
   ) {}
 
@@ -161,17 +160,17 @@ export class EditorParametrosVia implements Seccion {
     return soloLectura(this.modo());
   }
 
-  /** Al pasar a esta sección, el modo puede haber cambiado. */
+  /** On switching to this section, the mode may have changed. */
   alMostrar(): void {
     this.pintar();
   }
 
-  /** Solo con la sección a la vista responde al teclado y pone el título de la ventana. */
+  /** Only with the section in view does it respond to the keyboard and set the window title. */
   private get visible(): boolean {
     return !this.raiz.hidden;
   }
 
-  /** El fichero abierto o, si no hay ninguno, «Nueva colección». */
+  /** The open file or, if there is none, «New collection». */
   private get nombreFichero(): string {
     return this.e.ruta ? nombreDeFichero(this.e.ruta) : (this.e.nombrePorDefecto ?? t('barra.nuevaColeccion'));
   }
@@ -180,7 +179,7 @@ export class EditorParametrosVia implements Seccion {
     return this.nombreFichero;
   }
 
-  /** Al cerrar la aplicación, pregunta si hay cambios sin guardar. */
+  /** When closing the application, it asks if there are unsaved changes. */
   async puedeCerrar(): Promise<boolean> {
     return !this.modificada || this.plataforma.preguntar(t('preguntas.cerrar'), t('preguntas.titulo'));
   }
@@ -196,7 +195,7 @@ export class EditorParametrosVia implements Seccion {
     return this.e.historial.valor;
   }
 
-  /** El grupo elegido, que sigue existiendo aunque deshacer haya quitado grupos. */
+  /** The chosen group, which still exists even if undo has removed groups. */
   private get indiceGrupo(): number {
     return Math.min(this.e.grupo, this.coleccion.grupos.length - 1);
   }
@@ -211,7 +210,7 @@ export class EditorParametrosVia implements Seccion {
 
   montar(): void {
     const boton = (accion: string, texto: string, titulo?: string) => el('button', { type: 'button', 'data-accion': accion, title: titulo }, texto);
-    // Dos líneas: arriba, los botones; abajo, el grupo y su descripción.
+    // Two lines: at the top, the buttons; below, the group and its description.
     const botones = el(
       'div',
       { class: 'fila-barra', role: 'toolbar', 'aria-label': t('secciones.parametrosVia') },
@@ -257,14 +256,14 @@ export class EditorParametrosVia implements Seccion {
     this.pintar();
   }
 
-  // --- Cambios ---
+  // --- Changes ---
 
-  /** Aplica una edición al grupo elegido; si no es válida, avisa y deja todo como estaba. */
+  /** Applies an edit to the chosen group; if it is not valid, it notifies and leaves everything as it was. */
   private aplicar(cambio: Cambio): void {
     this.aplicarColeccion((c) => cambiarGrupo(c, this.indiceGrupo, cambio));
   }
 
-  /** Aplica una edición a la colección; devuelve si se hizo. */
+  /** Applies an edit to the collection; returns whether it was done. */
   private aplicarColeccion(cambio: CambioColeccion): boolean {
     if (this.soloLectura) return false;
     let hecho = false;
@@ -279,14 +278,14 @@ export class EditorParametrosVia implements Seccion {
     return hecho;
   }
 
-  // --- Grupos ---
+  // --- Groups ---
 
   private elegirGrupo(i: number): void {
     this.e.grupo = i;
     this.pintar();
   }
 
-  /** Duplica el grupo elegido, pasa a la copia y deja su nombre listo para cambiarlo. */
+  /** Duplicates the chosen group, switches to the copy and leaves its name ready to be changed. */
   private duplicarGrupo(): void {
     const i = this.indiceGrupo;
     if (!this.aplicarColeccion((c) => duplicarGrupo(c, i))) return;
@@ -301,7 +300,7 @@ export class EditorParametrosVia implements Seccion {
     if (this.aplicarColeccion((c) => quitarGrupo(c, i))) this.e.grupo = Math.max(0, i - 1);
   }
 
-  /** El repintado espera a que el foco llegue a su destino (al pasar de un campo a otro con Tab o el ratón). */
+  /** The repaint waits for the focus to reach its destination (when moving from one field to another with Tab or the mouse). */
   private programarPintado(): void {
     if (this.pintadoPendiente) return;
     this.pintadoPendiente = true;
@@ -317,7 +316,7 @@ export class EditorParametrosVia implements Seccion {
     this.temporizadorAviso = window.setTimeout(() => (this.aviso.textContent = ''), 8000);
   }
 
-  // --- Ficheros ---
+  // --- Files ---
 
   private async seguirSiHayCambios(): Promise<boolean> {
     return !this.modificada || this.plataforma.preguntar(t('preguntas.descartarCambios'), t('preguntas.titulo'));
@@ -362,7 +361,7 @@ export class EditorParametrosVia implements Seccion {
   private async guardar(comoNuevo: boolean): Promise<void> {
     try {
       const sugerido = conExtensionColeccion(this.coleccion.grupos[0]?.nombre.trim() || 'coleccion');
-      // La doble extensión se asegura en el nombre elegido en el diálogo; un fichero ya abierto conserva el suyo.
+      // The double extension is ensured in the name chosen in the dialog; a file that is already open keeps its own.
       const elegida = comoNuevo || !this.e.ruta ? await this.plataforma.elegirParaGuardar(t('fichero.tituloGuardar'), sugerido, filtros()) : null;
       const ruta = elegida ? conExtensionColeccion(elegida) : comoNuevo ? null : this.e.ruta;
       if (!ruta) return;
@@ -378,7 +377,7 @@ export class EditorParametrosVia implements Seccion {
     }
   }
 
-  // --- Eventos ---
+  // --- Events ---
 
   private alPulsarBarra(destino: HTMLElement): void {
     const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
@@ -459,12 +458,12 @@ export class EditorParametrosVia implements Seccion {
     if (accion === 'incluido') this.aplicar((c) => cambiarIncluido(c, param, criterio, k, boton.dataset.incluido !== 'true'));
   }
 
-  // --- Menú de una celda ---
+  // --- Cell menu ---
 
   /**
-   * El menú de una celda de valor. Primero, cuántos valores tiene el parámetro según el tipo de vía (uno para las seis
-   * celdas, dos o tres), con el vigente marcado. Después, vincular el interior y el exterior de la celda (que pasan a
-   * compartir un valor) o desvincularlos, y dividir el parámetro en franjas de velocidad si todavía no las tiene.
+   * The menu of a value cell. First, how many values the parameter has according to the track type (one for the six cells, two or three), with the
+   * current one marked. Then, link the inside and the outside of the cell (which start sharing a value) or unlink them, and split the parameter into
+   * speed bands if it does not have them yet.
    */
   private opcionesDeCelda(param: string, camino: readonly Paso[]): EntradaMenu[] {
     const p = this.grupo.parametros.find((x) => x.id === param);
@@ -489,8 +488,8 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /**
-   * El menú de la celda de velocidad. Si el parámetro no depende de la velocidad, la divide en franjas (dos tramos);
-   * si depende, divide el tramo de la celda en dos y, si no es el primero, lo une con el anterior.
+   * The menu of the speed cell. If the parameter does not depend on the speed, it splits it into bands (two segments); if it does, it splits the
+   * segment of the cell in two and, if it is not the first one, merges it with the previous one.
    */
   private opcionesDeTramo(celda: HTMLElement): EntradaMenu[] {
     const { param = '', criterio = '', tramo = '0' } = celda.dataset;
@@ -532,7 +531,7 @@ export class EditorParametrosVia implements Seccion {
     menu.querySelector('button')?.focus();
   }
 
-  /** Aplica la opción elegida; si pierde valores, antes pregunta. */
+  /** Applies the chosen option; if it loses values, it asks first. */
   private async aplicarOpcion(opcion: OpcionMenu): Promise<void> {
     if (opcion.confirmar && !(await this.plataforma.preguntar(opcion.confirmar, t('preguntas.titulo')))) return;
     this.aplicar(opcion.cambio);
@@ -543,7 +542,7 @@ export class EditorParametrosVia implements Seccion {
     this.menu = null;
   }
 
-  // --- Pintado ---
+  // --- Painting ---
 
   private pintar(): void {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
@@ -563,7 +562,7 @@ export class EditorParametrosVia implements Seccion {
     this.tramosConProblemas = this.tramosDe(problemas);
     const tabla = this.tabla(c);
     this.contenedorTabla.append(tabla);
-    // Las tablas de seguridad, juntas, ocupan exactamente el ancho de la de parámetros (más sus dos bordes).
+    // The safety tables, together, occupy exactly the width of the parameters one (plus their two borders).
     this.contenedorSeguridad.style.width = `calc(${tabla.style.width} + 2px)`;
     vaciar(this.contenedorSeguridad);
     this.contenedorSeguridad.append(this.tablaK(c), this.tablaKPantografo(c));
@@ -572,7 +571,7 @@ export class EditorParametrosVia implements Seccion {
     if (foco) raizFoco.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
 
-  /** En solo lectura, los botones de editar y de guardar se desactivan y las tablas y la descripción dejan de poder escribirse. */
+  /** In read-only mode, the edit and save buttons are disabled and the tables and the description can no longer be written. */
   private aplicarModo(): void {
     const lectura = this.soloLectura;
     this.avisoLectura.hidden = !lectura;
@@ -608,9 +607,8 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /**
-   * Una tabla de factores de seguridad, con sus columnas y su cabecera, dentro de un marco redondeado como el
-   * de la tabla de parámetros. Los anchos dados son los mínimos: con `elastica`, el marco ocupa el espacio que
-   * deja la otra tabla y las columnas se reparten el sobrante en proporción.
+   * A safety factor table, with its columns and its header, inside a rounded frame like that of the parameters table. The given widths are minimums:
+   * with `elastica`, the frame takes the space left by the other table and the columns share the surplus proportionally.
    */
   private tablaSeguridad(anchos: readonly number[], cabecera: readonly HTMLElement[], filas: readonly HTMLTableRowElement[], elastica: boolean): HTMLElement {
     const ancho = anchos.reduce((suma, a) => suma + a, 0);
@@ -628,7 +626,7 @@ export class EditorParametrosVia implements Seccion {
       el('input', { type: 'text', inputmode: 'decimal', size: 6, value: numero(valor), 'aria-label': etiqueta, ...datos }));
   }
 
-  /** K: descripción y símbolo combinados en las dos filas (lateral y vertical), y un valor por punto del contorno. */
+  /** K: description and symbol merged over the two rows (lateral and vertical), and one value per point of the contour. */
   private tablaK(c: GrupoParametrosVia): HTMLElement {
     const nombrePunto = (p: PuntoK) => t(`seguridad.k.puntos.${p}`);
     const filas = DIRECCIONES_K.map((direccion, f) => {
@@ -655,7 +653,7 @@ export class EditorParametrosVia implements Seccion {
     return this.tablaSeguridad([descripcion, simbolo, direccion, ...PUNTOS_K.map(() => valor)], cabecera, filas, true);
   }
 
-  /** k': una sola celda con su valor. */
+  /** k': a single cell with its value. */
   private tablaKPantografo(c: GrupoParametrosVia): HTMLElement {
     const fila = el('tr', { class: 'primera' },
       el('td', { class: 'descripcion' }, t('seguridad.kPantografo.descripcion')),
@@ -671,9 +669,9 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /**
-   * Celdas de descripción de cada parámetro, en dos columnas. Un parámetro sin grupo ocupa las dos con su
-   * descripción. En un grupo (parámetros seguidos del catálogo con una descripción común), el primero lleva
-   * la celda del grupo, que abarca las filas de todos, y cada uno su descripción a la derecha.
+   * Description cells of each parameter, in two columns. A parameter without a group occupies both with its description. In a group (consecutive
+   * parameters of the catalogue with a common description), the first one carries the group cell, which spans the rows of all of them, and each one
+   * its description to the right.
    */
   private celdasDescripcion(ordenados: readonly DisposicionParametro[]): Map<string, HTMLTableCellElement[]> {
     const filasDe = (dp: DisposicionParametro) => (dp.problema ? 1 : Math.max(1, dp.filas));
@@ -715,7 +713,7 @@ export class EditorParametrosVia implements Seccion {
     });
   }
 
-  /** El símbolo del parámetro y su unidad. */
+  /** The symbol of the parameter and its unit. */
   private celdaParametro(dp: DisposicionParametro): HTMLTableCellElement {
     const p = dp.parametro;
     const unidad = definicionDe(p.id)?.unidad;
@@ -749,7 +747,7 @@ export class EditorParametrosVia implements Seccion {
         ...final));
   }
 
-  /** El valor de una celda: los parámetros en metros, con al menos tres decimales. */
+  /** The value of a cell: parameters in metres, with at least three decimals. */
   private valorDeCelda(param: string, valor: number): string {
     return definicionDe(param)?.unidad === 'm' ? numeroConMinimoDecimales(valor, DECIMALES_METROS, separadorDecimal()) : numero(valor);
   }
@@ -764,7 +762,7 @@ export class EditorParametrosVia implements Seccion {
       }));
   }
 
-  /** Los tramos de velocidad que tienen un problema, para marcarlos en su celda. */
+  /** The speed segments that have a problem, to mark them in their cell. */
   private tramosDe(problemas: readonly Problema[]): Set<string> {
     const tramos = new Set<string>();
     for (const p of problemas) {
@@ -775,8 +773,8 @@ export class EditorParametrosVia implements Seccion {
   }
 
   /**
-   * Los problemas que no tienen celda donde señalarse (un grupo sin nombre, un valor sin celda...): solo salen
-   * si los hay, con el fondo rojo. Los de una celda se ven en la propia celda.
+   * The problems that have no cell to be flagged on (a group without a name, a value without a cell...): they only appear if there are any, with a
+   * red background. Those of a cell are seen in the cell itself.
    */
   private pintarProblemas(c: GrupoParametrosVia, sinCelda: readonly Problema[]): void {
     vaciar(this.problemas);
@@ -788,7 +786,7 @@ export class EditorParametrosVia implements Seccion {
       el('ul', {}, ...sinCelda.map((p) => el('li', {}, `${this.ubicacion(c, p)}: ${t(`problemas.${p.codigo}`, { detalle: p.detalle ?? '' })}`))));
   }
 
-  /** Dónde está un problema, en palabras: el parámetro y las celdas o tramos de su camino. */
+  /** Where a problem is, in words: the parameter and the cells or segments of its path. */
   private ubicacion(c: GrupoParametrosVia, p: Problema): string {
     if (!p.donde.parametro) return t('problemas.enColeccion');
     const partes = [p.donde.parametro];

@@ -1,22 +1,22 @@
-// La matriz de reglas por punto de un gálibo (SPEC.md, sección 6): para cada punto del contorno de referencia, las reglas asociadas ya
-// resueltas a su altura (`reglasEnCota`) y lo que solo se sabe mirando el punto dentro del contorno, que no es de todo el gálibo. Hoy
-// eso es si el punto es el **PT** y su **exposición**: si el punto está expuesto hacia arriba o hacia abajo, es decir, si al desplazarse desde él en ese sentido se
-// sale del contorno de referencia. Quien necesite saber si un punto está expuesto lo pregunta aquí; la regla de la exposición no sale de este
-// módulo. Funciones puras.
+// The matrix of rules per point of a gauge (SPEC.md, section 6): for each point of the reference contour, the associated rules already resolved at
+// its height (`reglasEnCota`) and what is only known by looking at the point inside the contour, which is not a property of the whole gauge. Today
+// that is whether the point is the **PT** and its **exposure**: whether the point is exposed upwards or downwards, that is, whether moving from it in
+// that direction leaves the reference contour. Whoever needs to know whether a point is exposed asks here; the exposure rule does not leave this
+// module. Pure functions.
 import type { PuntoGalibo, TipoGalibo } from './modelo';
 import { nombresDePuntos, puntosCompletos } from './reglas';
 import { reglasEnCota, type ReglasEnCota } from './reglasEnCota';
 import type { GaliboResuelto } from './resuelto';
 
-/** Las reglas de un gálibo en uno de sus puntos: las de su altura, y la información del punto en el contorno. */
+/** The rules of a gauge at one of its points: those of its height, and the information of the point in the contour. */
 export interface ReglasEnPunto extends ReglasEnCota {
-  /** La coordenada lateral b del punto en la mitad guardada del contorno; 0 en el punto del eje. El punto simétrico hereda todo lo demás. */
+  /** The lateral coordinate b of the point in the stored half of the contour; 0 at the axis point. The mirror point inherits everything else. */
   readonly b: number;
-  /** Si el punto es el PT (también si es P y PT a la vez): los efectos del balanceo solo cuentan en él. */
+  /** Whether the point is the PT (also if it is P and PT at once): the roll effects only count there. */
   readonly esPT: boolean;
-  /** Si al desplazarse hacia arriba desde el punto se sale del contorno de referencia. */
+  /** Whether moving upwards from the point leaves the reference contour. */
   readonly expuestoArriba: boolean;
-  /** Si al desplazarse hacia abajo desde el punto se sale del contorno de referencia. */
+  /** Whether moving downwards from the point leaves the reference contour. */
   readonly expuestoAbajo: boolean;
 }
 
@@ -26,8 +26,9 @@ interface Exposicion {
 }
 
 /**
- * ¿Está expuesto el punto (de coordenada `b`) hacia el lado del `vecino`, el siguiente punto en ese sentido? Si b se reduce hacia ese lado,
- * sí; si aumenta, no; si queda constante, solo si hacia el lado contrario (`contrario`) aumenta. Sin vecino, no se puede decir: no.
+ * Is the point (with coordinate `b`) exposed towards the side of `vecino`, the next point in that direction? If b decreases towards that side, yes;
+ * if it increases, no; if it stays constant, only if towards the opposite side (`contrario`) it increases. Without a neighbour, it cannot be said:
+ * no.
  */
 function expuestoHacia(b: number, vecino: PuntoGalibo | undefined, contrario: PuntoGalibo | undefined): boolean {
   if (!vecino) return false;
@@ -37,8 +38,8 @@ function expuestoHacia(b: number, vecino: PuntoGalibo | undefined, contrario: Pu
 }
 
 /**
- * Partes altas: los puntos van de abajo arriba (el anterior es el de abajo y el siguiente el de arriba). El primero se considera siempre
- * expuesto hacia abajo y el último (el del eje) hacia arriba; los demás, por el comportamiento de b hacia sus vecinos.
+ * Upper parts: the points go from bottom to top (the previous one is the lower one and the next one the upper one). The first is always considered
+ * exposed downwards and the last (the axis one) upwards; the others, by the behaviour of b towards their neighbours.
  */
 function exposicionDePartesAltas(puntos: readonly PuntoGalibo[]): Exposicion[] {
   const ultimo = puntos.length - 1;
@@ -49,10 +50,10 @@ function exposicionDePartesAltas(puntos: readonly PuntoGalibo[]): Exposicion[] {
   });
 }
 
-/** Partes bajas: el contorno mira hacia abajo, y todos sus puntos se consideran expuestos hacia abajo y ninguno hacia arriba. */
+/** Lower parts: the contour faces downwards, and all its points are considered exposed downwards and none upwards. */
 const exposicionDePartesBajas = (puntos: readonly PuntoGalibo[]): Exposicion[] => puntos.map(() => ({ arriba: false, abajo: true }));
 
-/** El pantógrafo no tiene salientes verticales, de momento: ningún punto está expuesto. */
+/** The pantograph has no vertical projections, for the moment: no point is exposed. */
 const exposicionDelPantografo = (puntos: readonly PuntoGalibo[]): Exposicion[] => puntos.map(() => ({ arriba: false, abajo: false }));
 
 const EXPOSICION: Readonly<Record<TipoGalibo, (puntos: readonly PuntoGalibo[]) => Exposicion[]>> = {
@@ -62,13 +63,13 @@ const EXPOSICION: Readonly<Record<TipoGalibo, (puntos: readonly PuntoGalibo[]) =
 };
 
 /**
- * Las reglas del gálibo en cada punto de la mitad guardada del contorno, en el orden de la tabla y, al final, el punto del eje si lo hay
- * (`puntosCompletos`). Un punto expuesto por los dos lados sigue siendo una sola entrada, con los dos campos activos.
+ * The rules of the gauge at each point of the stored half of the contour, in table order and, at the end, the axis point if there is one
+ * (`puntosCompletos`). A point exposed on both sides is still a single entry, with both fields active.
  */
 export function reglasEnPuntos(galibo: GaliboResuelto): ReglasEnPunto[] {
   const puntos = puntosCompletos(galibo.puntos, galibo.tipo);
   const exposicion = EXPOSICION[galibo.tipo](puntos);
-  const nombres = nombresDePuntos(galibo.puntos, galibo.tipo); // el punto del eje, si lo hay, no tiene nombre
+  const nombres = nombresDePuntos(galibo.puntos, galibo.tipo); // the axis point, if there is one, has no name
   const porAltura = new Map<number, ReglasEnCota>();
   const reglasEn = (h: number): ReglasEnCota => {
     let r = porAltura.get(h);

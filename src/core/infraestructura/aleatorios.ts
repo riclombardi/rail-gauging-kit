@@ -1,7 +1,7 @@
-// Los fenómenos aleatorios en el gálibo de implantación (SPEC.md, sección 6): el envoltorio de las fórmulas de `fenomenosAleatorios`. Obtiene los
-// valores de los parámetros de vía de una sección, decide qué términos cuentan según las opciones del proyecto y los combina según el método de
-// cálculo: suma aritmética en el nominal; suma cuadrática multiplicada por el coeficiente de seguridad K en el límite; y como el límite, sin los
-// desplazamientos de la vía (T_voie, T_N y T_D), en la verificación. Funciones puras.
+// Random phenomena in the installation gauge (SPEC.md, section 6): the wrapper of the formulas of `fenomenosAleatorios`. It obtains the values of the
+// track parameters of a section, decides which terms count according to the project options and combines them according to the calculation method:
+// arithmetic sum in the nominal one; quadratic sum multiplied by the safety coefficient K in the limit one; and like the limit one, without the track
+// displacements (T_voie, T_N and T_D), in verification. Pure functions.
 import { fenomenosLaterales } from '../fenomenosAleatorios/horizontales';
 import type { ExpresionOscilacion, Lado, Termino } from '../fenomenosAleatorios/modelo';
 import { fenomenosVerticales } from '../fenomenosAleatorios/verticales';
@@ -11,12 +11,15 @@ import { prepararConsulta } from '../parametrosVia/consulta';
 import type { DireccionK, GrupoParametrosVia, PuntoK } from '../parametrosVia/modelo';
 import type { Metodo, ProyectoInfraestructura, SeccionInfraestructura } from './modelo';
 
-/** Los parámetros de vía que usan los fenómenos aleatorios. */
+/** The track parameters used by the random phenomena. */
 const PARAMETROS = ['T_voie', 'T_No', 'T_Nu_a', 'T_Nu_na', 'T_D', 'T_osc', 'T_osc_alfa', 'T_charge', 'T_susp'] as const;
 
 export type ValoresVia = Readonly<Record<string, number>>;
 
-/** Los parámetros de vía resueltos para una sección, con el lado de la curva en el interior y en el exterior (solo T_osc y T_osc_alfa dependen de él en los grupos de ejemplo). */
+/**
+ * The track parameters resolved for a section, with the side of the curve on the inside and on the outside (only T_osc and T_osc_alfa depend on it in
+ * the example groups).
+ */
 export interface ViaDeSeccion {
   readonly interior: ValoresVia;
   readonly exterior: ValoresVia;
@@ -25,8 +28,8 @@ export interface ViaDeSeccion {
 export type ResolucionVia = { ok: true; via: ViaDeSeccion } | { ok: false; parametro: string };
 
 /**
- * Los parámetros de vía de una sección, según su tipo de vía y su velocidad. Falla con el primer parámetro que no se resuelve. Si el proyecto
- * sustituye T_voie (`sustituyeTvoie`), el grupo no tiene por qué darlo.
+ * The track parameters of a section, according to its track type and its speed. Fails with the first parameter that does not resolve. If the project
+ * overrides T_voie (`sustituyeTvoie`), the group does not have to provide it.
  */
 export function resolverVia(grupo: GrupoParametrosVia, seccion: SeccionInfraestructura, sustituyeTvoie = false): ResolucionVia {
   const consulta = prepararConsulta(grupo);
@@ -36,14 +39,14 @@ export function resolverVia(grupo: GrupoParametrosVia, seccion: SeccionInfraestr
   return falta === undefined ? { ok: true, via } : { ok: false, parametro: falta };
 }
 
-/** Todo lo que el cálculo de los fenómenos aleatorios necesita de un proyecto y de una de sus secciones. */
+/** Everything the calculation of the random phenomena needs from a project and one of its sections. */
 export interface ConfiguracionAleatoria {
   readonly metodo: Metodo;
   readonly expresionOscilacion: ExpresionOscilacion;
-  /** T_voie en metros, si el proyecto lo sustituye en todas las secciones (sea cual sea su tipo de vía), o null si se toma de los parámetros de vía. */
+  /** T_voie in metres, if the project overrides it in all sections (whatever their track type), or null if it is taken from the track parameters. */
   readonly desplazamientoViaManual: number | null;
   readonly obstaculosSolidarios: boolean;
-  /** Si el peralte de la sección es negativo (la caja inclinada hacia el exterior). */
+  /** Whether the cant of the section is negative (the body tilted towards the outside). */
   readonly peralteNegativo: boolean;
   readonly via: ViaDeSeccion;
   readonly K: GrupoParametrosVia['seguridad']['K'];
@@ -69,26 +72,26 @@ export function configuracionAleatoria(p: ProyectoInfraestructura, grupo: GrupoP
 const suma = (terminos: readonly Termino[]): number => terminos.reduce((total, t) => total + t.valor, 0);
 const sumaCuadratica = (terminos: readonly Termino[]): number => Math.sqrt(terminos.reduce((total, t) => total + t.valor * t.valor, 0));
 
-/** Qué términos entran en la combinación de cada método: todos, salvo en la verificación, que no tiene en cuenta los desplazamientos de la vía. */
+/** Which terms enter the combination of each method: all of them, except in verification, which does not take track displacements into account. */
 const CUENTA: Readonly<Record<Metodo, (t: Termino) => boolean>> = {
   nominal: () => true,
   limite: () => true,
   verificacion: (t) => !t.deVia,
 };
 
-/** Cómo se combinan los términos que cuentan de una dirección en cada método, con el coeficiente de seguridad K de esa dirección y de ese punto. */
+/** How the terms that count in one direction are combined in each method, with the safety coefficient K of that direction and that point. */
 const COMBINACION: Readonly<Record<Metodo, (terminos: readonly Termino[], K: number) => number>> = {
   nominal: (terminos) => suma(terminos),
   limite: (terminos, K) => K * sumaCuadratica(terminos),
   verificacion: (terminos, K) => K * sumaCuadratica(terminos),
 };
 
-/** Un término con la marca de si cuenta en la combinación del método (en la verificación, los desplazamientos de la vía no cuentan). */
+/** A term with the flag of whether it counts in the combination of the method (in verification, track displacements do not count). */
 export interface TerminoContado extends Termino {
   readonly cuenta: boolean;
 }
 
-/** De qué sale el incremento aleatorio de un punto: el método, K en cada dirección (null en el nominal, que no lo usa) y los términos de cada dirección. */
+/** What the random increment of a point comes from: the method, K in each direction (null in the nominal one, which does not use it) and the terms of each direction. */
 export interface DetalleAleatorio {
   readonly metodo: Metodo;
   readonly K: { readonly lateral: number | null; readonly vertical: number | null };
@@ -97,7 +100,7 @@ export interface DetalleAleatorio {
   readonly abajo: readonly TerminoContado[];
 }
 
-/** Los incrementos aleatorios de un punto: el lateral (hacia fuera, a cada lado) y el vertical hacia arriba y hacia abajo, en metros, con su detalle si lo hay. */
+/** The random increments of a point: the lateral one (outwards, on each side) and the vertical one upwards and downwards, in metres, with their detail if any. */
 export interface IncrementosAleatorios {
   readonly lateral: number;
   readonly arriba: number;
@@ -107,10 +110,10 @@ export interface IncrementosAleatorios {
 
 export const SIN_INCREMENTOS: IncrementosAleatorios = { lateral: 0, arriba: 0, abajo: 0 };
 
-/** Calcula los incrementos aleatorios de un punto del contorno de un gálibo, en el lado de la curva dado (null en una recta). */
+/** Calculates the random increments of a point of the contour of a gauge, on the given side of the curve (null on a straight). */
 export type CalculoAleatorio = (punto: ReglasEnPunto, galibo: GaliboResuelto, lado: Lado | null) => IncrementosAleatorios;
 
-/** La clase del punto para K: el PT, los demás con h > h_c0 y los demás con h ≤ h_c0. */
+/** The class of the point for K: the PT, the others with h > h_c0 and the others with h ≤ h_c0. */
 function clasePuntoK(punto: ReglasEnPunto, hc0: number): PuntoK {
   if (punto.esPT) return 'pt';
   return punto.cota > hc0 ? 'otros_altos' : 'otros_bajos';
@@ -129,14 +132,14 @@ export function calculoAleatorio(c: ConfiguracionAleatoria): CalculoAleatorio {
     const combinar = (direccion: DireccionK, terminos: readonly TerminoContado[]) => COMBINACION[c.metodo](terminos.filter((t) => t.cuenta), K(direccion));
     const terminosLaterales = punto.b === 0 ? [] : contados(fenomenosLaterales({
       h: punto.cota, caja, lado, expresionOscilacion: c.expresionOscilacion, oscilacion,
-      // si el proyecto sustituye T_voie, su valor manda sobre el del tipo de vía
+      // if the project overrides T_voie, its value takes precedence over that of the track type
       Tvoie: c.desplazamientoViaManual ?? via.T_voie!, TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!,
     }));
     const vertical = fenomenosVerticales({
       caja, lado, expuestoArriba: punto.expuestoArriba, expuestoAbajo: punto.expuestoAbajo, esPT: punto.esPT, b: Math.abs(punto.b),
       peralteNegativo: c.peralteNegativo, expresionOscilacion: c.expresionOscilacion, oscilacion,
       TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!, TNo: via.T_No!,
-      // los obstáculos solidarios a la vía solo los hay en las partes bajas
+      // obstacles attached to the track only exist in the lower parts
       TNu: galibo.tipo === 'partes_bajas' && c.obstaculosSolidarios ? via.T_Nu_a! : via.T_Nu_na!,
     });
     const arriba = contados(vertical.arriba);

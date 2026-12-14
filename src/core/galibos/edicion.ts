@@ -1,6 +1,5 @@
-// Ediciones de una colección de gálibos (SPEC.md, sección 6). Cada una devuelve una colección nueva sin tocar
-// la anterior, así el historial de deshacer solo guarda colecciones. Los errores son códigos, que traduce la
-// interfaz. Los valores pueden quedar a medio hacer (puntos repetidos...): los señala `validacion.ts`.
+// Edits of a gauge collection (SPEC.md, section 6). Each one returns a new collection without touching the old one, so the undo history only stores
+// collections. Errors are codes, which the interface translates. Values may be left half done (repeated points...): `validacion.ts` flags them.
 import { datosNulos, esReferencia } from './datosBasicos';
 import { esReferenciaSalientes, salientesIniciales } from './salientes';
 import { esReferenciaVerticales, verticalesIniciales } from './salientesVerticales';
@@ -50,7 +49,7 @@ export class ErrorEdicionGalibos extends Error {
   }
 }
 
-/** Un gálibo necesita al menos dos puntos para dibujar un tramo. */
+/** A gauge needs at least two points to draw a segment. */
 export const PUNTOS_MINIMOS = 2;
 
 function galiboEn(c: ColeccionGalibos, i: number): Galibo {
@@ -59,18 +58,18 @@ function galiboEn(c: ColeccionGalibos, i: number): Galibo {
   return g;
 }
 
-/** Aplica una edición al gálibo `i`. */
+/** Applies an edit to gauge `i`. */
 export function cambiarGalibo(c: ColeccionGalibos, i: number, cambio: (g: Galibo) => Galibo): ColeccionGalibos {
   const nuevo = cambio(galiboEn(c, i));
   return { ...c, galibos: c.galibos.map((g, k) => (k === i ? nuevo : g)) };
 }
 
-// --- Gálibos ---
+// --- Gauges ---
 
-/** ¿Hay otro gálibo del mismo tipo con ese nombre? Los nombres son únicos dentro de cada tipo: puede haber un `GEE10` de partes altas y otro de partes bajas. */
+/** Is there another gauge of the same type with that name? Names are unique within each type: there can be an upper-parts `GEE10` and a lower-parts one. */
 const ocupado = (c: ColeccionGalibos, nombre: string, tipo: TipoGalibo, salvo: number) => c.galibos.some((g, k) => k !== salvo && g.tipo === tipo && g.nombre.trim() === nombre);
 
-/** Renombra un gálibo; las referencias «mismos datos que» y «mismos salientes que» a él, de los gálibos de su tipo, pasan a llamarlo por el nombre nuevo. */
+/** Renames a gauge; the «same data as» and «same projections as» references to it, from the gauges of its type, start using the new name. */
 export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string): ColeccionGalibos {
   const limpio = nombre.trim();
   if (limpio === '') throw new ErrorEdicionGalibos('galibo_sin_nombre');
@@ -93,12 +92,12 @@ export function renombrarGalibo(c: ColeccionGalibos, i: number, nombre: string):
   return { ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, nombre: limpio } : conReferencia(g))) };
 }
 
-/** Los dos puntos con los que empieza un gálibo, a 0: la persona los escribe, y `validacion.ts` los señala hasta entonces. */
+/** The two points a gauge starts with, at 0: the person writes them, and `validacion.ts` flags them until then. */
 function puntosIniciales(): PuntoGalibo[] {
   return [{ b: 0, h: 0 }, { b: 0, h: 0 }];
 }
 
-/** `base` si ningún gálibo de ese tipo se llama así; si no, `base 2`, `base 3`... */
+/** `base` if no gauge of that type has that name; otherwise `base 2`, `base 3`... */
 export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo): string {
   if (!ocupado(c, base, tipo, -1)) return base;
   let n = 2;
@@ -107,42 +106,41 @@ export function nombreLibre(c: ColeccionGalibos, base: string, tipo: TipoGalibo)
 }
 
 /**
- * Gálibo nuevo del tipo dado, con dos puntos a 0 y datos básicos propios a 0, que la persona escribe (y que
- * `validacion.ts` señala hasta entonces).
- * El tipo no se cambia después: un gálibo es de partes altas, de partes bajas o del pantógrafo desde que se crea.
+ * New gauge of the given type, with two points at 0 and own basic data at 0, which the person writes (and which `validacion.ts` flags until then).
+ * The type is not changed afterwards: a gauge is upper parts, lower parts or pantograph from the moment it is created.
  */
 export function galiboNuevo(nombre: string, tipo: TipoGalibo): Galibo {
   return { nombre, tipo, puntos: puntosIniciales(), reglas: { datos: datosNulos(tipo), salientes: salientesIniciales(), ...verticalesIniciales(tipo) } };
 }
 
-/** Añade al final de la colección un gálibo nuevo del tipo dado. */
+/** Adds a new gauge of the given type at the end of the collection. */
 export function anadirGalibo(c: ColeccionGalibos, nombre: string, tipo: TipoGalibo): ColeccionGalibos {
   return { ...c, galibos: [...c.galibos, galiboNuevo(nombreLibre(c, nombre, tipo), tipo)] };
 }
 
-/** Añade, justo después del gálibo `i`, una copia suya con otro nombre. */
+/** Adds, right after gauge `i`, a copy of it with another name. */
 export function duplicarGalibo(c: ColeccionGalibos, i: number): ColeccionGalibos {
   const original = galiboEn(c, i);
   const copia: Galibo = { ...structuredClone(original), nombre: nombreLibre(c, original.nombre.trim(), original.tipo) };
   return { ...c, galibos: [...c.galibos.slice(0, i + 1), copia, ...c.galibos.slice(i + 1)] };
 }
 
-/** Quita el gálibo `i`. Una colección conserva siempre al menos un gálibo. */
+/** Removes gauge `i`. A collection always keeps at least one gauge. */
 export function quitarGalibo(c: ColeccionGalibos, i: number): ColeccionGalibos {
   galiboEn(c, i);
   if (c.galibos.length === 1) throw new ErrorEdicionGalibos('ultimo_galibo');
   return { ...c, galibos: c.galibos.filter((_, k) => k !== i) };
 }
 
-// --- Puntos ---
+// --- Points ---
 
 function puntoEn(g: Galibo, k: number): void {
   if (!g.puntos[k]) throw new ErrorEdicionGalibos('punto_inexistente', String(k));
 }
 
 /**
- * Una coordenada es un número dentro del rango que le corresponde al tipo del gálibo (`rangos.ts`) y respeta el orden
- * de los puntos de ese tipo con sus vecinos (`orden.ts`).
+ * A coordinate is a number within the range that corresponds to the type of the gauge (`rangos.ts`) and respects the order of the points of that type
+ * with its neighbours (`orden.ts`).
  */
 function exigirCoordenada(g: Galibo, k: number, coordenada: Coordenada, valor: number): void {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
@@ -150,7 +148,7 @@ function exigirCoordenada(g: Galibo, k: number, coordenada: Coordenada, valor: n
   if (!respetaOrden(g.tipo, g.puntos, k, coordenada, valor)) throw new ErrorEdicionGalibos(coordenada === 'b' ? 'orden_b' : 'orden_h');
 }
 
-/** Escribe una coordenada (`b` o `h`) del punto `k` del gálibo `i`, que debe estar en el rango de su tipo y respetar su orden. */
+/** Writes a coordinate (`b` or `h`) of point `k` of gauge `i`, which must be in the range of its type and respect its order. */
 export function escribirCoordenada(c: ColeccionGalibos, i: number, k: number, coordenada: Coordenada, valor: number): ColeccionGalibos {
   if (!COORDENADAS.includes(coordenada)) throw new ErrorEdicionGalibos('valor_no_valido', coordenada);
   return cambiarGalibo(c, i, (g) => {
@@ -160,7 +158,7 @@ export function escribirCoordenada(c: ColeccionGalibos, i: number, k: number, co
   });
 }
 
-/** Añade al final un punto con las coordenadas del último, que la persona escribe después. */
+/** Adds at the end a point with the coordinates of the last one, which the person writes afterwards. */
 export function anadirPunto(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
     const ultimo = g.puntos.at(-1);
@@ -168,7 +166,7 @@ export function anadirPunto(c: ColeccionGalibos, i: number): ColeccionGalibos {
   });
 }
 
-/** Quita el último punto; un gálibo conserva al menos dos. */
+/** Removes the last point; a gauge keeps at least two. */
 export function quitarUltimoPunto(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
     if (g.puntos.length <= PUNTOS_MINIMOS) throw new ErrorEdicionGalibos('puntos_minimos');

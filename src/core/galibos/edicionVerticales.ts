@@ -1,13 +1,13 @@
-// Ediciones de los salientes verticales de un gálibo (SPEC.md, sección 6). Como las de los salientes laterales, devuelven
-// una colección nueva sin tocar la anterior y fallan con un código de `ErrorEdicionGalibos`. Una fórmula puede quedar sin
-// escribir (la señala la validación), pero no se puede escribir una que no se lee.
+// Edits of the vertical projections of a gauge (SPEC.md, section 6). Like those of the lateral projections, they return a new collection without
+// touching the old one and fail with a code from `ErrorEdicionGalibos`. A formula may be left unwritten (the validation flags it), but one that
+// cannot be read cannot be written.
 import { compilarFormula, type Valor } from '../formula';
 import { resolverVerticales } from './cinematica';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
 import type { ColeccionGalibos, Galibo, SalienteVertical, TablaVerticales } from './modelo';
 import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales, verticalesIniciales, VARIABLES_VERTICALES } from './salientesVerticales';
 
-/** Cambia las fórmulas propias del gálibo `i`: falla si el tipo no tiene salientes verticales o si son una referencia. */
+/** Changes the own formulas of gauge `i`: fails if the type has no vertical projections or if they are a reference. */
 function conVerticales(c: ColeccionGalibos, i: number, cambio: (tabla: TablaVerticales, g: Galibo) => TablaVerticales): ColeccionGalibos {
   return cambiarGalibo(c, i, (g) => {
     const verticales = g.reglas.salientes_verticales;
@@ -18,8 +18,8 @@ function conVerticales(c: ColeccionGalibos, i: number, cambio: (tabla: TablaVert
 }
 
 /**
- * Escribe la fórmula de un saliente vertical: un número o una fórmula en `Rv` y `hCR`, que se guarda en forma canónica.
- * Solo se pueden escribir los salientes que tiene el tipo del gálibo (las partes bajas no tienen el superior).
+ * Writes the formula of a vertical projection: a number or a formula in `Rv` and `hCR`, which is stored in canonical form. Only the projections that
+ * the type of the gauge has can be written (the lower parts do not have the upper one).
  */
 export function escribirSalienteVertical(c: ColeccionGalibos, i: number, cual: SalienteVertical, valor: Valor): ColeccionGalibos {
   let guardado: Valor = valor;
@@ -34,7 +34,7 @@ export function escribirSalienteVertical(c: ColeccionGalibos, i: number, cual: S
   });
 }
 
-/** El gálibo pasa a tener fórmulas propias: si eran una referencia, empiezan como copia de las que remitían. Si ya eran propias, no cambia nada. */
+/** The gauge starts to have its own formulas: if they were a reference, they start as a copy of those they pointed to. If they were already own, nothing changes. */
 export function usarVerticalesPropios(c: ColeccionGalibos, i: number): ColeccionGalibos {
   const galibo = c.galibos[i];
   const verticales = galibo?.reglas.salientes_verticales;
@@ -44,7 +44,7 @@ export function usarVerticalesPropios(c: ColeccionGalibos, i: number): Coleccion
   return cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes_verticales: tabla } }));
 }
 
-/** Los gálibos a cuyas fórmulas puede hacer referencia el gálibo `i`: los demás de su tipo con fórmulas propias, y ninguno si algún otro se refiere a él. */
+/** The gauges whose formulas gauge `i` can refer to: the others of its type with their own formulas, and none if another one refers to it. */
 export function galibosConVerticalesReferibles(c: ColeccionGalibos, i: number): string[] {
   const origen = c.galibos[i];
   if (!origen || !tieneSalientesVerticales(origen.tipo)) return [];
@@ -53,7 +53,7 @@ export function galibosConVerticalesReferibles(c: ColeccionGalibos, i: number): 
   return c.galibos.filter((g, k) => k !== i && g.tipo === origen.tipo && g.reglas.salientes_verticales && !esReferenciaVerticales(g.reglas.salientes_verticales)).map((g) => g.nombre);
 }
 
-/** El gálibo se refiere a las fórmulas de otro, que tiene que tenerlas propias (`galibosConVerticalesReferibles`). */
+/** The gauge refers to the formulas of another, which must have its own (`galibosConVerticalesReferibles`). */
 export function usarVerticalesDe(c: ColeccionGalibos, i: number, galibo: string): ColeccionGalibos {
   if (!galibosConVerticalesReferibles(c, i).includes(galibo)) throw new ErrorEdicionGalibos('referencia_no_valida', galibo);
   return cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes_verticales: { mismos_salientes_verticales_que: galibo } } }));

@@ -1,6 +1,6 @@
-// Problemas de las reglas asociadas a un gálibo (SPEC.md, sección 6): sus datos básicos, las referencias «mismos
-// datos que» y la tabla de k_h. Son códigos con su ubicación, y los traduce la interfaz. Los que tienen una celda en el
-// editor (un dato, un límite, el valor de una horquilla) se señalan en ella, y el resto va en la lista de problemas.
+// Problems of the rules associated with a gauge (SPEC.md, section 6): its basic data, the «same data as» references and the k_h table. They are codes
+// with their location, and the interface translates them. Those that have a cell in the editor (a datum, a limit, the value of a bracket) are flagged
+// on it, and the rest go in the problems list.
 import { compilarFormula } from '../formula';
 import { dominioAlturasSalientes, dominioKh, resolverDatos, resolverSalientes, resolverVerticales, type DominioKh } from './cinematica';
 import { CATALOGO_DATOS, esDatoOpcional, esReferencia, tieneKh, usaKh, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
@@ -9,18 +9,18 @@ import { esReferenciaVerticales, salientesVerticalesDe, tieneSalientesVerticales
 import { esReferenciaSalientes, tieneHorquillasAltura, usaKhEnSaliente, usaKhEnSalientes, tablasDeRadios, VARIABLES_SALIENTES } from './salientes';
 import type { Problema } from './validacion';
 
-/** Los problemas de las reglas del gálibo `i`. */
+/** The problems of the rules of gauge `i`. */
 export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
   const g = c.galibos[i];
   if (!g) return [];
   const { datos, kh } = g.reglas;
   const problemas: Problema[] = [];
 
-  // Los datos básicos propios: números positivos, y s0 también una fórmula en kh. Los de una referencia se revisan en el gálibo al que remite.
+  // Own basic data: positive numbers, and s0 also a formula in kh. Those of a reference are checked in the gauge it points to.
   if (!esReferencia(datos)) {
     for (const { id } of CATALOGO_DATOS) {
       const valor = datos[id];
-      if (valor === undefined && esDatoOpcional(g.tipo, id)) continue; // un dato opcional puede no darse
+      if (valor === undefined && esDatoOpcional(g.tipo, id)) continue; // an optional datum may be absent
       const donde = { galibo: i, dato: id };
       if (typeof valor === 'string') {
         if (!compilarFormula(valor, [VARIABLE_KH]).ok) problemas.push({ codigo: 'formula_no_valida', donde });
@@ -29,7 +29,7 @@ export function problemasReglas(c: ColeccionGalibos, i: number): Problema[] {
     }
   }
 
-  // La tabla de k_h existe si y solo si el s0 de los datos, propios o los del gálibo al que se refiere, lleva kh.
+  // The k_h table exists if and only if the s0 of the data, own or those of the gauge it refers to, carries kh.
   const resuelto = resolverDatos(c, i);
   if (!resuelto.ok) {
     problemas.push({ codigo: `referencia_${resuelto.error === 'inexistente' ? 'inexistente' : 'no_propia'}`, donde: { galibo: i }, detalle: resuelto.galibo });
@@ -65,10 +65,9 @@ function problemasKh(i: number, kh: TablaKh, dominio: DominioKh | null): Problem
 }
 
 /**
- * Los problemas de la tabla de salientes del gálibo `i`. Si es una referencia, los de la tabla (límites, fórmulas) son
- * del gálibo al que remite, y aquí solo se mira que se resuelva y que las fórmulas con kh tengan tabla de k_h (`tieneKh`).
- * `radioMinimo` es el R_min de los datos básicos (null si no se resuelven): los límites entre horquillas tienen que ser
- * mayores que él.
+ * The problems of the projections table of gauge `i`. If it is a reference, those of the table (limits, formulas) belong to the gauge it points to,
+ * and here we only check that it resolves and that formulas with kh have a k_h table (`tieneKh`). `radioMinimo` is the R_min of the basic data (null
+ * if they do not resolve): the limits between brackets must be greater than it.
  */
 function problemasSalientes(c: ColeccionGalibos, i: number, tieneKh: boolean, radioMinimo: number | null): Problema[] {
   const propia = c.galibos[i]!.reglas.salientes;
@@ -81,8 +80,8 @@ function problemasSalientes(c: ColeccionGalibos, i: number, tieneKh: boolean, ra
 }
 
 /**
- * Los problemas de las horquillas de altura de una tabla propia: sus límites (como los de la tabla de k_h, dentro del dominio de h_CR,
- * crecientes) y que haya una tabla de radios por horquilla.
+ * The problems of the height brackets of an own table: their limits (like those of the k_h table, inside the h_CR domain, increasing) and that there
+ * is one radius table per bracket.
  */
 function problemasAlturas(c: ColeccionGalibos, i: number, tabla: { limites_hcr: number[]; tablas: TablaSalientes[] }): Problema[] {
   if (tabla.limites_hcr.length === 0) return [{ codigo: 'salientes_alturas_sin_limites', donde: { galibo: i } }];
@@ -98,7 +97,7 @@ function problemasAlturas(c: ColeccionGalibos, i: number, tabla: { limites_hcr: 
   return problemas;
 }
 
-/** Las fórmulas de la tabla que llevan kh, en un gálibo sin tabla de k_h. */
+/** The formulas of the table that carry kh, in a gauge without a k_h table. */
 function sinKhEnSalientes(i: number, salientes: SalientesPropios, tieneKh: boolean): Problema[] {
   if (tieneKh) return [];
   const porAltura = tieneHorquillasAltura(salientes);
@@ -106,7 +105,7 @@ function sinKhEnSalientes(i: number, salientes: SalientesPropios, tieneKh: boole
     tabla.filas.flatMap((fila, j) => CURVAS.filter((curva) => usaKhEnSaliente(fila[curva])).map((curva): Problema => ({ codigo: 'saliente_sin_kh', donde: { galibo: i, ...(porAltura ? { banda } : {}), saliente: { fila: j, curva } } }))));
 }
 
-/** Los problemas de los límites y de las fórmulas de una tabla de radios propia; `banda` es su horquilla de altura, si la tabla las tiene. */
+/** The problems of the limits and formulas of an own radius table; `banda` is its height bracket, if the table has them. */
 function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | null, banda: number | undefined): Problema[] {
   const en = banda === undefined ? {} : { banda };
   if (tabla.limites.length === 0) return [{ codigo: 'salientes_sin_limites', donde: { galibo: i, ...en } }];
@@ -129,8 +128,8 @@ function problemasTabla(i: number, tabla: TablaSalientes, radioMinimo: number | 
 }
 
 /**
- * Los problemas de los salientes verticales del gálibo `i`: que los tenga si su tipo los tiene (y no si no), que una referencia se
- * resuelva, y en las fórmulas propias que cada saliente del tipo esté escrito y se lea con `Rv` y `hCR` como únicas variables.
+ * The problems of the vertical projections of gauge `i`: that it has them if its type has them (and not if it does not), that a reference resolves,
+ * and in own formulas that each projection of the type is written and can be read with `Rv` and `hCR` as the only variables.
  */
 function problemasVerticales(c: ColeccionGalibos, i: number): Problema[] {
   const g = c.galibos[i]!;

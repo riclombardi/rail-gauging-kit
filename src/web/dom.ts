@@ -1,4 +1,4 @@
-// Construcción de elementos sin framework: el('td', { class: 'valor', colspan: 2 }, hijo, 'texto').
+// Building elements without a framework: el('td', { class: 'valor', colspan: 2 }, child, 'text').
 
 type Atributos = Readonly<Record<string, string | number | boolean | undefined>>;
 type Hijo = Node | string | null | undefined | false;

@@ -11,70 +11,70 @@ import { contornoImplantacion } from '../src/core/infraestructura/implantacion';
 import type { SeccionInfraestructura } from '../src/core/infraestructura/modelo';
 import { avisosProyecto, problemasProyecto } from '../src/core/infraestructura/validacion';
 
-// Casos resueltos a mano con G1: L = 1,5 m, s0 = 0,4, h_c0 = 0,5 m, D0 = I0 = 0,05 m
+// Cases solved by hand with G1: L = 1,5 m, s0 = 0,4, h_c0 = 0,5 m, D0 = I0 = 0,05 m
 const caja = { L: 1.5, s0: 0.4, hc0: 0.5, D0: 0.05, I0: 0.05 };
 const k = 0.4 / 1.5;
 
-describe('fórmulas de los efectos cuasiestáticos', () => {
-  it('lateral, fórmulas (17) y (18): (s0 / L) · (D − D0)>0 · (h − h_c0)>0; con D = 0,1 m y h = 3,25 m, 0,4/1,5 · 0,05 · 2,75 = 0,036667', () => {
+describe('quasi-static effect formulas', () => {
+  it('lateral, formulas (17) and (18): (s0 / L) · (D − D0)>0 · (h − h_c0)>0; with D = 0,1 m and h = 3,25 m, 0,4/1,5 · 0,05 · 2,75 = 0,036667', () => {
     expect(lateralDeUnaCausa(3.25, caja, 0.1, caja.D0)).toBeCloseTo(k * 0.05 * 2.75, 12);
   });
 
-  it('vale 0 si la causa no pasa de su valor de referencia o el punto no pasa del centro de balanceo', () => {
+  it('it is 0 if the cause does not exceed its reference value or the point does not pass the roll centre', () => {
     expect(lateralDeUnaCausa(3.25, caja, 0.04, caja.D0)).toBe(0);
     expect(lateralDeUnaCausa(0.4, caja, 0.1, caja.D0)).toBe(0);
     expect(verticalDeUnaCausa(0.525, caja, 0.05, caja.I0)).toBe(0);
   });
 
-  it('vertical, fórmulas (35) a (38): b_PT · (s0 / L) · (I − I0)>0; con I = 0,08 y b_PT = 0,525, 0,525 · 0,4/1,5 · 0,03 = 0,0042, sin factor de altura', () => {
+  it('vertical, formulas (35) to (38): b_PT · (s0 / L) · (I − I0)>0; with I = 0,08 and b_PT = 0,525, 0,525 · 0,4/1,5 · 0,03 = 0,0042, without a height factor', () => {
     expect(verticalDeUnaCausa(0.525, caja, 0.08, caja.I0)).toBeCloseTo(0.525 * k * 0.03, 12);
   });
 });
 
-describe('hacia qué lado se inclina la caja', () => {
-  it('en una curva a la derecha con peralte positivo: con insuficiencia, hacia el exterior (izquierda); con exceso, hacia el interior (derecha)', () => {
+describe('which side the body tilts towards', () => {
+  it('in a curve to the right with positive cant: with deficiency, towards the outside (left); with excess, towards the inside (right)', () => {
     expect(inclinaciones('derecha', 100)).toEqual({ exceso: 'derecha', insuficiencia: 'izquierda' });
     expect(inclinaciones('izquierda', 100)).toEqual({ exceso: 'izquierda', insuficiencia: 'derecha' });
   });
 
-  it('con peralte negativo, el exceso se inclina hacia el exterior: el signo del peralte solo da su orientación', () => {
+  it('with negative cant, the excess tilts towards the outside: the sign of the cant only gives its orientation', () => {
     expect(inclinaciones('derecha', -100)).toEqual({ exceso: 'izquierda', insuficiencia: 'izquierda' });
   });
 
-  it('en una recta no hay exterior: sin peralte no hay inclinación y con peralte, hacia el carril bajo', () => {
+  it('on a straight there is no outside: without cant there is no tilt and with cant, towards the lower rail', () => {
     expect(inclinaciones(null, 0)).toEqual({ exceso: null, insuficiencia: null });
     expect(inclinaciones(null, 100)).toEqual({ exceso: 'derecha', insuficiencia: null });
     expect(inclinaciones(null, -100)).toEqual({ exceso: 'izquierda', insuficiencia: null });
   });
 
-  // curva a la derecha, peralte de 100 mm (D = 0,1 m) e insuficiencia de 80 mm (I = 0,08 m)
+  // curve to the right, cant of 100 mm (D = 0,1 m) and deficiency of 80 mm (I = 0,08 m)
   const base = { caja, D: 0.1, I: 0.08 };
 
-  it('lateral: el interior recibe el efecto del exceso, (17), y el exterior el de la insuficiencia, (18)', () => {
+  it('lateral: the inside receives the effect of the excess, (17), and the outside that of the deficiency, (18)', () => {
     const inc = inclinaciones('derecha', 100);
     expect(efectoLateral({ ...base, inclinaciones: inc, lado: 'derecha' }, 3.25)).toBeCloseTo(k * 0.05 * 2.75, 12);
     expect(efectoLateral({ ...base, inclinaciones: inc, lado: 'izquierda' }, 3.25)).toBeCloseTo(k * 0.03 * 2.75, 12);
   });
 
-  it('vertical en el PT: el interior se eleva por la insuficiencia, (36), y el exterior por el exceso, (38)', () => {
+  it('vertical at the PT: the inside rises because of the deficiency, (36), and the outside because of the excess, (38)', () => {
     const inc = inclinaciones('derecha', 100);
     expect(efectoVertical({ ...base, inclinaciones: inc, lado: 'derecha' }, 0.525)).toBeCloseTo(0.525 * k * 0.03, 12);
     expect(efectoVertical({ ...base, inclinaciones: inc, lado: 'izquierda' }, 0.525)).toBeCloseTo(0.525 * k * 0.05, 12);
   });
 
-  it('con peralte negativo las dos causas inclinan la caja hacia el exterior: el lateral exterior es la mayor de las dos, y el interior no recibe ninguno', () => {
+  it('with negative cant both causes tilt the body towards the outside: the lateral outside is the larger of the two, and the inside receives none', () => {
     const inc = inclinaciones('derecha', -100);
     expect(efectoLateral({ ...base, inclinaciones: inc, lado: 'izquierda' }, 3.25)).toBeCloseTo(k * 0.05 * 2.75, 12);
     expect(efectoLateral({ ...base, inclinaciones: inc, lado: 'derecha' }, 3.25)).toBe(0);
   });
 
-  it('con peralte negativo, el PT del interior se eleva con la mayor de las dos causas y el exterior no', () => {
+  it('with negative cant, the PT of the inside rises with the larger of the two causes and the outside does not', () => {
     const inc = inclinaciones('derecha', -100);
     expect(efectoVertical({ ...base, inclinaciones: inc, lado: 'derecha' }, 0.525)).toBeCloseTo(0.525 * k * 0.05, 12);
     expect(efectoVertical({ ...base, inclinaciones: inc, lado: 'izquierda' }, 0.525)).toBe(0);
   });
 
-  it('en una recta con peralte, solo el exceso, hacia el lado del carril bajo; el PT del otro lado es el que sube', () => {
+  it('on a straight with cant, only the excess, towards the side of the lower rail; the PT of the other side is the one that rises', () => {
     const inc = inclinaciones(null, 100);
     const e = { ...base, I: 0, inclinaciones: inc };
     expect(efectoLateral({ ...e, lado: 'derecha' }, 3.25)).toBeCloseTo(k * 0.05 * 2.75, 12);
@@ -90,10 +90,10 @@ const galibos = l.coleccion.galibos.flatMap((_, i) => resolverGalibo(l.coleccion
 const G1: GaliboResuelto = galibos.find((g) => g.tipo === 'partes_altas' && g.nombre === 'G1')!;
 const seccion = (extra: Partial<SeccionInfraestructura>): SeccionInfraestructura => ({ nombre: 's', tipo_via: 'balasto_mal', velocidad: 100, radio_horizontal: 200, peralte: 100, insuficiencia_peralte: 80, radio_vertical: null, ...extra });
 
-describe('efectos cuasiestáticos de una sección', () => {
+describe('quasi-static effects of a section', () => {
   const puntos = reglasEnPuntos(G1);
-  // G1: el punto 4 (índice 3) está a 3,25 m y el 7 (índice 6) es el PT, con b = 0,525 m
-  it('el peralte entra en valor absoluto, en metros, y la insuficiencia, en metros', () => {
+  // G1: point 4 (index 3) is at 3,25 m and point 7 (index 6) is the PT, with b = 0,525 m
+  it('the cant enters in absolute value, in metres, and the deficiency, in metres', () => {
     const c = calculoCuasiestatico(entradaDeSeccion(seccion({})));
     expect(c(puntos[3]!, G1, 'derecha').lateral).toBeCloseTo(k * 0.05 * 2.75, 12);
     expect(c(puntos[3]!, G1, 'izquierda').lateral).toBeCloseTo(k * 0.03 * 2.75, 12);
@@ -101,7 +101,7 @@ describe('efectos cuasiestáticos de una sección', () => {
     expect(negativo(puntos[3]!, G1, 'izquierda').lateral).toBeCloseTo(k * 0.05 * 2.75, 12);
   });
 
-  it('el efecto vertical solo cuenta en el PT, y los puntos del eje no se desplazan lateralmente', () => {
+  it('the vertical effect only counts at the PT, and the axis points do not move laterally', () => {
     const c = calculoCuasiestatico(entradaDeSeccion(seccion({})));
     expect(c(puntos[6]!, G1, 'derecha').arriba).toBeCloseTo(0.525 * k * 0.03, 12);
     expect(c(puntos[6]!, G1, 'izquierda').arriba).toBeCloseTo(0.525 * k * 0.05, 12);
@@ -109,7 +109,7 @@ describe('efectos cuasiestáticos de una sección', () => {
     expect(c(puntos[7]!, G1, 'derecha').lateral).toBe(0);
   });
 
-  it('se suman al contorno de implantación: el punto 4 se ensancha lo que dice (17) y el PT sube lo que dicen (36) y (38)', () => {
+  it('they are added to the installation contour: point 4 widens by what (17) says and the PT rises by what (36) and (38) say', () => {
     const entrada = entradaDeSeccion(seccion({}));
     const sin = contornoImplantacion(G1, entrada, 0);
     const con = contornoImplantacion(G1, entrada, 0, undefined, calculoCuasiestatico(entrada));
@@ -120,10 +120,10 @@ describe('efectos cuasiestáticos de una sección', () => {
   });
 });
 
-describe('insuficiencia de peralte en una recta', () => {
+describe('cant deficiency on a straight', () => {
   const nuevo = () => proyectoNuevo(galibos, ['standard'], 'S');
 
-  it('en una recta, si I + D no es 0 se avisa pero no es un problema: el proyecto sigue siendo válido y se calcula', () => {
+  it('on a straight, if I + D is not 0 a warning is given but it is not a problem: the project is still valid and is calculated', () => {
     let p = escribirRadio(nuevo(), 0, 'radio_horizontal', null);
     p = escribirNumero(p, 0, 'insuficiencia_peralte', 50);
     expect(problemasProyecto(p, galibos, ['standard'])).toEqual([]);
@@ -131,14 +131,14 @@ describe('insuficiencia de peralte en una recta', () => {
     expect(avisosProyecto(escribirNumero(p, 0, 'peralte', 20)).map((q) => q.detalle)).toEqual(['70']);
   });
 
-  it('en una recta con I + D = 0, y en una curva, no hay aviso', () => {
+  it('on a straight with I + D = 0, and in a curve, there is no warning', () => {
     const recta = escribirRadio(nuevo(), 0, 'radio_horizontal', null);
-    expect(avisosProyecto(recta)).toEqual([]); // I = 0 y D = 0
+    expect(avisosProyecto(recta)).toEqual([]); // I = 0 and D = 0
     expect(avisosProyecto(escribirNumero(escribirNumero(recta, 0, 'peralte', -30), 0, 'insuficiencia_peralte', 30))).toEqual([]);
     expect(avisosProyecto(escribirNumero(escribirRadio(nuevo(), 0, 'radio_horizontal', 300), 0, 'insuficiencia_peralte', 50))).toEqual([]);
   });
 
-  it('una recta con peralte es válida', () => {
+  it('a straight with cant is valid', () => {
     const p = escribirNumero(escribirRadio(anadirSeccion(nuevo(), 'B'), 1, 'radio_horizontal', null), 1, 'peralte', 60);
     expect(problemasProyecto(p, galibos, ['standard'])).toEqual([]);
   });

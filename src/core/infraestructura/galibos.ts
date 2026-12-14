@@ -1,40 +1,40 @@
-// Elección de los gálibos de referencia de un proyecto (SPEC.md, sección 6). El de partes altas se puede elegir entre todos; el de
-// partes bajas, solo entre los que tienen el mismo ancho de vía nominal (`lnom`), y si cambia el de partes altas y el de partes
-// bajas deja de ser compatible, pasa al primero que lo es, así que la incompatibilidad no puede darse editando. Trabaja con gálibos
-// ya resueltos (`GaliboResuelto`), sin la colección ni sus referencias. Funciones puras.
+// Choice of the reference gauges of a project (SPEC.md, section 6). The upper-parts one can be chosen among all; the lower-parts one, only among
+// those with the same nominal track gauge (`lnom`), and if the upper-parts one changes and the lower-parts one stops being compatible, it moves to
+// the first one that is, so incompatibility cannot arise by editing. It works with already resolved gauges (`GaliboResuelto`), without the collection
+// or its references. Pure functions.
 import type { GaliboResuelto } from '../galibos/resuelto';
 import type { ProyectoInfraestructura } from './modelo';
 
-/** Los anchos nominales se comparan con esta tolerancia, en metros. */
+/** Nominal widths are compared with this tolerance, in metres. */
 const TOLERANCIA_ANCHO = 1e-9;
 
 type Tipo = 'partes_altas' | 'partes_bajas';
 
-/** El gálibo de ese tipo y nombre, si existe. */
+/** The gauge of that type and name, if it exists. */
 export function buscarGalibo(galibos: readonly GaliboResuelto[], tipo: Tipo, nombre: string): GaliboResuelto | undefined {
   return galibos.find((g) => g.tipo === tipo && g.nombre === nombre);
 }
 
-/** Los gálibos de partes altas, todos, en el orden de la colección. */
+/** The upper-parts gauges, all of them, in collection order. */
 export function galibosDePartesAltas(galibos: readonly GaliboResuelto[]): string[] {
   return galibos.filter((g) => g.tipo === 'partes_altas').map((g) => g.nombre);
 }
 
-/** ¿Tienen el mismo ancho de vía nominal los dos gálibos? false si alguno no existe. */
+/** Do the two gauges have the same nominal track gauge? false if either does not exist. */
 export function sonCompatibles(galibos: readonly GaliboResuelto[], altas: string, bajas: string): boolean {
   const a = buscarGalibo(galibos, 'partes_altas', altas);
   const b = buscarGalibo(galibos, 'partes_bajas', bajas);
   return a !== undefined && b !== undefined && Math.abs(a.datos.lnom - b.datos.lnom) <= TOLERANCIA_ANCHO;
 }
 
-/** Los gálibos de partes bajas con el mismo ancho de vía nominal que el de partes altas dado, en el orden de la colección. */
+/** The lower-parts gauges with the same nominal track gauge as the given upper-parts one, in collection order. */
 export function galibosDePartesBajasCompatibles(galibos: readonly GaliboResuelto[], altas: string): string[] {
   return galibos.filter((g) => g.tipo === 'partes_bajas' && sonCompatibles(galibos, altas, g.nombre)).map((g) => g.nombre);
 }
 
 /**
- * El proyecto con unos gálibos coherentes: si el de partes altas no existe, el primero de la colección, y si el de partes bajas no
- * es compatible con él, el primer compatible (o ninguno, `''`, si no hay). Si ya lo eran, no cambia nada.
+ * The project with consistent gauges: if the upper-parts one does not exist, the first in the collection, and if the lower-parts one is not
+ * compatible with it, the first compatible one (or none, `''`, if there is none). If they already were, nothing changes.
  */
 export function corregirGalibos(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[]): ProyectoInfraestructura {
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) ? p.galibo_partes_altas : (galibosDePartesAltas(galibos)[0] ?? '');

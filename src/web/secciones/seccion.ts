@@ -1,29 +1,28 @@
-// Una sección de la aplicación: lo que se abre desde el menú de la izquierda (parámetros de vía,
-// configuración y, más adelante, los ambientes de cálculo y la biblioteca de contornos). Cada sección
-// pinta en su propio contenedor, que la aplicación oculta cuando se pasa a otra: así conserva lo que
-// estaba haciendo. Las secciones son independientes entre sí.
+// A section of the application: what is opened from the menu on the left (track parameters, settings and, later, the calculation environments and the
+// contour library). Each section paints in its own container, which the application hides when switching to another: so it keeps what it was doing.
+// Sections are independent of each other.
 
 export interface Seccion {
   readonly id: string;
-  /** Pinta la sección en su contenedor. Se llama una vez. */
+  /** Paints the section in its container. Called once. */
   montar(): void;
-  /** Quita lo que la sección pintó y los oyentes que puso, para volver a crearla (por ejemplo, en otro idioma). */
+  /** Removes what the section painted and the listeners it set, so that it can be created again (for example, in another language). */
   desmontar(): void;
-  /** La sección pasa a estar a la vista: puede refrescar lo que toma de otras (por ejemplo, las bibliotecas). Opcional. */
+  /** The section comes into view: it may refresh what it takes from others (for example, the libraries). Optional. */
   alMostrar?(): void;
-  /** Título de la ventana mientras la sección está a la vista. */
+  /** Window title while the section is in view. */
   tituloVentana(): string;
-  /** Al cerrar la aplicación: false si el usuario decide no cerrar (por ejemplo, por cambios sin guardar). */
+  /** When closing the application: false if the user decides not to close (for example, because of unsaved changes). */
   puedeCerrar(): Promise<boolean>;
 }
 
-/** Entrada del menú: su icono y cómo se crea la sección en un contenedor. */
+/** Menu entry: its icon and how the section is created in a container. */
 export interface EntradaMenu {
   id: string;
-  /** Clave del texto del menú y del título de la sección. */
+  /** Key of the menu text and of the section title. */
   texto: string;
   icono: () => SVGSVGElement;
   crear: (contenedor: HTMLElement) => Seccion;
-  /** Una línea horizontal en el menú, debajo de esta entrada, que la separa de las siguientes. */
+  /** A horizontal line in the menu, below this entry, that separates it from the following ones. */
   separadorDespues?: boolean;
 }

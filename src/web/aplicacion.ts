@@ -1,10 +1,8 @@
-// Marco de la aplicación: el menú de secciones a la izquierda, con un icono y un texto corto por
-// sección, y a la derecha la sección elegida. Todas las secciones se crean al arrancar, cada una en su
-// contenedor, y solo se ve la elegida: al volver a una sección, está como se dejó.
+// Application frame: the sections menu on the left, with an icon and a short text per section, and on the right the chosen section. All the sections
+// are created at startup, each in its own container, and only the chosen one is visible: on returning to a section, it is as it was left.
 //
-// Al cambiar de idioma, la aplicación rehace todas las secciones con los textos nuevos y vuelve a la
-// que estaba a la vista; lo que cada sección necesita conservar (la colección y su historial en el
-// editor) vive fuera de ella y pasa a la sección nueva.
+// When the language changes, the application rebuilds all the sections with the new texts and returns to the one that was visible; what each section
+// needs to keep (the collection and its history in the editor) lives outside it and is passed to the new section.
 import type { Plataforma } from '../plataforma/plataforma';
 import { el, vaciar } from './dom';
 import { establecerIdioma, t, type Idioma } from './i18n/i18n';
@@ -22,8 +20,8 @@ export class Aplicacion {
   private activa: string;
 
   /**
-   * `alElegirIdioma` guarda la elección para el próximo arranque; la aplicación cambia el idioma y se
-   * rehace sin recargar la página, de modo que no se pierde nada de lo que no se ha guardado.
+   * `alElegirIdioma` stores the choice for the next startup; the application changes the language and rebuilds without reloading the page, so nothing
+   * that has not been saved is lost.
    */
   constructor(
     private readonly raiz: HTMLElement,
@@ -31,7 +29,7 @@ export class Aplicacion {
     private readonly entradas: readonly EntradaMenu[],
     private readonly alElegirIdioma: (idioma: Idioma) => void,
   ) {
-    if (entradas.length === 0) throw new Error('La aplicación necesita al menos una sección');
+    if (entradas.length === 0) throw new Error('The application needs at least one section');
     this.activa = entradas[0]!.id;
     plataforma.alCerrar(() => this.puedeCerrar());
   }
@@ -51,14 +49,14 @@ export class Aplicacion {
       const seccion = entrada.crear(contenedor);
       return { entrada, contenedor, seccion, boton };
     });
-    // Cada sección se monta con su contenedor ya visible u oculto, para que pinte sabiendo si está a la vista.
+    // Each section is mounted with its container already visible or hidden, so that it paints knowing whether it is in view.
     this.marcarActiva();
     for (const m of this.montadas) m.seccion.montar();
     this.raiz.append(menu, contenido);
     this.mostrar(this.activa);
   }
 
-  /** Pasa a la sección `id`. */
+  /** Switches to section `id`. */
   mostrar(id: string): void {
     const m = this.montadas.find((x) => x.entrada.id === id);
     if (!m) return;
@@ -77,7 +75,7 @@ export class Aplicacion {
     }
   }
 
-  /** Cambia el idioma y rehace la interfaz, en la misma sección. */
+  /** Changes the language and rebuilds the interface, in the same section. */
   cambiarIdioma(idioma: Idioma): void {
     this.alElegirIdioma(idioma);
     establecerIdioma(idioma);
@@ -86,7 +84,7 @@ export class Aplicacion {
     this.montar();
   }
 
-  /** Se puede cerrar si todas las secciones lo permiten; se pregunta empezando por la que está a la vista. */
+  /** It can be closed if all the sections allow it; they are asked starting with the one in view. */
   private async puedeCerrar(): Promise<boolean> {
     const enOrden = [...this.montadas].sort((a, b) => Number(b.entrada.id === this.activa) - Number(a.entrada.id === this.activa));
     for (const m of enOrden) {

@@ -1,9 +1,9 @@
-// Sección «Gálibo de infraestructura» (SPEC.md, sección 6): un proyecto de gálibos de implantación. A la izquierda, un cuadro con los
-// datos de entrada: los del proyecto, comunes a todas sus secciones (el método de cálculo, los gálibos de partes altas y bajas y el
-// grupo de parámetros de vía), y los de la sección elegida (tipo de vía, velocidad, radios, peralte e insuficiencia de peralte). A la
-// derecha, el dibujo, con los contornos de los dos gálibos de referencia. Por ahora no calcula: las fórmulas de implantación llegarán
-// poco a poco. Los datos viven en el núcleo (`core/infraestructura`); esta sección solo los pinta y llama a sus ediciones, y toma las
-// bibliotecas (gálibos y parámetros de vía) tal como están en memoria en sus editores, con los cambios aunque no se hayan guardado.
+// «Infrastructure gauge» section (SPEC.md, section 6): a project of installation gauges. On the left, a box with the input data: those of the
+// project, common to all its sections (the calculation method, the upper-parts and lower-parts gauges and the track parameter group), and those of
+// the chosen section (track type, speed, radii, cant and cant deficiency). On the right, the drawing, with the contours of the two reference gauges.
+// It does not calculate yet: the installation formulas will arrive little by little. The data live in the core (`core/infraestructura`); this section
+// only paints them and calls its edits, and takes the libraries (gauges and track parameters) as they are in memory in their editors, with the
+// changes even if they have not been saved.
 import { formatearNumero, leerNumero, numeroCompleto } from '../../core/formato';
 import { contornoCompleto } from '../../core/galibos/geometria';
 import type { GaliboResuelto } from '../../core/galibos/resuelto';
@@ -45,31 +45,31 @@ import { separadorDecimal, t } from '../i18n/i18n';
 import type { Seccion } from '../secciones/seccion';
 import { dibujarInfraestructura, RANGO_INFRAESTRUCTURA, type ContornoDibujo } from './dibujo';
 
-/** Lo que la sección no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma). */
+/** What the section cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface EstadoInfraestructura {
   proyecto: ProyectoInfraestructura;
-  /** Posición de la sección a la vista. Es de la interfaz, no del fichero. */
+  /** Position of the section in view. It belongs to the interface, not to the file. */
   seccion: number;
-  /** Si el cuadro del proyecto está plegado (solo se ven el método y los dos gálibos), como empieza siempre. Es de la interfaz, no del fichero. */
+  /** Whether the project box is collapsed (only the method and the two gauges are seen), as it always starts. It belongs to the interface, not to the file. */
   plegado: boolean;
 }
 
-/** De dónde toma la sección las bibliotecas: lo que hay en memoria en sus editores, con los cambios aunque no estén guardados. */
+/** Where the section takes the libraries from: what is in memory in their editors, with the changes even if they are not saved. */
 export interface FuentesInfraestructura {
-  /** Los gálibos de la colección vigente con sus reglas resueltas (los de referencias rotas no están). */
+  /** The gauges of the current collection with their rules resolved (those with broken references are not included). */
   galibos(): readonly GaliboResuelto[];
   gruposVia(): string[];
-  /** El grupo de parámetros de vía de ese nombre, si existe. */
+  /** The track parameter group of that name, if it exists. */
   grupo(nombre: string): GrupoParametrosVia | undefined;
 }
 
-/** Estado de partida: un proyecto nuevo con una sección, sobre las bibliotecas dadas. */
+/** Starting state: a new project with one section, on the given libraries. */
 export function estadoInicialInfraestructura(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], opciones?: OpcionesProyectoNuevo): EstadoInfraestructura {
   return { proyecto: proyectoNuevo(galibos, gruposVia, t('infraestructura.nombreSeccion', { n: '1' }), opciones), seccion: 0, plegado: true };
 }
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
-/** El nombre de un tipo de vía en una sola línea, para los desplegables. */
+/** The name of a track type on a single line, for the dropdowns. */
 const nombreTipoVia = (tipo: string) => t(`criterios.valores.${tipo}`).replace('\n', ' · ');
 
 export class EditorInfraestructura implements Seccion {
@@ -83,27 +83,27 @@ export class EditorInfraestructura implements Seccion {
   private readonly grupoVia = this.selector('grupo-via-infra', t('infraestructura.grupoVia'));
   private readonly sobreancho = this.campo('sobreancho-infra', t('infraestructura.sobreancho'));
   private readonly lectura = el('div', { class: 'lectura-vertice', hidden: true, 'aria-live': 'polite' });
-  /** El detalle de un vértice, que se fija al hacer clic sobre él: los valores básicos y cada fenómeno aleatorio. */
+  /** The detail of a vertex, which is pinned when clicking on it: the basic values and each random phenomenon. */
   private readonly detalle = el('section', { class: 'detalle-vertice', hidden: true, 'aria-live': 'polite' });
-  /** Los vértices de implantación del dibujo, por su identificador (`data-vertice`), con el nombre de su gálibo. */
+  /** The installation vertices of the drawing, by their identifier (`data-vertice`), with the name of their gauge. */
   private vertices = new Map<string, { vertice: VerticeImplantacion; galibo: string }>();
-  /** El vértice fijado, si lo hay. */
+  /** The pinned vertex, if there is one. */
   private fijado: string | null = null;
-  /** Dónde y sobre qué vértice empezó la pulsación del ratón, para distinguir un clic de un arrastre. */
+  /** Where and over which vertex the mouse press started, to tell a click from a drag. */
   private pulsacion: { id: string | null; x: number; y: number } | null = null;
   private readonly combinacion = this.selector('combinacion-infra', t('infraestructura.combinacion'));
   private readonly expresionOscilaciones = this.selector('expresion-osc-infra', t('infraestructura.expresionOscilaciones'));
-  /** T_voie: la casilla de sustituir el valor de los parámetros de vía y, al lado, la celda (mm), que sin marcar enseña el de la sección elegida. */
+  /** T_voie: the checkbox to override the value of the track parameters and, next to it, the cell (mm), which unchecked shows that of the chosen section. */
   private readonly desplazamientoViaMarca = el('input', { type: 'checkbox', id: 'desplazamiento-via-marca-infra' });
   private readonly desplazamientoViaValor = this.campo('desplazamiento-via-infra', t('infraestructura.desplazamientoViaValor'));
-  /** T_voie de los parámetros de vía para la sección elegida, en mm; null si no se conoce. */
+  /** T_voie of the track parameters for the chosen section, in mm; null if unknown. */
   private tvoieDeLosParametros: number | null = null;
   private readonly obstaculosSolidarios = this.selector('solidarios-infra', t('infraestructura.obstaculosSolidarios'));
-  /** El gálibo del pantógrafo es una casilla, a la derecha de su etiqueta y más grande que la de T_voie. */
+  /** The pantograph gauge is a checkbox, at the right of its label and larger than that of T_voie. */
   private readonly pantografo = el('input', { type: 'checkbox', id: 'pantografo-infra', class: 'casilla-grande' });
-  /** La cabecera del cuadro del proyecto entera es el botón que lo pliega y lo despliega. */
+  /** The whole header of the project box is the button that collapses and expands it. */
   private readonly botonPlegar = el('button', { type: 'button', class: 'cabecera-proyecto', 'aria-controls': 'opciones-proyecto-infra' });
-  /** La pestaña con una V en el centro del borde inferior del cuadro, que indica que se despliega hacia abajo; también pliega y despliega. */
+  /** The tab with a V in the centre of the bottom edge of the box, which indicates that it expands downwards; it also collapses and expands. */
   private readonly asaPlegar = el('button', { type: 'button', class: 'asa-plegar', 'aria-controls': 'opciones-proyecto-infra' }, el('span', { class: 'v-plegar', 'aria-hidden': 'true' }));
   private readonly opcionesProyecto = el('div', { class: 'opciones-proyecto', id: 'opciones-proyecto-infra' });
   private readonly tipoVia = this.selector('tipo-via-infra', t('infraestructura.tipoVia'));
@@ -122,11 +122,11 @@ export class EditorInfraestructura implements Seccion {
     quitar: () => void this.borrarSeccion(),
   }, 'seccion-infra', { nombre: t('infraestructura.nombreDeSeccion'), lista: t('infraestructura.listaSecciones'), anadir: t('infraestructura.anadirSeccion'), duplicar: t('infraestructura.duplicarSeccion'), quitar: t('infraestructura.quitarSeccion') });
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
-  /** El aviso del sobreancho de vía, junto a su celda y no en la sección: por qué no vale lo que se escribió o lo que trae un proyecto. */
+  /** The track gauge widening warning, next to its cell and not in the section: why what was written, or what a project brings, is not valid. */
   private readonly avisoSobreancho = el('p', { class: 'aviso aviso-campo', role: 'alert' });
   private temporizadorAvisoSobreancho: number | undefined;
   private readonly problemas = el('div', { class: 'problemas', hidden: true });
-  /** Los avisos, que no impiden calcular. */
+  /** The warnings, which do not prevent calculating. */
   private readonly avisos = el('div', { class: 'avisos', hidden: true });
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, RANGO_INFRAESTRUCTURA, this.oyentes.signal);
 
@@ -137,7 +137,7 @@ export class EditorInfraestructura implements Seccion {
     private readonly fuentes: FuentesInfraestructura,
   ) {}
 
-  // --- Elementos ---
+  // --- Elements ---
 
   private selector(id: string, etiqueta: string): HTMLSelectElement {
     return el('select', { id, class: 'selector-infra', 'aria-label': etiqueta });
@@ -147,17 +147,17 @@ export class EditorInfraestructura implements Seccion {
     return el('input', { type: 'text', inputmode: 'decimal', id, class: 'campo-infra', size: 10, placeholder: marca, 'aria-label': etiqueta, autocomplete: 'off' });
   }
 
-  /** Una fila del cuadro: la etiqueta, el control y, si la hay, la unidad. */
+  /** A row of the box: the label, the control and, if there is one, the unit. */
   private fila(id: string, etiqueta: string, control: HTMLElement, unidad = ''): HTMLElement {
     return el('div', { class: 'fila-infra' }, el('label', { for: id }, etiqueta), control, el('span', { class: 'unidad-infra' }, unidad));
   }
 
-  // --- Seccion ---
+  // --- Section ---
 
   montar(): void {
     this.contenedor.classList.add('seccion-ancha');
-    // Lo común a todas las secciones va arriba, a todo el ancho: siempre se ven el método y los dos gálibos; el resto se despliega.
-    // Las opciones de abajo van una por fila (la del grupo y T_voie, juntas en la segunda), con las etiquetas del mismo ancho para que las celdas queden alineadas
+    // What is common to all the sections goes at the top, full width: the method and the two gauges are always seen; the rest expands. The options
+    // below go one per row (the group and T_voie ones together in the second), with labels of the same width so that the cells line up
     const ancha = (fila: HTMLElement) => {
       fila.classList.add('etiqueta-ancha');
       return fila;
@@ -229,7 +229,7 @@ export class EditorInfraestructura implements Seccion {
     return true;
   }
 
-  /** Al pasar a esta sección, las bibliotecas pueden haber cambiado en sus editores: se toman de nuevo. */
+  /** On switching to this section, the libraries may have changed in their editors: they are taken again. */
   alMostrar(): void {
     this.pintar();
   }
@@ -257,7 +257,8 @@ export class EditorInfraestructura implements Seccion {
     alCambiar(this.sobreancho, () => this.alEscribirSobreancho());
     this.pantografo.addEventListener('change', () => this.aplicar((p) => cambiarPantografo(p, this.pantografo.checked)), { signal });
     alCambiar(this.expresionOscilaciones, () => this.aplicar((p) => cambiarExpresionOscilaciones(p, this.expresionOscilaciones.value as ExpresionOscilacion)));
-    // al marcar la casilla, el valor de partida es el que se estaba viendo, el de los parámetros de vía; al desmarcarla, se descarta lo escrito
+    // when checking the checkbox, the starting value is the one that was being seen, that of the track parameters; when unchecking it, what was
+    // written is discarded
     this.desplazamientoViaMarca.addEventListener('change', () => this.aplicar((p) => cambiarDesplazamientoVia(p, this.desplazamientoViaMarca.checked ? (this.tvoieDeLosParametros ?? 0) : null)), { signal });
     alCambiar(this.desplazamientoViaValor, () => this.alEscribirDesplazamientoVia());
     alCambiar(this.obstaculosSolidarios, () => this.aplicar((p) => cambiarObstaculosSolidarios(p, this.obstaculosSolidarios.value === 'si')));
@@ -273,7 +274,7 @@ export class EditorInfraestructura implements Seccion {
     for (const campo of ['radio_horizontal', 'radio_vertical'] as const) alCambiar(this.campos[campo], () => this.alEscribirRadio(campo));
   }
 
-  /** Al pasar el ratón por un vértice de un contorno de implantación, se resalta y se dan sus coordenadas (b, h) y las del contorno de referencia. */
+  /** When the mouse moves over a vertex of an installation contour, it is highlighted and its coordinates (b, h) and those of the reference contour are given. */
   private oyentesDeVertices(): void {
     const { signal } = this.oyentes;
     const marco = this.dibujo.elemento;
@@ -285,7 +286,8 @@ export class EditorInfraestructura implements Seccion {
     marco.addEventListener('pointerout', (ev) => {
       if (vertice(ev)) this.ocultarVertice();
     }, { signal });
-    // Un clic sobre un vértice fija su detalle (otro clic sobre él, o fuera de los vértices, o Escape, lo suelta); arrastrar el dibujo no cuenta como clic.
+    // A click on a vertex pins its detail (another click on it, or outside the vertices, or Escape, releases it); dragging the drawing does not count
+    // as a click.
     marco.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 || (ev.target as Element).closest('.controles-zoom')) return;
       this.pulsacion = { id: vertice(ev)?.dataset.vertice ?? null, x: ev.clientX, y: ev.clientY };
@@ -306,7 +308,7 @@ export class EditorInfraestructura implements Seccion {
     this.aplicarFijado();
   }
 
-  /** Marca en el dibujo el vértice fijado y pinta su detalle; si ya no existe (el contorno cambió), lo suelta. */
+  /** Marks the pinned vertex in the drawing and paints its detail; if it no longer exists (the contour changed), it releases it. */
   private aplicarFijado(): void {
     this.dibujo.elemento.querySelectorAll('.vertice-infra.fijado').forEach((x) => x.classList.remove('fijado'));
     const id = this.fijado;
@@ -323,9 +325,9 @@ export class EditorInfraestructura implements Seccion {
   }
 
   /**
-   * El detalle de un vértice: sus coordenadas, los valores básicos de los que salen las fórmulas (b, k_h, s₀, L, h_c0, D₀, I₀, D e I) y el desglose
-   * de cada dirección como un presupuesto: los componentes, con sangría, en la columna de la izquierda; los subtotales de cada grupo en la del medio y el
-   * total de la dirección en la de la derecha. Los fenómenos aleatorios llevan cada término, con su combinación.
+   * The detail of a vertex: its coordinates, the basic values the formulas come from (b, k_h, s₀, L, h_c0, D₀, I₀, D and I) and the breakdown of each
+   * direction as a budget: the components, indented, in the left column; the subtotals of each group in the middle one and the total of the direction
+   * in the right one. The random phenomena carry each term, with its combination.
    */
   private pintarDetalle(v: VerticeImplantacion, galibo: string): void {
     const sep = separadorDecimal();
@@ -336,13 +338,13 @@ export class EditorInfraestructura implements Seccion {
     const rejilla = (filas: readonly (readonly [string, string])[]) => el('div', { class: 'detalle-rejilla' },
       ...filas.flatMap(([etiqueta, valor]) => [el('span', { class: 'termino' }, etiqueta), el('span', { class: 'valor-termino' }, valor)]));
     const datos = d.datos;
-    // los valores básicos en tres columnas: h_CR ya está en las coordenadas del punto
+    // the basic values in three columns: h_CR is already in the coordinates of the point
     const basicos: readonly (readonly [string, number | null, string])[] = [
       ['b', datos.b, 'b'], ['k_h', datos.kh, 'kh'], ['s₀', datos.s0, 's0'],
       ['L', datos.L, 'L'], ['h_c0', datos.hc0, 'hc0'], ['D₀', datos.D0, 'D0'],
       ['I₀', datos.I0, 'I0'], ['D', datos.D, 'D'], ['I', datos.I, 'I'],
     ];
-    // una fila del presupuesto: la etiqueta, con su nivel de sangría, y su valor en la columna de un componente, de un subtotal o del total
+    // a row of the budget: the label, with its indentation level, and its value in the column of a component, a subtotal or the total
     type Columna = 'componente' | 'subtotal' | 'total';
     const fila = (nivel: 0 | 1 | 2, etiqueta: string, columna: Columna, valor: number, opciones: { ayuda?: string; noCuenta?: boolean } = {}) => {
       const col = { componente: 1, subtotal: 2, total: 3 }[columna];
@@ -354,7 +356,7 @@ export class EditorInfraestructura implements Seccion {
     };
     const nota = (texto: string) => [el('span', { class: 'p-nota' }, texto)];
     const simbolo = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
-    /** Los fenómenos aleatorios de una dirección: el subtotal, cada término con el signo de la dirección y cómo se combinan. */
+    /** The random phenomena of a direction: the subtotal, each term with the sign of the direction and how they are combined. */
     const aleatorios = (direccion: 'lateral' | 'vertical', subtotal: number, signo: number) => {
       const a = d.aleatorios;
       if (!a) return [...fila(1, t('infraestructura.desglose.aleatorios'), 'subtotal', subtotal), ...nota(nombres('sinAleatorios'))];
@@ -426,9 +428,9 @@ export class EditorInfraestructura implements Seccion {
     this.lectura.hidden = true;
   }
 
-  // --- Cambios ---
+  // --- Changes ---
 
-  /** Aplica una edición al proyecto; si no es válida, avisa y deja todo como estaba. */
+  /** Applies an edit to the project; if it is not valid, it notifies and leaves everything as it was. */
   private aplicar(cambio: (p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[]) => ProyectoInfraestructura): void {
     try {
       this.e.proyecto = cambio(this.e.proyecto, this.fuentes.galibos());
@@ -455,7 +457,7 @@ export class EditorInfraestructura implements Seccion {
     this.aplicar((p) => escribirNumero(p, this.e.seccion, campo, leido));
   }
 
-  /** Un radio vacío, o «∞», es infinito. */
+  /** An empty radius, or «∞», is infinite. */
   private alEscribirRadio(campo: CampoRadio): void {
     const texto = this.campos[campo].value.trim();
     const infinito = texto === '' || texto === '∞' || /^inf(inito|inity)?$/i.test(texto);
@@ -466,19 +468,19 @@ export class EditorInfraestructura implements Seccion {
       return;
     }
     this.aplicar((p) => escribirRadio(p, this.e.seccion, campo, leido));
-    // un radio 0 se convierte en infinito: la celda se queda en blanco (se ve su marca, ∞) aunque conserve el foco
+    // a radius of 0 becomes infinity: the cell is left blank (its mark, ∞, is seen) even if it keeps the focus
     if (leido === 0) this.campos[campo].value = '';
   }
 
-  /** Los datos de la sección, en el orden en que se ven, para recorrerlos con las flechas. */
+  /** The data of the section, in the order in which they are seen, to move through them with the arrows. */
   private get datosDeLaSeccion(): HTMLElement[] {
     const c = this.campos;
     return [this.tipoVia, c.velocidad, c.radio_horizontal, c.peralte, c.insuficiencia_peralte, c.radio_vertical];
   }
 
   /**
-   * Las flechas arriba y abajo pasan de un dato de la sección al anterior o al siguiente, como el tabulador. En el desplegable del tipo de vía no
-   * hacen nada, porque ahí cambian la opción elegida.
+   * The up and down arrows move from one datum of the section to the previous or next one, like the tab key. In the track type dropdown they do
+   * nothing, because there they change the chosen option.
    */
   private alNavegar(ev: KeyboardEvent): void {
     if ((ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
@@ -492,7 +494,7 @@ export class EditorInfraestructura implements Seccion {
     if (destino instanceof HTMLInputElement) destino.select();
   }
 
-  /** Un aviso junto a la celda del sobreancho, que se quita solo a los 8 s. */
+  /** A warning next to the track gauge widening cell, which goes away on its own after 8 s. */
   private avisarSobreancho(texto: string): void {
     this.avisoSobreancho.textContent = texto;
     window.clearTimeout(this.temporizadorAvisoSobreancho);
@@ -553,12 +555,13 @@ export class EditorInfraestructura implements Seccion {
     this.pintar();
   }
 
-  // --- Pintado ---
+  // --- Painting ---
 
   private pintar(): void {
     const galibos = this.fuentes.galibos();
     const grupos = this.fuentes.gruposVia();
-    // Las bibliotecas pueden haber cambiado desde la última vez: los gálibos se mantienen coherentes y el grupo, si ya no existe, pasa al primero.
+    // The libraries may have changed since the last time: the gauges are kept consistent and the group, if it no longer exists, moves to the first
+    // one.
     let proyecto = corregirGalibos(this.e.proyecto, galibos);
     if (!grupos.includes(proyecto.grupo_parametros_via) && grupos[0] !== undefined) proyecto = cambiarGrupoViaDelProyecto(proyecto, grupos[0]);
     this.e.proyecto = proyecto;
@@ -585,12 +588,12 @@ export class EditorInfraestructura implements Seccion {
       this.poner(this.campos.radio_vertical, seccion.radio_vertical);
     }
     const problemas = problemasProyecto(proyecto, galibos, grupos);
-    // los parámetros de vía de la sección: si el grupo no da un valor, no hay contornos de implantación y se avisa
+    // the track parameters of the section: if the group does not give a value, there are no installation contours and a warning is given
     const grupo = seccion ? this.fuentes.grupo(proyecto.grupo_parametros_via) : undefined;
     const via = seccion && grupo ? configuracionAleatoria(proyecto, grupo, seccion) : null;
     const sinParametro = via && !via.ok ? [t('problemasInfraestructura.parametro_via_sin_valor', { detalle: via.parametro })] : [];
     this.pintarDesplazamientoVia(proyecto, via?.ok ? (via.configuracion.via.exterior.T_voie ?? null) : null);
-    // los problemas del sobreancho se dicen junto a su celda; el resto, en la lista de la sección
+    // the problems of the track gauge widening are stated next to its cell; the rest, in the section list
     const delSobreancho = problemas.filter((p) => p.donde.campo === 'sobreancho' || p.codigo === 'sobreancho_fuera_de_rango');
     this.sobreancho.setAttribute('aria-invalid', String(delSobreancho.length > 0));
     if (delSobreancho.length === 0 && this.avisoSobreancho.dataset.persistente) {
@@ -605,8 +608,8 @@ export class EditorInfraestructura implements Seccion {
   }
 
   /**
-   * T_voie: con la casilla marcada, la celda tiene el valor del proyecto, que se puede escribir; sin marcar, en gris y sin escribir, el de los parámetros de vía
-   * para la sección elegida (`delGrupo`, en metros), que cambia con su tipo de vía.
+   * T_voie: with the checkbox checked, the cell has the project value, which can be written; unchecked, in grey and not writable, that of the track
+   * parameters for the chosen section (`delGrupo`, in metres), which changes with its track type.
    */
   private pintarDesplazamientoVia(proyecto: ProyectoInfraestructura, delGrupo: number | null): void {
     const manual = proyecto.desplazamiento_via_manual;
@@ -617,7 +620,7 @@ export class EditorInfraestructura implements Seccion {
     this.poner(this.desplazamientoViaValor, manual ?? this.tvoieDeLosParametros);
   }
 
-  /** Pliega o despliega el cuadro del proyecto: plegado, solo se ven el método y los dos gálibos. */
+  /** Collapses or expands the project box: collapsed, only the method and the two gauges are seen. */
   private pintarPlegado(): void {
     const plegado = this.e.plegado;
     this.opcionesProyecto.hidden = plegado;
@@ -629,7 +632,7 @@ export class EditorInfraestructura implements Seccion {
     }
   }
 
-  /** Rellena un desplegable con los nombres dados y deja elegido el actual; sin nombres, queda vacío y desactivado. */
+  /** Fills a dropdown with the given names and leaves the current one chosen; without names, it stays empty and disabled. */
   private rellenar(selector: HTMLSelectElement, nombres: readonly string[], actual: string): void {
     vaciar(selector);
     for (const nombre of nombres) selector.append(el('option', { value: nombre }, nombre));
@@ -637,13 +640,13 @@ export class EditorInfraestructura implements Seccion {
     selector.value = actual;
   }
 
-  /** El valor de un campo, salvo si la persona está escribiendo en él. Un radio infinito se deja en blanco (se ve su marca, ∞). */
+  /** The value of a field, unless the person is typing in it. An infinite radius is left blank (its mark, ∞, is seen). */
   private poner(campo: HTMLInputElement, valor: number | null): void {
     if (document.activeElement === campo) return;
     campo.value = valor === null ? '' : numero(valor);
   }
 
-  /** Los avisos del proyecto (no impiden calcular), cada uno con el nombre de su sección. */
+  /** The warnings of the project (they do not prevent calculating), each with the name of its section. */
   private pintarAvisos(): void {
     const avisos = avisosProyecto(this.e.proyecto);
     vaciar(this.avisos);
@@ -666,25 +669,25 @@ export class EditorInfraestructura implements Seccion {
   }
 
   /**
-   * Los contornos de referencia de los dos gálibos elegidos, los de implantación que salen de ellos (el saliente horizontal y el sobreancho
-   * de vía; solo si el proyecto no tiene problemas) y los lados de la curva.
+   * The reference contours of the two chosen gauges, the installation ones that come from them (the horizontal projection and the track gauge
+   * widening; only if the project has no problems) and the sides of the curve.
    */
   private pintarDibujo(galibos: readonly GaliboResuelto[], proyecto: ProyectoInfraestructura, seccion: ProyectoInfraestructura['secciones'][number] | undefined, calculable: boolean, aleatorios: ConfiguracionAleatoria | null): void {
     const entrada = seccion ? entradaDeSeccion(seccion) : null;
     const contorno = (tipo: 'partes_altas' | 'partes_bajas', nombre: string, clase: 'galibo' | 'bajas'): ContornoDibujo[] => {
       const g = buscarGalibo(galibos, tipo, nombre);
-      // un gálibo a medio escribir (puntos que no son números) no se dibuja
+      // a half-written gauge (points that are not numbers) is not drawn
       if (!g || !g.puntos.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h))) return [];
       const referencia: ContornoDibujo = { puntos: contornoCompleto(g.puntos, tipo), clase };
       if (!calculable || !entrada) return [referencia];
-      // los efectos cuasiestáticos se suman cuando no hay combinación de efectos cuasiestáticos y aleatorios
+      // the quasi-static effects are added when there is no combination of quasi-static and random effects
       const cuasiestatico = proyecto.combinacion_efectos === 'sin_combinacion' ? calculoCuasiestatico(entrada) : undefined;
       const vertices = contornoImplantacion(g, entrada, proyecto.sobreancho / 1000, aleatorios ? calculoAleatorio(aleatorios) : undefined, cuasiestatico);
       return [referencia, { puntos: vertices.map((v) => v.implantacion), clase: `implantacion-${clase}`, vertices, galibo: g.nombre }];
     };
     const contornos = [...contorno('partes_altas', proyecto.galibo_partes_altas, 'galibo'), ...contorno('partes_bajas', proyecto.galibo_partes_bajas, 'bajas')];
     const interior = entrada?.interior ?? null;
-    // los vértices por su identificador, el mismo que lleva cada uno en el dibujo (`${posición del contorno}-${posición del vértice}`)
+    // the vertices by their identifier, the same one each carries in the drawing (`${contour position}-${vertex position}`)
     this.vertices = new Map();
     contornos.forEach((c, i) => c.vertices?.forEach((v, k) => this.vertices.set(`${i}-${k}`, { vertice: v, galibo: c.galibo ?? '' })));
     this.dibujo.pintar((vista) => dibujarInfraestructura(contornos, interior, vista, {

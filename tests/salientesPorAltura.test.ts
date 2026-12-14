@@ -1,5 +1,5 @@
-// Salientes laterales con horquillas de altura (h_CR): primero la horquilla de altura y, dentro, la de radio (SPEC.md, sección 6).
-// El caso resuelto es BE1 (tabla 51 de EN 15273-3), que está en la colección por defecto.
+// Lateral projections with height brackets (h_CR): first the height bracket and, inside it, the radius one (SPEC.md, section 6). The solved case is
+// BE1 (table 51 of EN 15273-3), which is in the default collection.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dominioAlturasSalientes, resolverSalientes, valorSaliente } from '../src/core/galibos/cinematica';
@@ -53,7 +53,7 @@ describe('BE1 (tabla 51)', () => {
   const be1 = resolverGalibo(c, i)!;
   const lateral = (curva: 'interior' | 'exterior', R: number, h: number) => valorSaliente(be1.salientes, be1.kh, curva, R, h);
 
-  it('está en la colección sin problemas, con P y PT donde dice la norma', () => {
+  it('it is in the collection without problems, with P and PT where the standard says', () => {
     expect(i).toBeGreaterThan(-1);
     expect(problemasColeccion(c).filter((p) => p.donde.galibo === i)).toEqual([]);
     const nombres = nombresDePuntos(be1.puntos, be1.tipo);
@@ -65,7 +65,7 @@ describe('BE1 (tabla 51)', () => {
     expect(c.galibos[i]!.reglas.salientes_verticales).toEqual({ mismos_salientes_verticales_que: 'G1' });
   });
 
-  it('por encima de 1,17 m: las cuatro horquillas de radio', () => {
+  it('above 1,17 m: the four radius brackets', () => {
     expect(lateral('interior', 500, 2)).toBeCloseTo(6 / 500, 12);
     expect(lateral('exterior', 500, 2)).toBeCloseTo(6 / 500, 12);
     expect(lateral('interior', 400, 2)).toBeCloseTo(28 / 400 - 0.055, 12);
@@ -76,7 +76,7 @@ describe('BE1 (tabla 51)', () => {
     expect(lateral('exterior', 155, 3)).toBeCloseTo(60 / 155 - 0.225, 12);
   });
 
-  it('hasta 1,17 m: las tres horquillas de radio', () => {
+  it('up to 1,17 m: the three radius brackets', () => {
     expect(lateral('interior', 2000, 0.5)).toBeCloseTo(5 / 2000, 12);
     expect(lateral('interior', 1000, 0.5)).toBeCloseTo(5 / 1000, 12);
     expect(lateral('exterior', 500, 0.5)).toBeCloseTo(26.47 / 500 - 0.0215, 12);
@@ -85,14 +85,14 @@ describe('BE1 (tabla 51)', () => {
     expect(lateral('exterior', 160, 1)).toBeCloseTo(60 / 160 - 0.225, 12);
   });
 
-  it('el límite de altura pertenece a la horquilla de abajo: a 1,17 m rige la de 0,4 a 1,17', () => {
+  it('the height limit belongs to the lower bracket: at 1,17 m the one from 0,4 to 1,17 applies', () => {
     expect(horquillaDeAltura([1.17], 1.17)).toBe(0);
     expect(horquillaDeAltura([1.17], 1.1700001)).toBe(1);
     expect(lateral('interior', 500, 1.17)).toBeCloseTo(26.47 / 500 - 0.0215, 12);
     expect(lateral('interior', 300, 1.1700001)).toBeCloseTo(28 / 300 - 0.055, 6);
   });
 
-  it('las reglas en cota eligen la tabla de radios de su altura', () => {
+  it('the rules at a height choose the radius table of their height', () => {
     const baja = reglasEnCota(be1, 1.17);
     const alta = reglasEnCota(be1, 3.35);
     expect(baja.salientes.limites).toEqual([165, 1000]);
@@ -101,7 +101,7 @@ describe('BE1 (tabla 51)', () => {
     expect(alta.lateral('interior', 300)).toBeCloseTo(28 / 300 - 0.055, 12);
   });
 
-  it('un gálibo que hace referencia a los salientes de BE1 los hereda con sus horquillas de altura', () => {
+  it('a gauge that refers to the projections of BE1 inherits them with their height brackets', () => {
     const g1 = indiceDe(c, 'G2');
     const ref = usarSalientesDe(c, g1, 'BE1');
     const r = resolverSalientes(ref, g1);
@@ -109,16 +109,16 @@ describe('BE1 (tabla 51)', () => {
   });
 });
 
-describe('dominio de las horquillas de altura', () => {
-  it('en las partes altas baja hasta el punto más bajo si pasa de 0,4 m (BE1 llega a 0,1 m); si no, empieza en 0,4 m', () => {
+describe('domain of the height brackets', () => {
+  it('in the upper parts it goes down to the lowest point if it passes 0,4 m (BE1 reaches 0,1 m); otherwise, it starts at 0,4 m', () => {
     const c = porDefecto();
     expect(dominioAlturasSalientes(c.galibos[indiceDe(c, 'BE1')]!)).toEqual({ min: 0.1, max: 4.63 });
     expect(dominioAlturasSalientes(c.galibos[indiceDe(c, 'G1')]!)?.min).toBe(0.4);
   });
 });
 
-describe('edición de las horquillas de altura', () => {
-  it('activar convierte la tabla en dos horquillas iguales con el límite en el extremo de abajo, que se señala', () => {
+describe('editing of the height brackets', () => {
+  it('turning on converts the table into two equal brackets with the limit at the bottom end, which is flagged', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const antes = c.galibos[i]!.reglas.salientes;
@@ -132,7 +132,7 @@ describe('edición de las horquillas de altura', () => {
     expect(problemas[0]!.donde).toEqual({ galibo: i, limiteAltura: 0 });
   });
 
-  it('desactivar conserva la tabla de la horquilla de arriba', () => {
+  it('turning off keeps the table of the top bracket', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const con = escribirSaliente(escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17), i, 0, 'interior', '1/R', 1);
@@ -141,7 +141,7 @@ describe('edición de las horquillas de altura', () => {
     expect(desactivarHorquillasAltura(sin, i)).toEqual(sin);
   });
 
-  it('las ediciones de radios llevan la horquilla de altura, que es obligatoria si las hay y no vale si no', () => {
+  it('radius edits carry the height bracket, which is mandatory if there are any and not valid if not', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const con = escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17);
@@ -157,7 +157,7 @@ describe('edición de las horquillas de altura', () => {
     expect(codigoDe(() => escribirSaliente(con, i, 0, 'interior', 1, 1))).toBe('sin_error');
   });
 
-  it('añadir y quitar horquillas de radio afectan solo a la horquilla de altura indicada', () => {
+  it('adding and removing radius brackets affects only the indicated height bracket', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const con = escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17);
@@ -168,7 +168,7 @@ describe('edición de las horquillas de altura', () => {
     expect(codigoDe(() => quitarFilaSalientes(con, i, 0))).toBe('saliente_filas_minimas');
   });
 
-  it('los límites de altura siguen las reglas de la tabla de k_h: dentro del dominio, crecientes', () => {
+  it('height limits follow the rules of the k_h table: inside the domain, increasing', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const con = activarHorquillasAltura(c, i);
@@ -186,7 +186,7 @@ describe('edición de las horquillas de altura', () => {
     expect(codigoDe(() => quitarHorquillaAltura(con, i))).toBe('kh_limites_minimos');
   });
 
-  it('la validación señala los límites de altura que no valen, como la tabla de k_h', () => {
+  it('the validation flags the height limits that are not valid, like the k_h table', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const roto = structuredClone(activarHorquillasAltura(c, i));
@@ -202,30 +202,30 @@ describe('edición de las horquillas de altura', () => {
     expect(problemasColeccion(roto).filter((p) => p.donde.galibo === i)).toMatchObject([{ codigo: 'salientes_alturas_numero_de_tablas', detalle: '3/2' }]);
   });
 
-  it('los problemas de las tablas de radios dicen en qué horquilla de altura están', () => {
+  it('the problems of the radius tables say which height bracket they are in', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const roto = structuredClone(escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17));
     const s = roto.galibos[i]!.reglas.salientes as TablaSalientesPorAltura;
     s.tablas[1]!.filas[0]!.interior = '50/V';
-    s.tablas[0]!.limites[0] = 100; // no es mayor que R_min = 150
+    s.tablas[0]!.limites[0] = 100; // not greater than R_min = 150
     const problemas = problemasColeccion(roto).filter((p) => p.donde.galibo === i);
     expect(problemas).toContainEqual({ codigo: 'saliente_no_valido', donde: { galibo: i, banda: 1, saliente: { fila: 0, curva: 'interior' } } });
     expect(problemas).toContainEqual({ codigo: 'salientes_limite_fuera_de_rango', donde: { galibo: i, banda: 0, limiteRadio: 0 } });
   });
 
-  it('una fórmula con kh en una horquilla de altura hace aparecer la tabla de k_h, y al quitarla desaparece', () => {
+  it('a formula with kh in a height bracket makes the k_h table appear, and removing it makes it disappear', () => {
     const c = prueba();
     const i = indiceDe(c, 'G1');
     const con = escribirSaliente(escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17), i, 1, 'interior', '3.75/R+kh', 1);
     expect(con.galibos[i]!.reglas.kh).toBeDefined();
     const sin = escribirSaliente(con, i, 1, 'interior', '3.75/R', 1);
     expect(sin.galibos[i]!.reglas.kh).toBeUndefined();
-    // desactivar las horquillas, quedándose con la de arriba, que lleva kh, no quita la tabla; con la de abajo sí lo haría
+    // turning off the brackets, keeping the top one, which carries kh, does not remove the table; with the bottom one it would
     expect(desactivarHorquillasAltura(con, i).galibos[i]!.reglas.kh).toBeDefined();
   });
 
-  it('el pantógrafo admite horquillas de altura dentro de su rango, sin tabla de k_h', () => {
+  it('the pantograph accepts height brackets within its range, without a k_h table', () => {
     const c = prueba();
     const i = c.galibos.findIndex((g) => g.tipo === 'pantografo');
     if (i < 0) return;
@@ -236,14 +236,14 @@ describe('edición de las horquillas de altura', () => {
   });
 });
 
-describe('fichero con horquillas de altura', () => {
-  it('se guarda y se vuelve a leer igual, y la colección por defecto también', () => {
+describe('file with height brackets', () => {
+  it('it is saved and read again the same, and so is the default collection', () => {
     for (const c of [porDefecto(), escribirLimiteAltura(activarHorquillasAltura(prueba(), 0), 0, 0, 1.17)]) {
       expect(leerColeccionGalibos(serializarColeccionGalibos(c))).toEqual({ ok: true, coleccion: c });
     }
   });
 
-  it('rechaza las claves que no conoce y las formas que no son', () => {
+  it('rejects the keys it does not know and the shapes that are not valid', () => {
     const base = JSON.parse(readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8'));
     const i = base.galibos.findIndex((g: { nombre: string }) => g.nombre === 'BE1');
     const rara = structuredClone(base);
@@ -257,19 +257,19 @@ describe('fichero con horquillas de altura', () => {
     expect(leerColeccionGalibos(JSON.stringify(mala)).ok).toBe(false);
   });
 
-  it('sin horquillas de altura, la tabla de radios es la de siempre', () => {
+  it('without height brackets, the radius table is the usual one', () => {
     expect(tieneHorquillasAltura(salientesIniciales())).toBe(false);
     expect(tablaDeRadiosEn(salientesIniciales(), 3)).toEqual(salientesIniciales());
   });
 });
 
-// `escribirDato` se importa para que un cambio de s0 con k_h siga normalizando la tabla con salientes por altura.
-describe('s0 con kh y salientes por altura', () => {
-  it('quitar kh de s0 no quita la tabla si algún saliente por altura lo usa', () => {
+// `escribirDato` is imported so that a change of s0 with k_h keeps normalising the table with projections by height.
+describe('s0 with kh and projections by height', () => {
+  it('removing kh from s0 does not remove the table if some projection by height uses it', () => {
     const c = prueba();
     const i = indiceDe(c, 'GA');
     const por = escribirLimiteAltura(activarHorquillasAltura(c, i), i, 0, 1.17);
     const sinS0 = escribirDato(por, i, 's0', 0.4);
-    expect(sinS0.galibos[i]!.reglas.kh).toBeDefined(); // los salientes de GA llevan kh
+    expect(sinS0.galibos[i]!.reglas.kh).toBeDefined(); // the projections of GA carry kh
   });
 });

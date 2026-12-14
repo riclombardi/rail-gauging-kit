@@ -28,13 +28,13 @@ function coleccion(): ColeccionGalibos {
   return l.coleccion;
 }
 
-/** Los gálibos de ejemplo de los que aún no se conocen los datos básicos: están a 0 y se señalan. */
+/** The example gauges whose basic data are not known yet: they are at 0 and flagged. */
 const SIN_DATOS = ['G2', 'GB', 'GEA16', 'GEB16', 'GEC16', 'GHE16'];
 
-/** Los gálibos de ejemplo que tienen la tabla de salientes de la norma; en los demás (y en sus copias) está en su valor inicial y se señala. */
+/** The example gauges that have the projections table of the standard; in the others (and their copies) it is at its initial value and flagged. */
 const CON_SALIENTES = ['G1', 'GA'];
 
-/** Los problemas de la colección sin los datos que faltan en esos gálibos, para ver los demás. */
+/** The problems of the collection without the data that are missing in those gauges, to see the others. */
 const problemas = (c: ColeccionGalibos) =>
   problemasColeccion(c).filter((p) => {
     const nombre = c.galibos[p.donde.galibo ?? -1]?.nombre ?? '';
@@ -53,41 +53,41 @@ const codigoDe = (f: () => unknown) => {
 };
 const datosDe = (c: ColeccionGalibos, nombre: string): DatosBasicos => {
   const d = c.galibos[indiceDe(c, nombre)]!.reglas.datos;
-  if (esReferencia(d)) throw new Error('es una referencia');
+  if (esReferencia(d)) throw new Error('it is a reference');
   return d;
 };
 const khDe = (c: ColeccionGalibos, nombre: string) => c.galibos[indiceDe(c, nombre)]!.reglas.kh;
-/** La colección con los salientes de GA como los de G1, que no llevan kh: así solo el s0 de GA decide si tiene tabla de k_h. */
+/** The collection with the projections of GA like those of G1, which carry no kh: so only the s0 of GA decides whether it has a k_h table. */
 const salientesSinKh = (c: ColeccionGalibos): ColeccionGalibos => {
   const deG1 = c.galibos[indiceDe(c, 'G1')]!.reglas.salientes;
   return { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GA' ? { ...g, reglas: { ...g.reglas, salientes: deG1 } } : g)) };
 };
 
-describe('datos básicos: el catálogo', () => {
-  it('son trece, fijos, y sus identificadores son las claves del JSON', () => {
+describe('basic data: the catalogue', () => {
+  it('there are thirteen, fixed, and their identifiers are the keys of the JSON', () => {
     expect(CATALOGO_DATOS.map((d) => d.id)).toEqual([...IDS_DATOS]);
     expect(CATALOGO_DATOS).toHaveLength(13);
   });
 
-  it('L, D0, I0, hc0, Dmax, Imax, Ic, lnom, lmax, Rmin y Rvmin van en metros, η0,r en grados y s0 no tiene unidad', () => {
+  it('L, D0, I0, hc0, Dmax, Imax, Ic, lnom, lmax, Rmin and Rvmin are in metres, η0,r in degrees and s0 has no unit', () => {
     const unidad = Object.fromEntries(CATALOGO_DATOS.map((d) => [d.id, d.unidad]));
     expect(unidad.eta0r).toBe('deg');
     expect(unidad.s0).toBeNull();
     expect(Object.entries(unidad).filter(([, u]) => u === 'm')).toHaveLength(11);
   });
 
-  it('solo una fórmula con el término kh lleva kh: un número, o una fórmula sin él, no', () => {
+  it('only a formula with the term kh carries kh: a number, or a formula without it, does not', () => {
     expect(usaKh('0.4-0.1*kh')).toBe(true);
     expect(usaKh('0.5*kh')).toBe(true);
     expect(usaKh('0.4')).toBe(false);
     expect(usaKh(0.4)).toBe(false);
-    expect(usaKh('0.4-(')).toBe(false); // una fórmula que no se lee no lleva nada
+    expect(usaKh('0.4-(')).toBe(false); // a formula that cannot be read carries nothing
     expect(usaKh('2*3')).toBe(false);
   });
 });
 
-describe('reglas de la colección de ejemplo', () => {
-  it('G1 tiene sus datos (tabla 36) con s0 = 0,4 y sin tabla de k_h; GA, los suyos (tabla 39) con s0 en función de kh y su tabla de k_h (tabla 40)', () => {
+describe('rules of the example collection', () => {
+  it('G1 has its data (table 36) with s0 = 0,4 and without a k_h table; GA, its own (table 39) with s0 as a function of kh and its k_h table (table 40)', () => {
     const c = coleccion();
     expect(datosDe(c, 'G1')).toEqual({ L: 1.5, D0: 0.05, I0: 0.05, hc0: 0.5, s0: 0.4, eta0r: 1, Dmax: 0.2, Imax: 0.2, Ic: 0.18, lnom: 1.435, lmax: 1.465, Rmin: 150, Rvmin: 500 });
     expect(khDe(c, 'G1')).toBeUndefined();
@@ -95,13 +95,13 @@ describe('reglas de la colección de ejemplo', () => {
     expect(khDe(c, 'GA')).toEqual({ limites: [3.25, 3.88], valores: [0, '(hCR-3.25)/0.63', 1] });
   });
 
-  it('GC hace referencia a G1; los demás tienen datos propios, a 0 los que aún no se conocen', () => {
+  it('GC refers to G1; the others have own data, at 0 for those not yet known', () => {
     const c = coleccion();
     expect(c.galibos[indiceDe(c, 'GC')]!.reglas).toEqual({ datos: { mismos_datos_que: 'G1' }, salientes: salientesIniciales(), salientes_verticales: { mismos_salientes_verticales_que: 'G1' } });
     for (const nombre of SIN_DATOS) expect(datosDe(c, nombre), nombre).toEqual(datosNulos('partes_altas'));
   });
 
-  it('las fórmulas guardadas están en forma canónica, y solo faltan los datos de los gálibos que aún no los tienen', () => {
+  it('the stored formulas are in canonical form, and only the data of the gauges that do not have them yet are missing', () => {
     const c = coleccion();
     expect(compilarFormula('0,4-0,1*kh', ['kh'])).toMatchObject({ ok: true, canonica: '0.4-0.1*kh' });
     expect(compilarFormula('(hCR-3.25)/0.63', ['hCR'])).toMatchObject({ ok: true, canonica: '(hCR-3.25)/0.63' });
@@ -110,12 +110,12 @@ describe('reglas de la colección de ejemplo', () => {
     expect(pendientes).toHaveLength(SIN_DATOS.length * 13);
   });
 
-  it('serializar y volver a leer da la misma colección, con sus reglas', () => {
+  it('serializing and reading again gives the same collection, with its rules', () => {
     const c = coleccion();
     expect(leerColeccionGalibos(serializarColeccionGalibos(c))).toEqual({ ok: true, coleccion: c });
   });
 
-  it('todo gálibo tiene reglas: un gálibo nuevo empieza con datos propios a 0, y el fichero las exige', () => {
+  it('every gauge has rules: a new gauge starts with own data at 0, and the file requires them', () => {
     expect(galiboNuevo('X', 'partes_altas').reglas).toEqual({ datos: datosNulos('partes_altas'), salientes: salientesIniciales(), ...verticalesIniciales('partes_altas') });
     const sin = JSON.parse(TEXTO);
     delete sin.galibos[0].reglas;
@@ -124,14 +124,14 @@ describe('reglas de la colección de ejemplo', () => {
   });
 });
 
-describe('referencias: «referencia a» otro gálibo', () => {
-  it('se resuelven a los datos del gálibo al que se refieren, y unos datos propios se resuelven a sí mismos', () => {
+describe('references: «reference to» another gauge', () => {
+  it('they resolve to the data of the gauge they refer to, and own data resolve to themselves', () => {
     const c = coleccion();
     expect(resolverDatos(c, indiceDe(c, 'GC'))).toEqual({ ok: true, datos: datosDe(c, 'G1') });
     expect(resolverDatos(c, indiceDe(c, 'G1'))).toEqual({ ok: true, datos: datosDe(c, 'G1') });
   });
 
-  it('solo se puede hacer referencia a un gálibo con datos propios: un destino que no existe o que es otra referencia no se resuelve', () => {
+  it('a reference can only be made to a gauge with own data: a target that does not exist or is another reference does not resolve', () => {
     const c = coleccion();
     const rota = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'X' } } } : g)) };
     expect(resolverDatos(rota, indiceDe(rota, 'GC'))).toEqual({ ok: false, error: 'inexistente', galibo: 'X' });
@@ -142,7 +142,7 @@ describe('referencias: «referencia a» otro gálibo', () => {
     ]);
   });
 
-  it('una referencia a sí mismo, o un ciclo, no se resuelve: no hay datos propios a los que llegar', () => {
+  it('a reference to itself, or a cycle, does not resolve: there are no own data to reach', () => {
     const c = coleccion();
     const a = { ...c, galibos: c.galibos.map((g) => (g.nombre === 'GC' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'GC' } } } : g)) };
     expect(resolverDatos(a, indiceDe(a, 'GC')).ok).toBe(false);
@@ -151,22 +151,22 @@ describe('referencias: «referencia a» otro gálibo', () => {
     expect(resolverDatos(ciclo, indiceDe(ciclo, 'G1')).ok).toBe(false);
   });
 
-  it('un gálibo solo puede hacer referencia a los demás con datos propios, y a ninguno si otro se refiere a él', () => {
+  it('a gauge can only refer to the others with own data, and to none if another one refers to it', () => {
     const c = coleccion();
-    expect(galibosReferibles(c, indiceDe(c, 'G2'))).toEqual(['G1', 'GA', 'GB', 'GEA16', 'GEB16', 'GEC16', 'GHE16']); // sin él, sin GC (que es una referencia)
+    expect(galibosReferibles(c, indiceDe(c, 'G2'))).toEqual(['G1', 'GA', 'GB', 'GEA16', 'GEB16', 'GEC16', 'GHE16']); // without it, without GC (which is a reference)
     expect(galibosReferibles(c, indiceDe(c, 'GC'))).toEqual(['G1', 'G2', 'GA', 'GB', 'GEA16', 'GEB16', 'GEC16', 'GHE16']);
-    expect(galibosReferibles(c, indiceDe(c, 'G1'))).toEqual([]); // GC hace referencia a G1: una referencia de G1 sería una cadena
+    expect(galibosReferibles(c, indiceDe(c, 'G1'))).toEqual([]); // GC refers to G1: a reference of G1 would be a chain
   });
 
-  it('usarDatosDe rechaza al propio gálibo, uno que no existe, otra referencia y lo que haría una cadena', () => {
+  it('usarDatosDe rejects the gauge itself, one that does not exist, another reference and whatever would make a chain', () => {
     const c = coleccion();
     expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G2'), 'G2'))).toBe('referencia_no_valida');
     expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G2'), 'nadie'))).toBe('referencia_no_valida');
-    expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G2'), 'GC'))).toBe('referencia_no_valida'); // GC es una referencia
-    expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G1'), 'G2'))).toBe('referencia_no_valida'); // GC remite a G1
+    expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G2'), 'GC'))).toBe('referencia_no_valida'); // GC is a reference
+    expect(codigoDe(() => usarDatosDe(c, indiceDe(c, 'G1'), 'G2'))).toBe('referencia_no_valida'); // GC points to G1
   });
 
-  it('usarDatosDe cambia el gálibo a una referencia, y los datos que tenía se pierden', () => {
+  it('usarDatosDe turns the gauge into a reference, and the data it had are lost', () => {
     const c = coleccion();
     const nuevo = usarDatosDe(c, indiceDe(c, 'GB'), 'G1');
     expect(nuevo.galibos[indiceDe(nuevo, 'GB')]!.reglas.datos).toEqual({ mismos_datos_que: 'G1' });
@@ -174,7 +174,7 @@ describe('referencias: «referencia a» otro gálibo', () => {
     expect(problemas(nuevo)).toEqual([]);
   });
 
-  it('usarDatosPropios desde una referencia empieza con una copia de los datos a los que remitía; si ya eran propios, no cambia nada', () => {
+  it('usarDatosPropios from a reference starts with a copy of the data it pointed to; if they were already own, nothing changes', () => {
     const c = coleccion();
     const copia = usarDatosPropios(c, indiceDe(c, 'GC'));
     expect(datosDe(copia, 'GC')).toEqual(datosDe(c, 'G1'));
@@ -182,7 +182,7 @@ describe('referencias: «referencia a» otro gálibo', () => {
     expect(usarDatosPropios(c, indiceDe(c, 'G1'))).toBe(c);
   });
 
-  it('renombrar un gálibo actualiza las referencias a él, y duplicar una referencia la copia', () => {
+  it('renaming a gauge updates the references to it, and duplicating a reference copies it', () => {
     const c = coleccion();
     const renombrado = renombrarGalibo(c, indiceDe(c, 'G1'), 'G1 nuevo');
     expect(renombrado.galibos[indiceDe(renombrado, 'GC')]!.reglas.datos).toEqual({ mismos_datos_que: 'G1 nuevo' });
@@ -192,24 +192,24 @@ describe('referencias: «referencia a» otro gálibo', () => {
     expect(problemas(duplicado)).toEqual([]);
   });
 
-  it('quitar el gálibo al que se refiere otro deja la referencia señalada como problema', () => {
+  it('removing the gauge another one refers to leaves the reference flagged as a problem', () => {
     const c = coleccion();
     const sinG1 = quitarGalibo(c, indiceDe(c, 'G1'));
     expect(problemas(sinG1)).toEqual([{ codigo: 'referencia_inexistente', donde: { galibo: indiceDe(sinG1, 'GC') }, detalle: 'G1' }]);
   });
 });
 
-describe('k_h y s0', () => {
+describe('k_h and s0', () => {
   const c = coleccion();
   const kh = khDe(c, 'GA')!;
 
-  it('la tabla 40: 1 por encima de 3,88, (h − 3,25)/0,63 entre 3,25 y 3,88 y 0 por debajo', () => {
+  it('table 40: 1 above 3,88, (h − 3,25)/0,63 between 3,25 and 3,88 and 0 below', () => {
     expect(valorKh(kh, 4)).toBe(1);
     expect(valorKh(kh, 3.5)).toBeCloseTo(0.25 / 0.63, 12);
     expect(valorKh(kh, 3)).toBe(0);
   });
 
-  it('cada límite pertenece a la horquilla de arriba', () => {
+  it('each limit belongs to the upper bracket', () => {
     expect(horquillaDe(kh.limites, 3.88)).toBe(2);
     expect(valorKh(kh, 3.88)).toBe(1);
     expect(horquillaDe(kh.limites, 3.25)).toBe(1);
@@ -218,20 +218,20 @@ describe('k_h y s0', () => {
     expect(horquillaDe(kh.limites, 3.8799)).toBe(1);
   });
 
-  it('s0 de GA es 0,4 − 0,1·k_h: 0,3 por encima de 3,88, 0,4 por debajo de 3,25 y entre medias, lo que da k_h', () => {
+  it('s0 of GA is 0,4 − 0,1·k_h: 0,3 above 3,88, 0,4 below 3,25 and in between, what k_h gives', () => {
     const datos = datosDe(c, 'GA');
     expect(valorS0(datos, kh, 4)).toBeCloseTo(0.3, 12);
     expect(valorS0(datos, kh, 3)).toBeCloseTo(0.4, 12);
     expect(valorS0(datos, kh, 3.5)).toBeCloseTo(0.4 - (0.1 * 0.25) / 0.63, 12);
   });
 
-  it('s0 numérico no depende de la altura ni de la tabla, y una fórmula sin tabla da NaN', () => {
+  it('a numeric s0 depends neither on the height nor on the table, and a formula without a table gives NaN', () => {
     expect(valorS0(datosDe(c, 'G1'), undefined, 3.5)).toBe(0.4);
     expect(valorS0(datosDe(c, 'G1'), kh, 4)).toBe(0.4);
     expect(valorS0(datosDe(c, 'GA'), undefined, 4)).toBeNaN();
   });
 
-  it('con un solo límite los dos valores se reparten el eje', () => {
+  it('with a single limit the two values share the axis', () => {
     expect(valorKh({ limites: [2], valores: ['0.5', 1] }, 1.9)).toBe(0.5);
     expect(valorKh({ limites: [2], valores: ['0.5', 1] }, 2)).toBe(1);
   });
@@ -245,18 +245,18 @@ describe('fichero: reglas', () => {
   };
   const indice = (j: any, nombre: string) => j.galibos.findIndex((g: any) => g.nombre === nombre);
 
-  it('exige todos los datos básicos propios, con s0 número o fórmula, y rechaza claves desconocidas', () => {
+  it('requires all the own basic data, with s0 number or formula, and rejects unknown keys', () => {
     expect(leerColeccionGalibos(cambiado((j) => delete j.galibos[0].reglas.datos.Rmin))).toEqual({
       ok: false,
       errores: [{ codigo: 'forma_no_valida', ruta: '$.galibos[0].reglas.datos.Rmin', esperado: 'número' }],
     });
-    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].reglas.datos.L = '1,5')))).toMatchObject({ ok: false }); // solo s0 admite una fórmula
+    expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].reglas.datos.L = '1,5')))).toMatchObject({ ok: false }); // only s0 accepts a formula
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].reglas.datos.s0 = '0.5*kh')))).toMatchObject({ ok: true });
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].reglas.datos.otro = 1)))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].reglas.datos.otro' }] });
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[0].reglas.calculado = 1)))).toEqual({ ok: false, errores: [{ codigo: 'clave_desconocida', ruta: '$.galibos[0].reglas.calculado' }] });
   });
 
-  it('una referencia solo lleva el nombre del gálibo, como texto', () => {
+  it('a reference only carries the name of the gauge, as text', () => {
     const iGC = indice(JSON.parse(TEXTO), 'GC');
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[iGC].reglas.datos.L = 1)))).toEqual({
       ok: false,
@@ -265,7 +265,7 @@ describe('fichero: reglas', () => {
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[iGC].reglas.datos.mismos_datos_que = 3)))).toMatchObject({ ok: false });
   });
 
-  it('la tabla de k_h lleva límites y valores, números o fórmulas', () => {
+  it('the k_h table carries limits and values, numbers or formulas', () => {
     const iGA = indice(JSON.parse(TEXTO), 'GA');
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[iGA].reglas.kh.limites = ['3,25', 3.88])))).toMatchObject({ ok: false });
     expect(leerColeccionGalibos(cambiado((j) => (j.galibos[iGA].reglas.kh.valores[0] = true)))).toMatchObject({ ok: false });
@@ -273,8 +273,8 @@ describe('fichero: reglas', () => {
   });
 });
 
-describe('ediciones de los datos básicos', () => {
-  it('escribirDato cambia solo ese dato, acepta números positivos y rechaza lo demás', () => {
+describe('edits of the basic data', () => {
+  it('escribirDato changes only that datum, accepts positive numbers and rejects the rest', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
     expect(datosDe(escribirDato(c, i, 'Rmin', 120), 'G1')).toEqual({ ...datosDe(c, 'G1'), Rmin: 120 });
@@ -285,7 +285,7 @@ describe('ediciones de los datos básicos', () => {
     expect(codigoDe(() => escribirDato(c, i, 'zz' as never, 1))).toBe('dato_desconocido');
   });
 
-  it('solo s0 admite una fórmula (en kh): los demás datos son numéricos', () => {
+  it('only s0 accepts a formula (in kh): the other data are numeric', () => {
     const c = coleccion();
     const i = indiceDe(c, 'G1');
     for (const { id } of CATALOGO_DATOS.filter((d) => d.id !== 's0')) {
@@ -294,7 +294,7 @@ describe('ediciones de los datos básicos', () => {
     expect(datosDe(escribirDato(c, i, 's0', '0,5 - 0,2*kh'), 'G1').s0).toBe('0.5-0.2*kh');
   });
 
-  it('s0 rechaza una variable que no es kh y una fórmula que no se lee, y vuelve a ser un número si se escribe uno', () => {
+  it('s0 rejects a variable that is not kh and a formula that cannot be read, and becomes a number again if one is written', () => {
     const c = coleccion();
     const i = indiceDe(c, 'GA');
     expect(codigoDe(() => escribirDato(c, i, 's0', '0,5-0,2*hCR'))).toBe('formula_no_valida');
@@ -302,62 +302,62 @@ describe('ediciones de los datos básicos', () => {
     expect(datosDe(escribirDato(c, i, 's0', 0.45), 'GA').s0).toBe(0.45);
   });
 
-  it('no se escriben datos de un gálibo que hace referencia a otro', () => {
+  it('the data of a gauge that refers to another are not written', () => {
     const c = coleccion();
     expect(codigoDe(() => escribirDato(c, indiceDe(c, 'GC'), 'L', 2))).toBe('datos_no_propios');
   });
 });
 
-describe('la tabla de k_h existe si y solo si s0 lleva kh', () => {
-  it('escribir una fórmula con kh en s0 crea la tabla, con un límite en el extremo de abajo que se señala hasta cambiarlo', () => {
+describe('the k_h table exists if and only if s0 carries kh', () => {
+  it('writing a formula with kh in s0 creates the table, with a limit at the bottom end that is flagged until changed', () => {
     const c = coleccion();
     const nuevo = escribirDato(c, indiceDe(c, 'G1'), 's0', '0.4-0.1*kh');
     expect(khDe(nuevo, 'G1')).toEqual({ limites: [0.4], valores: [0, 0] });
     expect(problemas(nuevo).filter((p) => p.donde.galibo === indiceDe(nuevo, 'G1')).map((p) => p.codigo)).toEqual(['kh_limite_fuera_de_rango']);
   });
 
-  it('también la crea para los gálibos que hacen referencia a ese: GC, que remite a G1, tiene tabla si el s0 de G1 lleva kh', () => {
+  it('it also creates it for the gauges that refer to that one: GC, which points to G1, has a table if the s0 of G1 carries kh', () => {
     const c = coleccion();
     expect(khDe(c, 'GC')).toBeUndefined();
     const nuevo = escribirDato(c, indiceDe(c, 'G1'), 's0', '0.4-0.1*kh');
     expect(khDe(nuevo, 'GC')).toEqual({ limites: [0.4], valores: [0, 0] });
   });
 
-  it('escribir un número, o una fórmula sin kh, en s0 quita la tabla (si los salientes tampoco llevan kh)', () => {
+  it('writing a number, or a formula without kh, in s0 removes the table (if the projections do not carry kh either)', () => {
     const c = salientesSinKh(coleccion());
     const i = indiceDe(c, 'GA');
     expect(khDe(escribirDato(c, i, 's0', 0.4), 'GA')).toBeUndefined();
     expect(khDe(escribirDato(c, i, 's0', '0.4+0.1*2'), 'GA')).toBeUndefined();
-    expect(khDe(escribirDato(c, i, 's0', '0.5-0.1*kh'), 'GA')).toEqual(khDe(c, 'GA')); // y si sigue llevando kh, la tabla sigue como estaba
+    expect(khDe(escribirDato(c, i, 's0', '0.5-0.1*kh'), 'GA')).toEqual(khDe(c, 'GA')); // and if it still carries kh, the table stays as it was
   });
 
-  it('un gálibo que pasa a hacer referencia a GA tiene tabla (la suya), y si vuelve a datos propios con un s0 sin kh, la pierde', () => {
+  it('a gauge that starts referring to GA has a table (its own), and if it goes back to own data with an s0 without kh, it loses it', () => {
     const c = coleccion();
     const ref = usarDatosDe(c, indiceDe(c, 'GB'), 'GA');
     expect(khDe(ref, 'GB')).toEqual({ limites: [0.4], valores: [0, 0] });
-    expect(khDe(ref, 'GA')).toEqual(khDe(c, 'GA')); // la tabla de GA no se toca: cada gálibo tiene la suya
+    expect(khDe(ref, 'GA')).toEqual(khDe(c, 'GA')); // the table of GA is not touched: each gauge has its own
     const aG1 = usarDatosDe(ref, indiceDe(ref, 'GB'), 'G1');
     expect(khDe(aG1, 'GB')).toBeUndefined();
-    const propios = usarDatosPropios(ref, indiceDe(ref, 'GB')); // copia el s0 de GA, que lleva kh
+    const propios = usarDatosPropios(ref, indiceDe(ref, 'GB')); // copies the s0 of GA, which carries kh
     expect(khDe(propios, 'GB')).toEqual({ limites: [0.4], valores: [0, 0] });
   });
 
-  it('el pantógrafo no tiene tabla de k_h, así que su s0 no puede llevar kh', () => {
+  it('the pantograph has no k_h table, so its s0 cannot carry kh', () => {
     const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'pantografo');
     expect(codigoDe(() => escribirDato(c, 0, 's0', '0.4-0.1*kh'))).toBe('kh_no_aplicable');
     expect(datosDe(escribirDato(c, 0, 's0', 0.4), 'X').s0).toBe(0.4);
   });
 
-  it('las partes bajas sí tienen tabla de k_h: aparece al escribir kh en s0, con su primer límite en el extremo de abajo (0)', () => {
+  it('the lower parts do have a k_h table: it appears when writing kh in s0, with its first limit at the bottom end (0)', () => {
     const c = anadirGalibo({ ...coleccion(), galibos: [] }, 'X', 'partes_bajas');
     expect(c.galibos[0]!.reglas.kh).toBeUndefined();
     const con = escribirDato(c, 0, 's0', '0.4-0.1*kh');
     expect(con.galibos[0]!.reglas.kh).toEqual({ limites: [0], valores: [0, 0] });
-    expect(problemas(con).map((p) => p.codigo)).toContain('kh_limite_fuera_de_rango'); // el límite en 0 se señala hasta que se escribe
+    expect(problemas(con).map((p) => p.codigo)).toContain('kh_limite_fuera_de_rango'); // the limit at 0 is flagged until it is written
     expect(escribirDato(con, 0, 's0', 0.4).galibos[0]!.reglas.kh).toBeUndefined();
   });
 
-  it('la validación señala una tabla que falta o que sobra, que no pueden darse editando pero sí en un fichero', () => {
+  it('the validation flags a table that is missing or superfluous, which cannot happen by editing but can in a file', () => {
     const c = salientesSinKh(coleccion());
     const iGA = indiceDe(c, 'GA');
     const sinTabla = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...g, reglas: { datos: g.reglas.datos, salientes: g.reglas.salientes } } : g)) };
@@ -368,11 +368,11 @@ describe('la tabla de k_h existe si y solo si s0 lleva kh', () => {
   });
 });
 
-describe('ediciones de la tabla de k_h', () => {
+describe('edits of the k_h table', () => {
   const c = coleccion();
   const i = indiceDe(c, 'GA');
 
-  it('un límite de la tabla tiene que quedar entre el anterior y el siguiente', () => {
+  it('a limit of the table must stay between the previous and the next one', () => {
     expect(escribirLimiteKh(c, i, 0, 3.3).galibos[i]!.reglas.kh!.limites).toEqual([3.3, 3.88]);
     expect(codigoDe(() => escribirLimiteKh(c, i, 0, 3.88))).toBe('kh_limite_fuera_de_orden');
     expect(codigoDe(() => escribirLimiteKh(c, i, 1, 3.25))).toBe('kh_limite_fuera_de_orden');
@@ -380,13 +380,13 @@ describe('ediciones de la tabla de k_h', () => {
     expect(codigoDe(() => escribirLimiteKh(c, i, 0, Number.NaN))).toBe('valor_no_valido');
   });
 
-  it('sin tabla no hay límites ni valores que escribir', () => {
+  it('without a table there are no limits or values to write', () => {
     const j = indiceDe(c, 'G1');
     expect(codigoDe(() => escribirLimiteKh(c, j, 0, 3))).toBe('sin_kh');
     expect(codigoDe(() => escribirValorKh(c, j, 0, 1))).toBe('sin_kh');
   });
 
-  it('el valor de una horquilla es un número o una fórmula en hCR, en forma canónica', () => {
+  it('the value of a bracket is a number or a formula in hCR, in canonical form', () => {
     expect(escribirValorKh(c, i, 1, '(hCR - 3,25) / 0,7').galibos[i]!.reglas.kh!.valores[1]).toBe('(hCR-3.25)/0.7');
     expect(escribirValorKh(c, i, 0, 0.1).galibos[i]!.reglas.kh!.valores[0]).toBe(0.1);
     expect(codigoDe(() => escribirValorKh(c, i, 1, 'kh*2'))).toBe('formula_no_valida');
@@ -394,7 +394,7 @@ describe('ediciones de la tabla de k_h', () => {
     expect(codigoDe(() => escribirValorKh(c, i, 0, Number.POSITIVE_INFINITY))).toBe('valor_no_valido');
   });
 
-  it('añadir una horquilla copia la de arriba (y se señala hasta cambiar su límite); quitar borra la de arriba y deja al menos dos', () => {
+  it('adding a bracket copies the top one (and is flagged until its limit is changed); removing deletes the top one and leaves at least two', () => {
     const mas = anadirHorquillaKh(c, i);
     expect(mas.galibos[i]!.reglas.kh).toEqual({ limites: [3.25, 3.88, 3.88], valores: [0, '(hCR-3.25)/0.63', 1, 1] });
     expect(problemas(mas).map((p) => p.codigo)).toEqual(['kh_limite_no_creciente']);
@@ -406,8 +406,8 @@ describe('ediciones de la tabla de k_h', () => {
   });
 });
 
-describe('problemas de las reglas', () => {
-  it('los datos básicos propios tienen que ser números positivos, y los de una referencia se revisan en el gálibo del que vienen', () => {
+describe('problems of the rules', () => {
+  it('own basic data must be positive numbers, and those of a reference are checked in the gauge they come from', () => {
     const c = coleccion();
     const nuevo = anadirGalibo(c, 'nuevo', 'partes_altas');
     const i = nuevo.galibos.length - 1;
@@ -418,7 +418,7 @@ describe('problemas de las reglas', () => {
     expect(problemas(gc).map((p) => [p.codigo, p.donde.galibo, p.donde.dato])).toEqual([['dato_no_positivo', indiceDe(gc, 'G1'), 'Ic']]);
   });
 
-  it('señala una fórmula que no se lee, un límite que no crece y un valor de horquilla que no vale', () => {
+  it('flags a formula that cannot be read, a limit that does not increase and a bracket value that is not valid', () => {
     const c = salientesSinKh(coleccion());
     const i = indiceDe(c, 'GA');
     const mal = {
@@ -429,14 +429,14 @@ describe('problemas de las reglas', () => {
     };
     expect(problemas(mal).map((p) => [p.codigo, p.donde.dato ?? p.donde.limite ?? p.donde.horquilla])).toEqual([
       ['formula_no_valida', 's0'],
-      ['kh_sin_uso', undefined], // una fórmula que no se lee no lleva kh, así que la tabla sobra
+      ['kh_sin_uso', undefined], // a formula that cannot be read does not carry kh, so the table is superfluous
       ['kh_limite_no_creciente', 1],
       ['kh_valor_no_valido', 1],
       ['kh_valor_no_valido', 2],
     ]);
   });
 
-  it('la tabla de k_h necesita un valor más que límites, y al menos un límite', () => {
+  it('the k_h table needs one more value than limits, and at least one limit', () => {
     const c = coleccion();
     const i = indiceDe(c, 'GA');
     const con = (kh: { limites: number[]; valores: (number | string)[] }) => ({ ...c, galibos: c.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, kh } } : g)) });
@@ -444,7 +444,7 @@ describe('problemas de las reglas', () => {
     expect(problemas(con({ limites: [3.25], valores: [0, 1, 1] })).map((p) => [p.codigo, p.detalle])).toEqual([['kh_numero_de_valores', '3/2']]);
   });
 
-  it('los problemas de una celda se señalan en ella, y los demás van en la lista', () => {
+  it('the problems of a cell are flagged on it, and the others go in the list', () => {
     for (const codigo of ['dato_no_positivo', 'dato_no_valido', 'formula_no_valida', 's0_sin_kh', 'kh_limite_no_creciente', 'kh_limite_no_valido', 'kh_limite_fuera_de_rango', 'kh_valor_no_valido'] as const) {
       expect(PROBLEMAS_EN_REGLAS.has(codigo), codigo).toBe(true);
     }
@@ -454,29 +454,29 @@ describe('problemas de las reglas', () => {
   });
 });
 
-describe('dominio de la tabla de k_h', () => {
+describe('domain of the k_h table', () => {
   const c = coleccion();
   const iGA = indiceDe(c, 'GA');
 
-  it('va de 0,4 m a la cota del PT, y es distinto para cada gálibo', () => {
+  it('it goes from 0,4 m to the PT height, and is different for each gauge', () => {
     expect(dominioKh(c.galibos[iGA]!)).toEqual({ min: 0.4, max: 4.35 });
     expect(dominioKh(c.galibos[indiceDe(c, 'GC')]!)).toEqual({ min: 0.4, max: 4.7 });
     expect(dominioKh(c.galibos[indiceDe(c, 'G1')]!)).toEqual({ min: 0.4, max: 4.31 });
   });
 
-  it('el extremo de arriba sigue a la cota del PT cuando cambian los puntos del gálibo', () => {
+  it('the top end follows the PT height when the points of the gauge change', () => {
     const subido = escribirCoordenada(c, iGA, 6, 'h', 4.5);
     expect(dominioKh(subido.galibos[iGA]!)).toEqual({ min: 0.4, max: 4.5 });
   });
 
-  it('el dominio es de 0,4 m al PT en las partes altas y de 0 a 0,4 m en las bajas; el pantógrafo no tiene, ni las partes altas sin puntos válidos', () => {
+  it('the domain is from 0,4 m to the PT in the upper parts and from 0 to 0,4 m in the lower ones; the pantograph has none, nor do upper parts without valid points', () => {
     const ga = c.galibos[iGA]!;
     expect(dominioKh({ ...ga, tipo: 'partes_bajas' })).toEqual({ min: 0, max: 0.4 });
     expect(dominioKh({ ...ga, tipo: 'pantografo' })).toBeNull();
     expect(dominioKh({ ...ga, puntos: [] })).toBeNull();
   });
 
-  it('los límites de la tabla tienen que caer dentro del dominio, sin llegar a sus extremos', () => {
+  it('the limits of the table must fall inside the domain, without reaching its ends', () => {
     expect(escribirLimiteKh(c, iGA, 0, 3.3).galibos[iGA]!.reglas.kh!.limites[0]).toBe(3.3);
     expect(escribirLimiteKh(c, iGA, 0, 0.41).galibos[iGA]!.reglas.kh!.limites[0]).toBe(0.41);
     expect(codigoDe(() => escribirLimiteKh(c, iGA, 0, 0.4))).toBe('kh_limite_fuera_de_rango');
@@ -486,16 +486,16 @@ describe('dominio de la tabla de k_h', () => {
     expect(escribirLimiteKh(c, iGA, 1, 4.34).galibos[iGA]!.reglas.kh!.limites[1]).toBe(4.34);
   });
 
-  it('la validación señala un límite fuera del dominio, también si los puntos cambian después, y la colección de ejemplo no tiene ninguno', () => {
+  it('the validation flags a limit outside the domain, also if the points change afterwards, and the example collection has none', () => {
     expect(problemas(c)).toEqual([]);
     const ga = c.galibos[iGA]!;
-    const bajado = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...ga, puntos: ga.puntos.map((p) => ({ ...p, h: Math.min(p.h, 3.5) })) } : g)) }; // la cota del PT baja a 3,5 y el límite 3,88 queda fuera
+    const bajado = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...ga, puntos: ga.puntos.map((p) => ({ ...p, h: Math.min(p.h, 3.5) })) } : g)) }; // the PT height goes down to 3,5 and the limit 3,88 falls outside
     expect(problemas(bajado).filter((p) => p.codigo === 'kh_limite_fuera_de_rango').map((p) => p.donde.limite)).toEqual([1]);
     const mal = { ...c, galibos: c.galibos.map((g, k) => (k === iGA ? { ...g, reglas: { ...g.reglas, kh: { limites: [0.4, 5], valores: [0, 1, 2] } } } : g)) };
     expect(problemas(mal).map((p) => [p.codigo, p.donde.limite])).toEqual([['kh_limite_fuera_de_rango', 0], ['kh_limite_fuera_de_rango', 1]]);
   });
 
-  it('el pantógrafo no tiene tabla de k_h: una tabla en ese tipo se señala', () => {
+  it('the pantograph has no k_h table: a table in that type is flagged', () => {
     const bajas = anadirGalibo(c, 'bajo', 'pantografo');
     const i = bajas.galibos.length - 1;
     const conKh = { ...bajas, galibos: bajas.galibos.map((g, k) => (k === i ? { ...g, reglas: { ...g.reglas, datos: datosDe(c, 'G1'), kh: { limites: [5], valores: [0, 1] } } } : g)) };
@@ -504,28 +504,28 @@ describe('dominio de la tabla de k_h', () => {
   });
 });
 
-describe('gálibos con el mismo nombre en tipos distintos', () => {
-  /** Un G1 de partes bajas, con otro G1 de partes altas ya en la colección. */
+describe('gauges with the same name in different types', () => {
+  /** A lower-parts G1, with another upper-parts G1 already in the collection. */
   function conG1Bajo(): ColeccionGalibos {
     const c = anadirGalibo(coleccion(), 'G1', 'partes_bajas');
     return { ...c, galibos: c.galibos.map((g) => (g.tipo === 'partes_bajas' ? { ...g, reglas: { ...g.reglas, datos: { ...datosNulos('partes_bajas'), Rmin: 100 } } } : g)) };
   }
 
-  it('las referencias son entre gálibos del mismo tipo: un nombre remite al del tipo del gálibo que lo usa', () => {
+  it('references are between gauges of the same type: a name points to the one of the type of the gauge that uses it', () => {
     const c = conG1Bajo();
     const iBajo = c.galibos.findIndex((g) => g.tipo === 'partes_bajas');
     const otro = anadirGalibo(c, 'otro bajo', 'partes_bajas');
     const iOtro = otro.galibos.length - 1;
     const ref = usarDatosDe(otro, iOtro, 'G1');
-    expect(resolverDatos(ref, iOtro)).toEqual({ ok: true, datos: { ...datosNulos('partes_bajas'), Rmin: 100 } }); // el G1 de las partes bajas, no el de las altas
+    expect(resolverDatos(ref, iOtro)).toEqual({ ok: true, datos: { ...datosNulos('partes_bajas'), Rmin: 100 } }); // the G1 of the lower parts, not that of the upper ones
     expect(galibosReferibles(otro, iOtro)).toEqual(['G1']);
     expect(galibosReferibles(otro, indiceDe(otro, 'GC'))).not.toContain('otro bajo');
     expect(galibosReferibles(c, iBajo)).toEqual([]);
   });
 
-  it('un gálibo de partes altas no puede hacer referencia a uno de partes bajas, y renombrar solo actualiza las referencias de su tipo', () => {
+  it('an upper-parts gauge cannot refer to a lower-parts one, and renaming only updates the references of its type', () => {
     const c = conG1Bajo();
-    const iAlto = indiceDe(c, 'GC'); // referencia al G1 alto
+    const iAlto = indiceDe(c, 'GC'); // reference to the upper G1
     const iBajo = c.galibos.findIndex((g) => g.tipo === 'partes_bajas');
     expect(codigoDe(() => usarDatosDe(c, iAlto, 'otro'))).toBe('referencia_no_valida');
     const renombrado = renombrarGalibo(c, iBajo, 'G1 bajo');
@@ -535,17 +535,17 @@ describe('gálibos con el mismo nombre en tipos distintos', () => {
   });
 });
 
-describe('Ic es opcional solo en las partes bajas', () => {
+describe('Ic is optional only in the lower parts', () => {
   const nuevo = (tipo: 'partes_altas' | 'partes_bajas' | 'pantografo') => anadirGalibo({ ...coleccion(), galibos: [] }, 'X', tipo);
 
-  it('solo Ic, y solo en las partes bajas, puede faltar', () => {
+  it('only Ic, and only in the lower parts, can be missing', () => {
     expect(esDatoOpcional('partes_bajas', 'Ic')).toBe(true);
     expect(esDatoOpcional('partes_altas', 'Ic')).toBe(false);
     expect(esDatoOpcional('pantografo', 'Ic')).toBe(false);
     for (const id of CATALOGO_DATOS.map((d) => d.id).filter((id) => id !== 'Ic')) expect(esDatoOpcional('partes_bajas', id), id).toBe(false);
   });
 
-  it('un gálibo nuevo de partes bajas empieza sin Ic y eso no se señala; en los demás tipos empieza a 0 y se señala', () => {
+  it('a new lower-parts gauge starts without Ic and that is not flagged; in the other types it starts at 0 and is flagged', () => {
     expect('Ic' in datosNulos('partes_bajas')).toBe(false);
     expect(problemas(nuevo('partes_bajas')).filter((p) => p.donde.dato === 'Ic')).toEqual([]);
     for (const tipo of ['partes_altas', 'pantografo'] as const) {
@@ -554,7 +554,7 @@ describe('Ic es opcional solo en las partes bajas', () => {
     }
   });
 
-  it('se escribe como cualquier dato (positivo); en las partes bajas se quita con null, y en los demás tipos y para los otros datos no', () => {
+  it('it is written like any datum (positive); in the lower parts it is removed with null, and in the other types and for the other data it is not', () => {
     const bajas = nuevo('partes_bajas');
     const con = escribirDato(bajas, 0, 'Ic', 0.175);
     expect(datosDe(con, 'X').Ic).toBe(0.175);
@@ -564,7 +564,7 @@ describe('Ic es opcional solo en las partes bajas', () => {
     expect(codigoDe(() => escribirDato(nuevo('partes_altas'), 0, 'Ic', null))).toBe('dato_obligatorio');
   });
 
-  it('el fichero de partes bajas se lee con o sin Ic, y se vuelve a guardar igual; en las partes altas hace falta', () => {
+  it('the lower-parts file is read with or without Ic, and saved again the same; in the upper parts it is required', () => {
     const bajas = nuevo('partes_bajas');
     for (const c of [bajas, escribirDato(bajas, 0, 'Ic', 0.175)]) expect(leerColeccionGalibos(serializarColeccionGalibos(c))).toEqual({ ok: true, coleccion: c });
     const altas = JSON.parse(TEXTO);

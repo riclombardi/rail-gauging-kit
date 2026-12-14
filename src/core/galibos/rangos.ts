@@ -1,6 +1,6 @@
-// Rangos de las coordenadas de un gálibo (SPEC.md, sección 6). Son fijos y dependen del tipo: las alturas de los
-// gálibos de partes altas van de 0,1 a 5 m (BE1 baja hasta 0,1 m y se solapa con los de partes bajas), las de partes bajas de 0 a 0,4 m, y las del pantógrafo son mayores que
-// 4 m y menores que 6,5 m; las anchuras de todos van de 0 a 2 m. Los extremos de los rangos cerrados valen.
+// Ranges of the coordinates of a gauge (SPEC.md, section 6). They are fixed and depend on the type: the heights of the upper-parts gauges go from 0,1
+// to 5 m (BE1 goes down to 0,1 m and overlaps with the lower-parts ones), those of the lower parts from 0 to 0,4 m, and those of the pantograph are
+// greater than 4 m and smaller than 6,5 m; the widths of all go from 0 to 2 m. The ends of closed ranges are valid.
 import type { Coordenada, TipoGalibo } from './modelo';
 
 export interface Rango {
@@ -12,25 +12,25 @@ export interface Rango {
 
 const cerrado = (min: number, max: number): Rango => ({ min, max, minIncluido: true, maxIncluido: true });
 
-/** La altura que separa las partes bajas (por debajo) de las altas (por encima), en metros. */
+/** The height that separates the lower parts (below) from the upper ones (above), in metres. */
 export const ALTURA_DE_SEPARACION = 0.4;
 
-/** La anchura `b` de cualquier gálibo, en metros. */
+/** The width `b` of any gauge, in metres. */
 export const RANGO_B: Rango = cerrado(0, 2);
 
-/** La altura `h` de cada tipo de gálibo, en metros. */
+/** The height `h` of each type of gauge, in metres. */
 export const RANGOS_H: Readonly<Record<TipoGalibo, Rango>> = {
   partes_altas: cerrado(0.1, 5),
   partes_bajas: cerrado(0, ALTURA_DE_SEPARACION),
   pantografo: { min: 4, max: 6.5, minIncluido: false, maxIncluido: false },
 };
 
-/** El rango de una coordenada de un gálibo del tipo dado. */
+/** The range of a coordinate of a gauge of the given type. */
 export function rangoDe(tipo: TipoGalibo, coordenada: Coordenada): Rango {
   return coordenada === 'b' ? RANGO_B : RANGOS_H[tipo];
 }
 
-/** ¿Está el valor dentro del rango? Un valor que no es un número no está en ninguno. */
+/** Is the value inside the range? A value that is not a number is in none. */
 export function enRango(valor: number, rango: Rango): boolean {
   if (!Number.isFinite(valor)) return false;
   const porEncima = rango.minIncluido ? valor >= rango.min : valor > rango.min;

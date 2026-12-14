@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CATALOGO_PARAMETROS_VIA } from '../src/core/parametrosVia/catalogo';
 import { IDIOMAS, TRADUCCIONES, type ArbolTextos } from '../src/web/i18n/i18n';
 
-/** Todas las claves de un árbol de textos, con su texto. */
+/** All the keys of a text tree, with their text. */
 function hojas(arbol: ArbolTextos, prefijo = ''): Map<string, string> {
   const resultado = new Map<string, string>();
   for (const [clave, valor] of Object.entries(arbol)) {
@@ -18,20 +18,20 @@ const datosEntreLlaves = (texto: string) => [...texto.matchAll(/\{(\w+)\}/g)].ma
 const PARTIDA = hojas(TRADUCCIONES.es);
 
 describe('traducciones', () => {
-  it.each(IDIOMAS)('%s tiene exactamente las mismas claves que el español', (idioma) => {
+  it.each(IDIOMAS)('%s has exactly the same keys as Spanish', (idioma) => {
     expect([...hojas(TRADUCCIONES[idioma]).keys()].sort()).toEqual([...PARTIDA.keys()].sort());
   });
 
-  it.each(IDIOMAS)('%s usa los mismos datos entre llaves en cada texto', (idioma) => {
+  it.each(IDIOMAS)('%s uses the same placeholders between braces in each text', (idioma) => {
     const textos = hojas(TRADUCCIONES[idioma]);
     for (const [clave, texto] of PARTIDA) expect({ clave, datos: datosEntreLlaves(textos.get(clave) ?? '') }).toEqual({ clave, datos: datosEntreLlaves(texto) });
   });
 
-  it.each(IDIOMAS)('%s no deja textos vacíos', (idioma) => {
+  it.each(IDIOMAS)('%s leaves no empty texts', (idioma) => {
     expect([...hojas(TRADUCCIONES[idioma])].filter(([, texto]) => texto.trim() === '')).toEqual([]);
   });
 
-  it('cada parámetro del catálogo tiene descripción, y cada grupo la suya', () => {
+  it('each parameter of the catalogue has a description, and each group its own', () => {
     for (const { id, grupo, unidad } of CATALOGO_PARAMETROS_VIA) {
       expect(PARTIDA.has(`parametrosVia.descripcion.${id}`)).toBe(true);
       expect(PARTIDA.has(`parametrosVia.unidades.${unidad}`)).toBe(true);
@@ -39,7 +39,7 @@ describe('traducciones', () => {
     }
   });
 
-  it('cada código de problema, de edición y de fichero tiene texto', () => {
+  it('each problem, edit and file code has a text', () => {
     const codigos = (fichero: string, tipo: string) => {
       const fuente = readFileSync(new URL(`../src/core/parametrosVia/${fichero}`, import.meta.url), 'utf8');
       const bloque = new RegExp(`export type ${tipo} =([\\s\\S]*?);`).exec(fuente)?.[1] ?? '';

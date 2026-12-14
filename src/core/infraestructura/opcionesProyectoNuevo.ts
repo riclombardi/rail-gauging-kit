@@ -1,6 +1,7 @@
-// Las opciones con las que empieza un proyecto de infraestructura nuevo (SPEC.md, sección 6): lo que la persona decide en la configuración de la
-// aplicación, para no tener que cambiarlo en cada proyecto. Son datos de la persona y no de un proyecto: no van en sus ficheros. La lectura es
-// tolerante: un valor que falta o no es válido se queda con el de partida, y no se rechaza lo demás; las claves que ya no existen (el grupo de parámetros de vía y el sobreancho, que ahora salen del método y de la biblioteca) se ignoran. Funciones puras.
+// The options a new infrastructure project starts with (SPEC.md, section 6): what the person decides in the application settings, so as not to have
+// to change it in every project. They are data of the person and not of a project: they do not go in its files. Reading is tolerant: a value that is
+// missing or not valid keeps the starting one, and the rest is not rejected; keys that no longer exist (the track parameter group and the track gauge
+// widening, which now come from the method and the library) are ignored. Pure functions.
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, type Combinacion, type ExpresionOscilacion, type Metodo } from './modelo';
 
 export interface OpcionesProyectoNuevo {
@@ -19,7 +20,7 @@ export const OPCIONES_PROYECTO_NUEVO: OpcionesProyectoNuevo = {
 
 const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-/** Lee las opciones guardadas como texto JSON (o null si no hay): cada una, si es válida; si no, la de partida. */
+/** Reads the options stored as JSON text (or null if there are none): each one, if valid; otherwise, the starting one. */
 export function leerOpcionesProyectoNuevo(texto: string | null): OpcionesProyectoNuevo {
   let bruto: unknown = null;
   try {

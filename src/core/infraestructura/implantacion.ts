@@ -1,9 +1,8 @@
-// Gálibo de implantación de obstáculos, salientes horizontal y vertical (SPEC.md, sección 6): el contorno de referencia de un gálibo,
-// ensanchado en cada punto por los salientes laterales (que dependen del radio horizontal), el saliente debido al sobreancho de vía y, en
-// los puntos expuestos hacia arriba o hacia abajo, los salientes verticales (que dependen del radio vertical). Lateral y vertical ocurren
-// a la vez: un punto expuesto se desplaza en diagonal. Las fórmulas de implantación se irán sumando a estas. Funciones puras: reciben
-// el gálibo resuelto y los datos de la sección ya tratados (`entradaDeSeccion`: valores absolutos y lado del interior), sin signos ni
-// colecciones.
+// Installation gauge of obstacles, horizontal and vertical projections (SPEC.md, section 6): the reference contour of a gauge, widened at each point
+// by the lateral projections (which depend on the horizontal radius), the projection due to track gauge widening and, at the points exposed upwards
+// or downwards, the vertical projections (which depend on the vertical radius). Lateral and vertical happen at the same time: an exposed point moves
+// diagonally. The installation formulas will be added to these. Pure functions: they receive the resolved gauge and the already processed section
+// data (`entradaDeSeccion`: absolute values and side of the inside), without signs or collections.
 import { salienteSobreancho } from '../galibos/cinematica';
 import type { PuntoPlano } from '../galibos/geometria';
 import type { GaliboResuelto } from '../galibos/resuelto';
@@ -14,20 +13,23 @@ import { SIN_INCREMENTOS, type CalculoAleatorio, type DetalleAleatorio, type Inc
 import { SIN_CUASIESTATICOS, type CalculoCuasiestatico, type IncrementosCuasiestaticos } from './cuasiestaticos';
 
 /**
- * De qué se compone el desplazamiento de un vértice, en metros y con signo (en el sentido del eje b o del eje h, de modo que cada dirección suma
- * lo que se movió el vértice): lateral, el saliente debido al sobreancho de vía, el saliente por el radio, los efectos cuasiestáticos y los
- * fenómenos aleatorios; vertical, lo mismo menos el sobreancho.
+ * What the displacement of a vertex is made of, in metres and signed (in the direction of the b axis or the h axis, so that each direction adds up
+ * what the vertex moved): lateral, the projection due to track gauge widening, the projection due to the radius, the quasi-static effects and the
+ * random phenomena; vertical, the same minus the track gauge widening.
  */
 export interface DesgloseDesplazamiento {
   readonly lateral: { readonly sobreancho: number; readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
   readonly vertical: { readonly saliente: number; readonly cuasiestatico: number; readonly aleatorio: number };
-  /** Los valores de los que salen las fórmulas en ese vértice. */
+  /** The values the formulas come from at that vertex. */
   readonly datos: DatosDelVertice;
-  /** De qué términos sale el incremento aleatorio de cada dirección (en vertical, los del sentido en que se desplaza el vértice); null si no se calculan. */
+  /** Which terms the random increment of each direction comes from (vertically, those of the direction in which the vertex moves); null if they are not calculated. */
   readonly aleatorios: DetalleAleatorioDelVertice | null;
 }
 
-/** Los valores básicos en un vértice, en metros: la altura h_CR y la coordenada b del punto, k_h (null si el gálibo no tiene tabla), s₀, L, h_c0, D₀, I₀ del gálibo, y D e I de la sección. */
+/**
+ * The basic values at a vertex, in metres: the height h_CR and the coordinate b of the point, k_h (null if the gauge has no table), s₀, L, h_c0, D₀,
+ * I₀ of the gauge, and D and I of the section.
+ */
 export interface DatosDelVertice {
   readonly h: number;
   readonly b: number;
@@ -37,9 +39,9 @@ export interface DatosDelVertice {
   readonly hc0: number;
   readonly D0: number;
   readonly I0: number;
-  /** Exceso de peralte, el valor absoluto del peralte (vehículo parado). */
+  /** Cant excess, the absolute value of the cant (vehicle stopped). */
   readonly D: number;
-  /** Insuficiencia de peralte (a la máxima velocidad). */
+  /** Cant deficiency (at maximum speed). */
   readonly I: number;
 }
 
@@ -47,12 +49,12 @@ export interface DetalleAleatorioDelVertice {
   readonly metodo: DetalleAleatorio['metodo'];
   readonly K: DetalleAleatorio['K'];
   readonly lateral: readonly TerminoContado[];
-  /** Los términos verticales del sentido en que se desplaza este vértice (hacia arriba o hacia abajo); vacío si no se desplaza verticalmente. */
+  /** The vertical terms of the direction in which this vertex moves (upwards or downwards); empty if it does not move vertically. */
   readonly vertical: readonly TerminoContado[];
   readonly sentido: 'arriba' | 'abajo' | null;
 }
 
-/** Un vértice del contorno de referencia y el del contorno de implantación que sale de él (a la misma altura h), con el desglose de su desplazamiento. */
+/** A vertex of the reference contour and that of the installation contour that comes from it (at the same height h), with the breakdown of its displacement. */
 export interface VerticeImplantacion {
   referencia: PuntoPlano;
   implantacion: PuntoPlano;
@@ -60,38 +62,38 @@ export interface VerticeImplantacion {
 }
 
 /**
- * Dos magnitudes que no hay que confundir: el **sobreancho de vía** es l − l_nom (cuánto más ancha que la nominal es la vía) y el **saliente
- * debido al sobreancho** es (l − l_nom) / 2 (lo que se ensancha el contorno a cada lado del eje, `salienteSobreancho`).
- * El sobreancho máximo, en milímetros: l_max − l_nom de los datos básicos del gálibo.
+ * Two quantities that must not be confused: the **track gauge widening** is l − l_nom (how much wider than the nominal one the track is) and the
+ * **projection due to the widening** is (l − l_nom) / 2 (how much the contour widens on each side of the axis, `salienteSobreancho`). The maximum
+ * track gauge widening, in millimetres: l_max − l_nom from the basic data of the gauge.
  */
 export function sobreanchoMaximo(galibo: GaliboResuelto): number {
   return Math.round((galibo.datos.lmax - galibo.datos.lnom) * 1e6) / 1e3;
 }
 
 /**
- * El saliente lateral por la curva en un lado del eje de vía: el interior en el lado del interior de la curva y el exterior en el
- * otro. En una recta, que no tiene lado interior, el mayor de los dos.
+ * The lateral projection by the curve on one side of the track axis: the inside one on the inside of the curve and the outside one on the other. On a
+ * straight, which has no inside, the larger of the two.
  */
 function salienteDelLado(reglas: ReglasEnPunto, lado: LadoInterior, interior: LadoInterior | null, radio: number): number {
   if (interior === null) return Math.max(reglas.lateral('interior', radio), reglas.lateral('exterior', radio));
   return reglas.lateral(lado === interior ? 'interior' : 'exterior', radio);
 }
 
-/** El lado de la curva en que está un lado del eje: el interior si es el lado del interior de la curva, y el exterior si no; null en una recta. */
+/** The side of the curve on which one side of the axis lies: the inside if it is the inside of the curve, and the outside if not; null on a straight. */
 function ladoDeCurva(lado: LadoInterior, interior: LadoInterior | null): Lado | null {
   if (interior === null) return null;
   return lado === interior ? 'interior' : 'exterior';
 }
 
 /**
- * Los vértices de implantación de un punto del contorno en uno de sus lados (`signo` +1 a la derecha, −1 a la izquierda), de abajo arriba:
- * el desplazado hacia abajo, si está expuesto hacia abajo, y el desplazado hacia arriba, si lo está hacia arriba. Un punto no expuesto
- * da un solo vértice, a su altura; uno expuesto por los dos lados da dos. Los puntos del eje (b = 0) no se apartan lateralmente.
- * A los salientes se suman los incrementos de los fenómenos aleatorios del punto (`aleatorios`) y sus efectos cuasiestáticos (`cuasiestaticos`).
+ * The installation vertices of a point of the contour on one of its sides (`signo` +1 on the right, −1 on the left), from bottom to top: the one
+ * moved downwards, if it is exposed downwards, and the one moved upwards, if it is exposed upwards. A point that is not exposed gives a single
+ * vertex, at its height; one exposed on both sides gives two. The axis points (b = 0) do not move laterally. The increments of the random phenomena
+ * of the point (`aleatorios`) and its quasi-static effects (`cuasiestaticos`) are added to the projections.
  */
 function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, lateral: { sobreancho: number; saliente: number }, entrada: EntradaCalculo, aleatorios: IncrementosAleatorios, cuasiestaticos: IncrementosCuasiestaticos, galibo: GaliboResuelto): VerticeImplantacion[] {
   const referencia: PuntoPlano = { x: reglas.b === 0 ? 0 : signo * reglas.b, h };
-  // los puntos del eje no se apartan lateralmente; en los demás, hacia fuera, con el signo del lado
+  // the axis points do not move laterally; the others move outwards, with the sign of the side
   const fuera = reglas.b === 0 ? 0 : signo;
   const desgloseLateral = { sobreancho: fuera * lateral.sobreancho, saliente: fuera * lateral.saliente, cuasiestatico: fuera * cuasiestaticos.lateral, aleatorio: fuera * aleatorios.lateral };
   const desplazamientoLateral = desgloseLateral.sobreancho + desgloseLateral.saliente + desgloseLateral.cuasiestatico + desgloseLateral.aleatorio;
@@ -117,20 +119,20 @@ function verticesDelPunto(reglas: ReglasEnPunto, h: number, signo: 1 | -1, later
 }
 
 /**
- * El contorno de implantación del gálibo, recorrido como `contornoCompleto`: sube por la izquierda, llega al eje y baja por la derecha.
- * Cada punto del contorno de referencia se desplaza lateralmente (el saliente por el radio de su lado más el del sobreancho de vía,
- * S_l = [l − l_nom]₍>0₎ / 2, con `sobreancho` = l − l_nom, en metros) y verticalmente (el saliente hacia abajo o hacia arriba, según
- * esté expuesto, con su altura h_CR). Un punto expuesto por los dos lados se duplica. NaN si una fórmula no se puede evaluar.
+ * The installation contour of the gauge, traversed like `contornoCompleto`: it goes up the left side, reaches the axis and comes down the right side.
+ * Each point of the reference contour moves laterally (the projection by the radius of its side plus that of the track gauge widening, S_l = [l −
+ * l_nom]₍>0₎ / 2, with `sobreancho` = l − l_nom, in metres) and vertically (the downward or upward projection, according to whether it is exposed,
+ * with its height h_CR). A point exposed on both sides is duplicated. NaN if a formula cannot be evaluated.
  */
 export function contornoImplantacion(galibo: GaliboResuelto, entrada: EntradaCalculo, sobreancho: number, aleatorio?: CalculoAleatorio, cuasiestatico?: CalculoCuasiestatico): VerticeImplantacion[] {
   const { lnom } = galibo.datos;
-  const deSobreancho = salienteSobreancho(lnom + sobreancho, lnom); // (l − l_nom) / 2, con l = l_nom + sobreancho
+  const deSobreancho = salienteSobreancho(lnom + sobreancho, lnom); // (l − l_nom) / 2, with l = l_nom + sobreancho
   const puntos = reglasEnPuntos(galibo);
   const lateral = (lado: LadoInterior, r: ReglasEnPunto) => ({ sobreancho: deSobreancho, saliente: salienteDelLado(r, lado, entrada.interior, entrada.radioHorizontal) });
   const aleatorios = (r: ReglasEnPunto, lado: LadoInterior) => (aleatorio ? aleatorio(r, galibo, ladoDeCurva(lado, entrada.interior)) : SIN_INCREMENTOS);
   const cuasiestaticos = (r: ReglasEnPunto, lado: LadoInterior) => (cuasiestatico ? cuasiestatico(r, galibo, lado) : SIN_CUASIESTATICOS);
   const izquierda = puntos.flatMap((r) => verticesDelPunto(r, r.cota, -1, lateral('izquierda', r), entrada, aleatorios(r, 'izquierda'), cuasiestaticos(r, 'izquierda'), galibo));
-  // el punto del eje, si lo hay, es el último y no se repite al bajar por la derecha
+  // the axis point, if there is one, is the last one and is not repeated when coming down the right side
   const sinEje = puntos.at(-1)?.b === 0 ? puntos.slice(0, -1) : puntos;
   const derecha = [...sinEje].reverse().flatMap((r) => verticesDelPunto(r, r.cota, 1, lateral('derecha', r), entrada, aleatorios(r, 'derecha'), cuasiestaticos(r, 'derecha'), galibo).reverse());
   return [...izquierda, ...derecha];

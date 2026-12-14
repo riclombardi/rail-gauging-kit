@@ -23,22 +23,22 @@ const codigoDe = (f: () => unknown) => {
   return 'sin_error';
 };
 
-describe('grupos de una colección', () => {
-  it('duplicar añade una copia independiente justo después, con un nombre libre', () => {
+describe('groups of a collection', () => {
+  it('duplicating adds an independent copy right after, with a free name', () => {
     const c = duplicarGrupo(duplicarGrupo(standard(), 0), 0);
     expect(nombres(c)).toEqual(['standard', 'standard 3', 'standard 2']);
     const cambiada = cambiarGrupo(c, 1, (g) => ({ ...g, descripcion: 'otra' }));
-    expect(cambiada.grupos.map((g) => g.descripcion)).toEqual(['Valores de partida para probar la aplicación', 'otra', 'Valores de partida para probar la aplicación']);
+    expect(cambiada.grupos.map((g) => g.descripcion)).toEqual(['Starting values to try the application', 'otra', 'Starting values to try the application']);
     expect(cambiada.grupos[0]!.parametros).toEqual(standard().grupos[0]!.parametros);
     expect(problemasColeccion(c)).toEqual([]);
   });
 
-  it('el nombre libre añade un número si el nombre ya existe', () => {
+  it('the free name adds a number if the name already exists', () => {
     expect(nombreLibre(standard(), 'experimental')).toBe('experimental');
     expect(nombreLibre(standard(), 'standard')).toBe('standard 2');
   });
 
-  it('renombrar quita los espacios de los extremos, y no deja un nombre vacío ni repetido', () => {
+  it('renaming removes the spaces at the ends, and does not leave an empty or repeated name', () => {
     const c = duplicarGrupo(standard(), 0);
     expect(nombres(renombrarGrupo(c, 1, '  experimental '))).toEqual(['standard', 'experimental']);
     expect(codigoDe(() => renombrarGrupo(c, 1, ' '))).toBe('grupo_sin_nombre');
@@ -46,7 +46,7 @@ describe('grupos de una colección', () => {
     expect(nombres(renombrarGrupo(c, 0, 'standard'))).toEqual(['standard', 'standard 2']);
   });
 
-  it('quitar deja siempre al menos un grupo', () => {
+  it('removing always leaves at least one group', () => {
     const c = renombrarGrupo(duplicarGrupo(standard(), 0), 1, 'andenes');
     expect(nombres(quitarGrupo(c, 0))).toEqual(['andenes']);
     expect(codigoDe(() => quitarGrupo(standard(), 0))).toBe('ultimo_grupo');

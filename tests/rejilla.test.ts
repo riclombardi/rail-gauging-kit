@@ -12,11 +12,11 @@ function standard(): GrupoParametrosVia {
 }
 
 const deParametro = (c: GrupoParametrosVia, id: string) => disposicion(c).parametros.find((p) => p.parametro.id === id)!;
-/** Rectángulos como [fila, columna, filas, columnas, valor]. */
+/** Rectangles as [row, column, rows, columns, value]. */
 const cajas = (c: GrupoParametrosVia, id: string) => deParametro(c, id).rectangulos.map((r) => [r.fila, r.columna, r.filas, r.columnas, r.valor]);
 
-describe('columnas y cabeceras', () => {
-  it('seis columnas: tres tipos de vía por dos lados', () => {
+describe('columns and headers', () => {
+  it('six columns: three track types times two sides', () => {
     const d = disposicion(standard());
     expect(d.columnas).toHaveLength(6);
     expect(d.columnas[3]).toEqual(['balasto_bueno', 'exterior']);
@@ -26,20 +26,20 @@ describe('columnas y cabeceras', () => {
 });
 
 describe('celdas combinadas', () => {
-  it('un parámetro sin dependencias es una celda sobre las seis columnas', () => {
+  it('a parameter without dependencies is one cell over the six columns', () => {
     expect(cajas(standard(), 'T_charge')).toEqual([[0, 0, 1, 6, 0.77]]);
     expect(deParametro(standard(), 'T_charge').depende).toEqual(new Set());
   });
 
-  it('T_voie: una celda para las dos clases de balasto y otra, a la derecha, para sin balasto', () => {
+  it('T_voie: one cell for the two kinds of ballast and another, on the right, for no ballast', () => {
     expect(cajas(standard(), 'T_voie')).toEqual([[0, 0, 1, 4, 0.025], [0, 4, 1, 2, 0.005]]);
   });
 
-  it('T_osc: una celda por columna', () => {
+  it('T_osc: one cell per column', () => {
     expect(cajas(standard(), 'T_osc').map((c) => c[4])).toEqual([0.013, 0.065, 0.007, 0.039, 0.007, 0.039]);
   });
 
-  it('T_D: dos filas de tramos y sin balasto, a la derecha, combinado en vertical', () => {
+  it('T_D: two rows of segments and no ballast, on the right, merged vertically', () => {
     const d = deParametro(standard(), 'T_D');
     expect(d.filas).toBe(2);
     expect(d.criterioTramos).toBe('V');
@@ -51,20 +51,20 @@ describe('celdas combinadas', () => {
     expect(d.depende).toEqual(new Set(['tipo_via', 'V']));
   });
 
-  it('un parámetro que solo depende del lado repite su valor en cada tipo de vía, con el mismo camino', () => {
+  it('a parameter that only depends on the side repeats its value in each track type, with the same path', () => {
     const c = activarDependencia(standard(), 'T_charge', 'lado');
     const r = deParametro(c, 'T_charge').rectangulos;
     expect(r.map((x) => [x.columna, x.columnas])).toEqual([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]]);
     expect(r[0]!.camino).toEqual(r[2]!.camino);
   });
 
-  it('cada rectángulo lleva el camino de su hoja, para editarla', () => {
+  it('each rectangle carries the path of its leaf, to edit it', () => {
     expect(deParametro(standard(), 'T_D').rectangulos[2]!.camino).toEqual([{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 1 }]);
   });
 });
 
-describe('árboles que no se pueden dibujar', () => {
-  it('un árbol con huecos no se dibuja y lo indica', () => {
+describe('trees that cannot be drawn', () => {
+  it('a tree with gaps is not drawn and says so', () => {
     const c = standard();
     const roto: GrupoParametrosVia = {
       ...c,

@@ -1,6 +1,6 @@
-// Fichero de una colección de gálibos: JSON con `version_esquema` y sus gálibos. Como el de parámetros de vía,
-// la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
-// problemas de contenido los da aparte `validacion.ts`, para poder abrir una colección a medio hacer.
+// File of a gauge collection: JSON with `version_esquema` and its gauges. Like the track parameters one, reading checks the shape (types and keys),
+// rejects unknown keys and gives each error with its path; content problems are given separately by `validacion.ts`, so that a half-finished
+// collection can be opened.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { CATALOGO_DATOS, esDatoOpcional } from './datosBasicos';
 import { CURVAS, IDS_DATOS, SALIENTES_VERTICALES, TIPOS_GALIBO, VERSION_ESQUEMA, type ColeccionGalibos, type DatosBasicos, type Galibo, type PuntoGalibo, type FilaSalientes, type ReferenciaVerticales, type ReglasGalibo, type TablaSalientes, type TablaVerticales, type TablaKh, type TipoGalibo } from './modelo';
@@ -16,7 +16,7 @@ function leerPunto(l: Lector, x: unknown, ruta: string): PuntoGalibo | null {
   return b !== null && h !== null ? { b, h } : null;
 }
 
-/** Un número, o una fórmula en texto (solo donde se admite): la forma, no si la fórmula se lee, que mira la validación. */
+/** A number, or a formula as text (only where it is allowed): the shape, not whether the formula can be read, which the validation checks. */
 function leerValorFormula(l: Lector, x: unknown, ruta: string): Valor | null {
   return typeof x === 'string' ? x : l.numero(x, ruta);
 }
@@ -29,7 +29,7 @@ function leerDatos(l: Lector, x: unknown, ruta: string, tipo: TipoGalibo): Regla
   }
   const o = l.objeto(x, ruta, IDS_DATOS);
   if (!o) return null;
-  // Un dato opcional (Ic en las partes bajas) puede faltar; los demás hay que darlos.
+  // An optional datum (Ic in the lower parts) may be missing; the others must be given.
   const leidos = CATALOGO_DATOS.filter(({ id }) => !(esDatoOpcional(tipo, id) && o[id] === undefined)).map(({ id }) => [id, id === 's0' ? leerValorFormula(l, o[id], `${ruta}.${id}`) : l.numero(o[id], `${ruta}.${id}`)] as const);
   return leidos.every(([, v]) => v !== null) ? (Object.fromEntries(leidos) as unknown as DatosBasicos) : null;
 }
@@ -50,7 +50,7 @@ function leerFilaSalientes(l: Lector, x: unknown, ruta: string): FilaSalientes |
   return interior !== null && exterior !== null ? { interior, exterior } : null;
 }
 
-/** Una tabla de radios: sus límites y una fila por horquilla. */
+/** A radius table: its limits and one row per bracket. */
 function leerTablaRadios(l: Lector, x: unknown, ruta: string): TablaSalientes | null {
   const o = l.objeto(x, ruta, ['limites', 'filas']);
   if (!o) return null;
@@ -59,7 +59,7 @@ function leerTablaRadios(l: Lector, x: unknown, ruta: string): TablaSalientes | 
   return limites && filas ? { limites, filas } : null;
 }
 
-/** Los salientes laterales: una referencia, una tabla de radios o, con horquillas de altura, los límites de altura y una tabla de radios por horquilla. */
+/** The lateral projections: a reference, a radius table or, with height brackets, the height limits and one radius table per bracket. */
 function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salientes'] | null {
   if (typeof x === 'object' && x !== null && 'mismos_salientes_que' in x) {
     const r = l.objeto(x, ruta, ['mismos_salientes_que']);
@@ -76,7 +76,7 @@ function leerSalientes(l: Lector, x: unknown, ruta: string): ReglasGalibo['salie
   return leerTablaRadios(l, x, ruta);
 }
 
-/** Los salientes verticales: propios (una fórmula por saliente que tenga) o una referencia. Que estén los del tipo lo comprueba la validación. */
+/** The vertical projections: own (one formula per projection it has) or a reference. The validation checks that those of the type are present. */
 function leerVerticales(l: Lector, x: unknown, ruta: string): TablaVerticales | ReferenciaVerticales | null {
   if (typeof x === 'object' && x !== null && 'mismos_salientes_verticales_que' in x) {
     const r = l.objeto(x, ruta, ['mismos_salientes_verticales_que']);
@@ -125,15 +125,15 @@ export function leerColeccionGalibos(texto: string): LecturaColeccionGalibos {
   return galibos && l.errores.length === 0 ? { ok: true, coleccion: { version_esquema: VERSION_ESQUEMA, galibos } } : { ok: false, errores: l.errores };
 }
 
-/** El fichero de una colección: JSON legible, con dos espacios de sangría. */
+/** The file of a collection: readable JSON, with two-space indentation. */
 export function serializarColeccionGalibos(c: ColeccionGalibos): string {
   return JSON.stringify(c, null, 2) + '\n';
 }
 
-/** Doble extensión de los ficheros de colecciones de gálibos. */
+/** Double extension of gauge collection files. */
 export const EXTENSION_GALIBOS = 'gauge.json';
 
-/** Ruta de guardado con la doble extensión `.gauge.json` (ver `conExtension`). */
+/** Save path with the `.gauge.json` double extension (see `conExtension`). */
 export function conExtensionGalibos(ruta: string): string {
   return conExtension(ruta, EXTENSION_GALIBOS);
 }

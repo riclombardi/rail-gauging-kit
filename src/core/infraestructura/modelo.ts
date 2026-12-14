@@ -1,7 +1,6 @@
-// Modelo del ambiente de infraestructura (SPEC.md, sección 6): un proyecto de gálibos de implantación. Un proyecto tiene un
-// método de cálculo, un gálibo de partes altas, uno de partes bajas y un grupo de parámetros de vía, comunes a todas sus
-// secciones, y una lista de secciones (puede haber un centenar), cada una con sus datos de vía y de dinámica. Solo datos del
-// usuario: nunca resultados calculados.
+// Model of the infrastructure environment (SPEC.md, section 6): a project of installation gauges. A project has a calculation method, an upper-parts
+// gauge, a lower-parts one and a track parameter group, common to all its sections, and a list of sections (there can be a hundred), each with its
+// track and dynamics data. User data only: never calculated results.
 import { EXPRESIONES_OSCILACION, type ExpresionOscilacion } from '../fenomenosAleatorios/modelo';
 import { criterioDe } from '../parametrosVia/catalogo';
 
@@ -9,70 +8,69 @@ export { EXPRESIONES_OSCILACION, type ExpresionOscilacion };
 
 export const VERSION_ESQUEMA = 1;
 
-/** Método de cálculo: el gálibo de implantación nominal, el límite (que lleva los factores de seguridad K) o la verificación. */
+/** Calculation method: the nominal installation gauge, the limit one (which carries the safety factors K) or verification. */
 export const METODOS = ['nominal', 'limite', 'verificacion'] as const;
 export type Metodo = (typeof METODOS)[number];
 
-/** Combinación de los efectos cuasiestáticos y aleatorios: ninguna, la de EN 15273-3:2025 o la de EN 15273-3:2014. */
+/** Combination of the quasi-static and random effects: none, that of EN 15273-3:2025 or that of EN 15273-3:2014. */
 export const COMBINACIONES = ['sin_combinacion', 'en_15273_3_2025', 'en_15273_3_2014'] as const;
 export type Combinacion = (typeof COMBINACIONES)[number];
 
-/** Los tipos de vía, los del criterio `tipo_via` de los parámetros de vía. */
+/** The track types, those of the `tipo_via` criterion of the track parameters. */
 export const TIPOS_VIA: readonly string[] = (criterioDe('tipo_via') as { valores: readonly string[] }).valores;
 
 /**
- * Una sección del proyecto. Los radios van con signo tal como los da la persona o una importación de geometría: el radio
- * horizontal positivo es una curva a la derecha (el interior queda a la derecha) y negativo, a la izquierda; `null` es una recta
- * (radio infinito). El radio vertical es siempre un valor absoluto, y `null` es infinito. El peralte es positivo si el carril
- * exterior de la curva está elevado.
+ * A section of the project. The radii are signed as given by the person or a geometry import: a positive horizontal radius is a curve to the right
+ * (the inside is on the right) and a negative one, to the left; `null` is a straight (infinite radius). The vertical radius is always an absolute
+ * value, and `null` is infinity. The cant is positive if the outer rail of the curve is raised.
  */
 export interface SeccionInfraestructura {
   nombre: string;
   tipo_via: string;
   /** km/h. */
   velocidad: number;
-  /** m, con signo; null si es una recta. */
+  /** m, signed; null if it is a straight. */
   radio_horizontal: number | null;
   /** mm. */
   peralte: number;
   /** mm. */
   insuficiencia_peralte: number;
-  /** m, sin signo; null si es infinito. */
+  /** m, unsigned; null if it is infinite. */
   radio_vertical: number | null;
 }
 
 export interface ProyectoInfraestructura {
   version_esquema: typeof VERSION_ESQUEMA;
   metodo: Metodo;
-  /** Nombre del gálibo de partes altas, de la colección de gálibos. */
+  /** Name of the upper-parts gauge, from the gauge collection. */
   galibo_partes_altas: string;
-  /** Nombre del gálibo de partes bajas: tiene el mismo ancho de vía nominal (`lnom`) que el de partes altas. */
+  /** Name of the lower-parts gauge: it has the same nominal track gauge (`lnom`) as the upper-parts one. */
   galibo_partes_bajas: string;
-  /** Nombre del grupo de la biblioteca de parámetros de vía. */
+  /** Name of the group of the track parameter library. */
   grupo_parametros_via: string;
-  /** Sobreancho de vía (mm), común a todas las secciones: de 0 a l_max − l_nom del gálibo. */
+  /** Track gauge widening (mm), common to all sections: from 0 to l_max − l_nom of the gauge. */
   sobreancho: number;
-  /** Si se calcula también el gálibo del pantógrafo. Solo hay uno, y sus reglas asociadas dependen del gálibo de partes altas. */
+  /** Whether the pantograph gauge is also calculated. There is only one, and its associated rules depend on the upper-parts gauge. */
   pantografo: boolean;
-  /** Cómo se da T_osc en los parámetros de vía: como insuficiencia de peralte (T_osc) o como ángulo de giro de la caja (T_osc_alfa). */
+  /** How T_osc is given in the track parameters: as cant deficiency (T_osc) or as the rotation angle of the body (T_osc_alfa). */
   expresion_oscilaciones: ExpresionOscilacion;
   /**
-   * Valor de T_voie (mm) que sustituye al de los parámetros de vía en todas las secciones, sea cual sea su tipo de vía, o `null` si no se sustituye.
-   * Es para estudios de situaciones específicas; un 0 equivale a no tener en cuenta el desplazamiento lateral de la vía.
+   * Value of T_voie (mm) that overrides that of the track parameters in all sections, whatever their track type, or `null` if it is not overridden.
+   * It is for studies of specific situations; a 0 is equivalent to not taking the lateral track displacement into account.
    */
   desplazamiento_via_manual: number | null;
-  /** Si los obstáculos de las partes bajas son solidarios a la vía (T_N,u(a)) o no (T_N,u(na)). En las partes altas no los hay. */
+  /** Whether the lower-parts obstacles are attached to the track (T_N,u(a)) or not (T_N,u(na)). The upper parts have none. */
   obstaculos_solidarios: boolean;
-  /** Cómo se combinan los efectos cuasiestáticos y los aleatorios. */
+  /** How the quasi-static and random effects are combined. */
   combinacion_efectos: Combinacion;
   secciones: SeccionInfraestructura[];
 }
 
-/** Los campos de una sección que son un número. */
+/** The fields of a section that are a number. */
 export const CAMPOS_NUMERICOS = ['velocidad', 'peralte', 'insuficiencia_peralte'] as const;
 export type CampoNumerico = (typeof CAMPOS_NUMERICOS)[number];
 
-/** Los radios, que pueden ser infinitos (null). */
+/** The radii, which can be infinite (null). */
 export const CAMPOS_RADIO = ['radio_horizontal', 'radio_vertical'] as const;
 export type CampoRadio = (typeof CAMPOS_RADIO)[number];
 

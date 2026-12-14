@@ -1,21 +1,16 @@
-// Fórmulas de las bibliotecas: expresiones algebraicas en las variables que declara cada tabla.
-// Admiten números (con coma o punto decimal), variables, las cuatro operaciones, la potencia ^, el menos
-// unario, paréntesis y las funciones sqrt, abs, min y max, con los argumentos separados por ';' (la coma
-// es el separador decimal). La multiplicación puede omitirse delante de una variable, de una función o
-// de un paréntesis (2V, 2(V+1), (V+1)V, R h), con la misma prioridad que *. Analizador propio, sin eval.
-// Adaptado del procesador de fórmulas en V de alineaciones-planta.
+// Library formulas: algebraic expressions in the variables declared by each table. They accept numbers (with decimal comma or point), variables, the
+// four operations, the power ^, the unary minus, parentheses and the functions sqrt, abs, min and max, with the arguments separated by ';' (the comma
+// is the decimal separator). Multiplication may be omitted in front of a variable, a function or a parenthesis (2V, 2(V+1), (V+1)V, R h), with the
+// same priority as *. Own parser, without eval. Adapted from the V formula processor of alineaciones-planta.
 import { leerNumero } from './formato';
 
-/** Un valor de biblioteca: un número, o una fórmula en forma canónica (ver `canonica` en Compilada). */
+/** A library value: a number, or a formula in canonical form (see `canonica` in Compilada). */
 export type Valor = number | string;
 
-/** Valores de las variables con los que se evalúa una fórmula. */
+/** Values of the variables with which a formula is evaluated. */
 export type Variables = Readonly<Record<string, number>>;
 
-/**
- * Por qué no se puede leer una fórmula. Son códigos y no textos: los traduce la interfaz.
- * `detalle` es el carácter, la variable o la función de la que se trata.
- */
+/** Why a formula cannot be read. They are codes and not texts: the interface translates them. `detalle` is the character, variable or function concerned. */
 export type ErrorFormula =
   | { codigo: 'fin_inesperado' }
   | { codigo: 'parentesis_sin_cerrar' }
@@ -26,7 +21,7 @@ export type ErrorFormula =
 
 type Binario = 'suma' | 'resta' | 'producto' | 'implicito' | 'cociente' | 'potencia';
 
-/** Árbol de una fórmula: de él salen la función que la evalúa, su forma canónica y su dibujo. Los paréntesis escritos se conservan. */
+/** Tree of a formula: the function that evaluates it, its canonical form and its drawing come from it. Parentheses as written are kept. */
 export type Expr =
   | { tipo: 'numero'; texto: string }
   | { tipo: 'variable'; nombre: string }
@@ -38,7 +33,7 @@ export type Expr =
 type Evaluador = (valores: Variables) => number;
 
 interface Funcion {
-  /** Número de argumentos: exacto, o mínimo si `variadica`. */
+  /** Number of arguments: exact, or minimum if `variadica`. */
   aridad: number;
   variadica: boolean;
   calcular: (...args: number[]) => number;
@@ -61,7 +56,7 @@ class FalloAnalisis extends Error {
 
 const EMPIEZA_IDENTIFICADOR = /[\p{L}_]/u;
 const IDENTIFICADOR = /^[\p{L}_][\p{L}\p{N}_]*/u;
-/** Un número, con notación científica opcional (`1e-7`): las fórmulas especializadas la necesitan para los valores muy pequeños o muy grandes. */
+/** A number, with optional scientific notation (`1e-7`): specialised formulas need it for very small or very large values. */
 const NUMERO = /^(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?/;
 
 function esFuncion(nombre: string): nombre is NombreFuncion {
@@ -69,8 +64,8 @@ function esFuncion(nombre: string): nombre is NombreFuncion {
 }
 
 /**
- * Nombre de la variable a la que se refiere un identificador: el mismo si existe; si no, la única
- * que coincide sin distinguir mayúsculas (así `v` es `V` cuando no hay otra `v`).
+ * Name of the variable an identifier refers to: the same one if it exists; otherwise, the only one that matches ignoring case (so `v` is `V` when
+ * there is no other `v`).
  */
 function resolverVariable(nombre: string, permitidas: readonly string[]): string {
   if (permitidas.includes(nombre)) return nombre;
@@ -114,7 +109,7 @@ function analizar(texto: string, permitidas: readonly string[]): Expr {
     }
   }
 
-  /** El menos unario va por debajo de la potencia: -V^2 es -(V^2). */
+  /** The unary minus goes below the power: -V^2 is -(V^2). */
   function unario(): Expr {
     const c = mirar();
     if (c === '-') {
@@ -128,7 +123,7 @@ function analizar(texto: string, permitidas: readonly string[]): Expr {
     return potencia();
   }
 
-  /** Asociativa por la derecha (2^3^2 es 2^9) y con exponente con signo (2^-1). */
+  /** Right associative (2^3^2 is 2^9) and with a signed exponent (2^-1). */
   function potencia(): Expr {
     const base = primario();
     if (mirar() !== '^') return base;
@@ -137,7 +132,7 @@ function analizar(texto: string, permitidas: readonly string[]): Expr {
   }
 
   function argumentos(): Expr[] {
-    i++; // el paréntesis de apertura
+    i++; // the opening parenthesis
     const args = [suma()];
     while (mirar() === ';') {
       i++;
@@ -196,7 +191,7 @@ const OPERADOR: Record<Exclude<Binario, 'implicito'>, string> = {
   potencia: '^',
 };
 
-/** Si lo último que se escribe de una expresión es un identificador, otro pegado detrás se fundiría con él. */
+/** If the last thing written of an expression is an identifier, another one stuck behind it would merge with it. */
 function terminaEnIdentificador(e: Expr): boolean {
   switch (e.tipo) {
     case 'variable':
@@ -212,7 +207,7 @@ function terminaEnIdentificador(e: Expr): boolean {
   }
 }
 
-/** Forma canónica de un árbol: punto decimal, sin espacios salvo entre dos identificadores multiplicados (R h). */
+/** Canonical form of a tree: decimal point, no spaces except between two multiplied identifiers (R h). */
 function imprimir(e: Expr): string {
   switch (e.tipo) {
     case 'numero':
@@ -278,7 +273,7 @@ function evaluadorBinario(tipo: Binario, a: Evaluador, b: Evaluador): Evaluador 
   }
 }
 
-/** Variables que aparecen en un árbol, sin repetir, en el orden en que aparecen. */
+/** Variables that appear in a tree, without repeating, in the order in which they appear. */
 function variablesDe(e: Expr, encontradas = new Set<string>()): Set<string> {
   switch (e.tipo) {
     case 'variable':
@@ -306,10 +301,7 @@ export type Compilada =
 
 const compiladas = new Map<string, Compilada>();
 
-/**
- * Analiza una fórmula con las variables permitidas de su tabla. El resultado se guarda: las consultas
- * repetidas reutilizan el análisis.
- */
+/** Parses a formula with the allowed variables of its table. The result is stored: repeated queries reuse the analysis. */
 export function compilarFormula(texto: string, permitidas: readonly string[]): Compilada {
   const clave = `${permitidas.join('\u0001')}\u0000${texto}`;
   let resultado = compiladas.get(clave);
@@ -326,14 +318,14 @@ export function compilarFormula(texto: string, permitidas: readonly string[]): C
   return resultado;
 }
 
-// --- Especialización: sustituir variables por números ---
+// --- Specialisation: replacing variables by numbers ---
 
-/** Un número como texto de una fórmula, con notación científica si JavaScript la usa (`1e-7`); null si no es finito. */
+/** A number as formula text, with scientific notation if JavaScript uses it (`1e-7`); null if it is not finite. */
 function textoDeNumero(v: number): string | null {
   return Number.isFinite(v) ? String(Math.abs(v)) : null;
 }
 
-/** Un número como nodo del árbol: los negativos, entre paréntesis, para poder ponerlos en cualquier sitio. */
+/** A number as a tree node: negatives in parentheses, so that they can be put anywhere. */
 function constante(v: number): Expr | null {
   const texto = textoDeNumero(v);
   if (texto === null) return null;
@@ -341,7 +333,7 @@ function constante(v: number): Expr | null {
   return v < 0 ? { tipo: 'parentesis', a: { tipo: 'menos', a: numero } } : numero;
 }
 
-/** El árbol con esas variables sustituidas por sus valores. La multiplicación implícita pasa a explícita, porque un número pegado a otro no se leería. */
+/** The tree with those variables replaced by their values. Implicit multiplication becomes explicit, because a number stuck to another would not be read. */
 function sustituir(e: Expr, valores: Variables): Expr {
   switch (e.tipo) {
     case 'numero':
@@ -362,7 +354,7 @@ function sustituir(e: Expr, valores: Variables): Expr {
   }
 }
 
-/** Calcula los subárboles sin variables, de las hojas a la raíz; el orden de las operaciones es el mismo, así que el resultado final no cambia ni un bit. */
+/** Computes the subtrees without variables, from the leaves to the root; the order of the operations is the same, so the final result does not change by a single bit. */
 function plegar(e: Expr): Expr {
   let nuevo: Expr;
   switch (e.tipo) {
@@ -384,11 +376,11 @@ function plegar(e: Expr): Expr {
 }
 
 /**
- * La fórmula con unas variables ya sustituidas por sus valores y lo que queda constante ya calculado, para dejarla en función de las
- * demás: `3.75/R+16.25*kh/R` con kh = 0.5 es `3.75/R+8.125/R`. Da un número si no queda ninguna variable, y si no la fórmula en forma
- * canónica (la multiplicación implícita sale explícita). Un número se devuelve tal cual, y una fórmula que no se lee o una variable sin
- * valor se dejan como estaban. Evaluar la fórmula resultante da exactamente lo mismo que evaluar la original con todas las variables:
- * no hay redondeos, solo se adelantan las operaciones entre constantes, en el mismo orden.
+ * The formula with some variables already replaced by their values and whatever remains constant already computed, to leave it as a function of the
+ * rest: `3.75/R+16.25*kh/R` with kh = 0.5 is `3.75/R+8.125/R`. It gives a number if no variable remains, and otherwise the formula in canonical form
+ * (implicit multiplication comes out explicit). A number is returned as is, and a formula that cannot be read or a variable without a value are left
+ * as they were. Evaluating the resulting formula gives exactly the same as evaluating the original with all the variables: there is no rounding, only
+ * the operations between constants are brought forward, in the same order.
  */
 export function especializarFormula(valor: Valor, permitidas: readonly string[], sustituciones: Variables): Valor {
   if (typeof valor === 'number') return valor;
@@ -399,22 +391,20 @@ export function especializarFormula(valor: Valor, permitidas: readonly string[],
 }
 
 /**
- * Evaluadores de las fórmulas en forma canónica, por su texto. Es la vía rápida de `evaluarValor`: un
- * acierto cuesta una búsqueda por texto, sin construir la clave de `compiladas` (que obliga a ordenar
- * las variables en cada llamada). Solo entran fórmulas que ya están en forma canónica, con los nombres
- * exactos de las variables: el evaluador lee cada variable por su nombre y vale con cualquier
- * `valores` que la tenga, y no depende de qué otras variables se declararon al compilar.
+ * Evaluators of formulas in canonical form, by their text. It is the fast path of `evaluarValor`: a hit costs one lookup by text, without building
+ * the key of `compiladas` (which forces sorting the variables on every call). Only formulas that are already in canonical form enter, with the exact
+ * variable names: the evaluator reads each variable by its name and works with any `valores` that has it, and does not depend on which other
+ * variables were declared when compiling.
  */
 const evaluadores = new Map<string, Evaluador>();
 
 /**
- * Valor numérico de un valor de biblioteca con los valores de las variables. Las fórmulas guardadas ya
- * están en forma canónica, con los nombres exactos de las variables. NaN si la fórmula no es válida o
- * usa una variable sin valor; puede dar ±Infinity (1/V con V = 0).
+ * Numeric value of a library value with the values of the variables. Stored formulas are already in canonical form, with the exact variable names.
+ * NaN if the formula is not valid or uses a variable without a value; it can give ±Infinity (1/V with V = 0).
  *
- * Quien llama no tiene que compilar ni guardar nada: la función recuerda cada fórmula y las llamadas
- * repetidas con otros valores solo pagan la búsqueda. Una fórmula que no está en forma canónica
- * (`v` por `V`, espacios, coma decimal) o que no es válida se resuelve sin esa vía rápida.
+ * The caller does not have to compile or store anything: the function remembers each formula and repeated calls with other values only pay for the
+ * lookup. A formula that is not in canonical form (`v` instead of `V`, spaces, decimal comma) or that is not valid is resolved without that fast
+ * path.
  */
 export function evaluarValor(valor: Valor, valores: Variables): number {
   if (typeof valor === 'number') return valor;
@@ -429,8 +419,8 @@ export function evaluarValor(valor: Valor, valores: Variables): number {
 export type LecturaValor = { ok: true; valor: Valor | null } | { ok: false; error: ErrorFormula };
 
 /**
- * Lo que el usuario escribe en una celda de valor: vacío (sin valor), un número o una fórmula en las
- * variables permitidas. Un número escrito como número se guarda como número; una fórmula, en forma canónica.
+ * What the user writes in a value cell: empty (no value), a number or a formula in the allowed variables. A number written as a number is stored as a
+ * number; a formula, in canonical form.
  */
 export function leerValor(texto: string, permitidas: readonly string[]): LecturaValor {
   const numero = leerNumero(texto);
@@ -439,7 +429,7 @@ export function leerValor(texto: string, permitidas: readonly string[]): Lectura
   return compilada.ok ? { ok: true, valor: compilada.canonica } : { ok: false, error: compilada.error };
 }
 
-/** Cómo se enseña una fórmula guardada para editarla: con coma decimal, como el resto de números. */
+/** How a stored formula is shown for editing: with a decimal comma, like the rest of the numbers. */
 export function textoDeFormula(formula: string): string {
   return formula.replace(/\./g, ',');
 }

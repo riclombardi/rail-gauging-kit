@@ -1,7 +1,7 @@
-// Dibujo del gálibo de infraestructura en SVG: la cuadrícula del dibujo de gálibos, más grande (de -2,5 a 2,5 m a cada lado del eje y de
-// 0 a 6 m de alto), con los contornos de los dos gálibos de referencia elegidos (partes altas y partes bajas) y los lados de la curva.
-// Más adelante llevará también los contornos de implantación que salgan del cálculo. No se edita: se vuelve a dibujar entero con cada
-// cambio. Las coordenadas del SVG son metros, con el eje vertical invertido (y = -h).
+// Drawing of the infrastructure gauge in SVG: the grid of the gauge drawing, larger (from -2,5 to 2,5 m on each side of the axis and from 0 to 6 m
+// high), with the contours of the two chosen reference gauges (upper parts and lower parts) and the sides of the curve. Later it will also carry the
+// installation contours that come out of the calculation. It is not edited: it is redrawn whole on every change. The SVG coordinates are metres, with
+// the vertical axis inverted (y = -h).
 import type { RangoDibujo } from '../../core/galibos/geometria';
 import { ALTURA_DE_SEPARACION } from '../../core/galibos/rangos';
 import type { Vista } from '../../core/galibos/vista';
@@ -10,17 +10,17 @@ import type { VerticeImplantacion } from '../../core/infraestructura/implantacio
 import { lienzoConRejilla, lista, nodo, type EtiquetasDibujo } from '../galibos/dibujo';
 import { carrilesDeAyuda, type Segmento } from './carriles';
 
-/** Lo que abarca el dibujo de infraestructura: 2,5 m a cada lado del eje de vía y 6 m de alto. */
+/** What the infrastructure drawing covers: 2,5 m on each side of the track axis and 6 m high. */
 export const RANGO_INFRAESTRUCTURA: RangoDibujo = { semiancho: 2.5, alto: 6 };
 
-/** Un contorno a dibujar: sus puntos (el contorno completo, con su simétrico) y la clase de estilo. */
+/** A contour to draw: its points (the complete contour, with its mirror image) and the style class. */
 export interface ContornoDibujo {
   puntos: readonly { x: number; h: number }[];
-  /** `galibo` y `bajas`: los contornos de referencia de partes altas y bajas; `implantacion-galibo` e `implantacion-bajas`: los de implantación que salen de ellos. */
+  /** `galibo` and `bajas`: the reference contours of upper and lower parts; `implantacion-galibo` and `implantacion-bajas`: the installation ones that come from them. */
   clase: 'galibo' | 'bajas' | 'implantacion-galibo' | 'implantacion-bajas';
-  /** En un contorno de implantación, sus vértices con los del contorno de referencia: sobre ellos se pasa el ratón para ver sus coordenadas. */
+  /** In an installation contour, its vertices with those of the reference contour: the mouse is moved over them to see their coordinates. */
   vertices?: readonly VerticeImplantacion[];
-  /** El nombre del gálibo del que sale el contorno de implantación. */
+  /** The name of the gauge the installation contour comes from. */
   galibo?: string;
 }
 
@@ -30,13 +30,13 @@ export interface EtiquetasInfraestructura extends EtiquetasDibujo {
 }
 
 /**
- * Los contornos sobre la cuadrícula. `interior` es el lado del eje en el que queda el interior de la curva (null en una recta), que se
- * rotula arriba junto con el exterior.
+ * The contours over the grid. `interior` is the side of the axis on which the inside of the curve lies (null on a straight), which is labelled at the
+ * top together with the outside.
  */
 /**
- * Los vértices de un contorno de implantación y los de referencia de los que salen, como puntos sobre los que pasar el ratón. Cada
- * pareja es un grupo con su número (`data-vertice`), el mismo en los dos puntos, para resaltarlos juntos y dar sus coordenadas. Su
- * contenido (`data-ref-*`, `data-imp-*`) son los metros, con toda la precisión. El detalle de un vértice no está aquí: sale de su `VerticeImplantacion`.
+ * The vertices of an installation contour and the reference ones they come from, as points to move the mouse over. Each pair is a group with its
+ * number (`data-vertice`), the same on both points, to highlight them together and give their coordinates. Its content (`data-ref-*`, `data-imp-*`)
+ * is the metres, with full precision. The detail of a vertex is not here: it comes from its `VerticeImplantacion`.
  */
 function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: string, clase: ContornoDibujo['clase']): SVGGElement {
   const grupo = nodo('g', { class: `vertices vertices-${clase}` });
@@ -61,7 +61,7 @@ function verticesActivos(vertices: readonly VerticeImplantacion[], contorno: str
   return grupo;
 }
 
-/** Los carriles de ayuda con sus traviesas, al fondo: detrás de los contornos, pero sobre la cuadrícula. */
+/** The helper rails with their sleepers, at the back: behind the contours, but over the grid. */
 function carrilesDeFondo(interior: LadoInterior | null): SVGGElement {
   const { carriles, traviesas } = carrilesDeAyuda(interior);
   const grupo = nodo('g', { class: 'carriles-ayuda', 'aria-hidden': 'true' });

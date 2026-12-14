@@ -1,6 +1,6 @@
-// Ediciones de un proyecto de infraestructura (SPEC.md, sección 6). Cada una devuelve un proyecto nuevo sin tocar el anterior y falla
-// con un código de `ErrorEdicionInfraestructura`, que traduce la interfaz. Las que cambian los gálibos los dejan coherentes
-// (`corregirGalibos`): el de partes bajas siempre es compatible con el de partes altas.
+// Edits of an infrastructure project (SPEC.md, section 6). Each one returns a new project without touching the old one and fails with a code from
+// `ErrorEdicionInfraestructura`, which the interface translates. Those that change the gauges leave them consistent (`corregirGalibos`): the
+// lower-parts one is always compatible with the upper-parts one.
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, corregirGalibos, galibosDePartesBajasCompatibles, galibosDePartesAltas } from './galibos';
 import { sobreanchoMaximo } from './implantacion';
@@ -47,15 +47,15 @@ export class ErrorEdicionInfraestructura extends Error {
   }
 }
 
-/** Una sección con todo a su valor de partida: la primera vía, sin velocidad ni peralte, recta y con radio vertical infinito. */
+/** A section with everything at its starting value: the first track, with no speed or cant, straight and with an infinite vertical radius. */
 export function seccionNueva(nombre: string): SeccionInfraestructura {
   return { nombre, tipo_via: TIPOS_VIA[0]!, velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null };
 }
 
 /**
- * Un proyecto nuevo con una sección: el método nominal, el primer gálibo de partes altas, el primero de partes bajas compatible con él
- * y el primer grupo de parámetros de vía (o ninguno, `''`, si no hay), que es el de la colección de parámetros por defecto. El sobreancho
- * es el de partida del método (`sobreanchoPorDefecto`).
+ * A new project with one section: the nominal method, the first upper-parts gauge, the first lower-parts one compatible with it and the first track
+ * parameter group (or none, `''`, if there is none), which is that of the default parameter collection. The track gauge widening is the starting one
+ * of the method (`sobreanchoPorDefecto`).
  */
 export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: readonly string[], nombreSeccion: string, opciones: OpcionesProyectoNuevo = OPCIONES_PROYECTO_NUEVO): ProyectoInfraestructura {
   const grupo = gruposVia[0] ?? '';
@@ -71,52 +71,56 @@ export function proyectoNuevo(galibos: readonly GaliboResuelto[], gruposVia: rea
 }
 
 /**
- * El sobreancho de vía (mm) con el que empieza un método: el máximo del gálibo de partes altas (l_max − l_nom) en el nominal y en el límite, que
- * cuentan con el ancho de vía más desfavorable, y 0 en la verificación, que se hace con el ancho medido. Se acota después al máximo del gálibo (`sobreanchoDe`).
+ * The track gauge widening (mm) a method starts with: the maximum of the upper-parts gauge (l_max − l_nom) in the nominal and limit methods, which
+ * count on the most unfavourable track gauge, and 0 in verification, which is done with the measured gauge. It is then bounded to the maximum of the
+ * gauge (`sobreanchoDe`).
  */
 export function sobreanchoPorDefecto(metodo: Metodo): number {
   return metodo === 'verificacion' ? 0 : Number.POSITIVE_INFINITY;
 }
 
-/** El sobreancho (mm) sin pasar del máximo del gálibo de partes altas del proyecto; 0 si no hay gálibo. */
+/** The track gauge widening (mm) without exceeding the maximum of the project's upper-parts gauge; 0 if there is no gauge. */
 function sobreanchoDe(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], deseado: number): number {
   const galibo = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas);
   return galibo ? Math.min(deseado, sobreanchoMaximo(galibo)) : 0;
 }
 
-// --- Lo que comparten todas las secciones ---
+// --- What all the sections share ---
 
 export function cambiarMetodo(p: ProyectoInfraestructura, metodo: Metodo): ProyectoInfraestructura {
   if (!METODOS.includes(metodo)) throw new ErrorEdicionInfraestructura('metodo_desconocido', metodo);
   return { ...p, metodo };
 }
 
-/** Elige el método y pone el sobreancho de partida de ese método (`sobreanchoPorDefecto`), acotado al máximo del gálibo de partes altas; lo escrito antes se sustituye. */
+/**
+ * Chooses the method and sets the starting track gauge widening of that method (`sobreanchoPorDefecto`), bounded to the maximum of the upper-parts
+ * gauge; whatever was written before is replaced.
+ */
 export function cambiarMetodoConSobreancho(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], metodo: Metodo): ProyectoInfraestructura {
   const nuevo = cambiarMetodo(p, metodo);
   return { ...nuevo, sobreancho: sobreanchoDe(nuevo, galibos, sobreanchoPorDefecto(metodo)) };
 }
 
-/** Elige si se calcula también el gálibo del pantógrafo. */
+/** Chooses whether the pantograph gauge is also calculated. */
 export function cambiarPantografo(p: ProyectoInfraestructura, pantografo: boolean): ProyectoInfraestructura {
   if (typeof pantografo !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
   return { ...p, pantografo };
 }
 
-/** Elige cómo se da T_osc: como insuficiencia de peralte o como ángulo. */
+/** Chooses how T_osc is given: as cant deficiency or as an angle. */
 export function cambiarExpresionOscilaciones(p: ProyectoInfraestructura, expresion: ExpresionOscilacion): ProyectoInfraestructura {
   if (!EXPRESIONES_OSCILACION.includes(expresion)) throw new ErrorEdicionInfraestructura('expresion_desconocida', expresion);
   return { ...p, expresion_oscilaciones: expresion };
 }
 
-/** Sustituye T_voie (mm) en todas las secciones por un valor del proyecto, o deja de sustituirlo (`null`). El valor es un número no negativo. */
+/** Overrides T_voie (mm) in all sections with a project value, or stops overriding it (`null`). The value is a non-negative number. */
 export function cambiarDesplazamientoVia(p: ProyectoInfraestructura, milimetros: number | null): ProyectoInfraestructura {
   if (milimetros !== null && (typeof milimetros !== 'number' || !Number.isFinite(milimetros))) throw new ErrorEdicionInfraestructura('valor_no_valido');
   if (milimetros !== null && milimetros < 0) throw new ErrorEdicionInfraestructura('desplazamiento_negativo');
   return { ...p, desplazamiento_via_manual: milimetros };
 }
 
-/** Elige si los obstáculos de las partes bajas son solidarios a la vía. */
+/** Chooses whether the lower-parts obstacles are attached to the track. */
 export function cambiarObstaculosSolidarios(p: ProyectoInfraestructura, solidarios: boolean): ProyectoInfraestructura {
   if (typeof solidarios !== 'boolean') throw new ErrorEdicionInfraestructura('valor_no_valido');
   return { ...p, obstaculos_solidarios: solidarios };
@@ -127,14 +131,17 @@ export function cambiarCombinacion(p: ProyectoInfraestructura, combinacion: Comb
   return { ...p, combinacion_efectos: combinacion };
 }
 
-/** Elige el gálibo de partes altas; si el de partes bajas ya no es compatible, pasa al primero que lo es, y si el sobreancho ya no cabe en el máximo del gálibo nuevo, pasa a ese máximo. */
+/**
+ * Chooses the upper-parts gauge; if the lower-parts one is no longer compatible, it moves to the first one that is, and if the track gauge widening
+ * no longer fits in the maximum of the new gauge, it moves to that maximum.
+ */
 export function elegirGaliboDePartesAltas(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], nombre: string): ProyectoInfraestructura {
   if (!galibosDePartesAltas(galibos).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_inexistente', nombre);
   const corregido = corregirGalibos({ ...p, galibo_partes_altas: nombre }, galibos);
   return { ...corregido, sobreancho: sobreanchoDe(corregido, galibos, p.sobreancho) };
 }
 
-/** Elige el gálibo de partes bajas, entre los compatibles con el de partes altas. */
+/** Chooses the lower-parts gauge, among those compatible with the upper-parts one. */
 export function elegirGaliboDePartesBajas(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], nombre: string): ProyectoInfraestructura {
   if (!galibosDePartesBajasCompatibles(galibos, p.galibo_partes_altas).includes(nombre)) throw new ErrorEdicionInfraestructura('galibo_no_compatible', nombre);
   return { ...p, galibo_partes_bajas: nombre };
@@ -144,7 +151,7 @@ export function cambiarGrupoViaDelProyecto(p: ProyectoInfraestructura, grupo: st
   return { ...p, grupo_parametros_via: grupo };
 }
 
-/** Escribe el sobreancho de vía (mm): un número de 0 a l_max − l_nom del gálibo de partes altas. */
+/** Writes the track gauge widening (mm): a number from 0 to l_max − l_nom of the upper-parts gauge. */
 export function cambiarSobreancho(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], valor: number): ProyectoInfraestructura {
   if (!Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
   const galibo = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas);
@@ -153,7 +160,7 @@ export function cambiarSobreancho(p: ProyectoInfraestructura, galibos: readonly 
   return { ...p, sobreancho: valor };
 }
 
-// --- Secciones ---
+// --- Sections ---
 
 function seccionEn(p: ProyectoInfraestructura, i: number): SeccionInfraestructura {
   const s = p.secciones[i];
@@ -168,7 +175,7 @@ function conSeccion(p: ProyectoInfraestructura, i: number, cambio: (s: SeccionIn
 
 const ocupado = (p: ProyectoInfraestructura, nombre: string, salvo: number) => p.secciones.some((s, k) => k !== salvo && s.nombre.trim() === nombre);
 
-/** `base` si ninguna sección se llama así; si no, `base 2`, `base 3`... */
+/** `base` if no section has that name; otherwise `base 2`, `base 3`... */
 export function nombreLibreDeSeccion(p: ProyectoInfraestructura, base: string): string {
   if (!ocupado(p, base, -1)) return base;
   let n = 2;
@@ -176,19 +183,19 @@ export function nombreLibreDeSeccion(p: ProyectoInfraestructura, base: string): 
   return `${base} ${n}`;
 }
 
-/** Añade al final una sección con los valores de partida. */
+/** Adds a section with the starting values at the end. */
 export function anadirSeccion(p: ProyectoInfraestructura, nombre: string): ProyectoInfraestructura {
   return { ...p, secciones: [...p.secciones, seccionNueva(nombreLibreDeSeccion(p, nombre))] };
 }
 
-/** Añade, justo después de la sección `i`, una copia suya con otro nombre. */
+/** Adds, right after section `i`, a copy of it with another name. */
 export function duplicarSeccion(p: ProyectoInfraestructura, i: number): ProyectoInfraestructura {
   const original = seccionEn(p, i);
   const copia = { ...original, nombre: nombreLibreDeSeccion(p, original.nombre.trim()) };
   return { ...p, secciones: [...p.secciones.slice(0, i + 1), copia, ...p.secciones.slice(i + 1)] };
 }
 
-/** Quita la sección `i`. Un proyecto conserva siempre al menos una. */
+/** Removes section `i`. A project always keeps at least one. */
 export function quitarSeccion(p: ProyectoInfraestructura, i: number): ProyectoInfraestructura {
   seccionEn(p, i);
   if (p.secciones.length === 1) throw new ErrorEdicionInfraestructura('ultima_seccion');
@@ -208,14 +215,17 @@ export function escribirTipoVia(p: ProyectoInfraestructura, i: number, tipo: str
   return conSeccion(p, i, (s) => ({ ...s, tipo_via: tipo }));
 }
 
-/** Escribe la velocidad, el peralte o la insuficiencia de peralte: un número (la validación señala los que no tienen sentido, como una velocidad negativa; el peralte sí puede ser negativo). */
+/**
+ * Writes the speed, the cant or the cant deficiency: a number (the validation flags those that make no sense, such as a negative speed; the cant can
+ * indeed be negative).
+ */
 export function escribirNumero(p: ProyectoInfraestructura, i: number, campo: CampoNumerico, valor: number): ProyectoInfraestructura {
   if (!CAMPOS_NUMERICOS.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
   if (!Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');
   return conSeccion(p, i, (s) => ({ ...s, [campo]: valor }));
 }
 
-/** Escribe un radio: un número (con signo el horizontal) o `null` para infinito. Un radio 0 se convierte en infinito. */
+/** Writes a radius: a number (signed for the horizontal one) or `null` for infinity. A radius of 0 becomes infinity. */
 export function escribirRadio(p: ProyectoInfraestructura, i: number, campo: CampoRadio, valor: number | null): ProyectoInfraestructura {
   if (!CAMPOS_RADIO.includes(campo)) throw new ErrorEdicionInfraestructura('campo_desconocido', campo);
   if (valor !== null && !Number.isFinite(valor)) throw new ErrorEdicionInfraestructura('valor_no_valido');

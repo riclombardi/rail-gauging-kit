@@ -1,10 +1,9 @@
-// Marco de un dibujo SVG con zoom: los botones + y −, la rueda del ratón (que amplía alrededor del punto que está bajo él), el
-// arrastre para desplazar el dibujo ampliado y el doble clic para volver a verlo entero. La parte que se ve es una `Vista` (funciones
-// puras en `core/galibos/vista.ts`) que solo cambia el `viewBox` del SVG, sin repintarlo. Lo comparten el editor de gálibos y el
-// dibujo de infraestructura.
+// Frame of an SVG drawing with zoom: the + and − buttons, the mouse wheel (which zooms around the point under it), dragging to pan the zoomed drawing
+// and double click to see it whole again. The part that is seen is a `Vista` (pure functions in `core/galibos/vista.ts`) that only changes the
+// `viewBox` of the SVG, without repainting it. It is shared by the gauge editor and the infrastructure drawing.
 //
-// Los textos y los puntos del dibujo no cambian de tamaño con el zoom: la hoja de estilos los da en píxeles por `--u`, los metros que
-// ocupa un píxel con la vista actual, que este componente actualiza.
+// The texts and points of the drawing do not change size with the zoom: the stylesheet gives them in pixels via `--u`, the metres one pixel occupies
+// with the current view, which this component updates.
 import type { RangoDibujo } from '../../core/galibos/geometria';
 import { ampliacionDe, AMPLIACION_MAXIMA, ampliar, centroDe, desplazar, metrosPorPixel, PASO_ZOOM, viewBoxDe, vistaCompleta, type Vista } from '../../core/galibos/vista';
 import { el, vaciar } from '../dom';
@@ -20,12 +19,12 @@ export class DibujoConZoom {
   private readonly botonAmpliar: HTMLButtonElement;
   private readonly botonReducir: HTMLButtonElement;
   private vista: Vista;
-  /** La vista completa con la que se calculó `vista`: cuando cambia el rango del dibujo, el zoom vuelve a ver todo. */
+  /** The full view with which `vista` was calculated: when the drawing range changes, the zoom goes back to seeing everything. */
   private completa: Vista;
-  /** Último punto del arrastre, en píxeles, o null si no se está arrastrando. */
+  /** Last point of the drag, in pixels, or null if not dragging. */
   private arrastre: { x: number; y: number } | null = null;
 
-  /** `senal` corta lo que el componente pone fuera de él (el observador del tamaño) al desmontar la sección. */
+  /** `senal` cuts off what the component puts outside itself (the size observer) when the section is unmounted. */
   constructor(etiquetas: EtiquetasZoom, rango: RangoDibujo, senal: AbortSignal) {
     this.completa = vistaCompleta(rango);
     this.vista = this.completa;
@@ -35,18 +34,18 @@ export class DibujoConZoom {
     this.elemento.addEventListener('click', (ev) => this.alPulsarZoom(ev.target as HTMLElement));
     this.lienzo.addEventListener('wheel', (ev) => this.alRodar(ev), { passive: false });
     this.lienzo.addEventListener('pointerdown', (ev) => this.alEmpezarArrastre(ev));
-    this.lienzo.addEventListener('dragstart', (ev) => ev.preventDefault()); // sin arrastrar y soltar nativo (el cursor de «prohibido»)
+    this.lienzo.addEventListener('dragstart', (ev) => ev.preventDefault()); // no native drag and drop (the «forbidden» cursor)
     this.lienzo.addEventListener('pointermove', (ev) => this.alArrastrar(ev));
     this.lienzo.addEventListener('pointerup', (ev) => this.alTerminarArrastre(ev));
     this.lienzo.addEventListener('pointercancel', (ev) => this.alTerminarArrastre(ev));
     this.lienzo.addEventListener('dblclick', () => this.aplicarVista(this.completa));
-    // El tamaño de los textos y puntos depende del ancho en pantalla del dibujo, que cambia con la ventana y al mostrar la sección.
+    // The size of texts and points depends on the on-screen width of the drawing, which changes with the window and when the section is shown.
     const observador = new ResizeObserver(() => this.aplicarVista(this.vista));
     observador.observe(this.lienzo);
     senal.addEventListener('abort', () => observador.disconnect());
   }
 
-  /** El rango que abarca el dibujo; si cambia, el zoom vuelve a ver todo. */
+  /** The range covered by the drawing; if it changes, the zoom goes back to seeing everything. */
   fijarRango(rango: RangoDibujo): void {
     const completa = vistaCompleta(rango);
     if (completa.alto !== this.completa.alto || completa.ancho !== this.completa.ancho) {
@@ -55,19 +54,19 @@ export class DibujoConZoom {
     }
   }
 
-  /** Pinta el dibujo que da `crear`, que recibe la vista vigente, y conserva el zoom. */
+  /** Paints the drawing given by `crear`, which receives the current view, and keeps the zoom. */
   pintar(crear: (vista: Vista) => SVGSVGElement): void {
     vaciar(this.lienzo);
     this.lienzo.append(crear(this.vista));
     this.aplicarVista(this.vista);
   }
 
-  /** La parte del dibujo que se ve. */
+  /** The part of the drawing that is seen. */
   get vistaActual(): Vista {
     return this.vista;
   }
 
-  /** Muestra esa parte del dibujo, sin repintarlo: solo cambia el `viewBox`. */
+  /** Shows that part of the drawing, without repainting it: only the `viewBox` changes. */
   private aplicarVista(vista: Vista): void {
     this.vista = vista;
     const svg = this.lienzo.querySelector('svg');
@@ -80,15 +79,15 @@ export class DibujoConZoom {
   }
 
   /**
-   * Píxeles de pantalla por metro del dibujo con esta vista: el menor de los dos que da el ancho y el alto de la caja, porque si la
-   * caja no tiene la proporción de la vista, el SVG se ajusta a ella y deja márgenes.
+   * Screen pixels per metre of the drawing with this view: the smaller of the two given by the width and the height of the box, because if the box
+   * does not have the proportions of the view, the SVG fits to it and leaves margins.
    */
   private escala(vista: Vista): number {
     const caja = this.lienzo.getBoundingClientRect();
     return Math.min(caja.width / vista.ancho, caja.height / vista.alto);
   }
 
-  /** Punto del dibujo (en metros) bajo el ratón, contando los márgenes que deja el SVG si no llena su caja. */
+  /** Point of the drawing (in metres) under the mouse, counting the margins the SVG leaves if it does not fill its box. */
   private puntoDelDibujo(ev: MouseEvent): { x: number; y: number } {
     const caja = this.lienzo.getBoundingClientRect();
     const escala = this.escala(this.vista);
@@ -117,7 +116,7 @@ export class DibujoConZoom {
     this.lienzo.classList.add('arrastrando');
   }
 
-  /** Arrastrar con el ratón desplaza el dibujo: solo tiene efecto con zoom, porque entero no hay a dónde. */
+  /** Dragging with the mouse pans the drawing: it only has an effect with zoom, because when whole there is nowhere to go. */
   private alArrastrar(ev: PointerEvent): void {
     if (!this.arrastre) return;
     const escala = this.escala(this.vista);

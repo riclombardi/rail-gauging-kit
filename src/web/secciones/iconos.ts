@@ -1,5 +1,5 @@
-// Iconos del menú de secciones, dibujados en SVG con el color del texto (`currentColor`), en una caja
-// de 24 × 24. Se generan aquí para no cargar ficheros ni fuentes de iconos.
+// Icons of the sections menu, drawn in SVG with the text colour (`currentColor`), in a 24 × 24 box. They are generated here so as not to load files
+// or icon fonts.
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -21,10 +21,7 @@ function trazo(d: string, atributos: Record<string, string>): SVGPathElement {
 
 const punto = (r: number, angulo: number) => `${(12 + r * Math.cos(angulo)).toFixed(2)} ${(12 + r * Math.sin(angulo)).toFixed(2)}`;
 
-/**
- * Contorno de una rueda dentada: `dientes` trapecios entre el radio de la raíz y el de la punta, unidos
- * por arcos, con un agujero central (relleno par-impar).
- */
+/** Outline of a cog wheel: `dientes` trapezoids between the root radius and the tip radius, joined by arcs, with a central hole (even-odd fill). */
 export function contornoEngranaje(dientes = 8, punta = 10.5, raiz = 7.8, agujero = 3.3): string {
   const paso = (2 * Math.PI) / dientes;
   const anchoRaiz = paso * 0.27;
@@ -44,15 +41,12 @@ export function contornoEngranaje(dientes = 8, punta = 10.5, raiz = 7.8, agujero
   return partes.join(' ');
 }
 
-/** Rueda de engranaje: la configuración. */
+/** Gear wheel: the settings. */
 export function iconoConfiguracion(): SVGSVGElement {
   return svg(trazo(contornoEngranaje(), { fill: 'currentColor', 'fill-rule': 'evenodd' }));
 }
 
-/**
- * Contorno de un gálibo: la silueta simétrica de un vehículo (laterales verticales, hombros achaflanados y techo
- * plano) sobre el plano de rodadura. Los gálibos.
- */
+/** Outline of a gauge: the symmetric silhouette of a vehicle (vertical sides, chamfered shoulders and flat roof) over the running table. The gauges. */
 export function iconoGalibos(): SVGSVGElement {
   return svg(
     trazo('M5 20.5V15.5H3.5V9L7.5 4.5H16.5L20.5 9V15.5H19V20.5', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
@@ -61,8 +55,8 @@ export function iconoGalibos(): SVGSVGElement {
 }
 
 /**
- * Gálibo de infraestructura: el contorno de un gálibo (arco con los laterales rectos) rodeado por otro mayor, discontinuo, que es
- * el espacio que la infraestructura debe dejar libre, sobre dos carriles.
+ * Infrastructure gauge: the outline of a gauge (arch with straight sides) surrounded by a larger, dashed one, which is the space the infrastructure
+ * must leave free, over two rails.
  */
 export function iconoInfraestructura(): SVGSVGElement {
   return svg(
@@ -72,10 +66,7 @@ export function iconoInfraestructura(): SVGSVGElement {
   );
 }
 
-/**
- * Vía vista en perspectiva, como una A mayúscula: dos carriles que convergen hacia arriba y traviesas
- * cada vez más largas y separadas hacia abajo. Los parámetros de vía.
- */
+/** Track seen in perspective, like a capital A: two rails that converge upwards and sleepers increasingly longer and more widely spaced downwards. The track parameters. */
 export function iconoParametrosVia(): SVGSVGElement {
   const arriba = 2.5;
   const abajo = 21.5;

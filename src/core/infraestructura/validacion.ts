@@ -1,5 +1,5 @@
-// Problemas de un proyecto de infraestructura. Son códigos con su ubicación, y los traduce la interfaz. Un proyecto con problemas no se
-// calcula. Los gálibos (ya resueltos) y los grupos de parámetros de vía se comprueban contra lo que se pasa.
+// Problems of an infrastructure project. They are codes with their location, and the interface translates them. A project with problems is not
+// calculated. The gauges (already resolved) and the track parameter groups are checked against what is passed in.
 import type { GaliboResuelto } from '../galibos/resuelto';
 import { buscarGalibo, sonCompatibles } from './galibos';
 import { sobreanchoMaximo } from './implantacion';
@@ -25,7 +25,7 @@ export type CodigoProblemaInfraestructura =
   | 'sobreancho_fuera_de_rango';
 
 export interface UbicacionInfraestructura {
-  /** Posición de la sección; falta si el problema es del proyecto. */
+  /** Position of the section; missing if the problem is of the project. */
   seccion?: number;
   campo?: CampoSeccion | 'sobreancho' | 'pantografo' | 'desplazamiento_via' | 'obstaculos_solidarios';
 }
@@ -33,7 +33,7 @@ export interface UbicacionInfraestructura {
 export interface ProblemaInfraestructura {
   codigo: CodigoProblemaInfraestructura;
   donde: UbicacionInfraestructura;
-  /** El nombre o valor del que se trata, si lo hay. */
+  /** The name or value concerned, if any. */
   detalle?: string;
 }
 
@@ -50,7 +50,7 @@ function problemasDelProyecto(p: ProyectoInfraestructura, galibos: readonly Gali
   if (typeof p.obstaculos_solidarios !== 'boolean') problemas.push({ codigo: 'valor_no_valido', donde: { campo: 'obstaculos_solidarios' } });
   const altas = buscarGalibo(galibos, 'partes_altas', p.galibo_partes_altas) !== undefined;
   const bajas = buscarGalibo(galibos, 'partes_bajas', p.galibo_partes_bajas) !== undefined;
-  // sin nombre es que no había ninguno al que corregir (`corregirGalibos`): no hay gálibos de partes altas, o ninguno de partes bajas compatible
+  // without a name means there was none to correct (`corregirGalibos`): there are no upper-parts gauges, or no compatible lower-parts one
   if (!altas) problemas.push(p.galibo_partes_altas === '' ? { codigo: 'sin_galibo_altas', donde: {} } : { codigo: 'galibo_altas_inexistente', donde: {}, detalle: p.galibo_partes_altas });
   if (!bajas) problemas.push(p.galibo_partes_bajas === '' ? { codigo: 'sin_galibo_bajas_compatible', donde: {}, detalle: p.galibo_partes_altas } : { codigo: 'galibo_bajas_inexistente', donde: {}, detalle: p.galibo_partes_bajas });
   if (altas && bajas && !sonCompatibles(galibos, p.galibo_partes_altas, p.galibo_partes_bajas)) {
@@ -71,7 +71,7 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
     if (nombres[seccion] === '') problemas.push({ codigo: 'seccion_sin_nombre', donde: { seccion, campo: 'nombre' } });
     else if (nombres.indexOf(nombres[seccion]!) !== seccion) problemas.push({ codigo: 'seccion_repetida', donde: { seccion, campo: 'nombre' }, detalle: nombres[seccion]! });
     if (!TIPOS_VIA.includes(s.tipo_via)) problemas.push({ codigo: 'tipo_via_desconocido', donde: { seccion, campo: 'tipo_via' }, detalle: s.tipo_via });
-    // el peralte puede ser negativo (la caja inclinada hacia el exterior); la velocidad y la insuficiencia de peralte, no
+    // the cant can be negative (the body tilted towards the outside); the speed and the cant deficiency, no
     for (const campo of ['velocidad', 'peralte', 'insuficiencia_peralte'] as const) {
       const valor = s[campo];
       if (!Number.isFinite(valor)) problemas.push({ codigo: 'valor_no_valido', donde: { seccion, campo } });
@@ -87,25 +87,25 @@ function problemasDeSecciones(p: ProyectoInfraestructura): ProblemaInfraestructu
   });
 }
 
-/** Los problemas del proyecto (método, gálibos, grupo de parámetros de vía) y los de cada una de sus secciones. */
+/** The problems of the project (method, gauges, track parameter group) and those of each of its sections. */
 export function problemasProyecto(p: ProyectoInfraestructura, galibos: readonly GaliboResuelto[], gruposVia: readonly string[]): ProblemaInfraestructura[] {
   return [...problemasDelProyecto(p, galibos, gruposVia), ...problemasDeSecciones(p)];
 }
 
-/** Avisos que no impiden calcular, a diferencia de los problemas: lo que el cálculo admite pero es raro. */
+/** Warnings that do not prevent calculating, unlike problems: what the calculation accepts but is unusual. */
 export type CodigoAvisoInfraestructura = 'recta_sin_equilibrio';
 
 export interface AvisoInfraestructura {
   codigo: CodigoAvisoInfraestructura;
   donde: UbicacionInfraestructura;
-  /** El valor de I + D de la sección, en mm. */
+  /** The I + D value of the section, in mm. */
   detalle?: string;
 }
 
 /**
- * Los avisos del proyecto, que no impiden calcularlo. En una recta (radio horizontal infinito), el equilibrio de un vehículo pide que la insuficiencia de
- * peralte I y el peralte D sumen cero (I + D = 0): si no es así, se avisa. El cálculo sigue, y como en una recta no hay exterior hacia el que se incline
- * la caja, la insuficiencia no produce efecto (`inclinacionesDeLaCaja`).
+ * The warnings of the project, which do not prevent calculating it. On a straight (infinite horizontal radius), the equilibrium of a vehicle requires
+ * the cant deficiency I and the cant D to add up to zero (I + D = 0): if not, a warning is given. The calculation goes on, and since on a straight
+ * there is no outside towards which the body tilts, the deficiency has no effect (`inclinacionesDeLaCaja`).
  */
 export function avisosProyecto(p: ProyectoInfraestructura): AvisoInfraestructura[] {
   return p.secciones.flatMap((s, seccion): AvisoInfraestructura[] => {

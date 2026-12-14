@@ -13,11 +13,11 @@ function coleccion(): ColeccionGalibos {
 }
 const indice = (c: ColeccionGalibos, tipo: string, nombre: string) => c.galibos.findIndex((g) => g.tipo === tipo && g.nombre === nombre);
 const resuelto = (c: ColeccionGalibos, tipo: string, nombre: string) => resolverGalibo(c, indice(c, tipo, nombre))!;
-/** Todos los gálibos de la colección que se resuelven, en su orden. */
+/** All the gauges of the collection that resolve, in their order. */
 const todos = (c: ColeccionGalibos) => c.galibos.flatMap((_, i) => resolverGalibo(c, i) ?? []);
 
-describe('gálibo resuelto', () => {
-  it('un gálibo con todo propio se resuelve a sus propios datos, y lleva sus puntos y su tipo', () => {
+describe('resolved gauge', () => {
+  it('a gauge with everything own resolves to its own data, and carries its points and its type', () => {
     const c = coleccion();
     const g1 = resuelto(c, 'partes_altas', 'G1');
     expect(g1).toMatchObject({ nombre: 'G1', tipo: 'partes_altas' });
@@ -26,9 +26,9 @@ describe('gálibo resuelto', () => {
     expect(g1.kh).toBeUndefined();
   });
 
-  it('las referencias de datos, de salientes y de salientes verticales se siguen: el resultado no tiene ninguna', () => {
+  it('the data, projection and vertical projection references are followed: the result has none', () => {
     const c = coleccion();
-    const g2 = resuelto(c, 'partes_altas', 'G2'); // todo por referencia a G1
+    const g2 = resuelto(c, 'partes_altas', 'G2'); // all by reference to G1
     const g1 = resuelto(c, 'partes_altas', 'G1');
     expect(g2.datos).toBe(g1.datos);
     expect(g2.salientes).toBe(g1.salientes);
@@ -40,41 +40,41 @@ describe('gálibo resuelto', () => {
     }
   });
 
-  it('cada referencia es independiente de las demás: GEI3 toma datos de GEI1, salientes de GI3 y sus propias k_h', () => {
+  it('each reference is independent of the others: GEI3 takes data from GEI1, projections from GI3 and its own k_h', () => {
     const c = coleccion();
     const gei3 = resuelto(c, 'partes_bajas', 'GEI3');
     expect(gei3.datos.lnom).toBe(1.668);
     expect(gei3.salientes).toBe(resuelto(c, 'partes_bajas', 'GI3').salientes);
     expect(gei3.salientes_verticales).toBe(resuelto(c, 'partes_bajas', 'GI1').salientes_verticales);
-    expect(gei3.kh).toBe(c.galibos[indice(c, 'partes_bajas', 'GEI3')]!.reglas.kh); // la tabla de k_h es siempre la del propio gálibo
+    expect(gei3.kh).toBe(c.galibos[indice(c, 'partes_bajas', 'GEI3')]!.reglas.kh); // the k_h table is always that of the gauge itself
   });
 
-  it('el pantógrafo no tiene salientes verticales, y los de partes bajas solo el inferior', () => {
+  it('the pantograph has no vertical projections, and the lower parts only the lower one', () => {
     const base = { ...coleccion() };
     const conPantografo: ColeccionGalibos = { ...base, galibos: [...base.galibos, { ...base.galibos[0]!, nombre: 'P', tipo: 'pantografo', reglas: { datos: base.galibos[0]!.reglas.datos, salientes: base.galibos[0]!.reglas.salientes } }] };
     expect(resolverGalibo(conPantografo, conPantografo.galibos.length - 1)!.salientes_verticales).toBeUndefined();
     expect(Object.keys(resuelto(coleccion(), 'partes_bajas', 'GI1').salientes_verticales!)).toEqual(['inferior']);
   });
 
-  it('un gálibo que no existe, o con una referencia que no se resuelve, da null y se deja fuera de la lista', () => {
+  it('a gauge that does not exist, or with a reference that does not resolve, gives null and is left out of the list', () => {
     const c = coleccion();
     expect(resolverGalibo(c, 99)).toBeNull();
     const sinG1: ColeccionGalibos = { ...c, galibos: c.galibos.filter((g) => !(g.tipo === 'partes_altas' && g.nombre === 'G1')) };
-    expect(resolverGalibo(sinG1, indice(sinG1, 'partes_altas', 'G2'))).toBeNull(); // su G1 ya no existe
-    // todos los de partes altas toman de G1 sus salientes verticales, así que ninguno se puede resolver sin él; los de partes bajas, sí
+    expect(resolverGalibo(sinG1, indice(sinG1, 'partes_altas', 'G2'))).toBeNull(); // its G1 no longer exists
+    // all the upper-parts ones take their vertical projections from G1, so none can be resolved without it; the lower-parts ones can
     expect(todos(sinG1).filter((g) => g.tipo === 'partes_altas')).toEqual([]);
     expect(todos(sinG1).filter((g) => g.tipo === 'partes_bajas')).toHaveLength(7);
     expect(todos(c)).toHaveLength(c.galibos.length);
   });
 
-  it('con una referencia a otra referencia (una cadena que solo un fichero puede traer), tampoco se resuelve', () => {
+  it('with a reference to another reference (a chain only a file can bring), it does not resolve either', () => {
     const c = coleccion();
     const cadena: ColeccionGalibos = { ...c, galibos: c.galibos.map((g) => (g.tipo === 'partes_altas' && g.nombre === 'G1' ? { ...g, reglas: { ...g.reglas, datos: { mismos_datos_que: 'GA' } } } : g)) };
-    expect(resolverGalibo(cadena, indice(cadena, 'partes_altas', 'G1'))!.datos.lnom).toBe(1.435); // G1 remite a GA, que tiene datos propios
-    expect(resolverGalibo(cadena, indice(cadena, 'partes_altas', 'G2'))).toBeNull(); // G2 remite a G1, que ahora es una referencia
+    expect(resolverGalibo(cadena, indice(cadena, 'partes_altas', 'G1'))!.datos.lnom).toBe(1.435); // G1 points to GA, which has own data
+    expect(resolverGalibo(cadena, indice(cadena, 'partes_altas', 'G2'))).toBeNull(); // G2 points to G1, which is now a reference
   });
 
-  it('da los mismos resultados que resolver cada parte por separado: k_h, salientes laterales y verticales de GA y de un gálibo que le hace referencia', () => {
+  it('it gives the same results as resolving each part separately: k_h, lateral and vertical projections of GA and of a gauge that refers to it', () => {
     const c = coleccion();
     for (const nombre of ['GA', 'GB', 'GEB16']) {
       const i = indice(c, 'partes_altas', nombre);
@@ -82,7 +82,7 @@ describe('gálibo resuelto', () => {
       const datos = resolverDatos(c, i);
       const laterales = resolverSalientes(c, i);
       const verticales = resolverVerticales(c, i);
-      if (!datos.ok || !laterales.ok || !verticales.ok) throw new Error('no se resuelve');
+      if (!datos.ok || !laterales.ok || !verticales.ok) throw new Error('it does not resolve');
       expect(g.datos).toEqual(datos.datos);
       for (const h of [0.4, 1.17, 3.25, 3.6, 3.88, 4.2]) {
         for (const R of [150, 249, 250, 1000]) {
@@ -94,7 +94,7 @@ describe('gálibo resuelto', () => {
     }
   });
 
-  it('no modifica la colección: resolver no copia ni cambia ningún objeto', () => {
+  it('it does not modify the collection: resolving does not copy or change any object', () => {
     const c = coleccion();
     const antes = JSON.stringify(c);
     todos(c);

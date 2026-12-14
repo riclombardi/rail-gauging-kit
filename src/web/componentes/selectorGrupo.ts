@@ -1,26 +1,25 @@
-// Desplegable editable de los elementos de una colección (los grupos de parámetros de vía, los gálibos...), con
-// el aspecto de los demás desplegables (estilo Teams): la caja es un campo con el nombre del elemento elegido,
-// que se cambia escribiendo en él (Enter o salir del campo lo confirma, Escape lo deja como estaba). La flecha
-// abre la lista, con la marca ✓ en el elegido, y debajo las acciones de duplicar y quitar.
+// Editable dropdown of the elements of a collection (track parameter groups, gauges...), with the look of the other dropdowns (Teams style): the box
+// is a field with the name of the chosen element, which is changed by typing in it (Enter or leaving the field confirms it, Escape leaves it as it
+// was). The arrow opens the list, with the ✓ mark on the chosen one, and below it the duplicate and remove actions.
 //
-// El componente solo pinta y avisa: las ediciones las hace el editor con las funciones del núcleo. Cada
-// editor le da un `id` propio, porque todas las secciones están en el documento a la vez, y sus textos.
+// The component only paints and notifies: the edits are made by the editor with the core functions. Each editor gives it its own `id`, because all
+// the sections are in the document at the same time, and its texts.
 import { el, vaciar } from '../dom';
 
 export interface AccionesGrupo {
   elegir(i: number): void;
   renombrar(nombre: string): void;
-  /** Si la hay, la acción de añadir un elemento nuevo; los editores sin ella solo duplican y quitan. */
+  /** If there is one, the action to add a new element; editors without it only duplicate and remove. */
   anadir?(): void;
   duplicar(): void;
   quitar(): void;
 }
 
-/** Textos del desplegable, ya en el idioma actual. */
+/** Texts of the dropdown, already in the current language. */
 export interface EtiquetasSelector {
   nombre: string;
   lista: string;
-  /** El texto de la acción de añadir, si el editor la tiene. */
+  /** The text of the add action, if the editor has it. */
   anadir?: string;
   duplicar: string;
   quitar: string;
@@ -34,12 +33,12 @@ export class SelectorGrupo {
   private nombreActual = '';
   private soloLectura = false;
 
-  /** El campo del nombre tiene el identificador `nombre-<id>`, para su etiqueta. */
+  /** The name field has the identifier `nombre-<id>`, for its label. */
   constructor(
     private readonly acciones: AccionesGrupo,
     id: string,
     private readonly etiquetas: EtiquetasSelector,
-    /** Clase de más para la caja, por ejemplo para cambiarle el ancho. */
+    /** Extra class for the box, for example to change its width. */
     clase = '',
   ) {
     this.campo = el('input', { type: 'text', id: `nombre-${id}`, class: 'combo-texto', autocomplete: 'off', spellcheck: false, 'aria-label': etiquetas.nombre });
@@ -57,7 +56,7 @@ export class SelectorGrupo {
         this.campo.blur();
       } else if (ev.key === 'ArrowDown' && ev.altKey) this.lista.showPopover();
     });
-    // La lista se abre pegada debajo de la caja y con su ancho, como la de un desplegable.
+    // The list opens attached below the box and with its width, like that of a dropdown.
     this.lista.addEventListener('beforetoggle', (ev) => {
       const abierta = (ev as ToggleEvent).newState === 'open';
       this.elemento.classList.toggle('abierto', abierta);
@@ -73,8 +72,8 @@ export class SelectorGrupo {
   }
 
   /**
-   * Pinta los elementos y el elegido (`actual`, que es -1 si no hay ninguno); no toca el campo mientras se está
-   * escribiendo en él. `puedeQuitar` dice si se puede quitar el elegido: por omisión, si hay más de uno.
+   * Paints the elements and the chosen one (`actual`, which is -1 if there is none); it does not touch the field while it is being typed in.
+   * `puedeQuitar` says whether the chosen one can be removed: by default, if there is more than one.
    */
   pintar(nombres: readonly string[], actual: number, puedeQuitar = nombres.length >= 2): void {
     this.nombreActual = nombres[actual] ?? '';
@@ -100,13 +99,13 @@ export class SelectorGrupo {
     );
   }
 
-  /** En solo lectura se puede elegir un elemento de la lista, pero no cambiarle el nombre, añadir, duplicar ni quitar. Hay que volver a pintar. */
+  /** In read-only mode an element can be chosen from the list, but not renamed, added, duplicated or removed. It must be repainted. */
   bloquear(activo: boolean): void {
     this.soloLectura = activo;
     this.campo.readOnly = activo;
   }
 
-  /** Deja el campo con el nombre seleccionado, para escribir el nuevo (por ejemplo, tras duplicar). */
+  /** Leaves the field with the name selected, to type the new one (for example, after duplicating). */
   editarNombre(): void {
     this.campo.focus();
     this.campo.select();
@@ -117,7 +116,7 @@ export class SelectorGrupo {
     hacer();
   }
 
-  /** Flechas arriba y abajo entre las opciones y acciones de la lista. */
+  /** Up and down arrows among the options and actions of the list. */
   private moverFoco(ev: KeyboardEvent): void {
     if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
     ev.preventDefault();

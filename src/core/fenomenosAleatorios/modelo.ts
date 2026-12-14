@@ -1,35 +1,34 @@
-// Fenómenos aleatorios de EN 15273-3 (SPEC.md, sección 6): los incrementos laterales (Δb) y verticales (Δh) que producen en un punto de
-// un contorno de referencia las oscilaciones del vehículo, los movimientos de la vía y las asimetrías. Son leyes físicas o aproximaciones
-// consensuadas: las fórmulas están en el programa y no las edita el usuario. Este módulo solo tiene las fórmulas, sobre números, y no sabe
-// de gálibos, secciones ni métodos de cálculo; cómo se combinan los incrementos (suma aritmética, suma cuadrática con K...) es cosa de quien
-// los usa. Funciones puras.
+// Random phenomena of EN 15273-3 (SPEC.md, section 6): the lateral (Δb) and vertical (Δh) increments that vehicle oscillations, track movements and
+// asymmetries produce at a point of a reference contour. They are physical laws or agreed approximations: the formulas live in the program and the
+// user does not edit them. This module only has the formulas, over numbers, and knows nothing about gauges, sections or calculation methods; how the
+// increments are combined (arithmetic sum, quadratic sum with K...) is up to whoever uses them. Pure functions.
 
-/** Lado de la curva en que está un punto: el interior o el exterior. En una recta no hay, y los datos que llevan un lado se toman del exterior (`a`). */
+/** Side of the curve on which a point lies: the inside or the outside. On a straight there is none, and the data that carry a side are taken from the outside (`a`). */
 export type Lado = 'interior' | 'exterior';
 
-/** Los datos del gálibo que usan las fórmulas, a la altura del punto: L, s₀ (que puede depender de k_h) y la altura del centro de balanceo h_c0. Todo en metros. */
+/** The gauge data used by the formulas, at the height of the point: L, s₀ (which may depend on k_h) and the height of the roll centre h_c0. All in metres. */
 export interface DatosCaja {
   readonly L: number;
   readonly s0: number;
   readonly hc0: number;
 }
 
-/** Cómo se da T_osc: como insuficiencia de peralte (T_osc, en metros) o como ángulo de giro de la caja (T_osc_alfa, en grados). */
+/** How T_osc is given: as a cant deficiency (T_osc, in metres) or as the rotation angle of the body (T_osc_alfa, in degrees). */
 export const EXPRESIONES_OSCILACION = ['peralte', 'angulo'] as const;
 export type ExpresionOscilacion = (typeof EXPRESIONES_OSCILACION)[number];
 
-/** El valor de T_osc (o de T_osc_alfa) en el lado exterior (`a`) y en el interior (`i`) de la curva. */
+/** The value of T_osc (or of T_osc_alfa) on the outside (`a`) and on the inside (`i`) of the curve. */
 export interface ValorOscilacion {
   readonly a: number;
   readonly i: number;
 }
 
-/** Los fenómenos que aportan un término. */
+/** The phenomena that contribute a term. */
 export type Fenomeno = 'T_osc' | 'T_voie' | 'T_D' | 'T_charge' | 'T_susp' | 'T_No' | 'T_Nu';
 
 /**
- * Un incremento (m, no negativo) de un fenómeno en un punto. `deVia` dice si es un desplazamiento de la vía (T_voie, T_N, T_D), que el
- * método de verificación no tiene en cuenta.
+ * An increment (m, non-negative) of a phenomenon at a point. `deVia` says whether it is a track displacement (T_voie, T_N, T_D), which the
+ * verification method does not take into account.
  */
 export interface Termino {
   readonly fenomeno: Fenomeno;
@@ -38,15 +37,15 @@ export interface Termino {
 }
 
 /**
- * El valor de s₀ para el que están dados los ángulos de giro de la caja (T_osc_alfa, T_charge y T_susp). Con otro s₀, un gálibo más o menos flexible,
- * el efecto de esos ángulos es proporcional: se multiplica por s₀ / 0,4.
+ * The value of s₀ for which the rotation angles of the body (T_osc_alfa, T_charge and T_susp) are given. With another s₀, a more or less flexible
+ * gauge, the effect of those angles is proportional: it is multiplied by s₀ / 0,4.
  */
 export const S0_DE_REFERENCIA = 0.4;
 
-/** El factor por el que se escala el efecto de un ángulo de giro de la caja en un gálibo de flexibilidad s₀: s₀ / 0,4. */
+/** The factor by which the effect of a body rotation angle is scaled in a gauge of flexibility s₀: s₀ / 0,4. */
 export const factorDeFlexibilidad = (s0: number): number => s0 / S0_DE_REFERENCIA;
 
-/** La parte positiva, `( )>0` de la norma. */
+/** The positive part, `( )>0` of the standard. */
 export const parteSuperior = (x: number): number => Math.max(x, 0);
 
 export const enRadianes = (grados: number): number => (grados * Math.PI) / 180;

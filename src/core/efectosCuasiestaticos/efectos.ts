@@ -1,14 +1,14 @@
-// Efectos cuasiestáticos de EN 15273-3 (SPEC.md, sección 6): lo que se desplaza un punto del contorno de referencia por la inclinación de la caja del
-// vehículo en curva, en las dos situaciones que siempre hay que estudiar. A la máxima velocidad hay **insuficiencia de peralte** (I) y la caja se
-// inclina hacia el exterior de la curva; con el vehículo parado hay **exceso de peralte** (D), que coincide con el valor absoluto del peralte, y la
-// caja se inclina hacia el lado del carril más bajo. Son leyes físicas: las fórmulas están en el programa y el usuario no las edita. Este módulo
-// solo tiene las fórmulas, sobre números, y no sabe de gálibos, secciones ni métodos. Funciones puras.
+// Quasi-static effects of EN 15273-3 (SPEC.md, section 6): how far a point of the reference contour moves because of the tilt of the vehicle body in
+// a curve, in the two situations that must always be studied. At maximum speed there is **cant deficiency** (I) and the body tilts towards the
+// outside of the curve; with the vehicle stopped there is **cant excess** (D), which equals the absolute value of the cant, and the body tilts
+// towards the side of the lower rail. These are physical laws: the formulas live in the program and the user does not edit them. This module only has
+// the formulas, over numbers, and knows nothing about gauges, sections or methods. Pure functions.
 import { parteSuperior } from '../fenomenosAleatorios/modelo';
 
-/** Un lado del eje de vía, mirando en el sentido de la marcha. */
+/** One side of the track axis, looking in the direction of travel. */
 export type LadoCaja = 'derecha' | 'izquierda';
 
-/** Los datos del gálibo que usan las fórmulas, a la altura del punto, en metros: L, s₀, h_c0 y los valores de referencia D₀ e I₀. */
+/** The gauge data used by the formulas, at the height of the point, in metres: L, s₀, h_c0 and the reference values D₀ and I₀. */
 export interface DatosCajaCuasiestatica {
   readonly L: number;
   readonly s0: number;
@@ -17,53 +17,56 @@ export interface DatosCajaCuasiestatica {
   readonly I0: number;
 }
 
-/** Los lados hacia los que se inclina la caja en cada situación; null si en esa situación no hay inclinación (o no se sabe hacia dónde). */
+/** The sides towards which the body tilts in each situation; null if there is no tilt in that situation (or the direction is unknown). */
 export interface Inclinaciones {
-  /** Con el vehículo parado (exceso de peralte): hacia el lado del carril más bajo. */
+  /** With the vehicle stopped (cant excess): towards the side of the lower rail. */
   readonly exceso: LadoCaja | null;
-  /** A la máxima velocidad (insuficiencia de peralte): hacia el exterior de la curva. */
+  /** At maximum speed (cant deficiency): towards the outside of the curve. */
   readonly insuficiencia: LadoCaja | null;
 }
 
 const opuesto = (lado: LadoCaja): LadoCaja => (lado === 'derecha' ? 'izquierda' : 'derecha');
 
 /**
- * Hacia qué lado se inclina la caja. En una curva, con la insuficiencia, hacia el exterior; con el exceso, hacia el interior si el peralte es
- * positivo (el carril exterior está elevado) y hacia el exterior si es negativo: el signo del peralte solo da su orientación respecto del interior y
- * del exterior de la curva, y en las fórmulas va su valor absoluto. En una recta no hay exterior; con peralte, el carril bajo es el de la derecha si es
- * positivo y el de la izquierda si es negativo, como si fuera una curva a la derecha.
+ * Which side the body tilts towards. In a curve, with the deficiency, towards the outside; with the excess, towards the inside if the cant is
+ * positive (the outer rail is raised) and towards the outside if it is negative: the sign of the cant only gives its orientation with respect to the
+ * inside and the outside of the curve, and the formulas use its absolute value. On a straight there is no outside; with cant, the lower rail is the
+ * right one if it is positive and the left one if it is negative, as if it were a curve to the right.
  */
 export function inclinaciones(interior: LadoCaja | null, peralte: number): Inclinaciones {
   if (interior === null) return { exceso: peralte === 0 ? null : peralte > 0 ? 'derecha' : 'izquierda', insuficiencia: null };
   return { exceso: peralte < 0 ? opuesto(interior) : interior, insuficiencia: opuesto(interior) };
 }
 
-/** Efecto lateral qs de una causa, fórmulas (17) y (18): (s₀ / L) · (D − D₀)>0 · (h − h_c0)>0, con `valor` y `referencia` el exceso D y D₀, o la insuficiencia I e I₀. */
+/**
+ * Lateral qs effect of one cause, formulas (17) and (18): (s₀ / L) · (D − D₀)>0 · (h − h_c0)>0, with `valor` and `referencia` the excess D and D₀, or
+ * the deficiency I and I₀.
+ */
 export function lateralDeUnaCausa(h: number, caja: DatosCajaCuasiestatica, valor: number, referencia: number): number {
   return (caja.s0 / caja.L) * parteSuperior(valor - referencia) * parteSuperior(h - caja.hc0);
 }
 
-/** Efecto vertical Δh_PT de una causa en el PT, de coordenada b_PT, fórmulas (35) a (38): b_PT · (s₀ / L) · (I − I₀)>0, o con D y D₀. */
+/** Vertical Δh_PT effect of one cause at the PT, with coordinate b_PT, formulas (35) to (38): b_PT · (s₀ / L) · (I − I₀)>0, or with D and D₀. */
 export function verticalDeUnaCausa(bPT: number, caja: DatosCajaCuasiestatica, valor: number, referencia: number): number {
   return bPT * (caja.s0 / caja.L) * parteSuperior(valor - referencia);
 }
 
-/** Lo que necesita el cálculo en un punto. */
+/** What the calculation needs at a point. */
 export interface EntradaCuasiestatica {
   readonly caja: DatosCajaCuasiestatica;
   readonly inclinaciones: Inclinaciones;
-  /** El lado del eje de vía en que está el punto. */
+  /** The side of the track axis on which the point lies. */
   readonly lado: LadoCaja;
-  /** Exceso de peralte D, en metros: el valor absoluto del peralte. */
+  /** Cant excess D, in metres: the absolute value of the cant. */
   readonly D: number;
-  /** Insuficiencia de peralte I, en metros. */
+  /** Cant deficiency I, in metres. */
   readonly I: number;
 }
 
 /**
- * El efecto lateral en un punto de altura h, hacia fuera. Cada causa actúa en el lado hacia el que se inclina la caja: la insuficiencia en el exterior
- * (fórmula 18) y el exceso en el lado del carril bajo (fórmula 17). Si las dos caen en el mismo lado (peralte negativo) son dos situaciones
- * alternativas, el vehículo a su máxima velocidad o parado, y cuenta la mayor.
+ * The lateral effect at a point of height h, outwards. Each cause acts on the side towards which the body tilts: the deficiency on the outside
+ * (formula 18) and the excess on the side of the lower rail (formula 17). If both fall on the same side (negative cant) they are two alternative
+ * situations, the vehicle at its maximum speed or stopped, and the larger one counts.
  */
 export function efectoLateral(e: EntradaCuasiestatica, h: number): number {
   const exceso = e.inclinaciones.exceso === e.lado ? lateralDeUnaCausa(h, e.caja, e.D, e.caja.D0) : 0;
@@ -72,9 +75,9 @@ export function efectoLateral(e: EntradaCuasiestatica, h: number): number {
 }
 
 /**
- * El efecto vertical en el PT, hacia arriba. La inclinación eleva el PT del lado contrario al de la inclinación: con insuficiencia (la caja se inclina
- * hacia el exterior), el interior (fórmulas 35 y 36); con exceso, el lado contrario al del carril bajo (fórmulas 37 y 38). Si caen las dos en el mismo
- * lado, cuenta la mayor.
+ * The vertical effect at the PT, upwards. The tilt raises the PT on the side opposite to the tilt: with deficiency (the body tilts towards the
+ * outside), the inside (formulas 35 and 36); with excess, the side opposite to the lower rail (formulas 37 and 38). If both fall on the same side,
+ * the larger one counts.
  */
 export function efectoVertical(e: EntradaCuasiestatica, bPT: number): number {
   const elevaPorExceso = e.inclinaciones.exceso !== null && opuesto(e.inclinaciones.exceso) === e.lado;

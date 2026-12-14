@@ -1,5 +1,5 @@
-// Lectura de ficheros JSON de las bibliotecas, común a todas ellas: los errores como códigos con la ruta
-// dentro del JSON y un lector que comprueba la forma (tipos y claves) y rechaza las claves desconocidas.
+// Reading of the JSON files of the libraries, common to all of them: errors as codes with the path inside the JSON, and a reader that checks the
+// shape (types and keys) and rejects unknown keys.
 
 export type ErrorFichero =
   | { codigo: 'json_no_valido' }
@@ -17,7 +17,7 @@ export class Lector {
     return null;
   }
 
-  /** Un objeto con exactamente las claves dadas (las opcionales pueden faltar). */
+  /** An object with exactly the given keys (the optional ones may be missing). */
   objeto(x: unknown, ruta: string, claves: readonly string[]): Objeto | null {
     if (typeof x !== 'object' || x === null || Array.isArray(x)) return this.forma(ruta, 'objeto');
     const o = x as Objeto;
@@ -34,7 +34,7 @@ export class Lector {
   }
 
   logico(x: unknown, ruta: string): boolean | null {
-    return typeof x === 'boolean' ? x : this.forma(ruta, 'verdadero o falso');
+    return typeof x === 'boolean' ? x : this.forma(ruta, 'true or false');
   }
 
   lista<T>(x: unknown, ruta: string, leer: (e: unknown, ruta: string) => T | null): T[] | null {
@@ -44,7 +44,7 @@ export class Lector {
   }
 }
 
-/** Ruta de guardado con la doble extensión de la biblioteca: se deja como está si ya la tiene, cambia un `.json` suelto por la doble y, si no tiene ninguna, la añade. */
+/** Save path with the double extension of the library: left as it is if it already has it, a bare `.json` becomes the double one and, if it has none, it is added. */
 export function conExtension(ruta: string, extension: string): string {
   const doble = `.${extension}`;
   if (ruta.toLowerCase().endsWith(doble)) return ruta;

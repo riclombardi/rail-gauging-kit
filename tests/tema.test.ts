@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { esTema, temaDeVentana } from '../src/web/tema';
 
-describe('tema de colores', () => {
-  it('la ventana sigue el tema elegido, o el de Windows con «sistema»', () => {
+describe('colour theme', () => {
+  it('the window follows the chosen theme, or that of Windows with «system»', () => {
     expect(temaDeVentana('claro')).toBe('light');
     expect(temaDeVentana('oscuro')).toBe('dark');
     expect(temaDeVentana('sistema')).toBeNull();
   });
 
-  it('solo se aceptan los temas conocidos al leer la elección guardada', () => {
+  it('only known themes are accepted when reading the stored choice', () => {
     expect(esTema('oscuro')).toBe(true);
     expect(esTema('dark')).toBe(false);
   });

@@ -1,27 +1,27 @@
-// Un gálibo resuelto (SPEC.md, sección 6): un gálibo con todas sus reglas ya puestas, sin referencias a otros gálibos ni a la colección.
-// Los datos básicos, los salientes laterales y los salientes verticales de un gálibo pueden ser una referencia a los de otro; aquí se
-// siguen una sola vez, y quien calcula recibe un objeto autónomo: `galibo.datos.Dmax`, y no una colección, un índice y el manejo de tres
-// clases de referencia rotas. La colección solo la necesita `resolverGalibo`. Comparte con la colección los objetos, que no se modifican
-// nunca (las ediciones devuelven objetos nuevos), así que resolver no copia nada.
+// A resolved gauge (SPEC.md, section 6): a gauge with all its rules in place, without references to other gauges or to the collection. The basic
+// data, the lateral projections and the vertical projections of a gauge can be a reference to those of another; here they are followed once, and
+// whoever calculates receives a self-contained object: `galibo.datos.Dmax`, and not a collection, an index and the handling of three kinds of broken
+// references. Only `resolverGalibo` needs the collection. It shares the objects with the collection, which are never modified (edits return new
+// objects), so resolving copies nothing.
 import { resolverDatos, resolverSalientes, resolverVerticales } from './cinematica';
 import type { ColeccionGalibos, DatosBasicos, PuntoGalibo, SalientesPropios, TablaKh, TablaVerticales, TipoGalibo } from './modelo';
 
 export interface GaliboResuelto {
   readonly nombre: string;
   readonly tipo: TipoGalibo;
-  /** La mitad guardada del contorno, en el orden de la tabla. */
+  /** The stored half of the contour, in table order. */
   readonly puntos: readonly PuntoGalibo[];
-  /** Los datos básicos, propios o los del gálibo al que se refería. */
+  /** The basic data, own or those of the gauge it referred to. */
   readonly datos: DatosBasicos;
-  /** La tabla de k_h, que es siempre propia del gálibo; falta si ni `s0` ni sus salientes llevan k_h. */
+  /** The k_h table, which is always the gauge's own; missing if neither `s0` nor its projections carry k_h. */
   readonly kh?: TablaKh;
-  /** Los salientes laterales, propios o los del gálibo al que se refería. */
+  /** The lateral projections, own or those of the gauge it referred to. */
   readonly salientes: SalientesPropios;
-  /** Los salientes verticales, propios o los del gálibo al que se refería; faltan en los tipos que no los tienen (el pantógrafo). */
+  /** The vertical projections, own or those of the gauge it referred to; missing in the types that do not have them (the pantograph). */
   readonly salientes_verticales?: TablaVerticales;
 }
 
-/** El gálibo `i` de la colección con sus reglas resueltas; null si no existe o alguna de sus referencias no se resuelve. */
+/** Gauge `i` of the collection with its rules resolved; null if it does not exist or some of its references does not resolve. */
 export function resolverGalibo(c: ColeccionGalibos, i: number): GaliboResuelto | null {
   const g = c.galibos[i];
   if (!g) return null;

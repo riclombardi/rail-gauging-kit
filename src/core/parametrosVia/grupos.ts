@@ -1,6 +1,6 @@
-// Ediciones de los grupos de una colección: cambiar uno, renombrarlo, añadir otro como copia y quitarlo.
-// Como las del resto de edicion.ts, devuelven una colección nueva sin tocar la anterior, y sus errores son
-// códigos. El nombre identifica al grupo, así que nunca queda vacío ni repetido.
+// Edits of the groups of a collection: changing one, renaming it, adding another as a copy and removing it. Like those of the rest of edicion.ts,
+// they return a new collection without touching the old one, and their errors are codes. The name identifies the group, so it is never empty or
+// repeated.
 import { ErrorEdicion } from './edicion';
 import type { ColeccionParametrosVia, GrupoParametrosVia } from './modelo';
 
@@ -10,7 +10,7 @@ function grupoEn(c: ColeccionParametrosVia, i: number): GrupoParametrosVia {
   return g;
 }
 
-/** Aplica una edición al grupo `i`. */
+/** Applies an edit to group `i`. */
 export function cambiarGrupo(c: ColeccionParametrosVia, i: number, cambio: (g: GrupoParametrosVia) => GrupoParametrosVia): ColeccionParametrosVia {
   const nuevo = cambio(grupoEn(c, i));
   return { ...c, grupos: c.grupos.map((g, k) => (k === i ? nuevo : g)) };
@@ -25,7 +25,7 @@ export function renombrarGrupo(c: ColeccionParametrosVia, i: number, nombre: str
   return cambiarGrupo(c, i, (g) => ({ ...g, nombre: limpio }));
 }
 
-/** `base` si ningún grupo se llama así; si no, `base 2`, `base 3`... */
+/** `base` if no group has that name; otherwise `base 2`, `base 3`... */
 export function nombreLibre(c: ColeccionParametrosVia, base: string): string {
   if (!ocupado(c, base, -1)) return base;
   let n = 2;
@@ -33,14 +33,14 @@ export function nombreLibre(c: ColeccionParametrosVia, base: string): string {
   return `${base} ${n}`;
 }
 
-/** Añade, justo después del grupo `i`, una copia suya con otro nombre. */
+/** Adds, right after group `i`, a copy of it with another name. */
 export function duplicarGrupo(c: ColeccionParametrosVia, i: number): ColeccionParametrosVia {
   const original = grupoEn(c, i);
   const copia: GrupoParametrosVia = { ...structuredClone(original), nombre: nombreLibre(c, original.nombre.trim()) };
   return { ...c, grupos: [...c.grupos.slice(0, i + 1), copia, ...c.grupos.slice(i + 1)] };
 }
 
-/** Quita el grupo `i`. Una colección conserva siempre al menos un grupo. */
+/** Removes group `i`. A collection always keeps at least one group. */
 export function quitarGrupo(c: ColeccionParametrosVia, i: number): ColeccionParametrosVia {
   grupoEn(c, i);
   if (c.grupos.length === 1) throw new ErrorEdicion('ultimo_grupo');

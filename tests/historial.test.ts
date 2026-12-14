@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Historial } from '../src/core/historial';
 
 describe('historial', () => {
-  it('deshace y rehace en orden', () => {
+  it('undoes and redoes in order', () => {
     const h = new Historial(1);
     h.hacer(2);
     h.hacer(3);
@@ -12,7 +12,7 @@ describe('historial', () => {
     expect(h.valor).toBe(3);
   });
 
-  it('un cambio nuevo borra lo que se podía rehacer', () => {
+  it('a new change erases what could be redone', () => {
     const h = new Historial('a');
     h.hacer('b');
     h.deshacer();
@@ -22,7 +22,7 @@ describe('historial', () => {
     expect(h.valor).toBe('c');
   });
 
-  it('no deshace más allá del principio y reiniciar vacía el historial', () => {
+  it('does not undo beyond the beginning and resetting empties the history', () => {
     const h = new Historial(0);
     expect(h.deshacer()).toBe(false);
     h.hacer(1);

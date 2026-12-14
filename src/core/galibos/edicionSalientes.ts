@@ -1,8 +1,7 @@
-// Ediciones de la tabla de salientes laterales de un gálibo (SPEC.md, sección 6). Como las de la tabla de k_h, devuelven
-// una colección nueva sin tocar la anterior y fallan con un código de `ErrorEdicionGalibos`. Los valores pueden quedar a
-// medio escribir (los señala la validación), salvo lo que no se puede ni escribir: una fórmula que no se lee o un límite
-// que no está en su sitio. Si una fórmula pasa a llevar k_h, o deja de llevarlo, la tabla de k_h aparece o desaparece
-// (`normalizarKh`).
+// Edits of the lateral projections table of a gauge (SPEC.md, section 6). Like those of the k_h table, they return a new collection without touching
+// the old one and fail with a code from `ErrorEdicionGalibos`. Values may be left half written (the validation flags them), except what cannot even
+// be written: a formula that cannot be read or a limit that is not in place. If a formula starts to carry k_h, or stops carrying it, the k_h table
+// appears or disappears (`normalizarKh`).
 import { compilarFormula, type Valor } from '../formula';
 import { dominioAlturasSalientes, resolverDatos, resolverSalientes } from './cinematica';
 import { cambiarGalibo, ErrorEdicionGalibos } from './edicion';
@@ -11,7 +10,7 @@ import { type ColeccionGalibos, type Curva, type Galibo, type SalientesPropios, 
 import { tieneKh } from './datosBasicos';
 import { esReferenciaSalientes, salientesIniciales, tieneHorquillasAltura, usaKhEnSaliente, VARIABLES_SALIENTES } from './salientes';
 
-/** Cambia la tabla propia del gálibo `i`; si es una referencia, no se toca (`salientes_no_propios`). */
+/** Changes the own table of gauge `i`; if it is a reference, it is not touched (`salientes_no_propios`). */
 function conSalientes(c: ColeccionGalibos, i: number, cambio: (tabla: SalientesPropios, g: Galibo) => SalientesPropios): ColeccionGalibos {
   return normalizarKh(
     cambiarGalibo(c, i, (g) => {
@@ -22,9 +21,9 @@ function conSalientes(c: ColeccionGalibos, i: number, cambio: (tabla: SalientesP
 }
 
 /**
- * Cambia una tabla de radios del gálibo `i`: la única, si no tiene horquillas de altura (`banda` no se da), o la de la horquilla de
- * altura `banda` (0 es la de menor altura). Una `banda` que no corresponde a la forma de la tabla es un error (`salientes_banda_no_valida`),
- * y una horquilla de altura que no existe, `horquilla_inexistente`.
+ * Changes a radius table of gauge `i`: the only one, if it has no height brackets (`banda` is not given), or that of height bracket `banda` (0 is the
+ * lowest height). A `banda` that does not match the shape of the table is an error (`salientes_banda_no_valida`), and a height bracket that does not
+ * exist is `horquilla_inexistente`.
  */
 function conRadios(c: ColeccionGalibos, i: number, banda: number | undefined, cambio: (tabla: TablaSalientes, g: Galibo) => TablaSalientes): ColeccionGalibos {
   return conSalientes(c, i, (propia, g) => {
@@ -38,10 +37,7 @@ function conRadios(c: ColeccionGalibos, i: number, banda: number | undefined, ca
   });
 }
 
-/**
- * El gálibo pasa a tener tabla de salientes propia. Si era una referencia, empieza como una copia de la tabla a la que
- * remitía. Si ya era propia, no cambia nada.
- */
+/** The gauge starts to have its own projections table. If it was a reference, it starts as a copy of the table it pointed to. If it was already own, nothing changes. */
 export function usarSalientesPropios(c: ColeccionGalibos, i: number): ColeccionGalibos {
   if (!esReferenciaSalientes(c.galibos[i]?.reglas.salientes ?? salientesIniciales())) return c;
   const resuelta = resolverSalientes(c, i);
@@ -49,23 +45,22 @@ export function usarSalientesPropios(c: ColeccionGalibos, i: number): ColeccionG
   return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: tabla } })));
 }
 
-/** Los gálibos a cuya tabla de salientes puede hacer referencia el gálibo `i`: los demás de su tipo con tabla propia, y ninguno si algún otro se refiere a él. */
+/** The gauges whose projections table gauge `i` can refer to: the others of its type with their own table, and none if another one refers to it. */
 export function galibosConSalientesReferibles(c: ColeccionGalibos, i: number): string[] {
   const origen = c.galibos[i];
   const loReferencian = c.galibos.some((g) => g.tipo === origen?.tipo && esReferenciaSalientes(g.reglas.salientes) && g.reglas.salientes.mismos_salientes_que === origen?.nombre);
   return loReferencian ? [] : c.galibos.filter((g, k) => k !== i && g.tipo === origen?.tipo && !esReferenciaSalientes(g.reglas.salientes)).map((g) => g.nombre);
 }
 
-/** El gálibo se refiere a la tabla de salientes de otro, que tiene que tener tabla propia (`galibosConSalientesReferibles`). */
+/** The gauge refers to the projections table of another, which must have its own table (`galibosConSalientesReferibles`). */
 export function usarSalientesDe(c: ColeccionGalibos, i: number, galibo: string): ColeccionGalibos {
   if (!galibosConSalientesReferibles(c, i).includes(galibo)) throw new ErrorEdicionGalibos('referencia_no_valida', galibo);
   return normalizarKh(cambiarGalibo(c, i, (g) => ({ ...g, reglas: { ...g.reglas, salientes: { mismos_salientes_que: galibo } } })));
 }
 
 /**
- * Escribe la fórmula del saliente por la curva `curva` en la horquilla de radio `fila` (0 es la de menor radio): un
- * número o una fórmula en R y kh, que se guarda en forma canónica. El pantógrafo no tiene tabla de k_h,
- * así que no puede llevar kh.
+ * Writes the formula of the projection by curve `curva` in radius bracket `fila` (0 is the smallest radius): a number or a formula in R and kh, which
+ * is stored in canonical form. The pantograph has no k_h table, so it cannot carry kh.
  */
 export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, curva: Curva, valor: Valor, banda?: number): ColeccionGalibos {
   let guardado: Valor = valor;
@@ -82,8 +77,8 @@ export function escribirSaliente(c: ColeccionGalibos, i: number, fila: number, c
 }
 
 /**
- * Escribe el límite `k` entre horquillas de radio: mayor que R_min (el de los datos básicos del gálibo), que es el
- * extremo de abajo de la tabla, mayor que el límite anterior y menor que el siguiente.
+ * Writes limit `k` between radius brackets: greater than R_min (that of the basic data of the gauge), which is the bottom end of the table, greater
+ * than the previous limit and smaller than the next one.
  */
 export function escribirLimiteSaliente(c: ColeccionGalibos, i: number, k: number, valor: number, banda?: number): ColeccionGalibos {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
@@ -99,12 +94,15 @@ export function escribirLimiteSaliente(c: ColeccionGalibos, i: number, k: number
   });
 }
 
-/** Añade una horquilla de radio por arriba (en la horquilla de altura `banda`, si las hay), con el mismo límite y las mismas fórmulas que la última, que la persona cambia después. */
+/**
+ * Adds a radius bracket at the top (in height bracket `banda`, if there are any), with the same limit and the same formulas as the last one, which
+ * the person changes afterwards.
+ */
 export function anadirFilaSalientes(c: ColeccionGalibos, i: number, banda?: number): ColeccionGalibos {
   return conRadios(c, i, banda, (tabla) => ({ limites: [...tabla.limites, tabla.limites.at(-1) ?? 0], filas: [...tabla.filas, { ...tabla.filas.at(-1)! }] }));
 }
 
-/** Quita la horquilla de radio de más arriba (en la horquilla de altura `banda`, si las hay); quedan siempre al menos dos, con un límite entre ellas. */
+/** Removes the topmost radius bracket (in height bracket `banda`, if there are any); at least two always remain, with a limit between them. */
 export function quitarFilaSalientes(c: ColeccionGalibos, i: number, banda?: number): ColeccionGalibos {
   return conRadios(c, i, banda, (tabla) => {
     if (tabla.limites.length <= 1) throw new ErrorEdicionGalibos('saliente_filas_minimas');
@@ -112,11 +110,11 @@ export function quitarFilaSalientes(c: ColeccionGalibos, i: number, banda?: numb
   });
 }
 
-// --- Horquillas de altura (h_CR) ---
+// --- Height brackets (h_CR) ---
 
 /**
- * Activa las horquillas de altura: la tabla que había pasa a ser la de las dos horquillas, con un límite entre ellas en el extremo de
- * abajo del dominio de h_CR, que se señala hasta que se escribe. Si ya las tenía, no cambia nada.
+ * Turns on the height brackets: the table that was there becomes that of the two brackets, with a limit between them at the bottom end of the h_CR
+ * domain, which is flagged until it is written. If it already had them, nothing changes.
  */
 export function activarHorquillasAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return conSalientes(c, i, (propia, g) => {
@@ -125,7 +123,7 @@ export function activarHorquillasAltura(c: ColeccionGalibos, i: number): Colecci
   });
 }
 
-/** Desactiva las horquillas de altura: se conserva la tabla de radios de la horquilla de arriba, la primera de la norma. Si no las tenía, no cambia nada. */
+/** Turns off the height brackets: the radius table of the top bracket, the first one of the standard, is kept. If it did not have them, nothing changes. */
 export function desactivarHorquillasAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return conSalientes(c, i, (propia) => (tieneHorquillasAltura(propia) ? structuredClone(propia.tablas.at(-1)!) : propia));
 }
@@ -138,8 +136,8 @@ function conAlturas(c: ColeccionGalibos, i: number, cambio: (limites: number[], 
 }
 
 /**
- * Escribe el límite `k` entre horquillas de altura: como los de la tabla de k_h, tiene que quedar dentro del dominio de h_CR (sin llegar a
- * sus extremos, que no se cambian), mayor que el anterior y menor que el siguiente.
+ * Writes limit `k` between height brackets: like those of the k_h table, it must fall inside the h_CR domain (without reaching its ends, which are
+ * not changed), be greater than the previous one and smaller than the next one.
  */
 export function escribirLimiteAltura(c: ColeccionGalibos, i: number, k: number, valor: number): ColeccionGalibos {
   if (!Number.isFinite(valor)) throw new ErrorEdicionGalibos('valor_no_valido');
@@ -154,12 +152,12 @@ export function escribirLimiteAltura(c: ColeccionGalibos, i: number, k: number, 
   });
 }
 
-/** Añade una horquilla de altura por arriba, con el mismo límite y una copia de la tabla de radios de la última, que la persona cambia después. */
+/** Adds a height bracket at the top, with the same limit and a copy of the radius table of the last one, which the person changes afterwards. */
 export function anadirHorquillaAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return conAlturas(c, i, (limites, tablas) => ({ limites_hcr: [...limites, limites.at(-1) ?? 0], tablas: [...tablas, structuredClone(tablas.at(-1)!)] }));
 }
 
-/** Quita la horquilla de altura de más arriba; quedan siempre al menos dos, con un límite entre ellas (para quitarlas todas, se desactiva la opción). */
+/** Removes the topmost height bracket; at least two always remain, with a limit between them (to remove them all, the option is turned off). */
 export function quitarHorquillaAltura(c: ColeccionGalibos, i: number): ColeccionGalibos {
   return conAlturas(c, i, (limites, tablas) => {
     if (limites.length <= 1) throw new ErrorEdicionGalibos('kh_limites_minimos');

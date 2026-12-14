@@ -1,4 +1,4 @@
-// Plataforma de la aplicación de escritorio: comandos de src-tauri y tauri-plugin-dialog.
+// Platform of the desktop application: commands of src-tauri and tauri-plugin-dialog.
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
@@ -29,7 +29,7 @@ export function plataformaTauri(): Plataforma {
   };
 }
 
-/** ¿Corre la página dentro de la aplicación de escritorio? */
+/** Is the page running inside the desktop application? */
 export function enTauri(): boolean {
   return '__TAURI_INTERNALS__' in window;
 }

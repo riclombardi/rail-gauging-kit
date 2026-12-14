@@ -1,4 +1,4 @@
-// Deshacer y rehacer: el historial guarda estados completos, que las ediciones nunca modifican.
+// Undo and redo: the history stores complete states, which edits never modify.
 
 export class Historial<T> {
   private atras: T[] = [];
@@ -18,7 +18,7 @@ export class Historial<T> {
     return this.adelante.length > 0;
   }
 
-  /** Un cambio nuevo: lo que se había deshecho ya no se puede rehacer. */
+  /** A new change: what had been undone can no longer be redone. */
   hacer(nuevo: T): void {
     this.atras.push(this.actual);
     this.actual = nuevo;
@@ -41,7 +41,7 @@ export class Historial<T> {
     return true;
   }
 
-  /** Empieza de cero con otro estado, por ejemplo al abrir un fichero. */
+  /** Starts from scratch with another state, for example when opening a file. */
   reiniciar(valor: T): void {
     this.atras = [];
     this.adelante = [];

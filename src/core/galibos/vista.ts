@@ -1,10 +1,9 @@
-// La vista del dibujo de un gálibo y su zoom, como funciones puras (CLAUDE.md, regla 1): qué parte del dibujo se
-// ve, cómo se amplía alrededor de un punto y cómo se desplaza. El SVG (src/web/galibos/) solo aplica el resultado
-// a su `viewBox`. Todo en las coordenadas del dibujo: metros, con el eje vertical invertido (y = -h). La vista
-// completa depende del rango del dibujo (`rangoDeDibujo`), que cambia con el tipo de gálibo.
+// The view of the drawing of a gauge and its zoom, as pure functions (CLAUDE.md, rule 1): which part of the drawing is seen, how it is zoomed around
+// a point and how it is panned. The SVG (src/web/galibos/) only applies the result to its `viewBox`. Everything in drawing coordinates: metres, with
+// the vertical axis inverted (y = -h). The full view depends on the drawing range (`rangoDeDibujo`), which changes with the gauge type.
 import type { RangoDibujo } from './geometria';
 
-/** La parte del dibujo que se ve: su esquina superior izquierda y su tamaño. Siempre con la proporción de la vista completa. */
+/** The part of the drawing that is seen: its top-left corner and its size. Always with the proportions of the full view. */
 export interface Vista {
   x: number;
   y: number;
@@ -12,10 +11,10 @@ export interface Vista {
   alto: number;
 }
 
-/** Margen de la vista completa alrededor del rango, en metros: sitio para los números de los ejes. */
+/** Margin of the full view around the range, in metres: room for the axis numbers. */
 const MARGEN = { lateral: 0.4, arriba: 0.25, abajo: 0.4 };
 
-/** Todo el dibujo: el rango con su margen. */
+/** The whole drawing: the range with its margin. */
 export function vistaCompleta(rango: RangoDibujo): Vista {
   return {
     x: -rango.semiancho - MARGEN.lateral,
@@ -25,27 +24,27 @@ export function vistaCompleta(rango: RangoDibujo): Vista {
   };
 }
 
-/** Ampliación máxima respecto a la vista completa. */
+/** Maximum magnification relative to the full view. */
 export const AMPLIACION_MAXIMA = 10;
 
-/** Cuánto se amplía o reduce con cada pulsación de los botones + y −. */
+/** How much it zooms in or out with each press of the + and − buttons. */
 export const PASO_ZOOM = 1.5;
 
-/** Lleva la vista dentro del dibujo completo, sin cambiar su tamaño. */
+/** Brings the view inside the full drawing, without changing its size. */
 function dentro(v: Vista, completa: Vista): Vista {
   const x = Math.min(Math.max(v.x, completa.x), completa.x + completa.ancho - v.ancho);
   const y = Math.min(Math.max(v.y, completa.y), completa.y + completa.alto - v.alto);
   return { ...v, x, y };
 }
 
-/** Ampliación actual respecto a la vista completa: 1 si se ve todo. */
+/** Current magnification relative to the full view: 1 if everything is seen. */
 export function ampliacionDe(v: Vista, completa: Vista): number {
   return completa.ancho / v.ancho;
 }
 
 /**
- * Amplía (`factor` > 1) o reduce (`factor` < 1) la vista, dejando fijo el punto (`cx`, `cy`) del dibujo: el punto
- * bajo el ratón sigue bajo el ratón. La ampliación queda entre 1 (todo el dibujo) y `AMPLIACION_MAXIMA`.
+ * Zooms in (`factor` > 1) or out (`factor` < 1) the view, keeping the point (`cx`, `cy`) of the drawing fixed: the point under the mouse stays under
+ * the mouse. The magnification stays between 1 (the whole drawing) and `AMPLIACION_MAXIMA`.
  */
 export function ampliar(v: Vista, factor: number, cx: number, cy: number, completa: Vista): Vista {
   const ampliacion = Math.min(AMPLIACION_MAXIMA, Math.max(1, ampliacionDe(v, completa) * factor));
@@ -54,25 +53,25 @@ export function ampliar(v: Vista, factor: number, cx: number, cy: number, comple
   return dentro({ x: cx - (cx - v.x) * razon, y: cy - (cy - v.y) * razon, ancho, alto: completa.alto / ampliacion }, completa);
 }
 
-/** Desplaza la vista `dx`, `dy` (en coordenadas del dibujo), sin salirse del dibujo. */
+/** Pans the view by `dx`, `dy` (in drawing coordinates), without leaving the drawing. */
 export function desplazar(v: Vista, dx: number, dy: number, completa: Vista): Vista {
   return dentro({ ...v, x: v.x + dx, y: v.y + dy }, completa);
 }
 
-/** El centro de la vista, que es donde amplían los botones. */
+/** The centre of the view, which is where the buttons zoom. */
 export function centroDe(v: Vista): { x: number; y: number } {
   return { x: v.x + v.ancho / 2, y: v.y + v.alto / 2 };
 }
 
 /**
- * Cuántos metros del dibujo ocupa un píxel de pantalla con esta vista, para dar a los números, letras y puntos un
- * tamaño que no cambie con el zoom: un tamaño en píxeles se multiplica por esto para pasarlo a metros.
+ * How many metres of the drawing one screen pixel occupies with this view, to give numbers, letters and points a size that does not change with the
+ * zoom: a size in pixels is multiplied by this to convert it to metres.
  */
 export function metrosPorPixel(v: Vista, anchoEnPixeles: number): number {
   return anchoEnPixeles > 0 ? v.ancho / anchoEnPixeles : 0;
 }
 
-/** El valor del atributo `viewBox` de una vista. */
+/** The value of the `viewBox` attribute of a view. */
 export function viewBoxDe(v: Vista): string {
   const r = (n: number) => String(Math.round(n * 1e4) / 1e4);
   return `${r(v.x)} ${r(v.y)} ${r(v.ancho)} ${r(v.alto)}`;

@@ -1,13 +1,12 @@
-// Reglas que dan nombre a los puntos de un gálibo. El nombre no lo escribe nadie ni se guarda: la aplicación lo
-// determina cada vez que cambia el gálibo, con estas reglas.
+// Rules that give names to the points of a gauge. Nobody writes the name and it is not stored: the application determines it every time the gauge
+// changes, with these rules.
 //
-// - P es el punto más alto de los que tienen la mayor anchura (b máxima). Es el que se usa, por lo general, para
-//   calcular el entreeje.
-// - PT es el punto que delimita la cara superior del gálibo: de todos los puntos con la mayor altura (h máxima),
-//   el más exterior (el de mayor b).
+// - P is the highest of the points that have the greatest width (maximum b). It is generally the one used to calculate the track spacing.
+// - PT is the point that delimits the top face of the gauge: of all the points with the greatest height (maximum h), the outermost one (the one with
+// the greatest b).
 //
-// Con puntos iguales manda el primero de la lista. Los puntos con una coordenada que no es un número se ignoran.
-// Un mismo punto puede ser P y PT a la vez (un gálibo rectangular). Solo las partes altas tienen estos puntos.
+// With equal points the first in the list wins. Points with a coordinate that is not a number are ignored. The same point can be P and PT at once (a
+// rectangular gauge). Only the upper parts have these points.
 import type { PuntoGalibo, TipoGalibo } from './modelo';
 
 export const NOMBRES_PUNTO = ['P', 'PT'] as const;
@@ -15,7 +14,7 @@ export type NombrePunto = (typeof NOMBRES_PUNTO)[number];
 
 const esFinito = (p: PuntoGalibo) => Number.isFinite(p.b) && Number.isFinite(p.h);
 
-/** Posición del primer punto que maximiza `principal` y, entre los empatados, `secundaria`; null si no hay puntos válidos. */
+/** Position of the first point that maximises `principal` and, among ties, `secundaria`; null if there are no valid points. */
 function mejorPunto(puntos: readonly PuntoGalibo[], principal: 'b' | 'h', secundaria: 'b' | 'h'): number | null {
   let mejor: number | null = null;
   puntos.forEach((p, k) => {
@@ -26,22 +25,22 @@ function mejorPunto(puntos: readonly PuntoGalibo[], principal: 'b' | 'h', secund
   return mejor;
 }
 
-/** Posición del punto P: el más alto entre los de mayor b. */
+/** Position of point P: the highest among those with the greatest b. */
 export function posicionP(puntos: readonly PuntoGalibo[]): number | null {
   return mejorPunto(puntos, 'b', 'h');
 }
 
-/** Posición del punto PT: el más exterior entre los de mayor h. */
+/** Position of point PT: the outermost among those with the greatest h. */
 export function posicionPT(puntos: readonly PuntoGalibo[]): number | null {
   return mejorPunto(puntos, 'h', 'b');
 }
 
-/** ¿Tiene el tipo de gálibo puntos P y PT? Solo las partes altas: en las partes bajas y en el pantógrafo no existen. */
+/** Does the gauge type have P and PT points? Only the upper parts: in the lower parts and the pantograph they do not exist. */
 export function tienePuntosPPT(tipo: TipoGalibo): boolean {
   return tipo === 'partes_altas';
 }
 
-/** Los nombres de cada punto, en el orden de la lista: vacío si no tiene (casi todos), `P`, `PT` o los dos; y vacío en todos si el tipo no tiene P ni PT. */
+/** The names of each point, in list order: empty if it has none (almost all), `P`, `PT` or both; and empty for all if the type has neither P nor PT. */
 export function nombresDePuntos(puntos: readonly PuntoGalibo[], tipo: TipoGalibo): NombrePunto[][] {
   const p = tienePuntosPPT(tipo) ? posicionP(puntos) : null;
   const pt = tienePuntosPPT(tipo) ? posicionPT(puntos) : null;
@@ -49,9 +48,9 @@ export function nombresDePuntos(puntos: readonly PuntoGalibo[], tipo: TipoGalibo
 }
 
 /**
- * El punto del eje de vía, que cierra el contorno: de b = 0 y a la altura del punto PT, la máxima del gálibo. No lo
- * escribe nadie ni se guarda: se deduce de los demás puntos. null si no hay ninguno válido o si el tipo no tiene
- * PT (partes bajas y pantógrafo), en cuyo caso el último punto se une con su simétrico.
+ * The track axis point, which closes the contour: at b = 0 and at the height of the PT point, the maximum of the gauge. Nobody writes it and it is
+ * not stored: it is deduced from the other points. null if there is no valid one or if the type has no PT (lower parts and pantograph), in which case
+ * the last point is joined to its mirror image.
  */
 export function puntoDelEje(puntos: readonly PuntoGalibo[], tipo: TipoGalibo): PuntoGalibo | null {
   const pt = tienePuntosPPT(tipo) ? posicionPT(puntos) : null;
@@ -59,7 +58,7 @@ export function puntoDelEje(puntos: readonly PuntoGalibo[], tipo: TipoGalibo): P
   return punto ? { b: 0, h: punto.h } : null;
 }
 
-/** Los puntos del gálibo, los guardados y, al final, el del eje deducido (que es el último de la tabla y del contorno). */
+/** The points of the gauge, the stored ones and, at the end, the deduced axis point (which is the last one of the table and of the contour). */
 export function puntosCompletos(puntos: readonly PuntoGalibo[], tipo: TipoGalibo): PuntoGalibo[] {
   const eje = puntoDelEje(puntos, tipo);
   return eje ? [...puntos, eje] : [...puntos];

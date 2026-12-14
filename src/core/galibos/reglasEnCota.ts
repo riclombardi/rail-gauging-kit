@@ -1,8 +1,8 @@
-// Las reglas de un gálibo en una cota (SPEC.md, sección 6). El cálculo cinemático mira cada punto a su altura h_CR, y en cada altura
-// las reglas se simplifican: k_h y s0 son un número, y las fórmulas de los salientes, que dependían de k_h y de h_CR, quedan en función de
-// un solo parámetro, el radio (R en los laterales y Rv en los verticales). Aquí se sustituyen k_h y h_CR en las fórmulas una sola vez por
-// cota, y quien calcula miles de secciones no lo repite. Las cotas no se fijan por gálibo: las pone quien llama (los vértices de un
-// gálibo de referencia, los puntos de un vehículo...). Recibe un gálibo resuelto, no la colección. Funciones puras.
+// The rules of a gauge at a height (SPEC.md, section 6). The kinematic calculation looks at each point at its height h_CR, and at each height the
+// rules simplify: k_h and s0 are a number, and the formulas of the projections, which depended on k_h and h_CR, become a function of a single
+// parameter, the radius (R for the lateral ones and Rv for the vertical ones). Here k_h and h_CR are substituted into the formulas once per height,
+// and whoever calculates thousands of sections does not repeat it. The heights are not fixed per gauge: the caller supplies them (the vertices of a
+// reference gauge, the points of a vehicle...). It receives a resolved gauge, not the collection. Pure functions.
 import type { Valor } from '../formula';
 import { especializarFormula, evaluarValor } from '../formula';
 import { horquillaDe, valorKh, valorS0 } from './cinematica';
@@ -13,25 +13,25 @@ import { tablaDeRadiosEn, VARIABLE_RADIO, VARIABLES_SALIENTES } from './saliente
 import { VARIABLE_RADIO_VERTICAL, VARIABLES_VERTICALES } from './salientesVerticales';
 
 export interface ReglasEnCota {
-  /** La altura h_CR a la que están resueltas, en metros. */
+  /** The height h_CR at which they are resolved, in metres. */
   readonly cota: number;
-  /** k_h a esa altura; null si el gálibo no tiene tabla de k_h. */
+  /** k_h at that height; null if the gauge has no k_h table. */
   readonly kh: number | null;
-  /** s0 a esa altura: el número escrito o, si es una fórmula en kh, con el k_h de esa altura (NaN si hace falta y no hay tabla). */
+  /** s0 at that height: the written number or, if it is a formula in kh, with the k_h of that height (NaN if it is needed and there is no table). */
   readonly s0: number;
-  /** La tabla de radios de los salientes laterales a esa altura, con k_h ya sustituido: sus fórmulas solo llevan `R`. */
+  /** The radius table of the lateral projections at that height, with k_h already substituted: its formulas only carry `R`. */
   readonly salientes: TablaSalientes;
-  /** Las fórmulas de los salientes verticales con h_CR ya sustituida: solo llevan `Rv`. Faltan si el gálibo no tiene salientes verticales. */
+  /** The formulas of the vertical projections with h_CR already substituted: they only carry `Rv`. They are missing if the gauge has no vertical projections. */
   readonly salientes_verticales?: TablaVerticales;
-  /** El saliente lateral por la curva (interior o exterior) a un radio horizontal R, en valor absoluto. */
+  /** The lateral projection by the curve (inside or outside) at a horizontal radius R, in absolute value. */
   lateral(curva: Curva, radio: number): number;
-  /** El saliente vertical a un radio vertical Rv, en valor absoluto; NaN si el gálibo no tiene ese saliente. */
+  /** The vertical projection at a vertical radius Rv, in absolute value; NaN if the gauge does not have that projection. */
   vertical(cual: SalienteVertical, radioVertical: number): number;
 }
 
 /**
- * La tabla de radios que rige a esa altura (la horquilla de altura de la cota, si los salientes las tienen), con k_h sustituido por
- * su valor (si el gálibo no tiene tabla de k_h, se dejan las fórmulas como están). Sin tabla para esa altura, una vacía: todo NaN.
+ * The radius table that applies at that height (the height bracket of the height, if the projections have them), with k_h replaced by its value (if
+ * the gauge has no k_h table, the formulas are left as they are). Without a table for that height, an empty one: all NaN.
  */
 function lateralesEnCota(salientes: SalientesPropios, cota: number, kh: number | null): TablaSalientes {
   const tabla = tablaDeRadiosEn(salientes, cota) ?? { limites: [], filas: [] };
@@ -40,7 +40,7 @@ function lateralesEnCota(salientes: SalientesPropios, cota: number, kh: number |
   return { limites: tabla.limites, filas: tabla.filas.map((fila) => ({ interior: en(fila.interior), exterior: en(fila.exterior) })) };
 }
 
-/** Las fórmulas verticales con h_CR sustituida por la cota. */
+/** The vertical formulas with h_CR replaced by the height. */
 function verticalesEnCota(tabla: TablaVerticales, cota: number): TablaVerticales {
   const resultado: TablaVerticales = {};
   for (const cual of ['inferior', 'superior'] as const) {
@@ -50,7 +50,7 @@ function verticalesEnCota(tabla: TablaVerticales, cota: number): TablaVerticales
   return resultado;
 }
 
-/** Las reglas del gálibo en una cota. */
+/** The rules of the gauge at a height. */
 export function reglasEnCota(galibo: GaliboResuelto, cota: number): ReglasEnCota {
   const kh = galibo.kh ? valorKh(galibo.kh, cota) : null;
   const laterales = lateralesEnCota(galibo.salientes, cota, kh);
@@ -72,7 +72,7 @@ export function reglasEnCota(galibo: GaliboResuelto, cota: number): ReglasEnCota
   };
 }
 
-/** Las reglas del gálibo en cada una de las cotas, en el mismo orden. */
+/** The rules of the gauge at each of the heights, in the same order. */
 export function reglasEnCotas(galibo: GaliboResuelto, cotas: readonly number[]): ReglasEnCota[] {
   return cotas.map((cota) => reglasEnCota(galibo, cota));
 }

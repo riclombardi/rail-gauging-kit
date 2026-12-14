@@ -1,9 +1,7 @@
-// Textos de la interfaz en varios idiomas. Cada idioma es un fichero de traducción (es.json, en.json) con
-// las mismas claves; el código solo usa claves: `t('barra.guardar')`, o con datos:
-// `t('fichero.guardadoEn', { ruta })`. Los términos técnicos siguen la terminología oficial de EN 15273 en
-// cada idioma (en español, la de la versión UNE-EN). El español es el idioma de partida: si a otro le
-// falta un texto, se usa el español. La prueba tests/traducciones.test.ts exige que todos tengan las mismas
-// claves y los mismos datos entre llaves.
+// Interface texts in several languages. Each language is a translation file (es.json, en.json) with the same keys; the code only uses keys:
+// `t('barra.guardar')`, or with data: `t('fichero.guardadoEn', { ruta })`. Technical terms follow the official terminology of EN 15273 in each
+// language (in Spanish, that of the UNE-EN version). Spanish is the starting language: if another one lacks a text, Spanish is used. The test
+// tests/traducciones.test.ts requires all of them to have the same keys and the same placeholders between braces.
 import en from './en.json';
 import es from './es.json';
 
@@ -20,7 +18,7 @@ export function idiomaActual(): Idioma {
   return actual;
 }
 
-/** Cambia el idioma de los textos; los ya pintados se rehacen al volver a pintar. */
+/** Changes the language of the texts; those already painted are rebuilt when repainted. */
 export function establecerIdioma(idioma: Idioma): void {
   actual = idioma;
   document.documentElement.lang = idioma;
@@ -36,14 +34,14 @@ function buscar(arbol: ArbolTextos, clave: string): string | undefined {
   return typeof nodo === 'string' ? nodo : undefined;
 }
 
-/** Separador decimal del idioma actual. */
+/** Decimal separator of the current language. */
 export function separadorDecimal(): string {
   return t('formato.separadorDecimal');
 }
 
 /**
- * Texto de una clave en el idioma actual, con {nombre} sustituido por los datos. Si falta en ese idioma,
- * el del idioma de partida; si tampoco existe, la propia clave, para que se vea qué falta.
+ * Text of a key in the current language, with {name} replaced by the data. If it is missing in that language, that of the starting language; if it
+ * does not exist either, the key itself, so that what is missing can be seen.
  */
 export function t(clave: string, datos: Readonly<Record<string, string | number>> = {}): string {
   const texto = buscar(TRADUCCIONES[actual], clave) ?? buscar(TRADUCCIONES[IDIOMA_DE_PARTIDA], clave);

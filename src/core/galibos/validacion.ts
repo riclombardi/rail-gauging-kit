@@ -1,5 +1,5 @@
-// Problemas de una colección de gálibos. Un gálibo sin problemas se puede dibujar y usar en los cálculos. Los
-// problemas son códigos con su ubicación, y los traduce la interfaz.
+// Problems of a gauge collection. A gauge without problems can be drawn and used in calculations. Problems are codes with their location, and the
+// interface translates them.
 import { PUNTOS_MINIMOS } from './edicion';
 import { rompeOrden } from './orden';
 import { enRango, rangoDe } from './rangos';
@@ -53,37 +53,37 @@ export type CodigoProblema =
   | 'saliente_vertical_no_aplicable';
 
 export interface Ubicacion {
-  /** Posición del gálibo en la colección; falta si el problema es de la colección entera. */
+  /** Position of the gauge in the collection; missing if the problem is of the whole collection. */
   galibo?: number;
-  /** Posición del punto en el gálibo. */
+  /** Position of the point in the gauge. */
   punto?: number;
   coordenada?: Coordenada;
-  /** El dato básico de las reglas, si el problema es de uno. */
+  /** The basic datum of the rules, if the problem is of one. */
   dato?: IdDato;
-  /** El límite entre horquillas de la tabla de k_h, si el problema es de uno. */
+  /** The limit between brackets of the k_h table, if the problem is of one. */
   limite?: number;
-  /** La horquilla de la tabla de k_h, si el problema es de una. */
+  /** The bracket of the k_h table, if the problem is of one. */
   horquilla?: number;
-  /** La horquilla de altura de la tabla de salientes (0 es la de menor altura) a la que pertenece el problema; falta si la tabla no tiene horquillas de altura. */
+  /** The height bracket of the projections table (0 is the lowest height) to which the problem belongs; missing if the table has no height brackets. */
   banda?: number;
-  /** El límite entre horquillas de altura (h_CR) de la tabla de salientes, si el problema es de uno. */
+  /** The limit between height (h_CR) brackets of the projections table, if the problem is of one. */
   limiteAltura?: number;
-  /** El límite entre horquillas de radio de la tabla de salientes, si el problema es de uno. */
+  /** The limit between radius brackets of the projections table, if the problem is of one. */
   limiteRadio?: number;
-  /** El saliente vertical, si el problema es de uno. */
+  /** The vertical projection, if the problem is of one. */
   vertical?: SalienteVertical;
-  /** La celda de la tabla de salientes, si el problema es de una: su fila (la horquilla de radio) y la curva. */
+  /** The cell of the projections table, if the problem is of one: its row (the radius bracket) and the curve. */
   saliente?: { fila: number; curva: Curva };
 }
 
 export interface Problema {
   codigo: CodigoProblema;
   donde: Ubicacion;
-  /** El nombre del gálibo, el valor o el número del que se trata, si lo hay. */
+  /** The name of the gauge, the value or the number concerned, if any. */
   detalle?: string;
 }
 
-/** Problemas que el editor señala en la propia celda o fila de la tabla de puntos, y no repite en la lista. */
+/** Problems that the editor flags on the cell or row of the points table itself, and does not repeat in the list. */
 export const PROBLEMAS_EN_PUNTO: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>(['valor_no_valido', 'fuera_de_rango', 'orden_h', 'orden_b', 'punto_repetido']);
 
 function problemasPunto(g: Galibo, i: number): Problema[] {
@@ -101,7 +101,7 @@ function problemasPunto(g: Galibo, i: number): Problema[] {
   return problemas;
 }
 
-/** Problemas de las reglas que el editor señala en la propia celda de la tabla de datos, de k_h o de salientes. */
+/** Problems of the rules that the editor flags on the cell of the data, k_h or projections table itself. */
 export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>([
   'dato_no_valido',
   'dato_no_positivo',
@@ -123,17 +123,17 @@ export const PROBLEMAS_EN_REGLAS: ReadonlySet<CodigoProblema> = new Set<CodigoPr
   'saliente_vertical_sin_escribir',
 ]);
 
-/** Problemas de un gálibo, que está en la posición `i` de su colección. */
+/** Problems of a gauge, which is at position `i` of its collection. */
 export function problemasGalibo(g: Galibo, i: number): Problema[] {
   const pocos: Problema[] = g.puntos.length < PUNTOS_MINIMOS ? [{ codigo: 'pocos_puntos', donde: { galibo: i }, detalle: g.nombre }] : [];
   return [...pocos, ...problemasPunto(g, i)];
 }
 
-/** Problemas de la colección en sí (sin gálibos, nombres vacíos o repetidos) y los de cada gálibo. */
+/** Problems of the collection itself (no gauges, empty or repeated names) and those of each gauge. */
 export function problemasColeccion(c: ColeccionGalibos): Problema[] {
   if (c.galibos.length === 0) return [{ codigo: 'sin_galibos', donde: {} }];
   const nombres = c.galibos.map((g) => g.nombre.trim());
-  // Un nombre se repite si lo llevan dos gálibos del mismo tipo: puede haber un `GEE10` de partes altas y otro de partes bajas.
+  // A name is repeated if two gauges of the same type carry it: there can be an upper-parts `GEE10` and a lower-parts one.
   const claves = c.galibos.map((g, i) => `${g.tipo}\u0000${nombres[i]}`);
   const repetidos = [...new Set(nombres.filter((n, i) => n !== '' && claves.indexOf(claves[i]!) !== i))];
   return [

@@ -1,8 +1,7 @@
-// Editor de una colección de gálibos de referencia (SPEC.md, sección 6). La colección tiene uno o varios
-// gálibos, que se eligen, renombran, duplican y quitan con el desplegable; se edita el elegido. A la izquierda,
-// su dibujo (que no se edita) y a la derecha la tabla de sus puntos: las coordenadas b y h se escriben, y el
-// nombre del punto (P, PT) solo se muestra, porque lo dan las reglas de `reglas.ts`. Cada gesto
-// llama a una edición del núcleo y se repinta todo, recuperando el foco del campo en el que se estaba.
+// Editor of a collection of reference gauges (SPEC.md, section 6). The collection has one or several gauges, which are chosen, renamed, duplicated
+// and removed with the dropdown; the chosen one is edited. On the left, its drawing (which is not edited) and on the right the table of its points:
+// the b and h coordinates are written, and the name of the point (P, PT) is only shown, because it is given by the rules of `reglas.ts`. Each gesture
+// calls an edit of the core and everything is repainted, recovering the focus of the field the person was in.
 import { formatearNumero, leerNumero, numeroCompleto, numeroConMinimoDecimales } from '../../core/formato';
 import { Historial } from '../../core/historial';
 import {
@@ -38,40 +37,43 @@ import { PanelReglas } from './reglas';
 
 type CambioColeccion = (c: ColeccionGalibos) => ColeccionGalibos;
 
-/** El rango como se lee: `0,4 ≤ h ≤ 5 m` o `4 < h < 6,5 m`, con el separador decimal del idioma. */
+/** The range as it is read: `0,4 ≤ h ≤ 5 m` or `4 < h < 6,5 m`, with the decimal separator of the language. */
 function textoRango(rango: Rango, coordenada: Coordenada): string {
   const n = (valor: number) => numeroCompleto(valor, separadorDecimal());
   return `${n(rango.min)} ${rango.minIncluido ? '≤' : '<'} ${coordenada} ${rango.maxIncluido ? '≤' : '<'} ${n(rango.max)} m`;
 }
 
-/** Decimales mínimos de las coordenadas, en metros: 1,62 se ve «1,620», y 1,6205 conserva todos los suyos. */
+/** Minimum decimals of the coordinates, in metres: 1,62 is seen as «1,620», and 1,6205 keeps all its own. */
 const DECIMALES = 3;
 
-/** Anchos de las columnas de la tabla de puntos: el número, el nombre del punto (P, PT), b y h. Las de b y h, sin ancho, se reparten el que queda, para que la tabla quepa justa en su marco. */
+/**
+ * Widths of the columns of the points table: the number, the name of the point (P, PT), b and h. Those of b and h, without a width, share what
+ * remains, so that the table fits its frame exactly.
+ */
 const ANCHOS_TABLA = [40, 52, null, null] as const;
 
 const filtros = (): FiltroFicheros[] => [{ nombre: t('galibos.fichero.filtro'), extensiones: [EXTENSION_GALIBOS] }];
-/** Al abrir, también cualquier JSON. */
+/** When opening, any JSON as well. */
 const filtrosAbrir = (): FiltroFicheros[] => [...filtros(), { nombre: t('fichero.filtroJson'), extensiones: ['json'] }];
 
 const nombreDeFichero = (ruta: string) => ruta.split(/[\\/]/).at(-1) ?? ruta;
 const textoErrorFichero = (e: ErrorFichero) => t(`fichero.${e.codigo}`, e as unknown as Record<string, string>);
 
-/** Lo que el editor no puede perder al rehacer la interfaz (por ejemplo, al cambiar de idioma). */
+/** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface EstadoEditorGalibos {
   historial: Historial<ColeccionGalibos>;
-  /** El tipo de gálibo elegido: un grupo de gálibos, de los que el desplegable de gálibos solo enseña los de ese tipo. Es de la interfaz, no del fichero. */
+  /** The chosen gauge type: a group of gauges, of which the gauge dropdown only shows those of that type. It belongs to the interface, not to the file. */
   tipo: TipoGalibo;
-  /** Posición, en la colección, del gálibo a la vista. Es de la interfaz, no del fichero. */
+  /** Position, in the collection, of the gauge in view. It belongs to the interface, not to the file. */
   galibo: number;
   ruta: string | null;
-  /** El nombre de la colección por defecto con la que arranca la aplicación, que se enseña mientras no hay fichero; null en cuanto se crea o se abre otra. */
+  /** The name of the default collection the application starts with, which is shown while there is no file; null as soon as another one is created or opened. */
   nombrePorDefecto: string | null;
-  /** Contenido del fichero al abrirlo o guardarlo por última vez, para saber si hay cambios. */
+  /** Content of the file when it was opened or last saved, to know whether there are changes. */
   guardada: string;
 }
 
-/** Estado de partida: la colección por defecto, sin fichero y sin cambios, en su primer gálibo. */
+/** Starting state: the default collection, without a file and without changes, at its first gauge. */
 export function estadoInicialGalibos(ejemplo: ColeccionGalibos, nombrePorDefecto: string): EstadoEditorGalibos {
   return { historial: new Historial(ejemplo), tipo: ejemplo.galibos[0]?.tipo ?? 'partes_altas', galibo: 0, ruta: null, nombrePorDefecto, guardada: serializarColeccionGalibos(ejemplo) };
 }
@@ -79,11 +81,11 @@ export function estadoInicialGalibos(ejemplo: ColeccionGalibos, nombrePorDefecto
 export class EditorGalibos implements Seccion {
   readonly id = 'galibos';
   private readonly oyentes = new AbortController();
-  /** El menú de clic derecho de la tabla de puntos. */
+  /** The right-click menu of the points table. */
   private readonly menu = new MenuContextual();
   private temporizadorAviso: number | undefined;
   private pintadoPendiente = false;
-  /** Punto de la tabla en el que está la persona, que el dibujo resalta. */
+  /** Point of the table the person is on, which the drawing highlights. */
   private seleccionado: number | null = null;
   private readonly ficheroAbierto = el('span', { class: 'fichero-abierto' });
   private readonly selector = new SelectorGrupo({
@@ -100,11 +102,11 @@ export class EditorGalibos implements Seccion {
   private readonly botonRehacer = el('button', { type: 'button', 'data-accion': 'rehacer', title: t('barra.atajoRehacer') }, t('barra.rehacer'));
   private readonly aviso = el('p', { class: 'aviso', role: 'alert' });
   private readonly avisoLectura = el('p', { class: 'ayuda' }, t('modo.avisoSoloLectura'));
-  /** El dibujo del gálibo, con su zoom: se conserva al cambiar de gálibo, para compararlos. */
+  /** The drawing of the gauge, with its zoom: it is kept when changing gauge, to compare them. */
   private readonly dibujo = new DibujoConZoom({ ampliar: t('galibos.zoom.ampliar'), reducir: t('galibos.zoom.reducir') }, rangoDeDibujo('partes_altas'), this.oyentes.signal);
   private readonly tabla = el('div', { class: 'marco-tabla marco-puntos' });
   private readonly cuerpo = el('div', { class: 'cuerpo-galibos' }, this.dibujo.elemento, this.tabla);
-  /** Lo que se ve si no hay ningún gálibo del tipo elegido, con el botón para crear el primero. */
+  /** What is seen if there is no gauge of the chosen type, with the button to create the first one. */
   private readonly vacio = el('div', { class: 'galibos-vacio' },
     el('p', {}, t('galibos.sinGalibos')),
     el('button', { type: 'button', 'data-accion': 'nuevo-galibo' }, t('galibos.anadir')));
@@ -118,9 +120,9 @@ export class EditorGalibos implements Seccion {
   constructor(
     private readonly raiz: HTMLElement,
     private readonly plataforma: Plataforma,
-    /** El editor trabaja sobre este objeto, que sobrevive a él: un editor nuevo sigue donde lo dejó el anterior. */
+    /** The editor works on this object, which outlives it: a new editor continues where the previous one left off. */
     private readonly e: EstadoEditorGalibos,
-    /** El modo de trabajo vigente: en el normal, los gálibos y sus reglas son de solo lectura. */
+    /** The current working mode: in the normal one, the gauges and their rules are read-only. */
     private readonly modo: () => Modo,
   ) {}
 
@@ -128,7 +130,7 @@ export class EditorGalibos implements Seccion {
     return soloLectura(this.modo());
   }
 
-  /** Al pasar a esta sección, el modo puede haber cambiado. */
+  /** On switching to this section, the mode may have changed. */
   alMostrar(): void {
     this.pintar();
   }
@@ -159,20 +161,20 @@ export class EditorGalibos implements Seccion {
     return this.e.historial.valor;
   }
 
-  /** Posiciones, en la colección, de los gálibos del tipo elegido. */
+  /** Positions, in the collection, of the gauges of the chosen type. */
   private get delTipo(): number[] {
     return this.coleccion.galibos.flatMap((g, i) => (g.tipo === this.e.tipo ? [i] : []));
   }
 
   /**
-   * La posición del gálibo elegido, que sigue siendo uno del tipo elegido aunque deshacer haya quitado gálibos: si
-   * el elegido ya no lo es, el primero de ese tipo. -1 si no hay ninguno de ese tipo.
+   * The position of the chosen gauge, which remains one of the chosen type even if undo has removed gauges: if the chosen one no longer is, the first
+   * of that type. -1 if there is none of that type.
    */
   private get indice(): number {
     return this.coleccion.galibos[this.e.galibo]?.tipo === this.e.tipo ? this.e.galibo : (this.delTipo[0] ?? -1);
   }
 
-  /** El gálibo elegido. Solo se usa si hay alguno (`indice` no es -1): si no, la sección no enseña nada que lo necesite. */
+  /** The chosen gauge. It is only used if there is one (`indice` is not -1): otherwise, the section shows nothing that needs it. */
   private get galibo(): Galibo {
     return this.coleccion.galibos[this.indice]!;
   }
@@ -228,9 +230,9 @@ export class EditorGalibos implements Seccion {
     this.pintar();
   }
 
-  // --- Cambios ---
+  // --- Changes ---
 
-  /** Aplica una edición a la colección; devuelve si se hizo. Si no es válida, avisa y deja todo como estaba. */
+  /** Applies an edit to the collection; returns whether it was done. If it is not valid, it notifies and leaves everything as it was. */
   private aplicarColeccion(cambio: CambioColeccion): boolean {
     if (this.soloLectura) return false;
     let hecho = false;
@@ -246,38 +248,38 @@ export class EditorGalibos implements Seccion {
   }
 
   /**
-   * Elige un tipo de gálibo, que es solo elegir el grupo que se ve: pasa al primer gálibo de ese tipo y no cambia ni
-   * borra ninguno. Si no hay ninguno, la sección lo dice y ofrece crear el primero.
+   * Chooses a gauge type, which is just choosing the group that is seen: it moves to the first gauge of that type and does not change or delete any.
+   * If there is none, the section says so and offers to create the first one.
    */
   private elegirTipo(tipo: TipoGalibo): void {
-    this.selector.campo.blur(); // si se estaba escribiendo un nombre, se confirma antes de cambiar de gálibo
+    this.selector.campo.blur(); // if a name was being typed, it is confirmed before changing gauge
     this.e.tipo = tipo;
     this.e.galibo = this.delTipo[0] ?? -1;
     this.seleccionado = null;
     this.pintar();
   }
 
-  /** El rango de la coordenada (`b` o `h`) en el gálibo elegido, en texto; vacío si no se pide ninguna. */
+  /** The range of the coordinate (`b` or `h`) in the chosen gauge, as text; empty if none is requested. */
   private rangoEnTexto(coordenada: string | undefined, galibo: Galibo | undefined = this.galibo): string {
     if (!galibo) return '';
     if (coordenada === 'kh') return this.dominioEnTexto(galibo);
     return coordenada === 'b' || coordenada === 'h' ? textoRango(rangoDe(galibo.tipo, coordenada), coordenada) : '';
   }
 
-  /** Dónde tienen que caer los límites de la tabla de k_h y de las horquillas de altura de los salientes: `0,4 < h_CR < 4,35 m`, entre los extremos, que no se cambian. */
+  /** Where the limits of the k_h table and of the height brackets of the projections must fall: `0,4 < h_CR < 4,35 m`, between the ends, which are not changed. */
   private dominioEnTexto(galibo: Galibo): string {
     const dominio = dominioAlturasSalientes(galibo);
     return dominio ? `${numeroCompleto(dominio.min, separadorDecimal())} < hCR < ${numeroCompleto(dominio.max, separadorDecimal())} m` : '';
   }
 
-  /** Elige el gálibo `i` de los del tipo elegido (la posición en el desplegable, no en la colección). */
+  /** Chooses gauge `i` among those of the chosen type (the position in the dropdown, not in the collection). */
   private elegirGalibo(i: number): void {
     this.e.galibo = this.delTipo[i] ?? -1;
     this.seleccionado = null;
     this.pintar();
   }
 
-  /** Añade un gálibo nuevo del tipo elegido, pasa a él y deja su nombre listo para cambiarlo. */
+  /** Adds a new gauge of the chosen type, switches to it and leaves its name ready to be changed. */
   private nuevoGalibo(): void {
     if (!this.aplicarColeccion((c) => anadirGalibo(c, t('galibos.nuevo'), this.e.tipo))) return;
     this.e.galibo = this.coleccion.galibos.length - 1;
@@ -286,7 +288,7 @@ export class EditorGalibos implements Seccion {
     this.selector.editarNombre();
   }
 
-  /** Duplica el gálibo elegido, pasa a la copia y deja su nombre listo para cambiarlo. */
+  /** Duplicates the chosen gauge, switches to the copy and leaves its name ready to be changed. */
   private duplicarGalibo(): void {
     const i = this.indice;
     if (!this.aplicarColeccion((c) => duplicarGalibo(c, i))) return;
@@ -301,7 +303,7 @@ export class EditorGalibos implements Seccion {
     if (this.aplicarColeccion((c) => quitarGalibo(c, i))) this.e.galibo = Math.max(0, i - 1);
   }
 
-  /** El repintado espera a que el foco llegue a su destino (al pasar de un campo a otro con Tab o el ratón). */
+  /** The repaint waits for the focus to reach its destination (when moving from one field to another with Tab or the mouse). */
   private programarPintado(): void {
     if (this.pintadoPendiente) return;
     this.pintadoPendiente = true;
@@ -317,7 +319,7 @@ export class EditorGalibos implements Seccion {
     this.temporizadorAviso = window.setTimeout(() => (this.aviso.textContent = ''), 8000);
   }
 
-  // --- Ficheros ---
+  // --- Files ---
 
   private async seguirSiHayCambios(): Promise<boolean> {
     return !this.modificada || this.plataforma.preguntar(t('preguntas.descartarCambios'), t('preguntas.titulo'));
@@ -378,7 +380,7 @@ export class EditorGalibos implements Seccion {
     }
   }
 
-  // --- Eventos ---
+  // --- Events ---
 
   private alPulsarBarra(destino: HTMLElement): void {
     const accion = destino.closest<HTMLElement>('button[data-accion]')?.dataset.accion;
@@ -421,8 +423,8 @@ export class EditorGalibos implements Seccion {
   }
 
   /**
-   * Clic derecho en una fila de la tabla de puntos: añadir un punto al final (con las coordenadas del último) o quitar el
-   * último, que sustituye a los botones + y − que había encima de la tabla.
+   * Right click on a row of the points table: add a point at the end (with the coordinates of the last one) or remove the last one, replacing the +
+   * and − buttons that used to be above the table.
    */
   private alMenuDeLaTabla(ev: MouseEvent): void {
     if (this.soloLectura || !(ev.target as HTMLElement).closest('tbody tr')) return;
@@ -432,9 +434,9 @@ export class EditorGalibos implements Seccion {
     this.menu.abrir(ev.clientX, ev.clientY, opciones);
   }
 
-  // --- Selección de un punto ---
+  // --- Selection of a point ---
 
-  /** El punto de la fila del elemento, si está en una. */
+  /** The point of the row of the element, if it is in one. */
   private puntoDe(elemento: HTMLElement): number | null {
     const fila = elemento.closest<HTMLElement>('tr[data-punto]');
     return fila ? Number(fila.dataset.punto) : null;
@@ -450,7 +452,7 @@ export class EditorGalibos implements Seccion {
     if (punto !== null) this.seleccionar(punto);
   }
 
-  /** Resalta un punto en la tabla y en el dibujo, sin repintar la tabla (que perdería el foco). */
+  /** Highlights a point in the table and in the drawing, without repainting the table (which would lose the focus). */
   private seleccionar(punto: number | null): void {
     if (punto === this.seleccionado) return;
     this.seleccionado = punto;
@@ -458,7 +460,7 @@ export class EditorGalibos implements Seccion {
     for (const fila of this.tabla.querySelectorAll<HTMLElement>('tr[data-punto]')) fila.classList.toggle('seleccionada', Number(fila.dataset.punto) === punto);
   }
 
-  // --- Pintado ---
+  // --- Painting ---
 
   private pintar(): void {
     const foco = (document.activeElement as HTMLElement | null)?.dataset?.foco;
@@ -478,7 +480,7 @@ export class EditorGalibos implements Seccion {
     this.reglas.elemento.hidden = !hay;
     this.vacio.hidden = hay;
     if (hay) {
-      if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // el último puede ser el punto del eje, deducido
+      if (this.seleccionado !== null && this.seleccionado >= puntosCompletos(this.galibo.puntos, this.galibo.tipo).length) this.seleccionado = null; // the last one may be the deduced axis point
       this.pintarDibujo();
       vaciar(this.tabla);
       this.tabla.append(this.tablaPuntos(problemas));
@@ -489,7 +491,7 @@ export class EditorGalibos implements Seccion {
     if (foco) this.raiz.querySelector<HTMLElement>(`[data-foco="${CSS.escape(foco)}"]`)?.focus();
   }
 
-  /** En solo lectura, los botones de editar y de guardar se desactivan y la tabla de puntos y las reglas dejan de poder escribirse. */
+  /** In read-only mode, the edit and save buttons are disabled and the points table and the rules can no longer be written. */
   private aplicarModo(): void {
     const lectura = this.soloLectura;
     this.avisoLectura.hidden = !lectura;
@@ -506,7 +508,7 @@ export class EditorGalibos implements Seccion {
     this.dibujo.pintar((vista) => dibujarGalibo(this.galibo.puntos, this.galibo.tipo, this.seleccionado, vista, rango, { titulo: t('galibos.dibujo', { galibo: this.galibo.nombre }), ejeB: t('galibos.tabla.ejeB'), ejeH: t('galibos.tabla.ejeH') }));
   }
 
-  /** La tabla de puntos del gálibo, con las celdas y filas con problemas marcadas. */
+  /** The points table of the gauge, with the cells and rows that have problems marked. */
   private tablaPuntos(problemas: readonly Problema[]): HTMLTableElement {
     const deEsteGalibo = problemas.filter((p) => p.donde.galibo === this.indice && PROBLEMAS_EN_PUNTO.has(p.codigo));
     const celdaConProblema = (k: number, c: Coordenada) => deEsteGalibo.find((p) => p.donde.punto === k && (p.donde.coordenada === c || p.codigo === 'punto_repetido'));
@@ -529,7 +531,7 @@ export class EditorGalibos implements Seccion {
         el('td', { class: `nombre-punto${(nombres[k] ?? []).length > 0 ? ' con-nombre' : ''}` }, (nombres[k] ?? []).join('/') || t('galibos.tabla.sinNombre')),
         ...COORDENADAS.map(celda));
     });
-    // El punto del eje, que cierra el contorno, se deduce del PT: se ve, pero no se edita.
+    // The axis point, which closes the contour, is deduced from the PT: it is shown, but not edited.
     const eje = puntoDelEje(puntos, this.galibo.tipo);
     if (eje) {
       const k = puntos.length;
@@ -545,14 +547,14 @@ export class EditorGalibos implements Seccion {
   }
 
   /**
-   * Los problemas que no tienen celda donde señalarse (un gálibo sin nombre o repetido, con menos de dos puntos, o
-   * un problema de otro gálibo): solo salen si los hay, con el fondo rojo. Los de una celda se ven en ella.
+   * The problems that have no cell to be flagged on (a gauge without a name or repeated, with fewer than two points, or a problem of another gauge):
+   * they only appear if there are any, with a red background. Those of a cell are seen in it.
    */
   private pintarProblemas(sinCelda: readonly Problema[]): void {
     vaciar(this.problemas);
     this.problemas.hidden = sinCelda.length === 0;
     if (sinCelda.length === 0) return;
-    // Los problemas que se repiten (un gálibo con los trece datos básicos sin escribir) salen una vez, con su número.
+    // Problems that repeat (a gauge with the thirteen basic data unwritten) appear once, with their count.
     const lineas = new Map<string, number>();
     for (const p of sinCelda) {
       const texto = `${this.ubicacion(p)}: ${t(`problemasGalibos.${p.codigo}`, { detalle: p.detalle ?? '', rango: this.rangoEnTexto(p.donde.coordenada, this.coleccion.galibos[p.donde.galibo ?? -1]) })}`;
@@ -564,7 +566,7 @@ export class EditorGalibos implements Seccion {
       el('ul', {}, ...[...lineas].map(([texto, veces]) => el('li', {}, veces > 1 ? `${texto} (×${veces})` : texto))));
   }
 
-  /** Dónde está un problema, en palabras: el gálibo y, si lo hay, el punto. */
+  /** Where a problem is, in words: the gauge and, if there is one, the point. */
   private ubicacion(p: Problema): string {
     if (p.donde.galibo === undefined) return t('problemas.enColeccion');
     const nombre = this.coleccion.galibos[p.donde.galibo]?.nombre.trim() || String(p.donde.galibo + 1);

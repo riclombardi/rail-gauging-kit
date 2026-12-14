@@ -1,6 +1,6 @@
-// Pasa una zona de la interfaz a solo lectura y la devuelve a como estaba: los campos de texto dejan de poder escribirse y los desplegables y
-// botones se desactivan. Solo toca lo que ella misma bloqueó (`data-bloqueado`), así que no desactiva ni activa lo que ya lo estaba por otra
-// razón. Lo que se marque con `data-lectura-permitida` (por ejemplo, un botón que solo despliega algo) se deja como está.
+// Puts an area of the interface in read-only mode and returns it to how it was: text fields can no longer be written and dropdowns and buttons are
+// disabled. It only touches what it blocked itself (`data-bloqueado`), so it neither disables nor enables what already was for another reason. What
+// is marked with `data-lectura-permitida` (for example, a button that only expands something) is left as it is.
 
 const MARCA = 'bloqueado';
 
@@ -8,7 +8,7 @@ export function bloquearEdicion(zona: HTMLElement, activo: boolean): void {
   zona.classList.toggle('solo-lectura', activo);
   for (const x of zona.querySelectorAll<HTMLElement>('input, textarea, select, button')) {
     if (x.dataset.lecturaPermitida !== undefined) continue;
-    const campo = (x instanceof HTMLInputElement && x.type !== 'checkbox') || x instanceof HTMLTextAreaElement; // una casilla no tiene readOnly: se desactiva
+    const campo = (x instanceof HTMLInputElement && x.type !== 'checkbox') || x instanceof HTMLTextAreaElement; // a checkbox has no readOnly: it is disabled
     const bloqueado = campo ? x.readOnly : (x as HTMLButtonElement | HTMLSelectElement).disabled;
     if (activo && !bloqueado) {
       if (campo) x.readOnly = true;

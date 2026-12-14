@@ -1,8 +1,7 @@
-// Niveles de valores de un parámetro de vía según el tipo de vía (SPEC.md, sección 6): un valor para las seis celdas,
-// dos (balasto y sin balasto) o tres (balasto en mal estado, balasto en buen estado y sin balasto). Es la forma en que
-// el editor deja cambiar cómo se reparten los valores entre tipos de vía; cada nivel es una forma del árbol (sin nodo de
-// tipo de vía, o con dos o tres ramas), así que el fichero no necesita nada más. Funciones puras que componen las
-// ediciones de `edicion.ts`.
+// Value levels of a track parameter according to the track type (SPEC.md, section 6): one value for the six cells, two (ballast and no ballast) or
+// three (ballast in poor condition, ballast in good condition and no ballast). It is the way the editor lets the user change how values are
+// distributed among track types; each level is a shape of the tree (without a track type node, or with two or three branches), so the file needs
+// nothing else. Pure functions that compose the edits of `edicion.ts`.
 import { criterioDe } from './catalogo';
 import { activarDependencia, dependeDe, quitarDependencia, separarRama, unirRamaConSiguiente } from './edicion';
 import { esHoja, esNodoLista, type CriterioLista, type GrupoParametrosVia, type Parametro } from './modelo';
@@ -15,9 +14,9 @@ const TIPO_VIA = 'tipo_via';
 const LADO = 'lado';
 
 /**
- * El nivel de un parámetro: 1 si no depende del tipo de vía, 2 si tiene una rama para el balasto (mal y buen estado
- * juntos) y otra para sin balasto, y 3 si tiene una por tipo. null si el árbol tiene otra forma (el validador admite,
- * por ejemplo, unir el buen estado con sin balasto, pero el editor no lo produce).
+ * The level of a parameter: 1 if it does not depend on the track type, 2 if it has one branch for ballast (poor and good condition together) and
+ * another for no ballast, and 3 if it has one per type. null if the tree has another shape (the validator allows, for example, joining good condition
+ * with no ballast, but the editor does not produce it).
  */
 export function nivelTipoVia(p: Parametro): NivelTipoVia | null {
   const raiz = p.arbol;
@@ -27,7 +26,7 @@ export function nivelTipoVia(p: Parametro): NivelTipoVia | null {
   return raiz.ramas.length === 2 && raiz.ramas[0]!.valores.length === 2 ? 2 : null;
 }
 
-/** El parámetro con una rama por tipo de vía, venga de donde venga. */
+/** The parameter with one branch per track type, wherever it comes from. */
 function aTresRamas(c: GrupoParametrosVia, id: string): GrupoParametrosVia {
   let resultado = dependeDe(parametro(c, id).arbol, TIPO_VIA) ? c : activarDependencia(c, id, TIPO_VIA);
   for (;;) {
@@ -41,14 +40,14 @@ function aTresRamas(c: GrupoParametrosVia, id: string): GrupoParametrosVia {
 
 function parametro(c: GrupoParametrosVia, id: string): Parametro {
   const p = c.parametros.find((x) => x.id === id);
-  if (!p) throw new Error(`parámetro desconocido: ${id}`);
+  if (!p) throw new Error(`unknown parameter: ${id}`);
   return p;
 }
 
 /**
- * Cambia cuántos valores tiene el parámetro según el tipo de vía. Al subir de nivel, los valores nuevos son copias; al
- * bajar, las celdas que se unen conservan el valor de la primera (en el nivel 1, además, el interior y el exterior pasan a
- * compartir un valor). Si el parámetro ya está en ese nivel no cambia nada.
+ * Changes how many values the parameter has according to the track type. When going up a level, the new values are copies; when going down, the cells
+ * that merge keep the value of the first one (at level 1, besides, the inside and the outside start sharing a value). If the parameter is already at
+ * that level nothing changes.
  */
 export function fijarNivelTipoVia(c: GrupoParametrosVia, id: string, nivel: NivelTipoVia): GrupoParametrosVia {
   const p = parametro(c, id);
@@ -59,12 +58,12 @@ export function fijarNivelTipoVia(c: GrupoParametrosVia, id: string, nivel: Nive
   if (nivelTipoVia(p) === nivel) return c;
   const tres = aTresRamas(c, id);
   if (nivel === 3) return tres;
-  // el balasto en mal estado y en buen estado son los dos primeros valores del tipo de vía, y siguen contiguos
+  // ballast in poor condition and in good condition are the first two values of the track type, and they stay contiguous
   const valores = (criterioDe(TIPO_VIA) as CriterioLista).valores;
   return valores.length > 2 ? unirRamaConSiguiente(tres, id, [], 0) : tres;
 }
 
-/** El valor de cada una de las celdas del parámetro, fila a fila (una por tramo de velocidad) y de izquierda a derecha; null si no se puede dibujar. */
+/** The value of each of the cells of the parameter, row by row (one per speed segment) and from left to right; null if it cannot be drawn. */
 function valoresDeCeldas(c: GrupoParametrosVia, id: string): number[] | null {
   const d = disposicion(c);
   const dp = d.parametros.find((x) => x.parametro.id === id);
@@ -77,7 +76,7 @@ function valoresDeCeldas(c: GrupoParametrosVia, id: string): number[] | null {
   return celdas;
 }
 
-/** ¿Cambiaría el valor de alguna celda al fijar el nivel? Sí al bajar de nivel si las celdas que se unen tenían valores distintos. */
+/** Would the value of any cell change when fixing the level? Yes when going down a level if the cells that merge had different values. */
 export function fijarNivelCambiaValores(c: GrupoParametrosVia, id: string, nivel: NivelTipoVia): boolean {
   const antes = valoresDeCeldas(c, id);
   const despues = valoresDeCeldas(fijarNivelTipoVia(c, id, nivel), id);

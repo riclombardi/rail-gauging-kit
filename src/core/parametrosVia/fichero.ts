@@ -1,11 +1,9 @@
-// Fichero de una colección de parámetros de vía: JSON con `version_esquema` y sus grupos. La lectura
-// comprueba la forma (tipos y claves) y rechaza las claves desconocidas, para que un fichero con datos
-// calculados o de otro programa no se acepte en silencio. Los problemas de contenido (huecos, tramos
-// desordenados, grupos repetidos...) los dan aparte `problemasColeccion` y `problemasGrupo`. Los errores
-// son códigos con la ruta dentro del JSON.
+// File of a track parameter collection: JSON with `version_esquema` and its groups. Reading checks the shape (types and keys) and rejects unknown
+// keys, so that a file with calculated data or from another program is not silently accepted. Content problems (gaps, unordered segments, repeated
+// groups...) are given separately by `problemasColeccion` and `problemasGrupo`. Errors are codes with the path inside the JSON.
 //
-// Solo se lee la versión actual. Las anteriores guardaban también los criterios (tipo de vía, lado y velocidad
-// con sus nombres), que ahora son fijos y no se guardan.
+// Only the current version is read. Earlier ones also stored the criteria (track type, side and speed with their names), which are now fixed and not
+// stored.
 import { conExtension, Lector, type ErrorFichero, type Objeto } from '../ficheroJson';
 import {
   VERSION_ESQUEMA,
@@ -46,7 +44,7 @@ function leerNodo(l: Lector, x: unknown, ruta: string): Nodo | null {
     const tramos = l.lista(o.tramos, `${ruta}.tramos`, (e, r) => leerNodo(l, e, r));
     return criterio !== null && tramos ? { criterio, tramos } : null;
   }
-  return l.forma(ruta, 'un valor, unas ramas o unos tramos');
+  return l.forma(ruta, 'a value, some branches or some segments');
 }
 
 function leerRama(l: Lector, x: unknown, ruta: string): Rama | null {
@@ -126,15 +124,15 @@ export function leerColeccion(texto: string): LecturaColeccion {
   const grupos = o && l.lista(o.grupos, '$.grupos', (e, r) => leerGrupo(l, e, r));
   return grupos && l.errores.length === 0 ? { ok: true, coleccion: { version_esquema: VERSION_ESQUEMA, grupos } } : { ok: false, errores: l.errores };
 }
-/** El fichero de una colección: JSON legible, con dos espacios de sangría. */
+/** The file of a collection: readable JSON, with two-space indentation. */
 export function serializarColeccion(c: ColeccionParametrosVia): string {
   return JSON.stringify(c, null, 2) + '\n';
 }
 
-/** Doble extensión de los ficheros de colecciones de parámetros de vía: siguen siendo JSON, pero se distinguen. */
+/** Double extension of track parameter collection files: they are still JSON, but they are distinguished. */
 export const EXTENSION_COLECCION = 'track.json';
 
-/** Ruta de guardado con la doble extensión `.track.json` (ver `conExtension`). */
+/** Save path with the `.track.json` double extension (see `conExtension`). */
 export function conExtensionColeccion(ruta: string): string {
   return conExtension(ruta, EXTENSION_COLECCION);
 }

@@ -1,5 +1,5 @@
-// Menú contextual mínimo (clic derecho): una lista de opciones junto al puntero. Se cierra al elegir una, al pulsar fuera o con
-// Escape. Los estilos son los de `.menu` de la hoja de estilos.
+// Minimal context menu (right click): a list of options next to the pointer. It closes on choosing one, on clicking outside or with Escape. The
+// styles are those of `.menu` in the stylesheet.
 import { el } from '../dom';
 
 export interface OpcionContextual {
@@ -18,7 +18,7 @@ export class MenuContextual {
     if (ev.key === 'Escape') this.cerrar();
   };
 
-  /** Abre el menú en el punto dado; sin opciones no abre nada. Si ya había uno abierto, lo sustituye. */
+  /** Opens the menu at the given point; without options it opens nothing. If one was already open, it replaces it. */
   abrir(x: number, y: number, opciones: readonly OpcionContextual[]): void {
     this.cerrar();
     if (opciones.length === 0) return;
@@ -32,7 +32,7 @@ export class MenuContextual {
       menu.append(boton);
     }
     document.body.append(menu);
-    // dentro de la ventana, también si se abre junto al borde de abajo o de la derecha
+    // inside the window, also if opened next to the bottom or right edge
     menu.style.left = `${Math.max(0, Math.min(x, window.innerWidth - menu.offsetWidth - 4))}px`;
     menu.style.top = `${Math.max(0, Math.min(y, window.innerHeight - menu.offsetHeight - 4))}px`;
     this.menu = menu;

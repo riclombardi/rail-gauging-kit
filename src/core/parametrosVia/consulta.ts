@@ -1,7 +1,6 @@
-// Consulta de una colección de parámetros de vía. `prepararConsulta` convierte cada árbol en una
-// función una sola vez: los criterios de lista pasan a un índice de acceso directo y los de intervalos a
-// una búsqueda en sus tramos. Lo habitual es resolver todos los parámetros una vez por escenario
-// (`resolverEscenario`) y que el cálculo use el resultado, sin volver a consultar la colección.
+// Query of a track parameter collection. `prepararConsulta` turns each tree into a function once: list criteria become a direct-access index and
+// interval criteria a search in their segments. The usual thing is to resolve all the parameters once per scenario (`resolverEscenario`) and have the
+// calculation use the result, without querying the collection again.
 import {
   desdeDe,
   esHoja,
@@ -15,7 +14,7 @@ import {
 import { criterioDe } from './catalogo';
 import type { Paso } from './validacion';
 
-/** Valor de cada criterio en el escenario: el identificador del valor en los de lista, un número en los de intervalos. */
+/** Value of each criterion in the scenario: the identifier of the value in list criteria, a number in interval criteria. */
 export type Escenario = Readonly<Record<string, string | number>>;
 
 export type ErrorConsulta =
@@ -24,7 +23,7 @@ export type ErrorConsulta =
   | { codigo: 'valor_no_previsto'; criterio: string; valor: string | number }
   | { codigo: 'fuera_de_rango'; criterio: string; valor: number };
 
-/** El valor y el camino del árbol del que sale, para poder enseñar de dónde viene. */
+/** The value and the path of the tree it comes from, so as to be able to show where it comes from. */
 export type Resolucion = { ok: true; valor: number; camino: readonly Paso[] } | { ok: false; error: ErrorConsulta };
 
 export interface EscenarioResuelto {
@@ -40,7 +39,7 @@ export interface ConsultaParametrosVia {
 
 type Resolutor = (escenario: Escenario, camino: Paso[]) => Resolucion;
 
-/** Lo que necesita preparar el árbol de un parámetro: las tramificaciones del parámetro. */
+/** What is needed to prepare the tree of a parameter: the branchings of the parameter. */
 interface Contexto {
   tramificaciones: ReadonlyMap<string, readonly LimiteTramo[]>;
 }
@@ -71,8 +70,8 @@ function prepararRamas(n: NodoLista, ctx: Contexto): Resolutor {
 }
 
 /**
- * Tramo del parámetro en el que cae el valor: el primero cuyo final lo alcanza (si coincide con el final,
- * solo si lo incluye). -1 si queda por debajo del mínimo o por encima del último tramo cerrado.
+ * Segment of the parameter in which the value falls: the first whose end reaches it (if it coincides with the end, only if it includes it). -1 if it
+ * is below the minimum or above the last closed segment.
  */
 function tramoDe(limites: readonly LimiteTramo[], minimo: number, valor: number): number {
   if (valor < desdeDe(limites, 0, minimo)) return -1;
@@ -97,7 +96,7 @@ function prepararTramos(n: NodoIntervalos, ctx: Contexto): Resolutor {
   };
 }
 
-/** Prepara la consulta de una colección. Debe estar sin problemas (ver `problemasGrupo`). */
+/** Prepares the query of a collection. It must have no problems (see `problemasGrupo`). */
 export function prepararConsulta(coleccion: GrupoParametrosVia): ConsultaParametrosVia {
   const resolutores = new Map(
     coleccion.parametros.map((p) => {

@@ -1,5 +1,5 @@
-// Modo de trabajo de la aplicación (se elige en la configuración). En el modo normal, los parámetros de vía, los contornos de referencia y sus
-// reglas asociadas son de solo lectura; el modo experimental permite editarlos.
+// Working mode of the application (chosen in the settings). In the normal mode, the track parameters, the reference contours and their associated
+// rules are read-only; the experimental mode allows editing them.
 
 export const MODOS = ['normal', 'experimental'] as const;
 export type Modo = (typeof MODOS)[number];
@@ -8,5 +8,5 @@ export function esModo(x: string): x is Modo {
   return (MODOS as readonly string[]).includes(x);
 }
 
-/** ¿Se pueden editar las bibliotecas en este modo? Solo en el experimental. */
+/** Can the libraries be edited in this mode? Only in the experimental one. */
 export const soloLectura = (modo: Modo): boolean => modo === 'normal';

@@ -12,67 +12,67 @@ const galibos = l.coleccion.galibos.flatMap((_, i) => resolverGalibo(l.coleccion
 const GRUPOS = ['standard', 'otro'];
 const con = (cambio: Partial<OpcionesProyectoNuevo>) => proyectoNuevo(galibos, GRUPOS, 'S', { ...OPCIONES_PROYECTO_NUEVO, ...cambio });
 
-describe('un proyecto nuevo con las opciones de la configuración', () => {
-  it('sin opciones, o con las de partida: el método límite, el primer grupo de la biblioteca, el sobreancho máximo, sin combinación, T_osc como insuficiencia de peralte y obstáculos no solidarios', () => {
+describe('a new project with the settings options', () => {
+  it('without options, or with the starting ones: the limit method, the first library group, the maximum track gauge widening, no combination, T_osc as cant deficiency and unattached obstacles', () => {
     const p = proyectoNuevo(galibos, GRUPOS, 'S');
     expect(p).toMatchObject({ metodo: 'limite', grupo_parametros_via: 'standard', sobreancho: 30, combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'peralte', obstaculos_solidarios: false });
     expect(con({})).toEqual(p);
   });
 
-  it('cada opción se aplica al proyecto', () => {
+  it('each option is applied to the project', () => {
     const p = con({ metodo: 'verificacion', combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
     expect(p).toMatchObject({ metodo: 'verificacion', sobreancho: 0, combinacion_efectos: 'en_15273_3_2025', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true });
     expect(problemasProyecto(p, galibos, GRUPOS)).toEqual([]);
   });
 
-  it('el método puede ser cualquiera de los tres', () => {
+  it('the method can be any of the three', () => {
     for (const metodo of ['nominal', 'limite', 'verificacion'] as const) expect(con({ metodo }).metodo).toBe(metodo);
   });
 
-  it('el grupo de parámetros de vía es siempre el primero de la biblioteca por defecto', () => {
+  it('the track parameter group is always the first one of the default library', () => {
     expect(con({}).grupo_parametros_via).toBe('standard');
     expect(proyectoNuevo(galibos, ['otro', 'standard'], 'S').grupo_parametros_via).toBe('otro');
     expect(proyectoNuevo(galibos, [], 'S').grupo_parametros_via).toBe('');
   });
 
-  it('el sobreancho depende del método: el máximo del gálibo de partes altas, l_max − l_nom (30 mm en G1), en el nominal y el límite, y 0 en la verificación', () => {
+  it('the track gauge widening depends on the method: the maximum of the upper-parts gauge, l_max − l_nom (30 mm in G1), in the nominal and limit methods, and 0 in verification', () => {
     expect(con({ metodo: 'nominal' }).sobreancho).toBe(30);
     expect(con({ metodo: 'limite' }).sobreancho).toBe(30);
     expect(con({ metodo: 'verificacion' }).sobreancho).toBe(0);
     expect(sobreanchoPorDefecto('verificacion')).toBe(0);
   });
 
-  it('al cambiar de método en un proyecto, el sobreancho pasa al de partida del método nuevo', () => {
+  it('when changing method in a project, the track gauge widening moves to the starting one of the new method', () => {
     const limite = con({ metodo: 'limite' });
     const verificacion = cambiarMetodoConSobreancho(limite, galibos, 'verificacion');
     expect(verificacion).toMatchObject({ metodo: 'verificacion', sobreancho: 0 });
     expect(cambiarMetodoConSobreancho(verificacion, galibos, 'nominal')).toMatchObject({ metodo: 'nominal', sobreancho: 30 });
   });
 
-  it('una sección nueva empieza recta, con los dos radios infinitos', () => {
+  it('a new section starts straight, with both radii infinite', () => {
     expect(con({}).secciones[0]).toMatchObject({ radio_horizontal: null, radio_vertical: null });
   });
 });
 
-describe('lectura y escritura de las opciones guardadas', () => {
-  it('lo que se guarda se lee igual', () => {
+describe('reading and writing of the stored options', () => {
+  it('what is stored is read the same', () => {
     const o: OpcionesProyectoNuevo = { metodo: 'verificacion', combinacion_efectos: 'en_15273_3_2014', expresion_oscilaciones: 'angulo', obstaculos_solidarios: true };
     expect(leerOpcionesProyectoNuevo(serializarOpcionesProyectoNuevo(o))).toEqual(o);
     expect(leerOpcionesProyectoNuevo(serializarOpcionesProyectoNuevo(OPCIONES_PROYECTO_NUEVO))).toEqual(OPCIONES_PROYECTO_NUEVO);
   });
 
-  it('sin nada guardado, o con un texto que no es JSON, valen las de partida', () => {
+  it('with nothing stored, or with a text that is not JSON, the starting ones apply', () => {
     expect(leerOpcionesProyectoNuevo(null)).toEqual(OPCIONES_PROYECTO_NUEVO);
-    expect(leerOpcionesProyectoNuevo('esto no es JSON')).toEqual(OPCIONES_PROYECTO_NUEVO);
+    expect(leerOpcionesProyectoNuevo('this is not JSON')).toEqual(OPCIONES_PROYECTO_NUEVO);
     expect(leerOpcionesProyectoNuevo('[1, 2]')).toEqual(OPCIONES_PROYECTO_NUEVO);
   });
 
-  it('un valor no válido se queda con el de partida y no estropea los demás', () => {
+  it('an invalid value keeps the starting one and does not spoil the others', () => {
     const leido = leerOpcionesProyectoNuevo(JSON.stringify({ metodo: 'otro', combinacion_efectos: 'otra', expresion_oscilaciones: 'angulo', obstaculos_solidarios: 'si' }));
     expect(leido).toEqual({ metodo: 'limite', combinacion_efectos: 'sin_combinacion', expresion_oscilaciones: 'angulo', obstaculos_solidarios: false });
   });
 
-  it('las claves de antes, el grupo y el sobreancho, se ignoran', () => {
+  it('the old keys, the group and the track gauge widening, are ignored', () => {
     expect(leerOpcionesProyectoNuevo(JSON.stringify({ grupo_parametros_via: 'otro', sobreancho: 0, metodo: 'nominal' }))).toEqual({ ...OPCIONES_PROYECTO_NUEVO, metodo: 'nominal' });
   });
 });

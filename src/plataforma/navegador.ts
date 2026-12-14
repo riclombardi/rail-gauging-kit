@@ -1,12 +1,11 @@
-// Plataforma para ver la interfaz en un navegador, sin la aplicación de escritorio: sirve para
-// desarrollarla y probarla, también en la vista previa publicada. No abre ni guarda ficheros, ni puede
-// impedir que se cierre la pestaña. Las preguntas se hacen con una ventana de la propia página, porque
-// donde se publica la vista previa no funcionan los cuadros de diálogo del navegador.
+// Platform to see the interface in a browser, without the desktop application: it is useful for developing and testing it, also in the published
+// preview. It does not open or save files, nor can it prevent the tab from closing. Questions are asked with a window of the page itself, because
+// where the preview is published the browser dialog boxes do not work.
 import type { Plataforma } from './plataforma';
 
 /**
- * Textos de los botones de las preguntas; los pone la interfaz, que es quien tiene las traducciones. Se
- * piden en cada pregunta, porque el idioma puede cambiar mientras la aplicación está abierta.
+ * Texts of the question buttons; they are supplied by the interface, which has the translations. They are requested in each question, because the
+ * language may change while the application is open.
  */
 export interface TextosNavegador {
   si: string;

@@ -1,8 +1,7 @@
-// Disposición de la tabla del editor de parámetros de vía (SPEC.md, sección 6), como función pura: qué
-// columnas hay, cómo se agrupan sus cabeceras y qué celdas combinadas ocupa cada valor. Las columnas son
-// todas las combinaciones de valores de los criterios de lista, en el orden del catálogo (tipo de vía y,
-// debajo, lado). Cada parámetro tiene una fila por tramo de su criterio de intervalos, o una sola fila.
-// Un valor ocupa las celdas cuyo escenario lleva a su hoja; las contiguas se combinan en un rectángulo.
+// Layout of the table of the track parameter editor (SPEC.md, section 6), as a pure function: which columns there are, how their headers are grouped
+// and which merged cells each value occupies. The columns are all the combinations of values of the list criteria, in catalogue order (track type
+// and, below, side). Each parameter has one row per segment of its interval criterion, or a single row. A value occupies the cells whose scenario
+// leads to its leaf; contiguous ones are merged into a rectangle.
 import { CRITERIOS } from './catalogo';
 import {
   desdeDe,
@@ -17,23 +16,23 @@ import {
 import { dependeDe } from './edicion';
 import type { Paso } from './validacion';
 
-/** Una celda de cabecera: el valor del criterio (su nombre está en las traducciones) y cuántas columnas abarca. */
+/** A header cell: the value of the criterion (its name is in the translations) and how many columns it spans. */
 export interface CeldaCabecera {
   criterio: string;
   valor: string;
   columnas: number;
 }
 
-/** Fila de tramo de un parámetro: `desde ≤|< V ≤|< hasta`. */
+/** Segment row of a parameter: `from ≤|< V ≤|< to`. */
 export interface FilaTramo {
   desde: number;
-  /** Si el inicio pertenece al tramo: en el primero siempre, en los demás si el anterior no lo incluye. */
+  /** Whether the start belongs to the segment: always in the first one, in the others if the previous one does not include it. */
   desdeIncluido: boolean;
   hasta: number | null;
   incluido: boolean;
 }
 
-/** Celdas combinadas de un valor: el rectángulo de filas y columnas que ocupa, y el camino de su hoja. */
+/** Merged cells of a value: the rectangle of rows and columns it occupies, and the path of its leaf. */
 export interface Rectangulo {
   fila: number;
   columna: number;
@@ -45,24 +44,24 @@ export interface Rectangulo {
 
 export interface DisposicionParametro {
   parametro: Parametro;
-  /** Criterio de las filas de tramos, o null si el parámetro no depende de ninguno de intervalos. */
+  /** Criterion of the segment rows, or null if the parameter does not depend on any interval one. */
   criterioTramos: string | null;
   tramos: readonly FilaTramo[];
-  /** Número de filas: una por tramo, o una. */
+  /** Number of rows: one per segment, or one. */
   filas: number;
   rectangulos: readonly Rectangulo[];
-  /** Criterios de los que depende el parámetro. */
+  /** Criteria the parameter depends on. */
   depende: ReadonlySet<string>;
-  /** Por qué no se puede dibujar (un árbol mal formado o más de un criterio de intervalos), o null. */
+  /** Why it cannot be drawn (a malformed tree or more than one interval criterion), or null. */
   problema: 'mas_de_un_criterio_de_tramos' | 'arbol_no_representable' | null;
 }
 
 export interface Disposicion {
   criteriosColumnas: readonly CriterioLista[];
   criteriosTramos: readonly CriterioIntervalos[];
-  /** Una fila de cabecera por criterio de lista. */
+  /** One header row per list criterion. */
   cabeceras: readonly CeldaCabecera[][];
-  /** Valores de cada columna, uno por criterio de lista. */
+  /** Values of each column, one per list criterion. */
   columnas: readonly (readonly string[])[];
   parametros: readonly DisposicionParametro[];
 }
@@ -88,7 +87,7 @@ function filasTramo(tramos: Parametro['tramificaciones'][number]['tramos'], mini
   }));
 }
 
-/** La hoja a la que lleva una celda: los valores de su columna y el tramo de su fila. null si el árbol no lo permite. */
+/** The leaf a cell leads to: the values of its column and the segment of its row. null if the tree does not allow it. */
 function hojaDeCelda(arbol: Nodo, columna: ReadonlyMap<string, string>, tramo: number): { camino: Paso[]; valor: number } | null {
   const camino: Paso[] = [];
   let n = arbol;
@@ -109,7 +108,7 @@ function hojaDeCelda(arbol: Nodo, columna: ReadonlyMap<string, string>, tramo: n
   return { camino, valor: n.valor };
 }
 
-/** Combina las celdas contiguas que llevan a la misma hoja: primero hacia la derecha y luego hacia abajo. */
+/** Merges contiguous cells that lead to the same leaf: first to the right and then downwards. */
 function rectangulos(celdas: ({ camino: Paso[]; valor: number } | null)[][]): Rectangulo[] {
   const filas = celdas.length;
   const columnas = celdas[0]?.length ?? 0;

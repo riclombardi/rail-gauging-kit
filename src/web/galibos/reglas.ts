@@ -1,8 +1,8 @@
-// Panel de las reglas asociadas a un gálibo, debajo de su dibujo y su tabla de puntos (SPEC.md, sección 6): de dónde
-// salen sus datos básicos (propios o una referencia a otro gálibo, que se elige en un segundo desplegable), la tabla
-// de esos datos, la tabla de k_h con sus horquillas de altura, que solo se ve si algún valor lleva kh, y la tabla de
-// salientes laterales con sus horquillas de radio y la nota del saliente por sobreancho de vía. No sabe de ficheros ni de historial: cada gesto llama a una edición del
-// núcleo a través de `AccionesReglas`, y el editor repinta el panel con la colección nueva.
+// Panel of the rules associated with a gauge, below its drawing and its points table (SPEC.md, section 6): where its basic data come from (own or a
+// reference to another gauge, chosen in a second dropdown), the table of those data, the k_h table with its height brackets, which is only seen if
+// some value carries kh, and the lateral projections table with its radius brackets and the note about the projection due to track gauge widening. It
+// knows nothing about files or history: each gesture calls a core edit through `AccionesReglas`, and the editor repaints the panel with the new
+// collection.
 import { type ErrorFormula, leerValor, textoDeFormula } from '../../core/formula';
 import { leerNumero, numeroCompleto } from '../../core/formato';
 import { dominioAlturasSalientes, dominioKh, resolverDatos, resolverSalientes, resolverVerticales } from '../../core/galibos/cinematica';
@@ -44,24 +44,24 @@ import { formulaSobreancho, simboloMath } from '../parametrosVia/simbolo';
 
 type Cambio = (c: ColeccionGalibos, i: number) => ColeccionGalibos;
 
-/** Lo que el panel necesita del editor que lo contiene. */
+/** What the panel needs from the editor that contains it. */
 export interface AccionesReglas {
-  /** Aplica una edición a la colección y dice si se hizo; si no es válida, ya ha avisado y todo queda como estaba. */
+  /** Applies an edit to the collection and says whether it was done; if it is not valid, it has already notified and everything stays as it was. */
   aplicar(cambio: Cambio): boolean;
   avisar(texto: string): void;
-  /** Vuelve a pintar el panel con lo que hay (por ejemplo, tras escribir algo que no vale). */
+  /** Repaints the panel with what there is (for example, after writing something that is not valid). */
   repintar(): void;
 }
 
-/** Ancho de la columna de s0, que puede llevar una fórmula; las demás se reparten el resto. */
+/** Width of the s0 column, which can carry a formula; the others share the rest. */
 const ANCHO_S0 = 120;
 
 const numero = (valor: number) => numeroCompleto(valor, separadorDecimal());
 
-/** La horquilla de altura de un campo de la tabla de salientes, si la tabla las tiene. */
+/** The height bracket of a field of the projections table, if the table has them. */
 const bandaDe = (campo: HTMLElement): number | undefined => (campo.dataset.banda === undefined ? undefined : Number(campo.dataset.banda));
 
-/** El mensaje de una fórmula que no se lee, en el idioma actual. */
+/** The message of a formula that cannot be read, in the current language. */
 function textoErrorFormula(e: ErrorFormula): string {
   const parametros: Record<string, string> = {};
   if ('detalle' in e) parametros.detalle = e.detalle;
@@ -74,14 +74,14 @@ function textoErrorFormula(e: ErrorFormula): string {
 export class PanelReglas {
   readonly elemento = el('section', { class: 'reglas', 'aria-label': t('reglas.titulo') });
   private readonly origen = el('select', { id: 'origen-datos', class: 'selector-origen', 'aria-label': t('reglas.origen') });
-  /** El gálibo al que se refiere, si los datos son una referencia. */
+  /** The gauge it refers to, if the data are a reference. */
   private readonly referido = el('select', { id: 'galibo-referido', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
-  /** Lo mismo para la tabla de salientes, que tiene su propio origen: propia o referencia a la de otro gálibo. */
+  /** The same for the projections table, which has its own origin: own or a reference to that of another gauge. */
   private readonly origenSalientes = el('select', { id: 'origen-salientes', class: 'selector-origen', 'aria-label': t('reglas.salientes.origen') });
   private readonly referidoSalientes = el('select', { id: 'galibo-referido-salientes', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
-  /** El interruptor de las horquillas de altura (h_CR) de los salientes laterales: la mayoría de los gálibos no las tiene. */
+  /** The toggle for the height brackets (h_CR) of the lateral projections: most gauges do not have them. */
   private readonly interruptorAlturas = el('input', { type: 'checkbox', role: 'switch', id: 'alturas-salientes' });
-  /** Y para las fórmulas de los salientes verticales. */
+  /** And for the formulas of the vertical projections. */
   private readonly origenVerticales = el('select', { id: 'origen-verticales', class: 'selector-origen', 'aria-label': t('reglas.verticales.origen') });
   private readonly referidoVerticales = el('select', { id: 'galibo-referido-verticales', class: 'selector-origen', 'aria-label': t('reglas.galiboReferido') });
   private readonly cuerpo = el('div', { class: 'cuerpo-reglas' });
@@ -104,7 +104,7 @@ export class PanelReglas {
     return this.coleccion.galibos[this.indice]!;
   }
 
-  /** Pinta las reglas del gálibo `i`, con los problemas de la colección para marcar las celdas que no valen. */
+  /** Paints the rules of gauge `i`, with the problems of the collection to mark the cells that are not valid. */
   pintar(c: ColeccionGalibos, i: number, problemas: readonly Problema[]): void {
     this.coleccion = c;
     this.indice = i;
@@ -117,11 +117,11 @@ export class PanelReglas {
     this.cuerpo.append(...this.contenidoDatos(), ...(kh ? [kh] : []), ...this.contenidoSalientes(), ...this.contenidoVerticales());
   }
 
-  // --- Origen de los datos ---
+  // --- Origin of the data ---
 
   /**
-   * Los dos desplegables del origen de los datos: «Valores propios» o «Referencia a» y, en este caso, el gálibo. Solo se
-   * puede hacer referencia a un gálibo con datos propios, y a ninguno si algún otro se refiere a este (`galibosReferibles`).
+   * The two dropdowns for the origin of the data: «Own values» or «Reference to» and, in that case, the gauge. A reference can only be made to a
+   * gauge with own data, and to none if another one refers to this one (`galibosReferibles`).
    */
   private pintarOrigen(): void {
     const datos = this.galibo.reglas.datos;
@@ -131,7 +131,7 @@ export class PanelReglas {
     });
   }
 
-  /** Lo mismo para la tabla de salientes, con sus propios gálibos referibles. */
+  /** The same for the projections table, with its own referable gauges. */
   private pintarOrigenSalientes(): void {
     const salientes = this.galibo.reglas.salientes;
     this.pintarSelectores({
@@ -141,7 +141,7 @@ export class PanelReglas {
     });
   }
 
-  /** Lo mismo para las fórmulas de los salientes verticales, si el tipo de gálibo los tiene. */
+  /** The same for the formulas of the vertical projections, if the gauge type has them. */
   private pintarOrigenVerticales(): void {
     const verticales = this.galibo.reglas.salientes_verticales;
     this.pintarSelectores({
@@ -151,7 +151,7 @@ export class PanelReglas {
     });
   }
 
-  /** Rellena una pareja de desplegables de origen: «propios» o «Referencia a» y, en este caso, el gálibo (los `referibles`, y el actual si ya no lo es). */
+  /** Fills in a pair of origin dropdowns: «own» or «Reference to» and, in that case, the gauge (the `referibles`, and the current one if it no longer is). */
   private pintarSelectores(o: { origen: HTMLSelectElement; referido: HTMLSelectElement; propios: string; sinReferibles: string; referenciaNoValida: string; referencia: string | null; referibles: string[] }): void {
     const referencia = o.referencia !== null;
     vaciar(o.origen);
@@ -175,9 +175,9 @@ export class PanelReglas {
     o.referido.value = o.referencia;
   }
 
-  // --- Datos básicos ---
+  // --- Basic data ---
 
-  /** El problema de un dato en este gálibo, si lo hay. */
+  /** The problem of a datum in this gauge, if there is one. */
   private problemaDeDato(id: IdDato): Problema | undefined {
     return this.problemas.find((p) => p.donde.dato === id);
   }
@@ -210,29 +210,29 @@ export class PanelReglas {
     return contenido;
   }
 
-  // --- Tabla de k_h ---
+  // --- k_h table ---
 
-  /** Dónde tienen que caer los límites de la tabla de k_h, entre sus extremos fijos: `0,4 < hCR < 4,35 m`. */
+  /** Where the limits of the k_h table must fall, between its fixed ends: `0,4 < hCR < 4,35 m`. */
   private textoDominio(): string {
     const dominio = dominioAlturasSalientes(this.galibo);
     return dominio ? `${numero(dominio.min)} < ${VARIABLE_ALTURA} < ${numero(dominio.max)} m` : '';
   }
 
   /**
-   * La tabla de k_h con sus botones, si el gálibo la tiene: la tiene si y solo si el s0 de sus datos lleva kh, y la
-   * crea o quita el núcleo al escribir s0, así que no hay casilla.
+   * The k_h table with its buttons, if the gauge has it: it has it if and only if the s0 of its data carries kh, and the core creates or removes it
+   * when s0 is written, so there is no checkbox.
    */
   private contenidoKh(): HTMLElement | null {
     if (!this.galibo.reglas.kh) return null;
     return el('div', { class: 'bloque-kh' }, this.tablaKh());
   }
 
-  /** Una tabla con una fila por horquilla, de la más alta a la más baja, como en la norma. */
+  /** A table with one row per bracket, from the highest to the lowest, as in the standard. */
   private tablaKh(): HTMLElement {
     const kh = this.galibo.reglas.kh!;
     const n = kh.limites.length;
     const alturaCR = () => simboloMath('h', 'CR', VARIABLE_ALTURA);
-    // Los extremos de la tabla no se cambian: 0,4 m por abajo y la cota del PT, que sale de los puntos del gálibo, por arriba.
+    // The ends of the table are not changed: 0,4 m at the bottom and the PT height, which comes from the points of the gauge, at the top.
     const dominio = dominioKh(this.galibo);
     const minimo = numero(dominio?.min ?? ALTURA_DE_SEPARACION);
     const maximo = dominio ? numero(dominio.max) : '—';
@@ -268,11 +268,11 @@ export class PanelReglas {
         el('tbody', {}, ...filas)));
   }
 
-  // --- Tabla de salientes ---
+  // --- Projections table ---
 
   /**
-   * El bloque de los salientes laterales: su título con el origen de la tabla (propia o referencia, como los datos
-   * básicos) y, debajo, la tabla con sus botones y a su derecha la nota del saliente por sobreancho de vía, cuya fórmula es fija.
+   * The block of the lateral projections: its title with the origin of the table (own or reference, like the basic data) and, below, the table with
+   * its buttons and at its right the note about the projection due to track gauge widening, whose formula is fixed.
    */
   private contenidoSalientes(): HTMLElement[] {
     const interruptor = el('label', { class: 'interruptor', for: 'alturas-salientes' }, this.interruptorAlturas, el('span', { class: 'pista' }), el('span', {}, t('reglas.salientes.alturas'), ' ', simboloMath('h', 'CR', VARIABLE_ALTURA)));
@@ -293,11 +293,10 @@ export class PanelReglas {
   }
 
   /**
-   * Una fila por horquilla de radio, de la de mayor radio (hasta infinito) a la de menor, como en la norma: `∞ ≥ R ≥ 250`,
-   * `250 > R ≥ 150`. El límite se edita en la fila en que es el inferior, y el extremo de abajo es el R_min de los datos básicos.
-   * Con horquillas de altura, una columna más a la izquierda (`1,17 < h_CR ≤ 4,63`, una celda por horquilla, de la de mayor altura a la
-   * de menor, como la tabla 51 de la norma) y, dentro de cada una, sus filas de radio; el límite de altura se edita en la celda de la
-   * horquilla de la que es el inferior.
+   * One row per radius bracket, from the largest radius (up to infinity) to the smallest, as in the standard: `∞ ≥ R ≥ 250`, `250 > R ≥ 150`. The
+   * limit is edited in the row where it is the lower one, and the bottom end is the R_min of the basic data. With height brackets, one more column on
+   * the left (`1,17 < h_CR ≤ 4,63`, one cell per bracket, from the highest to the lowest, like table 51 of the standard) and, inside each one, its
+   * radius rows; the height limit is edited in the cell of the bracket of which it is the lower one.
    */
   private tablaSalientes(salientes: SalientesPropios, propia: boolean): HTMLElement {
     const porAltura = tieneHorquillasAltura(salientes);
@@ -331,7 +330,7 @@ export class PanelReglas {
       const arriba = j === n ? '∞ ≥ ' : `${numero(tabla.limites[j]!)} > `;
       return [arriba, radio(), ' ≥ ', j === 0 ? minimo : limiteRadio(tabla, banda, j - 1)];
     };
-    /** La condición de una horquilla de altura: `límite < h_CR ≤ límite` (el límite pertenece a la de abajo); los extremos de abajo y de arriba son los del dominio. */
+    /** The condition of a height bracket: `limit < h_CR ≤ limit` (the limit belongs to the lower one); the bottom and top ends are those of the domain. */
     const condicionAltura = (b: number): (Node | string)[] => {
       const limites = (salientes as { limites_hcr: number[] }).limites_hcr;
       const n = limites.length;
@@ -361,11 +360,11 @@ export class PanelReglas {
         el('tbody', {}, ...cuerpo)));
   }
 
-  // --- Salientes verticales ---
+  // --- Vertical projections ---
 
   /**
-   * El bloque de los salientes verticales, solo en los tipos que los tienen: su título con el origen de las fórmulas (propias o
-   * referencia) y una tabla con una columna por saliente del tipo (hacia abajo, S_v,u, y hacia arriba, S_v,o) y una fila con su fórmula.
+   * The block of the vertical projections, only in the types that have them: its title with the origin of the formulas (own or reference) and a table
+   * with one column per projection of the type (downwards, S_v,u, and upwards, S_v,o) and a row with its formula.
    */
   private contenidoVerticales(): HTMLElement[] {
     if (!tieneSalientesVerticales(this.galibo.tipo)) return [];
@@ -400,7 +399,7 @@ export class PanelReglas {
         el('tbody', {}, el('tr', {}, ...salientes.map(celda)))));
   }
 
-  // --- Eventos ---
+  // --- Events ---
 
   private alCambiar(destino: HTMLElement): void {
     if (destino === this.origen) return this.alElegirOrigen(this.origen.value);
@@ -437,7 +436,7 @@ export class PanelReglas {
     else if (accion === 'saliente') this.alEscribirSaliente(destino, Number(destino.dataset.fila), destino.dataset.curva as Curva, bandaDe(destino));
   }
 
-  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  /** «Own values», or «Reference to», which starts with the first gauge that can be referred to. */
   private alElegirOrigen(valor: string): void {
     if (valor === 'propios') this.acciones.aplicar((c, i) => usarDatosPropios(c, i));
     else if (valor === 'referencia') {
@@ -446,7 +445,7 @@ export class PanelReglas {
     }
   }
 
-  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  /** «Own values», or «Reference to», which starts with the first gauge that can be referred to. */
   private alElegirOrigenVerticales(valor: string): void {
     if (valor === 'propios') this.acciones.aplicar((c, i) => usarVerticalesPropios(c, i));
     else if (valor === 'referencia') {
@@ -455,7 +454,7 @@ export class PanelReglas {
     }
   }
 
-  /** «Valores propios», o «Referencia a», que empieza por el primer gálibo al que se puede hacer referencia. */
+  /** «Own values», or «Reference to», which starts with the first gauge that can be referred to. */
   private alElegirOrigenSalientes(valor: string): void {
     if (valor === 'propios') this.acciones.aplicar((c, i) => usarSalientesPropios(c, i));
     else if (valor === 'referencia') {
@@ -464,13 +463,13 @@ export class PanelReglas {
     }
   }
 
-  /** Lo escrito en un campo que no vale: avisa y vuelve a pintar el panel, con lo que había. */
+  /** What was written in a field that is not valid: it notifies and repaints the panel, with what there was. */
   private noVale(texto: string): void {
     this.acciones.avisar(texto);
     this.acciones.repintar();
   }
 
-  /** Un número escrito en un campo, o `null` si no lo es (y ya se ha avisado). */
+  /** A number written in a field, or `null` if it is not one (and it has already been notified). */
   private leerNumeroDe(campo: HTMLInputElement): number | null {
     const leido = leerNumero(campo.value);
     if (leido === null || leido === 'invalido') {
@@ -480,7 +479,7 @@ export class PanelReglas {
     return leido;
   }
 
-  /** Un número o una fórmula en las variables dadas, escrita en un campo, o `null` si no vale (y ya se ha avisado). */
+  /** A number or a formula in the given variables, written in a field, or `null` if it is not valid (and it has already been notified). */
   private leerValorDe(campo: HTMLInputElement, variables: readonly string[]): number | string | null {
     const leido = leerValor(campo.value, variables);
     if (!leido.ok) {
@@ -496,7 +495,7 @@ export class PanelReglas {
 
   private alEscribirDato(campo: HTMLInputElement, id: IdDato): void {
     if (campo.value.trim() === '' && esDatoOpcional(this.galibo.tipo, id)) {
-      this.acciones.aplicar((c, i) => escribirDato(c, i, id, null)); // un dato opcional se quita dejándolo en blanco
+      this.acciones.aplicar((c, i) => escribirDato(c, i, id, null)); // an optional datum is removed by leaving it blank
       return;
     }
     const valor = id === 's0' ? this.leerValorDe(campo, [VARIABLE_KH]) : this.leerNumeroDe(campo);
@@ -534,9 +533,9 @@ export class PanelReglas {
   }
 
   /**
-   * Clic derecho en una fila de la tabla de k_h o de salientes laterales (si son propias, no las de una referencia): añadir una
-   * horquilla por arriba o quitar la de arriba, que sustituye a los botones + y − que había encima de cada tabla. En los salientes con
-   * horquillas de altura, el menú ofrece las de radio de la horquilla de altura de la fila y, además, las de altura.
+   * Right click on a row of the k_h or lateral projections table (if they are own, not those of a reference): add a bracket at the top or remove the
+   * top one, which replaces the + and − buttons that used to be above each table. In projections with height brackets, the menu offers the radius
+   * ones of the height bracket of the row and, besides, the height ones.
    */
   private alMenuContextual(ev: MouseEvent): void {
     const destino = ev.target as HTMLElement;
@@ -544,7 +543,7 @@ export class PanelReglas {
     const fila = destino.closest<HTMLElement>('.tabla-salientes tbody tr');
     if (!kh && !fila) return;
     const tabla = kh ? this.galibo.reglas.kh : this.galibo.reglas.salientes;
-    if (!tabla || ('mismos_salientes_que' in tabla)) return; // sin tabla, o es una referencia y no se edita
+    if (!tabla || ('mismos_salientes_que' in tabla)) return; // no table, or it is a reference and is not edited
     ev.preventDefault();
     const opciones: { texto: string; accion: () => void }[] = [];
     if (kh) {

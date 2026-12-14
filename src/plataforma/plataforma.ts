@@ -1,30 +1,29 @@
-// Lo único de la interfaz que habla con la parte de escritorio (CLAUDE.md, regla 2): diálogos, ficheros,
-// preguntas, tema y cierre de la ventana. Detrás de esta interfaz, para poder sustituirla en las pruebas o en
-// el navegador.
+// The only part of the interface that talks to the desktop side (CLAUDE.md, rule 2): dialogs, files, questions, theme and window closing. Behind this
+// interface, so that it can be replaced in tests or in the browser.
 
 export interface FiltroFicheros {
   nombre: string;
   extensiones: string[];
 }
 
-/** Error de un fichero: un código (lectura, escritura) y el detalle del sistema. */
+/** Error of a file: a code (read, write) and the system detail. */
 export interface ErrorPlataforma {
   codigo: string;
   detalle: string;
 }
 
 export interface Plataforma {
-  /** Diálogo de Windows para abrir; null si se cancela. */
+  /** Windows dialog to open; null if cancelled. */
   elegirParaAbrir(titulo: string, filtros: FiltroFicheros[]): Promise<string | null>;
-  /** Diálogo de Windows para guardar; null si se cancela. */
+  /** Windows dialog to save; null if cancelled. */
   elegirParaGuardar(titulo: string, sugerido: string, filtros: FiltroFicheros[]): Promise<string | null>;
   leer(ruta: string): Promise<string>;
-  /** Escritura atómica: si falla, el fichero anterior queda intacto. */
+  /** Atomic write: if it fails, the previous file stays intact. */
   escribir(ruta: string, contenido: string): Promise<void>;
   preguntar(texto: string, titulo: string): Promise<boolean>;
-  /** Tema de la barra de título de la ventana; null, el de Windows. */
+  /** Theme of the window title bar; null, that of Windows. */
   temaVentana(tema: 'light' | 'dark' | null): void;
-  /** Antes de cerrar la ventana: si `puedeCerrar` devuelve false, no se cierra. */
+  /** Before closing the window: if `puedeCerrar` returns false, it is not closed. */
   alCerrar(puedeCerrar: () => Promise<boolean>): void;
 }
 

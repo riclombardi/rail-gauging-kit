@@ -1,12 +1,12 @@
-// Fichero de un proyecto de infraestructura: JSON con `version_esquema` y los datos del proyecto, solo del usuario. Como los de las
-// bibliotecas, la lectura comprueba la forma (tipos y claves), rechaza las claves desconocidas y da cada error con su ruta; los
-// problemas de contenido los da aparte `validacion.ts`, para poder abrir un proyecto a medio hacer.
+// File of an infrastructure project: JSON with `version_esquema` and the project data, user data only. Like those of the libraries, reading checks
+// the shape (types and keys), rejects unknown keys and gives each error with its path; content problems are given separately by `validacion.ts`, so
+// that a half-finished project can be opened.
 import { conExtension, Lector, type ErrorFichero } from '../ficheroJson';
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, VERSION_ESQUEMA, type Combinacion, type ExpresionOscilacion, type Metodo, type ProyectoInfraestructura, type SeccionInfraestructura } from './modelo';
 
 export type LecturaProyecto = { ok: true; proyecto: ProyectoInfraestructura } | { ok: false; errores: ErrorFichero[] };
 
-/** Un número, o null (un radio infinito, un valor que no se sustituye): undefined si no es ninguno de los dos. */
+/** A number, or null (an infinite radius, a value that is not overridden): undefined if it is neither. */
 function leerNumeroONulo(l: Lector, x: unknown, ruta: string): number | null | undefined {
   if (x === null) return null;
   const numero = l.numero(x, ruta);
@@ -54,15 +54,15 @@ export function leerProyecto(texto: string): LecturaProyecto {
   return { ok: true, proyecto: { version_esquema: VERSION_ESQUEMA, metodo, galibo_partes_altas: altas, galibo_partes_bajas: bajas, grupo_parametros_via: grupo, sobreancho, pantografo, expresion_oscilaciones: expresion, desplazamiento_via_manual: desplazamientoVia, obstaculos_solidarios: solidarios, combinacion_efectos: combinacion, secciones } };
 }
 
-/** El fichero de un proyecto: JSON legible, con dos espacios de sangría. */
+/** The file of a project: readable JSON, with two-space indentation. */
 export function serializarProyecto(p: ProyectoInfraestructura): string {
   return JSON.stringify(p, null, 2) + '\n';
 }
 
-/** Doble extensión de los ficheros de proyectos de infraestructura. */
+/** Double extension of infrastructure project files. */
 export const EXTENSION_INFRAESTRUCTURA = 'infra.json';
 
-/** Ruta de guardado con la doble extensión `.infra.json` (ver `conExtension`). */
+/** Save path with the `.infra.json` double extension (see `conExtension`). */
 export function conExtensionInfraestructura(ruta: string): string {
   return conExtension(ruta, EXTENSION_INFRAESTRUCTURA);
 }

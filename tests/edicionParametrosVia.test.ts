@@ -46,7 +46,7 @@ const codigoDe = (f: () => unknown) => {
 };
 
 describe('escribir valores', () => {
-  it('escribe en la hoja a la que lleva el camino y no toca la colección de partida', () => {
+  it('it writes in the leaf the path leads to and does not touch the starting collection', () => {
     const c = standard();
     const camino = [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 0 }];
     const nueva = escribirValor(c, 'T_D', camino, 0.03);
@@ -54,7 +54,7 @@ describe('escribir valores', () => {
     expect(valor(c, 'T_D', { tipo_via: 'balasto_bueno', V: 50 })).toBe(0.02);
   });
 
-  it('rechaza un camino que no lleva a un valor, o un valor no numérico', () => {
+  it('it rejects a path that does not lead to a value, or a non-numeric value', () => {
     const c = standard();
     expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'tipo_via', rama: 0 }], 1))).toBe('no_es_valor');
     expect(codigoDe(() => escribirValor(c, 'T_D', [{ criterio: 'lado', rama: 0 }], 1))).toBe('camino_no_valido');
@@ -64,7 +64,7 @@ describe('escribir valores', () => {
 });
 
 describe('dependencias', () => {
-  it('activar el lado divide cada celda en interior y exterior con el mismo valor', () => {
+  it('activating the side splits each cell into inside and outside with the same value', () => {
     const c = activarDependencia(standard(), 'T_voie', 'lado');
     sinProblemas(c);
     expect(valor(c, 'T_voie', { tipo_via: 'balasto_mal', lado: 'exterior' })).toBe(0.025);
@@ -72,32 +72,32 @@ describe('dependencias', () => {
     expect(balasto.ramas.map((r) => r.valores)).toEqual([['interior'], ['exterior']]);
   });
 
-  it('el nodo nuevo se coloca según el orden del catálogo de criterios', () => {
+  it('the new node is placed according to the order of the criteria catalogue', () => {
     const c = activarDependencia(standard(), 'T_osc', 'V');
     sinProblemas(c);
     expect(parametro(c, 'T_osc').tramificaciones).toEqual([{ criterio: 'V', tramos: [{ hasta: 80, incluido: true }, { hasta: null, incluido: true }] }]);
     const conTipo = activarDependencia(standard(), 'T_charge', 'tipo_via');
     sinProblemas(conTipo);
     expect(parametro(conTipo, 'T_charge').arbol).toMatchObject({ criterio: 'tipo_via' });
-    // T_D ya depende de V por debajo del tipo de vía: el lado se inserta entre los dos.
+    // T_D already depends on V below the track type: the side is inserted between the two.
     const td = activarDependencia(standard(), 'T_D', 'lado');
     sinProblemas(td);
     expect(nodoEn(parametro(td, 'T_D').arbol, [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'lado', rama: 1 }])).toMatchObject({ criterio: 'V' });
     expect(valor(td, 'T_D', { tipo_via: 'balasto_mal', lado: 'interior', V: 300 })).toBe(0.015);
   });
 
-  it('no se activa dos veces', () => {
+  it('it is not activated twice', () => {
     expect(codigoDe(() => activarDependencia(standard(), 'T_voie', 'tipo_via'))).toBe('ya_depende');
     expect(codigoDe(() => activarDependencia(standard(), 'T_voie', 'peralte'))).toBe('criterio_desconocido');
   });
 
-  it('quitar una dependencia conserva el primer valor', () => {
+  it('removing a dependency keeps the first value', () => {
     const sin = quitarDependencia(standard(), 'T_voie', 'tipo_via');
     sinProblemas(sin);
     expect(parametro(sin, 'T_voie').arbol).toEqual({ valor: 0.025 });
   });
 
-  it('quitar la velocidad quita también sus tramos', () => {
+  it('removing the speed also removes its segments', () => {
     const c = quitarDependencia(standard(), 'T_D', 'V');
     sinProblemas(c);
     expect(parametro(c, 'T_D').tramificaciones).toEqual([]);
@@ -107,7 +107,7 @@ describe('dependencias', () => {
 });
 
 describe('celdas combinadas', () => {
-  it('separar una celda da una por valor y unirla de nuevo conserva el valor de la izquierda', () => {
+  it('splitting a cell gives one per value and merging it again keeps the value on the left', () => {
     const c = separarRama(standard(), 'T_voie', [], 0);
     sinProblemas(c);
     expect((parametro(c, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['balasto_mal'], ['balasto_bueno'], ['sin_balasto']]);
@@ -117,19 +117,19 @@ describe('celdas combinadas', () => {
     expect(valor(unida, 'T_voie', { tipo_via: 'balasto_bueno' })).toBe(0.025);
   });
 
-  it('las ramas siguen ordenadas de izquierda a derecha', () => {
+  it('the branches stay ordered from left to right', () => {
     const separada = separarRama(standard(), 'T_voie', [], 0);
     const unida = unirRamaConSiguiente(separada, 'T_voie', [], 0);
     expect((parametro(unida, 'T_voie').arbol as NodoLista).ramas.map((r) => r.valores)).toEqual([['balasto_mal', 'balasto_bueno'], ['sin_balasto']]);
   });
 
-  it('al unir todas las celdas de un criterio, la dependencia desaparece', () => {
+  it('when merging all the cells of a criterion, the dependency disappears', () => {
     const unida = unirRamaConSiguiente(standard(), 'T_voie', [], 0);
     sinProblemas(unida);
     expect(parametro(unida, 'T_voie').arbol).toEqual({ valor: 0.025 });
   });
 
-  it('al unir los dos lados en un tipo de vía, el lado desaparece solo ahí', () => {
+  it('when merging the two sides in a track type, the side disappears only there', () => {
     const c = unirRamaConSiguiente(standard(), 'T_osc', [{ criterio: 'tipo_via', rama: 0 }], 0);
     sinProblemas(c);
     const arbol = parametro(c, 'T_osc').arbol as NodoLista;
@@ -137,7 +137,7 @@ describe('celdas combinadas', () => {
     expect(arbol.ramas[1]!.arbol).toMatchObject({ criterio: 'lado' });
   });
 
-  it('no separa una celda de un solo valor ni une la última', () => {
+  it('does not split a single-value cell or merge the last one', () => {
     expect(codigoDe(() => separarRama(standard(), 'T_voie', [], 1))).toBe('rama_de_un_valor');
     expect(codigoDe(() => unirRamaConSiguiente(standard(), 'T_voie', [], 1))).toBe('sin_rama_siguiente');
     const arbol = parametro(standard(), 'T_voie').arbol as NodoLista;
@@ -149,7 +149,7 @@ describe('celdas combinadas', () => {
 describe('tramos', () => {
   const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => [t.hasta, t.incluido]);
 
-  it('dividir un tramo lo parte por la mitad con el mismo valor en las dos partes', () => {
+  it('splitting a segment cuts it in half with the same value in both parts', () => {
     const c = dividirTramo(standard(), 'T_D', 'V', 0);
     sinProblemas(c);
     expect(tramos(c)).toEqual([[40, true], [80, true], [null, true]]);
@@ -157,14 +157,14 @@ describe('tramos', () => {
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 60 })).toBe(0.02);
   });
 
-  it('dividir el último tramo, que es abierto, añade 50 a su inicio', () => {
+  it('splitting the last segment, which is open, adds 50 to its start', () => {
     const c = dividirTramo(standard(), 'T_D', 'V', 1);
     sinProblemas(c);
     expect(tramos(c)).toEqual([[80, true], [130, true], [null, true]]);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.015);
   });
 
-  it('al quedar un único tramo, la dependencia de la velocidad desaparece', () => {
+  it('when a single segment remains, the dependency on speed disappears', () => {
     const c = unirTramoConAnterior(standard(), 'T_D', 'V', 1);
     sinProblemas(c);
     expect(parametro(c, 'T_D').tramificaciones).toEqual([]);
@@ -172,14 +172,14 @@ describe('tramos', () => {
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal' })).toBe(0.02);
   });
 
-  it('activar la velocidad crea dos tramos, hasta 80 y hasta el infinito', () => {
+  it('activating speed creates two segments, up to 80 and up to infinity', () => {
     const c = activarDependencia(unirTramoConAnterior(standard(), 'T_D', 'V', 1), 'T_D', 'V');
     sinProblemas(c);
     expect(tramos(c)).toEqual([[80, true], [null, true]]);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 300 })).toBe(0.02);
   });
 
-  it('el final de un tramo queda entre su inicio y el final del siguiente, y el último no se cambia', () => {
+  it('the end of a segment stays between its start and the end of the next one, and the last one is not changed', () => {
     const c = dividirTramo(standard(), 'T_D', 'V', 1);
     expect(tramos(cambiarHasta(c, 'T_D', 'V', 0, 100))).toEqual([[100, true], [130, true], [null, true]]);
     expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 0, 0))).toBe('hasta_no_valido');
@@ -189,22 +189,22 @@ describe('tramos', () => {
     expect(codigoDe(() => cambiarHasta(c, 'T_D', 'V', 5, 400))).toBe('tramo_inexistente');
   });
 
-  it('el extremo incluido decide a qué tramo pertenece', () => {
+  it('the included end decides which segment it belongs to', () => {
     const c = cambiarIncluido(standard(), 'T_D', 'V', 0, false);
     expect(valor(c, 'T_D', { tipo_via: 'balasto_mal', V: 80 })).toBe(0.015);
   });
 
-  it('un parámetro sin velocidad no tiene tramos que editar', () => {
+  it('a parameter without speed has no segments to edit', () => {
     expect(codigoDe(() => dividirTramo(standard(), 'T_voie', 'V', 0))).toBe('no_depende');
   });
 });
 
 describe('tramos enteros', () => {
-  it('el final de un tramo es un número entero', () => {
+  it('the end of a segment is an integer', () => {
     expect(codigoDe(() => cambiarHasta(standard(), 'T_D', 'V', 0, 80.5))).toBe('hasta_no_entero');
   });
 
-  it('dividir corta en un entero, y no divide un tramo de una sola unidad', () => {
+  it('splitting cuts at an integer, and does not split a segment of a single unit', () => {
     const tramos = (c: GrupoParametrosVia) => parametro(c, 'T_D').tramificaciones[0]!.tramos.map((t) => t.hasta);
     expect(tramos(dividirTramo(cambiarHasta(standard(), 'T_D', 'V', 0, 85), 'T_D', 'V', 0))).toEqual([43, 85, null]);
     const unidad = cambiarHasta(standard(), 'T_D', 'V', 0, 1);
@@ -213,7 +213,7 @@ describe('tramos enteros', () => {
 });
 
 describe('grupo nuevo', () => {
-  it('tiene todos los parámetros del catálogo, sin dependencias y a 0, que se señalan como problemas hasta escribirlos', () => {
+  it('it has all the parameters of the catalogue, without dependencies and at 0, which are flagged as problems until written', () => {
     const nuevo = grupoNuevo('experimental');
     expect(nuevo.nombre).toBe('experimental');
     expect(nuevo.parametros.map((p) => p.id)).toEqual(standard().parametros.map((p) => p.id));
@@ -224,14 +224,14 @@ describe('grupo nuevo', () => {
     expect(codigos).toHaveLength(nuevo.parametros.length + 7);
   });
 
-  it('la descripción es texto libre, también vacía', () => {
+  it('the description is free text, also empty', () => {
     expect(cambiarDescripcion(standard(), '').descripcion).toBe('');
     sinProblemas(cambiarDescripcion(standard(), ''));
   });
 });
 
-describe('factores de seguridad', () => {
-  it('escribirK cambia solo el valor de esa dirección y ese punto, sin tocar el grupo original', () => {
+describe('safety factors', () => {
+  it('escribirK changes only the value of that direction and that point, without touching the original group', () => {
     const original = standard();
     const c = escribirK(original, 'vertical', 'otros_altos', 1.1);
     expect(c.seguridad.K.vertical.otros_altos).toBe(1.1);
@@ -240,18 +240,18 @@ describe('factores de seguridad', () => {
     expect(original.seguridad.K.vertical.otros_altos).toBe(1);
   });
 
-  it('escribirKPantografo cambia solo k\'', () => {
+  it('escribirKPantografo changes only k\'', () => {
     const original = standard();
     const c = escribirKPantografo(original, 1.05);
     expect(c.seguridad).toEqual({ ...original.seguridad, k_pantografo: 1.05 });
   });
 
-  it('rechaza valores que no son números', () => {
+  it('rejects values that are not numbers', () => {
     expect(codigoDe(() => escribirK(standard(), 'lateral', 'pt', Number.NaN))).toBe('valor_no_valido');
     expect(codigoDe(() => escribirKPantografo(standard(), Number.POSITIVE_INFINITY))).toBe('valor_no_valido');
   });
 
-  it('un grupo nuevo empieza con todos los factores a 0', () => {
+  it('a new group starts with all the factors at 0', () => {
     expect(grupoNuevo('experimental').seguridad).toEqual({
       K: { lateral: { pt: 0, otros_altos: 0, otros_bajos: 0 }, vertical: { pt: 0, otros_altos: 0, otros_bajos: 0 } },
       k_pantografo: 0,
@@ -260,7 +260,7 @@ describe('factores de seguridad', () => {
 });
 
 describe('valores positivos', () => {
-  it('escribirValor, escribirK y escribirKPantografo rechazan el cero y los negativos', () => {
+  it('escribirValor, escribirK and escribirKPantografo reject zero and negatives', () => {
     const c = standard();
     for (const valor of [0, -0.5]) {
       expect(codigoDe(() => escribirValor(c, 'T_charge', [], valor))).toBe('valor_no_positivo');
@@ -270,7 +270,7 @@ describe('valores positivos', () => {
     expect(escribirValor(c, 'T_charge', [], 0.0001).parametros.find((p) => p.id === 'T_charge')!.arbol).toEqual({ valor: 0.0001 });
   });
 
-  it('la validación señala los valores no positivos de parámetros y de factores de seguridad', () => {
+  it('the validation flags the non-positive values of parameters and safety factors', () => {
     const c = standard();
     const mal = {
       ...c,
@@ -285,13 +285,13 @@ describe('valores positivos', () => {
   });
 });
 
-describe('problemas que se señalan en la celda', () => {
-  it('un valor es válido si es un número positivo', () => {
+describe('problems flagged on the cell', () => {
+  it('a value is valid if it is a positive number', () => {
     expect([0.001, 1, 1e9].every(esValorValido)).toBe(true);
     expect([0, -1, Number.NaN, Number.POSITIVE_INFINITY].some(esValorValido)).toBe(false);
   });
 
-  it('los problemas de valores no positivos y de tramos tienen celda; los demás van en la lista', () => {
+  it('the problems of non-positive values and segments have a cell; the others go in the list', () => {
     expect(PROBLEMAS_EN_CELDA.has('valor_no_positivo')).toBe(true);
     expect(PROBLEMAS_EN_CELDA.has('seguridad_no_positiva')).toBe(true);
     expect(PROBLEMAS_EN_CELDA.has('tramo_no_creciente')).toBe(true);
@@ -299,7 +299,7 @@ describe('problemas que se señalan en la celda', () => {
     expect(PROBLEMAS_EN_CELDA.has('falta_parametro')).toBe(false);
   });
 
-  it('un grupo nuevo solo tiene problemas de celda hasta que se escriben los valores', () => {
+  it('a new group only has cell problems until the values are written', () => {
     const nuevo = grupoNuevo('experimental');
     expect(problemasGrupo(nuevo).every((p) => PROBLEMAS_EN_CELDA.has(p.codigo))).toBe(true);
   });

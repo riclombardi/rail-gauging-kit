@@ -1,30 +1,30 @@
-// Tratamiento de los datos de una sección antes de calcular (SPEC.md, sección 6): es lo único que mira el signo de los radios. Las
-// reglas de cálculo reciben solo valores absolutos y el lado del interior de la curva, y no saben de signos. Funciones puras.
+// Processing of the data of a section before calculating (SPEC.md, section 6): it is the only thing that looks at the sign of the radii. The
+// calculation rules receive only absolute values and the side of the inside of the curve, and know nothing about signs. Pure functions.
 import type { SeccionInfraestructura } from './modelo';
 
-/** A qué lado del eje de vía queda el interior de la curva, mirando en el sentido de la marcha. */
+/** Which side of the track axis the inside of the curve is on, looking in the direction of travel. */
 export type LadoInterior = 'derecha' | 'izquierda';
 
-/** Los datos de una sección tal como los reciben las reglas de cálculo. */
+/** The data of a section as the calculation rules receive them. */
 export interface EntradaCalculo {
   tipoVia: string;
   /** km/h. */
   velocidad: number;
-  /** m, siempre positivo; `Infinity` en una recta. */
+  /** m, always positive; `Infinity` on a straight. */
   radioHorizontal: number;
-  /** El lado del interior de la curva; null en una recta, que no tiene. */
+  /** The side of the inside of the curve; null on a straight, which has none. */
   interior: LadoInterior | null;
-  /** mm, positivo si el carril exterior está elevado. */
+  /** mm, positive if the outer rail is raised. */
   peralte: number;
   /** mm. */
   insuficienciaPeralte: number;
-  /** m, siempre positivo; `Infinity` si es infinito. */
+  /** m, always positive; `Infinity` if it is infinite. */
   radioVertical: number;
 }
 
 /**
- * Los datos de una sección para el cálculo: el signo del radio horizontal pasa a ser el lado del interior (positivo, a la derecha;
- * negativo, a la izquierda) y los dos radios, a valor absoluto, con `Infinity` donde no hay radio.
+ * The data of a section for the calculation: the sign of the horizontal radius becomes the side of the inside (positive, on the right; negative, on
+ * the left) and the two radii, in absolute value, with `Infinity` where there is no radius.
  */
 export function entradaDeSeccion(s: SeccionInfraestructura): EntradaCalculo {
   const horizontal = s.radio_horizontal;

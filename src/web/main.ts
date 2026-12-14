@@ -1,5 +1,5 @@
-// Arranque de la interfaz. Dentro de la aplicación de escritorio usa la plataforma de Tauri; en un
-// navegador, una plataforma sin ficheros que sirve para desarrollar y probar la interfaz.
+// Interface startup. Inside the desktop application it uses the Tauri platform; in a browser, a platform without files that serves to develop and
+// test the interface.
 import ejemploGalibos from '../../datos/default.gauge.json';
 import ejemplo from '../../datos/default.track.json';
 import { leerColeccionGalibos } from '../core/galibos/fichero';
@@ -21,16 +21,16 @@ import { leerOpcionesProyectoNuevo, serializarOpcionesProyectoNuevo, type Opcion
 import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
 
 const lectura = leerColeccion(JSON.stringify(ejemplo));
-if (!lectura.ok) throw new Error(`La colección de ejemplo no es válida: ${JSON.stringify(lectura.errores)}`);
+if (!lectura.ok) throw new Error(`The example collection is not valid: ${JSON.stringify(lectura.errores)}`);
 
 const lecturaGalibos = leerColeccionGalibos(JSON.stringify(ejemploGalibos));
-if (!lecturaGalibos.ok) throw new Error(`La colección de gálibos de ejemplo no es válida: ${JSON.stringify(lecturaGalibos.errores)}`);
+if (!lecturaGalibos.ok) throw new Error(`The example gauge collection is not valid: ${JSON.stringify(lecturaGalibos.errores)}`);
 
 const raiz = document.getElementById('app');
-if (!raiz) throw new Error('Falta el elemento #app');
+if (!raiz) throw new Error('Missing element #app');
 
-// El idioma y el tema elegidos en la configuración se guardan en el almacenamiento de la ventana, que puede
-// no estar disponible: entonces se usan los de partida (español y el tema del sistema).
+// The language and the theme chosen in the settings are stored in the window storage, which may not be available: then the starting ones are used
+// (Spanish and the system theme).
 const CLAVE_IDIOMA = 'rail-gauging-kit.idioma';
 const CLAVE_TEMA = 'rail-gauging-kit.tema';
 const CLAVE_MODO = 'rail-gauging-kit.modo';
@@ -46,7 +46,7 @@ function guardar(clave: string, valor: string): void {
   try {
     localStorage.setItem(clave, valor);
   } catch {
-    /* sin almacenamiento: el cambio dura hasta cerrar */
+    /* no storage: the change lasts until closing */
   }
 }
 const idiomaGuardado = leerGuardado(CLAVE_IDIOMA);
@@ -54,7 +54,7 @@ if (idiomaGuardado && esIdioma(idiomaGuardado)) establecerIdioma(idiomaGuardado)
 const temaGuardado = leerGuardado(CLAVE_TEMA);
 let tema: Tema = temaGuardado && esTema(temaGuardado) ? temaGuardado : 'sistema';
 const modoGuardado = leerGuardado(CLAVE_MODO);
-// Sin elección guardada, el modo normal: las bibliotecas en solo lectura.
+// With no stored choice, the normal mode: the libraries read-only.
 let modo: Modo = modoGuardado && esModo(modoGuardado) ? modoGuardado : 'normal';
 const modoVigente = () => modo;
 
@@ -62,8 +62,8 @@ const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ 
 const estadoEditor = estadoInicialEditor(lectura.coleccion, 'default.track.json');
 const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion, 'default.gauge.json');
 
-// El gálibo de infraestructura toma las bibliotecas tal como están en memoria en sus editores, con los cambios sin guardar. Los gálibos se
-// resuelven una vez por cada versión de la colección (las ediciones devuelven colecciones nuevas, y la identidad dice cuándo cambió).
+// The infrastructure gauge takes the libraries as they are in memory in their editors, with the unsaved changes. The gauges are resolved once for
+// each version of the collection (edits return new collections, and identity says when it changed).
 let galibosResueltos: { coleccion: ColeccionGalibos; resueltos: readonly GaliboResuelto[] } | null = null;
 const fuentesInfraestructura: FuentesInfraestructura = {
   galibos: () => {
@@ -74,7 +74,7 @@ const fuentesInfraestructura: FuentesInfraestructura = {
   gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
   grupo: (nombre) => estadoEditor.historial.valor.grupos.find((g) => g.nombre === nombre),
 };
-// las opciones con las que empieza un proyecto nuevo, de la configuración
+// the options a new project starts with, from the settings
 let opcionesProyectoNuevo: OpcionesProyectoNuevo = leerOpcionesProyectoNuevo(leerGuardado(CLAVE_PROYECTO_NUEVO));
 const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia(), opcionesProyectoNuevo);
 

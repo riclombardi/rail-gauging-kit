@@ -1,14 +1,12 @@
-// Catálogo de los parámetros de vía y de los criterios de los que dependen (SPEC.md, sección 6). Ambos son
-// fijos: el cálculo necesita todos los parámetros, y los valores solo se distinguen por el tipo de vía, el
-// lado y la velocidad, así que una colección guarda los valores de cada parámetro pero no puede añadir,
-// quitar ni renombrar parámetros ni criterios. Aquí solo está su identidad, cómo se escribe el símbolo de cada
-// parámetro y su unidad; los nombres son textos de la interfaz y van en los ficheros de traducción. Ningún
-// valor normativo vive aquí.
+// Catalogue of the track parameters and of the criteria they depend on (SPEC.md, section 6). Both are fixed: the calculation needs all the
+// parameters, and the values are only distinguished by track type, side and speed, so a collection stores the values of each parameter but cannot
+// add, remove or rename parameters or criteria. Only their identity is here, how the symbol of each parameter is written and its unit; the names are
+// interface texts and live in the translation files. No normative value lives here.
 import type { Criterio } from './modelo';
 
 /**
- * Los criterios, en el orden en que aparecen en la tabla y en los árboles (tipo de vía, lado y, por debajo,
- * velocidad). Los valores de lista se escriben de izquierda a derecha como se ven en las cabeceras.
+ * The criteria, in the order in which they appear in the table and in the trees (track type, side and, below, speed). List values are written from
+ * left to right as seen in the headers.
  */
 export const CRITERIOS: readonly Criterio[] = [
   { id: 'tipo_via', tipo: 'lista', valores: ['balasto_mal', 'balasto_bueno', 'sin_balasto'] },
@@ -22,25 +20,24 @@ export function criterioDe(id: string): Criterio | undefined {
   return CRITERIO_POR_ID.get(id);
 }
 
-/** Posición de un criterio en el catálogo, que es el orden en que aparecen en un árbol. */
+/** Position of a criterion in the catalogue, which is the order in which they appear in a tree. */
 export function ordenDeCriterio(id: string): number {
   const i = CRITERIOS.findIndex((c) => c.id === id);
   return i === -1 ? Infinity : i;
 }
 
-/** Cómo se escribe un símbolo en notación matemática: base y subíndice. */
+/** How a symbol is written in mathematical notation: base and subscript. */
 export interface Simbolo {
   base: string;
   subindice: string;
 }
 
-/** Unidad de los valores del parámetro: metros o grados sexagesimales. */
+/** Unit of the values of the parameter: metres or sexagesimal degrees. */
 export type Unidad = 'm' | 'deg';
 
 /**
- * Grupo de descripción: varios parámetros seguidos del catálogo que comparten una descripción común (en
- * el editor, una celda que los abarca) y tienen cada uno la suya al lado. Es una clave de traducción
- * (`parametrosVia.grupos.<grupo>`).
+ * Description group: several consecutive parameters of the catalogue that share a common description (in the editor, a cell spanning them) and each
+ * have their own next to it. It is a translation key (`parametrosVia.grupos.<group>`).
  */
 export type GrupoDescripcion = 'desplazamientoVertical' | 'oscilaciones';
 
@@ -69,7 +66,7 @@ export function definicionDe(id: string): DefinicionParametro | undefined {
   return POR_ID.get(id);
 }
 
-/** Posición de un parámetro en el catálogo, para mostrarlos siempre en el mismo orden. */
+/** Position of a parameter in the catalogue, to always show them in the same order. */
 export function ordenEnCatalogo(id: string): number {
   const i = CATALOGO_PARAMETROS_VIA.findIndex((d) => d.id === id);
   return i === -1 ? Infinity : i;

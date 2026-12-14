@@ -3,7 +3,7 @@
   "grupos": [
     {
       "nombre": "standard",
-      "descripcion": "Valores de partida para probar la aplicación",
+      "descripcion": "Starting values to try the application",
       "parametros": [
         {
           "id": "T_voie",

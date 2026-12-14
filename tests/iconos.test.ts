@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { contornoEngranaje } from '../src/web/secciones/iconos';
 
-describe('icono de configuración', () => {
-  it('la rueda tiene un trapecio por diente y un agujero central, dentro de la caja de 24 × 24', () => {
+describe('settings icon', () => {
+  it('the wheel has one trapezoid per tooth and a central hole, inside the 24 × 24 box', () => {
     const d = contornoEngranaje(8);
     expect(d.match(/L/g)).toHaveLength(8 * 3);
     expect(d.match(/Z/g)).toHaveLength(2);

@@ -24,7 +24,7 @@ const codigoDe = (f: () => unknown) => {
   }
   return 'sin_error';
 };
-/** Los valores de las seis celdas de la primera fila de un parámetro, de izquierda a derecha. */
+/** The values of the six cells of the first row of a parameter, from left to right. */
 function fila(c: GrupoParametrosVia, id: string, f = 0): number[] {
   const dp = disposicion(c).parametros.find((x) => x.parametro.id === id)!;
   const celdas = Array.from({ length: 6 }, () => Number.NaN);
@@ -33,8 +33,8 @@ function fila(c: GrupoParametrosVia, id: string, f = 0): number[] {
 }
 const ramas = (n: Nodo) => ('ramas' in n ? n.ramas.map((r) => r.valores.join('+')) : []);
 
-describe('nivel de un parámetro según el tipo de vía', () => {
-  it('1 sin tipo de vía, 2 con balasto y sin balasto, 3 con un valor por tipo', () => {
+describe('level of a parameter according to the track type', () => {
+  it('1 without track type, 2 with ballast and no ballast, 3 with one value per type', () => {
     const c = standard();
     expect(nivelTipoVia(parametro(c, 'T_charge'))).toBe(1);
     expect(nivelTipoVia(parametro(c, 'T_Nu_a'))).toBe(1);
@@ -43,7 +43,7 @@ describe('nivel de un parámetro según el tipo de vía', () => {
     expect(nivelTipoVia(parametro(c, 'T_osc'))).toBe(3);
   });
 
-  it('otra forma del árbol, como unir el buen estado con sin balasto, no es ningún nivel', () => {
+  it('another shape of the tree, such as joining good condition with no ballast, is not a level', () => {
     const tres = fijarNivelTipoVia(standard(), 'T_charge', 3);
     const raro = unirRamaConSiguiente(tres, 'T_charge', [], 1);
     expect(ramas(parametro(raro, 'T_charge').arbol)).toEqual(['balasto_mal', 'balasto_bueno+sin_balasto']);
@@ -53,8 +53,8 @@ describe('nivel de un parámetro según el tipo de vía', () => {
   });
 });
 
-describe('fijar el nivel', () => {
-  it('subir de 1 a 2 y a 3 copia el valor, y de 2 a 3 separa el balasto en sus dos estados', () => {
+describe('fixing the level', () => {
+  it('going up from 1 to 2 and to 3 copies the value, and from 2 to 3 splits ballast into its two states', () => {
     const c = standard();
     const dos = fijarNivelTipoVia(c, 'T_charge', 2);
     sinProblemas(dos);
@@ -67,7 +67,7 @@ describe('fijar el nivel', () => {
     expect(fijarNivelTipoVia(c, 'T_charge', 3).parametros).toEqual(tres.parametros);
   });
 
-  it('de 2 a 3 los dos estados del balasto conservan el valor del balasto, y sin balasto el suyo', () => {
+  it('from 2 to 3 the two ballast states keep the ballast value, and no ballast its own', () => {
     const c = standard();
     const antes = fila(c, 'T_voie');
     const tres = fijarNivelTipoVia(c, 'T_voie', 3);
@@ -76,7 +76,7 @@ describe('fijar el nivel', () => {
     expect(antes[0]).not.toBe(antes[5]);
   });
 
-  it('bajar de 3 a 2 une el balasto con el valor del mal estado, y a 1 deja el primer valor', () => {
+  it('going down from 3 to 2 joins ballast with the value of poor condition, and to 1 leaves the first value', () => {
     const c = standard();
     const t = fila(c, 'T_osc');
     const dos = fijarNivelTipoVia(c, 'T_osc', 2);
@@ -89,7 +89,7 @@ describe('fijar el nivel', () => {
     expect(dependeDe(parametro(uno, 'T_osc').arbol, 'lado')).toBe(false);
   });
 
-  it('el nivel 1 también quita el lado, y conserva la velocidad', () => {
+  it('level 1 also removes the side, and keeps the speed', () => {
     const c = fijarNivelTipoVia(standard(), 'T_D', 1);
     sinProblemas(c);
     expect(nivelTipoVia(parametro(c, 'T_D'))).toBe(1);
@@ -97,7 +97,7 @@ describe('fijar el nivel', () => {
     expect(dependeDe(parametro(c, 'T_D').arbol, 'V')).toBe(true);
   });
 
-  it('con velocidad, los niveles copian todos los tramos', () => {
+  it('with speed, the levels copy all the segments', () => {
     const c = standard();
     const tres = fijarNivelTipoVia(c, 'T_D', 3);
     sinProblemas(tres);
@@ -105,7 +105,7 @@ describe('fijar el nivel', () => {
     for (const f of [0, 1]) expect(fila(tres, 'T_D', f)).toEqual(fila(c, 'T_D', f));
   });
 
-  it('si ya está en el nivel no cambia nada', () => {
+  it('if it is already at the level nothing changes', () => {
     const c = standard();
     for (const [id, nivel] of [['T_voie', 2], ['T_osc', 3], ['T_Nu_a', 1]] as const) {
       const fijada = id === 'T_Nu_a' ? fijarNivelTipoVia(c, id, nivel) : c;
@@ -115,21 +115,21 @@ describe('fijar el nivel', () => {
   });
 });
 
-describe('aviso de valores que cambian', () => {
-  it('bajar de nivel cambia valores si las celdas que se unen eran distintas, y subir no', () => {
+describe('warning about values that change', () => {
+  it('going down a level changes values if the cells that merge were different, and going up does not', () => {
     const c = standard();
-    expect(fijarNivelCambiaValores(c, 'T_voie', 1)).toBe(true); // el balasto y sin balasto tenían valores distintos
+    expect(fijarNivelCambiaValores(c, 'T_voie', 1)).toBe(true); // ballast and no ballast had different values
     expect(fijarNivelCambiaValores(c, 'T_voie', 3)).toBe(false);
     expect(fijarNivelCambiaValores(c, 'T_voie', 2)).toBe(false);
     expect(fijarNivelCambiaValores(c, 'T_charge', 1)).toBe(false);
     expect(fijarNivelCambiaValores(c, 'T_charge', 3)).toBe(false);
     const tres = fijarNivelTipoVia(c, 'T_voie', 3);
-    expect(fijarNivelCambiaValores(tres, 'T_voie', 2)).toBe(false); // mal y buen estado tienen el mismo valor
+    expect(fijarNivelCambiaValores(tres, 'T_voie', 2)).toBe(false); // poor and good condition have the same value
     const distinto = escribirValor(tres, 'T_voie', [{ criterio: 'tipo_via', rama: 1 }], 0.9);
     expect(fijarNivelCambiaValores(distinto, 'T_voie', 2)).toBe(true);
   });
 
-  it('el interior y el exterior del nivel 1 distintos también cuentan: bajar al 1 pierde el segundo', () => {
+  it('a different inside and outside at level 1 also count: going down to 1 loses the second', () => {
     const c = standard();
     expect(fijarNivelCambiaValores(c, 'T_osc', 1)).toBe(true);
     const mismos = activarDependencia(c, 'T_charge', 'lado');
@@ -137,24 +137,24 @@ describe('aviso de valores que cambian', () => {
   });
 });
 
-describe('desvincular el interior y el exterior de una celda', () => {
-  it('en una celda de un tipo de vía solo cambia ese tipo, con una copia del valor en cada lado', () => {
+describe('unlinking the inside and the outside of a cell', () => {
+  it('in a cell of a track type only that type changes, with a copy of the value on each side', () => {
     const c = standard();
-    const camino = [{ criterio: 'tipo_via', rama: 1 }] as const; // sin balasto de T_voie
+    const camino = [{ criterio: 'tipo_via', rama: 1 }] as const; // no ballast of T_voie
     const sep = separarLado(c, 'T_voie', camino);
     sinProblemas(sep);
     const antes = fila(c, 'T_voie');
     expect(fila(sep, 'T_voie')).toEqual(antes);
     expect(ramas(parametro(sep, 'T_voie').arbol)).toEqual(['balasto_mal+balasto_bueno', 'sin_balasto']);
     const rama = (parametro(sep, 'T_voie').arbol as Extract<Nodo, { ramas: unknown }>).ramas;
-    expect('ramas' in rama[0]!.arbol).toBe(false); // el balasto sigue con un valor
+    expect('ramas' in rama[0]!.arbol).toBe(false); // ballast still has one value
     expect(ramas(rama[1]!.arbol)).toEqual(['interior', 'exterior']);
-    // y se puede escribir un valor distinto en cada lado
+    // and a different value can be written on each side
     const dist = escribirValor(sep, 'T_voie', [{ criterio: 'tipo_via', rama: 1 }, { criterio: 'lado', rama: 1 }], 0.5);
     expect(fila(dist, 'T_voie').slice(4)).toEqual([antes[4], 0.5]);
   });
 
-  it('con velocidad, el lado queda por encima de los tramos, con todos los tramos copiados', () => {
+  it('with speed, the side stays above the segments, with all the segments copied', () => {
     const c = standard();
     const sep = separarLado(c, 'T_D', [{ criterio: 'tipo_via', rama: 0 }, { criterio: 'V', tramo: 0 }]);
     sinProblemas(sep);
@@ -163,7 +163,7 @@ describe('desvincular el interior y el exterior de una celda', () => {
     expect('ramas' in rama && rama.criterio).toBe('lado');
   });
 
-  it('sin tipo de vía, separa el lado de todo el parámetro; y se vuelve a vincular con unirRamaConSiguiente', () => {
+  it('without track type, it separates the side for the whole parameter; and it is linked again with unirRamaConSiguiente', () => {
     const c = standard();
     const sep = separarLado(c, 'T_charge', []);
     sinProblemas(sep);
@@ -172,7 +172,7 @@ describe('desvincular el interior y el exterior de una celda', () => {
     expect(parametro(vinculada, 'T_charge').arbol).toEqual(parametro(c, 'T_charge').arbol);
   });
 
-  it('una celda que ya distingue interior y exterior no se puede separar otra vez', () => {
+  it('a cell that already distinguishes inside and outside cannot be separated again', () => {
     const c = standard();
     expect(codigoDe(() => separarLado(c, 'T_osc', [{ criterio: 'tipo_via', rama: 0 }]))).toBe('ya_depende');
     expect(codigoDe(() => separarLado(c, 'X', []))).toBe('parametro_desconocido');

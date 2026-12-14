@@ -1,6 +1,5 @@
-// Problemas de una colección de parámetros de vía. Una colección sin problemas se puede consultar sin
-// sorpresas: cada parámetro da un valor para cualquier escenario dentro de los rangos declarados. Los
-// problemas son códigos con su ubicación, y los traduce la interfaz.
+// Problems of a track parameter collection. A collection without problems can be queried without surprises: each parameter gives a value for any
+// scenario within the declared ranges. Problems are codes with their location, and the interface translates them.
 import { CATALOGO_PARAMETROS_VIA, criterioDe, definicionDe, ordenDeCriterio } from './catalogo';
 import {
   type ColeccionParametrosVia,
@@ -18,7 +17,7 @@ import {
   type Tramificacion,
 } from './modelo';
 
-/** Dónde está un problema: el parámetro y el camino dentro de su árbol (rama o tramo de cada criterio). */
+/** Where a problem is: the parameter and the path inside its tree (branch or segment of each criterion). */
 export type Paso = { criterio: string; rama: number } | { criterio: string; tramo: number };
 
 export interface Ubicacion {
@@ -57,7 +56,7 @@ export type CodigoProblema =
 export interface Problema {
   codigo: CodigoProblema;
   donde: Ubicacion;
-  /** El identificador, valor o número del que se trata, si lo hay. */
+  /** The identifier, value or number concerned, if any. */
   detalle?: string;
 }
 
@@ -67,10 +66,10 @@ function repetidos(ids: readonly string[]): string[] {
   return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 }
 
-/** Lo que necesita la revisión de un árbol: las tramificaciones del parámetro. */
+/** What the review of a tree needs: the branchings of the parameter. */
 interface Contexto {
   tramificaciones: ReadonlyMap<string, Tramificacion>;
-  /** Criterios de intervalos que aparecen en el árbol, para detectar tramificaciones sin uso. */
+  /** Interval criteria that appear in the tree, to detect unused branchings. */
   usados: Set<string>;
 }
 
@@ -78,7 +77,7 @@ function enPaso(donde: Ubicacion, paso: Paso): Ubicacion {
   return { ...donde, camino: [...donde.camino, paso] };
 }
 
-/** Los tramos de una tramificación son enteros, contiguos y crecientes desde el mínimo, y el último es abierto. */
+/** The segments of a branching are integers, contiguous and increasing from the minimum, and the last one is open. */
 function problemasTramificacion(t: Tramificacion, donde: Ubicacion): Problema[] {
   const criterio = criterioDe(t.criterio);
   if (!criterio) return [{ codigo: 'criterio_desconocido', donde, detalle: t.criterio }];
@@ -95,12 +94,12 @@ function problemasTramificacion(t: Tramificacion, donde: Ubicacion): Problema[] 
   })];
 }
 
-/** Un valor de las tablas es válido si es un número positivo. */
+/** A value of the tables is valid if it is a positive number. */
 export const esValorValido = (valor: number): boolean => Number.isFinite(valor) && valor > 0;
 
 /**
- * Problemas que el editor señala en la propia celda (con un fondo rojo) y no repite en la lista: valores que
- * no son positivos y tramos de velocidad mal puestos. El resto no tiene celda, y va en la lista.
+ * Problems that the editor flags on the cell itself (with a red background) and does not repeat in the list: values that are not positive and badly
+ * placed speed segments. The rest has no cell, and goes in the list.
  */
 export const PROBLEMAS_EN_CELDA: ReadonlySet<CodigoProblema> = new Set<CodigoProblema>([
   'valor_no_valido',
@@ -111,14 +110,14 @@ export const PROBLEMAS_EN_CELDA: ReadonlySet<CodigoProblema> = new Set<CodigoPro
   'tramo_abierto_no_final',
 ]);
 
-/** Un valor de las tablas es un número positivo. */
+/** A value of the tables is a positive number. */
 function problemasValor(valor: number, donde: Ubicacion, detalle?: string): Problema[] {
   const con = detalle === undefined ? {} : { detalle };
   if (!Number.isFinite(valor)) return [{ codigo: 'valor_no_valido', donde, ...con }];
   return esValorValido(valor) ? [] : [{ codigo: detalle === undefined ? 'valor_no_positivo' : 'seguridad_no_positiva', donde, ...con }];
 }
 
-/** Los factores de seguridad K y k' son números positivos; el detalle dice cuál (`K.lateral.pt`, `k_pantografo`). */
+/** The safety factors K and k' are positive numbers; the detail says which one (`K.lateral.pt`, `k_pantografo`). */
 function problemasSeguridad(s: GrupoParametrosVia['seguridad']): Problema[] {
   const k = DIRECCIONES_K.flatMap((d) => PUNTOS_K.flatMap((p) => problemasValor(s.K[d][p], EN_LA_COLECCION, `K.${d}.${p}`)));
   return [...k, ...problemasValor(s.k_pantografo, EN_LA_COLECCION, 'k_pantografo')];
@@ -129,7 +128,7 @@ function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Cont
   const criterio = criterioDe(n.criterio);
   if (!criterio) return [{ codigo: 'criterio_desconocido', donde, detalle: n.criterio }];
   const orden = ordenDeCriterio(n.criterio);
-  // En cada camino, los criterios aparecen una sola vez y en el orden del catálogo.
+  // In each path, the criteria appear only once and in catalogue order.
   if (orden < ordenMinimo) return [{ codigo: 'criterio_fuera_de_orden', donde, detalle: n.criterio }];
   if ((criterio.tipo === 'intervalos') !== esNodoIntervalos(n)) return [{ codigo: 'criterio_de_otro_tipo', donde, detalle: n.criterio }];
   return esNodoIntervalos(n)
@@ -138,8 +137,8 @@ function problemasNodo(n: Nodo, donde: Ubicacion, ordenMinimo: number, ctx: Cont
 }
 
 /**
- * Las ramas de un criterio de lista reparten sus valores: cada valor en una sola rama y ninguno sin rama.
- * Cada rama cubre valores contiguos del criterio y en su orden, porque en el editor es una celda combinada.
+ * The branches of a list criterion share out its values: each value in a single branch and none without a branch. Each branch covers contiguous
+ * values of the criterion and in its order, because in the editor it is a merged cell.
  */
 function problemasRamas(n: NodoLista, criterio: CriterioLista, donde: Ubicacion, siguiente: number, ctx: Contexto): Problema[] {
   const problemas: Problema[] = [];
@@ -163,7 +162,7 @@ function problemasRamas(n: NodoLista, criterio: CriterioLista, donde: Ubicacion,
   return problemas;
 }
 
-/** Un subárbol por tramo de la tramificación que el parámetro declara para este criterio. */
+/** One subtree per segment of the branching the parameter declares for this criterion. */
 function problemasTramos(n: NodoIntervalos, donde: Ubicacion, siguiente: number, ctx: Contexto): Problema[] {
   ctx.usados.add(n.criterio);
   const tramificacion = ctx.tramificaciones.get(n.criterio);
@@ -204,8 +203,8 @@ export function problemasGrupo(c: GrupoParametrosVia): Problema[] {
 }
 
 /**
- * Problemas de la colección en sí: sin grupos, o grupos sin nombre o con el mismo nombre (el nombre los
- * identifica). Los de cada grupo los da `problemasGrupo`.
+ * Problems of the collection itself: no groups, or groups without a name or with the same name (the name identifies them). Those of each group are
+ * given by `problemasGrupo`.
  */
 export function problemasColeccion(c: ColeccionParametrosVia): Problema[] {
   if (c.grupos.length === 0) return [{ codigo: 'sin_grupos', donde: EN_LA_COLECCION }];

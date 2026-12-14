@@ -1,4 +1,4 @@
-// Sección de configuración: las opciones de la aplicación. De momento, el idioma, el tema de colores y el modo de trabajo.
+// Settings section: the options of the application. For the moment, the language, the colour theme and the working mode.
 import { COMBINACIONES, EXPRESIONES_OSCILACION, METODOS, type Combinacion, type ExpresionOscilacion, type Metodo } from '../../core/infraestructura/modelo';
 import type { OpcionesProyectoNuevo } from '../../core/infraestructura/opcionesProyectoNuevo';
 import { el, vaciar } from '../dom';
@@ -7,15 +7,15 @@ import type { Seccion } from '../secciones/seccion';
 import type { Modo } from '../modo';
 import { TEMAS, type Tema } from '../tema';
 
-/** Lo que la sección necesita de la aplicación, que guarda las elecciones y las aplica. */
+/** What the section needs from the application, which stores the choices and applies them. */
 export interface OpcionesAplicacion {
-  /** Guarda el idioma y rehace la interfaz en el idioma nuevo. */
+  /** Stores the language and rebuilds the interface in the new language. */
   alCambiarIdioma(idioma: Idioma): void;
   tema(): Tema;
   alCambiarTema(tema: Tema): void;
   modo(): Modo;
   alCambiarModo(modo: Modo): void;
-  /** Las opciones con las que empieza un proyecto de infraestructura nuevo, y cómo se guardan. */
+  /** The options a new infrastructure project starts with, and how they are stored. */
   opcionesProyectoNuevo(): OpcionesProyectoNuevo;
   alCambiarOpcionesProyectoNuevo(opciones: OpcionesProyectoNuevo): void;
 }
@@ -44,7 +44,7 @@ export class SeccionConfiguracion implements Seccion {
     );
   }
 
-  /** Las opciones con las que empieza un proyecto de infraestructura nuevo: se guardan al cambiar cada una. */
+  /** The options a new infrastructure project starts with: they are stored as each one changes. */
   private opcionesProyectoNuevo(): HTMLElement {
     let actuales = this.opciones.opcionesProyectoNuevo();
     const guardar = (cambio: Partial<OpcionesProyectoNuevo>) => {
@@ -64,7 +64,7 @@ export class SeccionConfiguracion implements Seccion {
     );
   }
 
-  /** Una opción de sí o no como interruptor: activada a la derecha y en el color de acento, desactivada a la izquierda y en gris. */
+  /** A yes-or-no option as a toggle: on at the right and in the accent colour, off at the left and in grey. */
   private interruptor(id: string, activo: boolean, alCambiar: (activo: boolean) => void): HTMLElement {
     const casilla = el('input', { type: 'checkbox', role: 'switch', id, checked: activo });
     casilla.addEventListener('change', () => alCambiar(casilla.checked));

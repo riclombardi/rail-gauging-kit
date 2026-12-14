@@ -1,5 +1,5 @@
-// Lo que se calcula con las reglas de un gálibo (SPEC.md, sección 6): a qué datos básicos remite una referencia, el valor
-// de k_h a una altura y el de s0. Funciones puras.
+// What is computed with the rules of a gauge (SPEC.md, section 6): which basic data a reference points to, the value of k_h at a height and that of
+// s0. Pure functions.
 import { evaluarValor } from '../formula';
 import { esReferencia, VARIABLE_ALTURA, VARIABLE_KH } from './datosBasicos';
 import type { ColeccionGalibos, Curva, DatosBasicos, Galibo, SalienteVertical, SalientesPropios, TablaKh, TablaSalientes, TablaVerticales } from './modelo';
@@ -8,14 +8,14 @@ import { puntoDelEje } from './reglas';
 import { esReferenciaSalientes, tablaDeRadiosEn, VARIABLE_RADIO } from './salientes';
 import { esReferenciaVerticales, VARIABLE_RADIO_VERTICAL } from './salientesVerticales';
 
-/** Por qué no se pueden resolver unos datos que son una referencia. */
+/** Why some data that are a reference cannot be resolved. */
 export type ErrorReferencia = 'inexistente' | 'no_propios';
 
 export type DatosResueltos = { ok: true; datos: DatosBasicos } | { ok: false; error: ErrorReferencia; galibo: string };
 
 /**
- * Los datos básicos del gálibo `i`: los suyos o, si es una referencia, los del gálibo al que se refiere, que tiene que
- * existir y tener datos propios (una referencia no puede apuntar a otra: así no hay ciclos).
+ * The basic data of gauge `i`: its own or, if it is a reference, those of the gauge it refers to, which must exist and have own data (a reference
+ * cannot point to another one: so there are no cycles).
  */
 export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
   const datos = c.galibos[i]?.reglas.datos;
@@ -28,7 +28,7 @@ export function resolverDatos(c: ColeccionGalibos, i: number): DatosResueltos {
 
 export type SalientesResueltos = { ok: true; tabla: SalientesPropios } | { ok: false; error: ErrorReferencia; galibo: string };
 
-/** La tabla de salientes del gálibo `i`: la suya o, si es una referencia, la del gálibo al que se refiere, que tiene que existir y tener tabla propia. */
+/** The projections table of gauge `i`: its own or, if it is a reference, that of the gauge it refers to, which must exist and have its own table. */
 export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResueltos {
   const salientes = c.galibos[i]?.reglas.salientes;
   if (!salientes) return { ok: false, error: 'inexistente', galibo: '' };
@@ -41,8 +41,8 @@ export function resolverSalientes(c: ColeccionGalibos, i: number): SalientesResu
 export type VerticalesResueltos = { ok: true; tabla: TablaVerticales } | { ok: false; error: ErrorReferencia; galibo: string };
 
 /**
- * Las fórmulas de los salientes verticales del gálibo `i`: las suyas o, si es una referencia, las del gálibo de su tipo al
- * que se refiere, que tiene que existir y tenerlas propias. Falla como `inexistente` si el tipo no tiene salientes verticales.
+ * The formulas of the vertical projections of gauge `i`: its own or, if it is a reference, those of the gauge of its type it refers to, which must
+ * exist and have its own. Fails as `inexistente` if the type has no vertical projections.
  */
 export function resolverVerticales(c: ColeccionGalibos, i: number): VerticalesResueltos {
   const origen = c.galibos[i];
@@ -55,22 +55,22 @@ export function resolverVerticales(c: ColeccionGalibos, i: number): VerticalesRe
   return esReferenciaVerticales(propias) ? { ok: false, error: 'no_propios', galibo: destino.nombre } : { ok: true, tabla: propias };
 }
 
-/** El dominio de una tabla de k_h: las alturas h_CR que abarca. */
+/** The domain of a k_h table: the heights h_CR it covers. */
 export interface DominioKh {
   min: number;
   max: number;
 }
 
 /**
- * El dominio de la tabla de k_h de un gálibo, fijo y que el usuario no cambia: en las partes altas, de 0,4 m (la altura
- * que separa las partes bajas de las altas) a la cota del PT, la altura máxima del gálibo; en las partes bajas, de 0 a
- * 0,4 m. null si el tipo no tiene tabla de k_h (el pantógrafo) o el gálibo de partes altas no tiene PT.
+ * The domain of the k_h table of a gauge, fixed and not changed by the user: in the upper parts, from 0,4 m (the height that separates the lower
+ * parts from the upper ones) to the PT height, the maximum height of the gauge; in the lower parts, from 0 to 0,4 m. null if the type has no k_h
+ * table (the pantograph) or the upper-parts gauge has no PT.
  */
 export function dominioKh(g: Galibo): DominioKh | null {
   return DOMINIOS_KH[g.tipo](g);
 }
 
-/** El dominio por tipo: las partes altas, de 0,4 m a la cota del PT; las bajas, de 0 a 0,4 m; el pantógrafo no tiene tabla. */
+/** The domain by type: the upper parts, from 0,4 m to the PT height; the lower ones, from 0 to 0,4 m; the pantograph has no table. */
 const DOMINIOS_KH: Record<Galibo['tipo'], (g: Galibo) => DominioKh | null> = {
   partes_altas: (g) => {
     const eje = puntoDelEje(g.puntos, g.tipo);
@@ -81,9 +81,9 @@ const DOMINIOS_KH: Record<Galibo['tipo'], (g: Galibo) => DominioKh | null> = {
 };
 
 /**
- * Los extremos entre los que tienen que caer los límites de las horquillas de altura de los salientes laterales: el dominio de la
- * tabla de k_h (partes altas y bajas) o, en el pantógrafo, que no la tiene, el rango de sus alturas. En las partes altas, el extremo
- * de abajo baja hasta el punto más bajo del gálibo si está por debajo de 0,4 m (BE1 llega a 0,1 m). null si no se sabe (partes altas sin PT).
+ * The ends between which the limits of the height brackets of the lateral projections must fall: the domain of the k_h table (upper and lower parts)
+ * or, for the pantograph, which has none, the range of its heights. In the upper parts, the bottom end goes down to the lowest point of the gauge if
+ * it is below 0,4 m (BE1 reaches 0,1 m). null if it is not known (upper parts without PT).
  */
 export function dominioAlturasSalientes(g: Galibo): DominioKh | null {
   if (g.tipo === 'pantografo') return { min: RANGOS_H.pantografo.min, max: RANGOS_H.pantografo.max };
@@ -92,37 +92,34 @@ export function dominioAlturasSalientes(g: Galibo): DominioKh | null {
   return { min: Math.min(dominio.min, ...g.puntos.map((p) => p.h).filter(Number.isFinite)), max: dominio.max };
 }
 
-/** Índice de la horquilla de la tabla a la que pertenece una altura: cada límite pertenece a la horquilla de arriba. */
+/** Index of the bracket of the table to which a height belongs: each limit belongs to the upper bracket. */
 export function horquillaDe(limites: readonly number[], hCR: number): number {
   return limites.filter((limite) => hCR >= limite).length;
 }
 
-/** k_h a la altura h_CR, según la tabla. NaN si la fórmula de la horquilla no es válida. */
+/** k_h at height h_CR, according to the table. NaN if the formula of the bracket is not valid. */
 export function valorKh(kh: TablaKh, hCR: number): number {
   const valor = kh.valores[horquillaDe(kh.limites, hCR)];
   return valor === undefined ? Number.NaN : evaluarValor(valor, { [VARIABLE_ALTURA]: hCR });
 }
 
-/**
- * s0 a la altura h_CR: el número escrito o, si es una fórmula, evaluada con el k_h de la tabla a esa altura. NaN si
- * hace falta k_h y no hay tabla.
- */
+/** s0 at height h_CR: the written number or, if it is a formula, evaluated with the k_h of the table at that height. NaN if k_h is needed and there is no table. */
 export function valorS0(datos: DatosBasicos, kh: TablaKh | undefined, hCR: number): number {
   if (typeof datos.s0 === 'number') return datos.s0;
   return kh ? evaluarValor(datos.s0, { [VARIABLE_KH]: valorKh(kh, hCR) }) : Number.NaN;
 }
 
 /**
- * El saliente lateral por la curva (S_R,i o S_R,a) a un radio R: la fórmula de la horquilla de radio a la que pertenece R (dentro de la
- * horquilla de altura de h_CR, si la tabla las tiene), con R y con el k_h de la tabla a la altura h_CR. NaN si la fórmula no es
- * válida o hace falta k_h y no hay tabla.
+ * The lateral projection by the curve (S_R,i or S_R,a) at a radius R: the formula of the radius bracket to which R belongs (inside the height bracket
+ * of h_CR, if the table has them), with R and with the k_h of the table at height h_CR. NaN if the formula is not valid or k_h is needed and there is
+ * no table.
  */
 export function valorSaliente(tabla: SalientesPropios, kh: TablaKh | undefined, curva: Curva, radio: number, hCR: number): number {
   const deRadios = tablaDeRadiosEn(tabla, hCR);
   return deRadios ? valorSalienteConKh(deRadios, kh ? valorKh(kh, hCR) : Number.NaN, curva, radio) : Number.NaN;
 }
 
-/** Lo mismo con el k_h ya calculado a la altura que toque (NaN si no hay tabla), para no volver a buscarlo en cada radio. */
+/** The same with k_h already computed at the relevant height (NaN if there is no table), so as not to look it up again for every radius. */
 export function valorSalienteConKh(tabla: TablaSalientes, valorDeKh: number, curva: Curva, radio: number): number {
   const fila = tabla.filas[horquillaDe(tabla.limites, radio)];
   if (!fila) return Number.NaN;
@@ -130,17 +127,17 @@ export function valorSalienteConKh(tabla: TablaSalientes, valorDeKh: number, cur
 }
 
 /**
- * El saliente por sobreancho de vía, S_l = [l − l_nom]₍>0₎ / 2: la parte positiva de la diferencia entre el ancho de vía
- * l y el nominal, repartida a cada lado. Su fórmula es la misma para todos los gálibos y no se guarda en las reglas.
+ * The projection due to track gauge widening, S_l = [l − l_nom]₍>0₎ / 2: the positive part of the difference between the track gauge l and the
+ * nominal one, shared out on each side. Its formula is the same for all gauges and is not stored in the rules.
  */
 export function salienteSobreancho(l: number, lnom: number): number {
   return Math.max(l - lnom, 0) / 2;
 }
 
 /**
- * El saliente vertical (hacia abajo, S_v,u, o hacia arriba, S_v,o) a un radio vertical Rv y a la altura h_CR del punto: la
- * fórmula del gálibo con esas dos variables. La del inferior suele llevar el mínimo con h_CR (`min(hCR;50/Rv)`) para que
- * el punto no baje de cero. NaN si el gálibo no tiene ese saliente o la fórmula no es válida.
+ * The vertical projection (downwards, S_v,u, or upwards, S_v,o) at a vertical radius Rv and at the height h_CR of the point: the formula of the gauge
+ * with those two variables. The lower one usually carries the minimum with h_CR (`min(hCR;50/Rv)`) so that the point does not go below zero. NaN if
+ * the gauge does not have that projection or the formula is not valid.
  */
 export function valorSalienteVertical(tabla: TablaVerticales, cual: SalienteVertical, radioVertical: number, hCR: number): number {
   const valor = tabla[cual];

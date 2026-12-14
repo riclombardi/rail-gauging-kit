@@ -27,14 +27,14 @@ import { leerColeccionGalibos } from '../src/core/galibos/fichero';
 import { resolverGalibo, type GaliboResuelto } from '../src/core/galibos/resuelto';
 
 const TEXTO = readFileSync(new URL('../datos/default.gauge.json', import.meta.url), 'utf8');
-/** Los gálibos de la colección por defecto, resueltos. */
+/** The gauges of the default collection, resolved. */
 function galibos(): GaliboResuelto[] {
   const l = leerColeccionGalibos(TEXTO);
   if (!l.ok) throw new Error(JSON.stringify(l.errores));
   return l.coleccion.galibos.flatMap((_, i) => resolverGalibo(l.coleccion, i) ?? []);
 }
 const GRUPOS = ['standard', 'otro'];
-const nuevo = () => proyectoNuevo(galibos(), GRUPOS, 'Sección 1');
+const nuevo = () => proyectoNuevo(galibos(), GRUPOS, 'Section 1');
 const codigoDe = (f: () => unknown) => {
   try {
     f();
@@ -45,40 +45,40 @@ const codigoDe = (f: () => unknown) => {
   return 'sin_error';
 };
 
-describe('datos de una sección para el cálculo', () => {
-  // una recta con radio vertical infinito, que es lo que sale de borrar los dos radios
+describe('section data for the calculation', () => {
+  // a straight with infinite vertical radius, which is what results from deleting the two radii
   const s = { ...seccionNueva('S'), radio_horizontal: null, radio_vertical: null, velocidad: 120, peralte: 80, insuficiencia_peralte: 60 };
 
-  it('el radio horizontal positivo deja el interior a la derecha y el negativo a la izquierda, y las reglas solo ven el valor absoluto', () => {
+  it('a positive horizontal radius puts the inside on the right and a negative one on the left, and the rules only see the absolute value', () => {
     expect(entradaDeSeccion({ ...s, radio_horizontal: 400 })).toMatchObject({ radioHorizontal: 400, interior: 'derecha' });
     expect(entradaDeSeccion({ ...s, radio_horizontal: -400 })).toMatchObject({ radioHorizontal: 400, interior: 'izquierda' });
   });
 
-  it('una recta, sin radio, tiene radio infinito y ningún interior; el radio vertical es siempre un valor absoluto', () => {
+  it('a straight, without radius, has infinite radius and no inside; the vertical radius is always an absolute value', () => {
     expect(entradaDeSeccion(s)).toMatchObject({ radioHorizontal: Number.POSITIVE_INFINITY, interior: null, radioVertical: Number.POSITIVE_INFINITY });
     expect(entradaDeSeccion({ ...s, radio_vertical: 2000 }).radioVertical).toBe(2000);
     expect(entradaDeSeccion({ ...s, radio_vertical: -2000 }).radioVertical).toBe(2000);
   });
 
-  it('el resto de los datos pasan tal cual, con los nombres del cálculo', () => {
+  it('the rest of the data pass as they are, with the names of the calculation', () => {
     expect(entradaDeSeccion({ ...s, tipo_via: 'sin_balasto' })).toMatchObject({ tipoVia: 'sin_balasto', velocidad: 120, peralte: 80, insuficienciaPeralte: 60 });
   });
 });
 
-describe('elección de los gálibos', () => {
+describe('choice of the gauges', () => {
   const c = galibos();
   const ancho = (nombre: string, tipo: 'partes_altas' | 'partes_bajas') => buscarGalibo(c, tipo, nombre)?.datos.lnom;
 
-  it('el ancho nominal sale de los datos básicos, también por referencia', () => {
+  it('the nominal width comes from the basic data, also by reference', () => {
     expect(ancho('G1', 'partes_altas')).toBe(1.435);
-    expect(ancho('G2', 'partes_altas')).toBe(1.435); // por referencia a G1
+    expect(ancho('G2', 'partes_altas')).toBe(1.435); // by reference to G1
     expect(ancho('GEA16', 'partes_altas')).toBe(1.668);
     expect(ancho('GI1', 'partes_bajas')).toBe(1.435);
-    expect(ancho('GEI2', 'partes_bajas')).toBe(1.668); // por referencia a GEI1
+    expect(ancho('GEI2', 'partes_bajas')).toBe(1.668); // by reference to GEI1
     expect(ancho('GEE10', 'partes_bajas')).toBe(1);
   });
 
-  it('los de partes altas, todos; los de partes bajas, solo los del mismo ancho, en el orden de la colección', () => {
+  it('the upper-parts ones, all of them; the lower-parts ones, only those of the same width, in collection order', () => {
     expect(galibosDePartesAltas(c)).toEqual(['G1', 'G2', 'GA', 'GB', 'GC', 'GEA16', 'GEB16', 'GEC16', 'GHE16', 'GEE10', 'GED10', 'BE1']);
     expect(galibosDePartesBajasCompatibles(c, 'G1')).toEqual(['GI1', 'GI2', 'GI3']);
     expect(galibosDePartesBajasCompatibles(c, 'GEA16')).toEqual(['GEI1', 'GEI2', 'GEI3']);
@@ -86,7 +86,7 @@ describe('elección de los gálibos', () => {
     expect(galibosDePartesBajasCompatibles(c, 'no existe')).toEqual([]);
   });
 
-  it('dos gálibos son compatibles si tienen el mismo ancho nominal', () => {
+  it('two gauges are compatible if they have the same nominal width', () => {
     expect(sonCompatibles(c, 'G1', 'GI2')).toBe(true);
     expect(sonCompatibles(c, 'G1', 'GEI1')).toBe(false);
     expect(sonCompatibles(c, 'G1', 'no existe')).toBe(false);
@@ -94,10 +94,10 @@ describe('elección de los gálibos', () => {
 });
 
 describe('proyecto nuevo', () => {
-  it('empieza con el método límite, el primer gálibo de partes altas, el primero compatible de partes bajas y el primer grupo', () => {
+  it('it starts with the limit method, the first upper-parts gauge, the first compatible lower-parts one and the first group', () => {
     expect(nuevo()).toEqual({
       version_esquema: 1, metodo: 'limite', galibo_partes_altas: 'G1', galibo_partes_bajas: 'GI1', grupo_parametros_via: 'standard', sobreancho: 30, pantografo: false, expresion_oscilaciones: 'peralte', desplazamiento_via_manual: null, obstaculos_solidarios: false, combinacion_efectos: 'sin_combinacion',
-      secciones: [{ nombre: 'Sección 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
+      secciones: [{ nombre: 'Section 1', tipo_via: TIPOS_VIA[0], velocidad: 0, radio_horizontal: null, peralte: 0, insuficiencia_peralte: 0, radio_vertical: null }],
     });
   });
 
@@ -106,29 +106,29 @@ describe('proyecto nuevo', () => {
   });
 });
 
-describe('gálibos del proyecto: el de partes bajas siempre es compatible', () => {
+describe('gauges of the project: the lower-parts one is always compatible', () => {
   const c = galibos();
 
-  it('al cambiar el de partes altas a otro ancho, el de partes bajas pasa al primero compatible', () => {
+  it('when changing the upper-parts one to another width, the lower-parts one moves to the first compatible one', () => {
     const p = elegirGaliboDePartesAltas(nuevo(), c, 'GEA16');
     expect(p).toMatchObject({ galibo_partes_altas: 'GEA16', galibo_partes_bajas: 'GEI1' });
     expect(elegirGaliboDePartesAltas(p, c, 'GED10')).toMatchObject({ galibo_partes_bajas: 'GEE10' });
     expect(elegirGaliboDePartesAltas(elegirGaliboDePartesAltas(nuevo(), c, 'GED10'), c, 'G1')).toMatchObject({ galibo_partes_bajas: 'GI1' });
   });
 
-  it('si el ancho no cambia, el de partes bajas elegido se conserva', () => {
+  it('if the width does not change, the chosen lower-parts one is kept', () => {
     const p = elegirGaliboDePartesBajas(nuevo(), c, 'GI3');
     expect(elegirGaliboDePartesAltas(p, c, 'GA')).toMatchObject({ galibo_partes_altas: 'GA', galibo_partes_bajas: 'GI3' });
   });
 
-  it('solo se elige un gálibo de partes bajas compatible, y uno de partes altas que exista', () => {
+  it('only a compatible lower-parts gauge can be chosen, and an upper-parts one that exists', () => {
     expect(codigoDe(() => elegirGaliboDePartesBajas(nuevo(), c, 'GEI1'))).toBe('galibo_no_compatible');
     expect(codigoDe(() => elegirGaliboDePartesBajas(nuevo(), c, 'G1'))).toBe('galibo_no_compatible');
     expect(codigoDe(() => elegirGaliboDePartesAltas(nuevo(), c, 'GI1'))).toBe('galibo_inexistente');
     expect(codigoDe(() => elegirGaliboDePartesAltas(nuevo(), c, 'X'))).toBe('galibo_inexistente');
   });
 
-  it('corregir deja un proyecto coherente tal cual y arregla uno que no lo es, también si desaparece un gálibo', () => {
+  it('correcting leaves a consistent project as it is and fixes one that is not, also if a gauge disappears', () => {
     const p = nuevo();
     expect(corregirGalibos(p, c)).toBe(p);
     expect(corregirGalibos({ ...p, galibo_partes_bajas: 'GEI1' }, c).galibo_partes_bajas).toBe('GI1');
@@ -137,7 +137,7 @@ describe('gálibos del proyecto: el de partes bajas siempre es compatible', () =
     expect(corregirGalibos(p, sinBajas).galibo_partes_bajas).toBe('');
   });
 
-  it('si no queda ningún gálibo de partes bajas compatible, o de partes altas, se dice con su propio aviso', () => {
+  it('if no compatible lower-parts gauge remains, or no upper-parts one, it is said with its own warning', () => {
     const c = galibos();
     const sinBajas = corregirGalibos(nuevo(), c.filter((g) => g.tipo !== 'partes_bajas'));
     expect(problemasProyecto(sinBajas, c.filter((g) => g.tipo !== 'partes_bajas'), GRUPOS).map((p) => [p.codigo, p.detalle])).toEqual([['sin_galibo_bajas_compatible', 'G1']]);
@@ -145,7 +145,7 @@ describe('gálibos del proyecto: el de partes bajas siempre es compatible', () =
     expect(problemasProyecto(sinAltas, [], GRUPOS).map((p) => p.codigo)).toEqual(['sin_galibo_altas', 'sin_galibo_bajas_compatible']);
   });
 
-  it('un proyecto con gálibos incompatibles, que solo un fichero puede traer, se señala y bloquea', () => {
+  it('a project with incompatible gauges, which only a file can bring, is flagged and blocked', () => {
     const roto: ProyectoInfraestructura = { ...nuevo(), galibo_partes_bajas: 'GEI1' };
     expect(problemasProyecto(roto, c, GRUPOS).map((p) => [p.codigo, p.detalle])).toEqual([['galibos_no_compatibles', 'G1/GEI1']]);
     expect(problemasProyecto({ ...nuevo(), galibo_partes_altas: 'X' }, c, GRUPOS).map((p) => p.codigo)).toEqual(['galibo_altas_inexistente']);
@@ -153,26 +153,26 @@ describe('gálibos del proyecto: el de partes bajas siempre es compatible', () =
   });
 });
 
-describe('método y grupo de parámetros de vía', () => {
-  it('el método es nominal o límite', () => {
+describe('method and track parameter group', () => {
+  it('the method is nominal or limit', () => {
     expect(cambiarMetodo(nuevo(), 'limite').metodo).toBe('limite');
     expect(cambiarMetodo(nuevo(), 'verificacion').metodo).toBe('verificacion');
     expect(codigoDe(() => cambiarMetodo(nuevo(), 'otro' as never))).toBe('metodo_desconocido');
   });
 
-  it('un grupo que no existe en la biblioteca se señala', () => {
+  it('a group that does not exist in the library is flagged', () => {
     expect(problemasProyecto({ ...nuevo(), grupo_parametros_via: 'x' }, galibos(), GRUPOS).map((p) => p.codigo)).toEqual(['grupo_via_inexistente']);
   });
 });
 
-describe('gálibo del pantógrafo', () => {
-  it('un proyecto nuevo no lo calcula; se activa y se desactiva con un sí o un no, y otra cosa no vale', () => {
+describe('pantograph gauge', () => {
+  it('a new project does not calculate it; it is switched on and off with a yes or a no, and anything else is not valid', () => {
     expect(nuevo().pantografo).toBe(false);
     expect(cambiarPantografo(nuevo(), true).pantografo).toBe(true);
     expect(codigoDe(() => cambiarPantografo(nuevo(), 'si' as never))).toBe('valor_no_valido');
   });
 
-  it('el fichero lo guarda y lo lee, y rechaza lo que no es un sí o un no', () => {
+  it('the file stores and reads it, and rejects what is not a yes or a no', () => {
     const p = cambiarPantografo(nuevo(), true);
     expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
     expect(leerProyecto(JSON.stringify({ ...JSON.parse(serializarProyecto(nuevo())), pantografo: 'si' })).ok).toBe(false);
@@ -180,15 +180,15 @@ describe('gálibo del pantógrafo', () => {
   });
 });
 
-describe('combinación de efectos cuasiestáticos y aleatorios', () => {
-  it('un proyecto nuevo no combina; se puede elegir la de EN 15273-3:2025 o la de 2014, y otra no existe', () => {
+describe('combination of quasi-static and random effects', () => {
+  it('a new project does not combine; that of EN 15273-3:2025 or that of 2014 can be chosen, and no other exists', () => {
     expect(nuevo().combinacion_efectos).toBe('sin_combinacion');
     expect(cambiarCombinacion(nuevo(), 'en_15273_3_2025').combinacion_efectos).toBe('en_15273_3_2025');
     expect(cambiarCombinacion(nuevo(), 'en_15273_3_2014').combinacion_efectos).toBe('en_15273_3_2014');
     expect(codigoDe(() => cambiarCombinacion(nuevo(), 'otra' as never))).toBe('combinacion_desconocida');
   });
 
-  it('el fichero la guarda y la lee, y rechaza un valor que no es de la lista', () => {
+  it('the file stores and reads it, and rejects a value that is not in the list', () => {
     const p = cambiarCombinacion(nuevo(), 'en_15273_3_2014');
     expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
     const mala = JSON.stringify({ ...JSON.parse(serializarProyecto(nuevo())), combinacion_efectos: 'otra' });
@@ -197,8 +197,8 @@ describe('combinación de efectos cuasiestáticos y aleatorios', () => {
   });
 });
 
-describe('valores de partida de una sección', () => {
-  it('una sección nueva empieza recta, con los dos radios infinitos', () => {
+describe('starting values of a section', () => {
+  it('a new section starts straight, with both radii infinite', () => {
     expect(seccionNueva('S')).toMatchObject({ radio_horizontal: null, radio_vertical: null });
     const p = anadirSeccion(nuevo(), 'Otra');
     expect(p.secciones[1]).toMatchObject({ radio_horizontal: null, radio_vertical: null });
@@ -207,34 +207,34 @@ describe('valores de partida de una sección', () => {
 });
 
 describe('secciones', () => {
-  it('añadir, duplicar y quitar: nombres libres y siempre al menos una', () => {
-    const p = anadirSeccion(nuevo(), 'Sección 1');
-    expect(p.secciones.map((s) => s.nombre)).toEqual(['Sección 1', 'Sección 1 2']);
+  it('add, duplicate and remove: free names and always at least one', () => {
+    const p = anadirSeccion(nuevo(), 'Section 1');
+    expect(p.secciones.map((s) => s.nombre)).toEqual(['Section 1', 'Section 1 2']);
     const d = duplicarSeccion(escribirNumero(p, 0, 'velocidad', 120), 0);
-    expect(d.secciones.map((s) => [s.nombre, s.velocidad])).toEqual([['Sección 1', 120], ['Sección 1 3', 120], ['Sección 1 2', 0]]);
+    expect(d.secciones.map((s) => [s.nombre, s.velocidad])).toEqual([['Section 1', 120], ['Section 1 3', 120], ['Section 1 2', 0]]);
     expect(nombreLibreDeSeccion(d, 'Otra')).toBe('Otra');
     expect(quitarSeccion(d, 1).secciones).toHaveLength(2);
     expect(codigoDe(() => quitarSeccion(nuevo(), 0))).toBe('ultima_seccion');
     expect(codigoDe(() => quitarSeccion(nuevo(), 5))).toBe('seccion_inexistente');
   });
 
-  it('renombrar quita los espacios y no admite un nombre vacío ni repetido', () => {
+  it('renaming removes spaces and does not accept an empty or repeated name', () => {
     const p = anadirSeccion(nuevo(), 'B');
     expect(renombrarSeccion(p, 1, ' PK 12 ').secciones[1]!.nombre).toBe('PK 12');
     expect(codigoDe(() => renombrarSeccion(p, 1, '  '))).toBe('seccion_sin_nombre');
-    expect(codigoDe(() => renombrarSeccion(p, 1, 'Sección 1'))).toBe('seccion_repetida');
-    expect(renombrarSeccion(p, 0, 'Sección 1').secciones[0]!.nombre).toBe('Sección 1');
+    expect(codigoDe(() => renombrarSeccion(p, 1, 'Section 1'))).toBe('seccion_repetida');
+    expect(renombrarSeccion(p, 0, 'Section 1').secciones[0]!.nombre).toBe('Section 1');
   });
 
-  it('cada sección tiene sus datos de vía y de dinámica, y las demás no cambian', () => {
+  it('each section has its track and dynamics data, and the others do not change', () => {
     const p = anadirSeccion(nuevo(), 'B');
     const q = escribirRadio(escribirNumero(escribirTipoVia(p, 1, 'sin_balasto'), 1, 'peralte', 100), 1, 'radio_horizontal', -300);
     expect(q.secciones[1]).toMatchObject({ tipo_via: 'sin_balasto', peralte: 100, radio_horizontal: -300 });
     expect(q.secciones[0]).toEqual(p.secciones[0]);
-    expect(p.secciones[1]!.peralte).toBe(0); // el proyecto anterior no cambia
+    expect(p.secciones[1]!.peralte).toBe(0); // the previous project does not change
   });
 
-  it('los radios admiten null (infinito), y un radio 0 se convierte en infinito; los números, solo valores finitos', () => {
+  it('radii accept null (infinity), and a radius of 0 becomes infinity; numbers, only finite values', () => {
     const p = nuevo();
     expect(escribirRadio(escribirRadio(p, 0, 'radio_vertical', 3000), 0, 'radio_vertical', null).secciones[0]!.radio_vertical).toBeNull();
     expect(escribirRadio(escribirRadio(p, 0, 'radio_horizontal', 400), 0, 'radio_horizontal', 0).secciones[0]!.radio_horizontal).toBeNull();
@@ -247,51 +247,51 @@ describe('secciones', () => {
   });
 });
 
-describe('validación de las secciones', () => {
-  // una curva: en una recta no puede haber insuficiencia de peralte
+describe('validation of the sections', () => {
+  // a curve: on a straight there can be no cant deficiency
   const con = (cambio: (p: ProyectoInfraestructura) => ProyectoInfraestructura) => problemasProyecto(cambio(escribirRadio(nuevo(), 0, 'radio_horizontal', 300)), galibos(), GRUPOS).map((p) => [p.codigo, p.donde.seccion, p.donde.campo]);
 
-  it('señala una velocidad o una insuficiencia de peralte negativas, en su campo, y acepta un peralte negativo (la caja inclinada hacia el exterior)', () => {
+  it('flags a negative speed or cant deficiency, in its field, and accepts a negative cant (the body tilted towards the outside)', () => {
     expect(con((p) => escribirNumero(p, 0, 'peralte', -1))).toEqual([]);
     expect(con((p) => escribirNumero(p, 0, 'velocidad', -1))).toEqual([['valor_negativo', 0, 'velocidad']]);
     expect(con((p) => escribirNumero(p, 0, 'insuficiencia_peralte', -1))).toEqual([['valor_negativo', 0, 'insuficiencia_peralte']]);
   });
 
-  it('señala nombres vacíos o repetidos, un tipo de vía que no existe y un radio 0, que solo un fichero puede traer', () => {
+  it('flags empty or repeated names, a track type that does not exist and a radius of 0, which only a file can bring', () => {
     const p = anadirSeccion(nuevo(), 'B');
-    const mal = { ...p, secciones: [{ ...p.secciones[0]!, nombre: ' ', tipo_via: 'x', radio_horizontal: 0 }, { ...p.secciones[1]!, nombre: 'Sección 1' }, { ...p.secciones[1]!, nombre: 'Sección 1' }] };
+    const mal = { ...p, secciones: [{ ...p.secciones[0]!, nombre: ' ', tipo_via: 'x', radio_horizontal: 0 }, { ...p.secciones[1]!, nombre: 'Section 1' }, { ...p.secciones[1]!, nombre: 'Section 1' }] };
     expect(problemasProyecto(mal, galibos(), GRUPOS).map((q) => [q.codigo, q.donde.seccion, q.donde.campo])).toEqual([
       ['seccion_sin_nombre', 0, 'nombre'], ['tipo_via_desconocido', 0, 'tipo_via'], ['radio_nulo', 0, 'radio_horizontal'], ['seccion_repetida', 2, 'nombre'],
     ]);
   });
 
-  it('un proyecto sin secciones se señala', () => {
+  it('a project without sections is flagged', () => {
     expect(problemasProyecto({ ...nuevo(), secciones: [] }, galibos(), GRUPOS).map((p) => p.codigo)).toEqual(['sin_secciones']);
   });
 
-  it('un valor que no es finito, que solo un fichero puede traer, se señala', () => {
+  it('a value that is not finite, which only a file can bring, is flagged', () => {
     const p = nuevo();
     const mal = { ...p, secciones: [{ ...p.secciones[0]!, velocidad: Number.NaN, radio_vertical: Number.POSITIVE_INFINITY }] };
     expect(problemasProyecto(mal, galibos(), GRUPOS).map((q) => [q.codigo, q.donde.campo])).toEqual([['valor_no_valido', 'velocidad'], ['valor_no_valido', 'radio_vertical']]);
   });
 });
 
-describe('fichero de un proyecto', () => {
+describe('project file', () => {
   const grande = (): ProyectoInfraestructura => {
     let p = elegirGaliboDePartesAltas(cambiarMetodo(nuevo(), 'limite'), galibos(), 'GEA16');
-    p = escribirRadio(p, 0, 'radio_vertical', null); // la primera sección, con radio vertical infinito (null)
-    for (let i = 2; i <= 100; i++) p = escribirRadio(escribirNumero(anadirSeccion(p, `Sección ${i}`), i - 1, 'velocidad', i), i - 1, 'radio_horizontal', i % 2 ? i * 10 : -i * 10);
+    p = escribirRadio(p, 0, 'radio_vertical', null); // the first section, with infinite vertical radius (null)
+    for (let i = 2; i <= 100; i++) p = escribirRadio(escribirNumero(anadirSeccion(p, `Section ${i}`), i - 1, 'velocidad', i), i - 1, 'radio_horizontal', i % 2 ? i * 10 : -i * 10);
     return p;
   };
 
-  it('se vuelve a leer igual, también con cien secciones y con radios infinitos (null)', () => {
+  it('it is read again the same, also with a hundred sections and with infinite radii (null)', () => {
     const p = grande();
     expect(p.secciones).toHaveLength(100);
     expect(leerProyecto(serializarProyecto(p))).toEqual({ ok: true, proyecto: p });
     expect(serializarProyecto(p)).toContain('"radio_vertical": null');
   });
 
-  it('solo se lee la versión actual, y se rechazan las claves desconocidas y las formas que no valen', () => {
+  it('only the current version is read, and unknown keys and invalid shapes are rejected', () => {
     const json = JSON.parse(serializarProyecto(nuevo()));
     expect(leerProyecto('{').ok).toBe(false);
     expect(leerProyecto(JSON.stringify({ ...json, version_esquema: 2 }))).toEqual({ ok: false, errores: [{ codigo: 'version_no_admitida', detalle: '2' }] });
@@ -301,11 +301,11 @@ describe('fichero de un proyecto', () => {
     expect(leerProyecto(JSON.stringify(rara))).toEqual({ ok: false, errores: [{ codigo: 'forma_no_valida', ruta: '$.secciones[0].velocidad', esperado: 'número' }] });
   });
 
-  it('el fichero guarda solo datos del usuario, sin resultados', () => {
+  it('the file stores only user data, without results', () => {
     expect(Object.keys(JSON.parse(serializarProyecto(nuevo())))).toEqual(['version_esquema', 'metodo', 'galibo_partes_altas', 'galibo_partes_bajas', 'grupo_parametros_via', 'sobreancho', 'pantografo', 'expresion_oscilaciones', 'desplazamiento_via_manual', 'obstaculos_solidarios', 'combinacion_efectos', 'secciones']);
   });
 
-  it('la doble extensión es .infra.json', () => {
+  it('the double extension is .infra.json', () => {
     expect(conExtensionInfraestructura('obra')).toBe('obra.infra.json');
     expect(conExtensionInfraestructura('obra.json')).toBe('obra.infra.json');
     expect(conExtensionInfraestructura('obra.infra.json')).toBe('obra.infra.json');
