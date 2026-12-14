@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "La ventana principal: diálogos de abrir y guardar, preguntas y avisos, tema de la barra de título y cerrarse tras confirmar.",
+  "description": "The main window: open and save dialogs, questions and notices, title bar theme and closing after confirmation.",
   "windows": ["main"],
   "permissions": [
     "core:default",

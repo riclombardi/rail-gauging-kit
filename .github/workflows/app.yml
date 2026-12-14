@@ -1,8 +1,8 @@
-# Compila Rail Gauging Kit en Windows y publica su instalador como pre-release (etiqueta app-vX.Y.Z)
-# cuando la versión de src-tauri/tauri.conf.json aún no está publicada. Antes pasa las pruebas.
-# Solo se lanza a mano (pestaña Actions, o desde una sesión de Claude): no al subir a main, porque cada
-# compilación sube la versión en main y las locales no se publican (CLAUDE.md, «Publicación»).
-name: Aplicación
+# Builds Rail Gauging Kit on Windows and publishes its installer as a pre-release (tag app-vX.Y.Z)
+# when the version in src-tauri/tauri.conf.json is not published yet. Tests run first.
+# It is only launched by hand (Actions tab, or from a Claude session): not on pushes to main, because every
+# build raises the version on main and local ones are not published (CLAUDE.md, «Publishing»).
+name: Application
 
 on:
   workflow_dispatch:
@@ -11,32 +11,32 @@ permissions:
   contents: write
 
 jobs:
-  # La comprobación corre en Linux, donde el minuto cuenta una vez; la máquina Windows, donde cuenta doble,
-  # solo arranca si hay que compilar una versión nueva.
+  # The check runs on Linux, where a minute counts once; the Windows machine, where it counts double,
+  # only starts if a new version has to be built.
   version:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      publicar: ${{ steps.version.outputs.publicar }}
+      publish: ${{ steps.version.outputs.publish }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Comprobar si la versión ya está publicada
+      - name: Check whether the version is already published
         id: version
         run: |
           VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if gh release view "app-v$VERSION" > /dev/null 2>&1; then
-            echo "La versión $VERSION ya está publicada: no se hace nada."
-            echo "publicar=no" >> "$GITHUB_OUTPUT"
+            echo "Version $VERSION is already published: nothing to do."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
           else
-            echo "publicar=si" >> "$GITHUB_OUTPUT"
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
           fi
 
-  instalador:
+  installer:
     needs: version
-    if: needs.version.outputs.publicar == 'si'
+    if: needs.version.outputs.publish == 'yes'
     runs-on: windows-latest
     defaults:
       run:
@@ -52,31 +52,31 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Instalar dependencias
+      - name: Install dependencies
         run: npm ci
 
-      - name: Pruebas y tipos
+      - name: Tests and types
         run: npm test && npm run typecheck
 
-      - name: Caché de Rust
+      - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      - name: Generar los iconos
-        run: npx tauri icon src-tauri/icono.svg
+      - name: Generate the icons
+        run: npx tauri icon src-tauri/icon.svg
 
-      - name: Construir el instalador
+      - name: Build the installer
         run: npx tauri build
 
-      - name: Publicar la versión
+      - name: Publish the version
         run: |
-          ORIGEN="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
+          SOURCE="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
           EXE="RailGaugingKit-Setup-$VERSION.exe"
-          cp "$ORIGEN" "$EXE"
+          cp "$SOURCE" "$EXE"
           SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
           gh release create "app-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
             --title "Rail Gauging Kit $VERSION" \
-            --notes "Versión de prueba de Rail Gauging Kit $VERSION, compilada desde la rama ${GITHUB_REF_NAME}. Instala por usuario sin derechos de administrador.
+            --notes "Test version of Rail Gauging Kit $VERSION, built from the ${GITHUB_REF_NAME} branch. It installs per user without administrator rights.
 
-          SHA-256 del instalador: \`$SHA\`"
+          SHA-256 of the installer: \`$SHA\`"

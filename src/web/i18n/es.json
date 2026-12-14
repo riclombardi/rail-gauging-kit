@@ -1,177 +1,185 @@
 {
   "app": {
-    "nombre": "Rail Gauging Kit"
+    "name": "Rail Gauging Kit"
   },
-  "secciones": {
+  "sections": {
     "menu": "Secciones",
-    "parametrosVia": "Parámetros de vía",
-    "configuracion": "Configuración",
-    "galibos": "Gálibos",
-    "infraestructura": "Gálibo de infraestructura"
+    "trackParameters": "Parámetros de vía",
+    "settings": "Configuración",
+    "gauges": "Gálibos",
+    "infrastructure": "Gálibo de infraestructura"
   },
-  "configuracion": {
-    "idioma": "Idioma",
-    "ayudaIdioma": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado.",
-    "tema": "Tema",
-    "ayudaTema": "Colores claros u oscuros. Con «Según el sistema», los de Windows.",
-    "temas": {
-      "sistema": "Según el sistema",
-      "claro": "Claro",
-      "oscuro": "Oscuro"
+  "settings": {
+    "language": "Idioma",
+    "languageHelp": "Idioma de los textos y separador decimal de los números. El cambio no afecta a lo que no se ha guardado.",
+    "theme": "Tema",
+    "themeHelp": "Colores claros u oscuros. Con «Según el sistema», los de Windows.",
+    "themes": {
+      "system": "Según el sistema",
+      "light": "Claro",
+      "dark": "Oscuro"
     },
-    "modo": "Modo experimental",
-    "ayudaModo": "Desactivado, los parámetros de vía, los contornos de referencia y sus reglas asociadas son de solo lectura. Activado, se pueden editar.",
+    "mode": "Modo experimental",
+    "modeHelp": "Desactivado, los parámetros de vía, los contornos de referencia y sus reglas asociadas son de solo lectura. Activado, se pueden editar.",
     "general": "General",
-    "proyectoNuevo": {
-      "titulo": "Configuración de nuevos proyectos por defecto",
-      "ayuda": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos. Los parámetros de vía son siempre los de la colección por defecto.",
-      "ayudaMetodo": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación."
+    "newProject": {
+      "title": "Configuración de nuevos proyectos por defecto",
+      "help": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos. Los parámetros de vía son siempre los de la colección por defecto.",
+      "methodHelp": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación."
     }
   },
-  "barra": {
-    "descripcion": "Descripción",
-    "nueva": "Nueva",
-    "abrir": "Abrir…",
-    "guardar": "Guardar",
-    "guardarComo": "Guardar como…",
-    "deshacer": "Deshacer",
-    "rehacer": "Rehacer",
-    "atajoDeshacer": "Ctrl+Z",
-    "atajoRehacer": "Ctrl+Y",
-    "atajoGuardar": "Ctrl+S",
-    "cambiosSinGuardar": "Cambios sin guardar",
-    "grupo": "Grupo",
-    "nombreGrupo": "Nombre del grupo",
-    "listaGrupos": "Grupos",
-    "duplicarGrupo": "Duplicar este grupo",
-    "quitarGrupo": "Quitar este grupo",
-    "grupoInicial": "Grupo 1",
-    "nuevaColeccion": "Nueva colección",
-    "descripcionGrupo": "Descripción del grupo"
+  "bar": {
+    "description": "Descripción",
+    "newCollection": "Nueva colección",
+    "open": "Abrir…",
+    "save": "Guardar",
+    "saveAs": "Guardar como…",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "undoShortcut": "Ctrl+Z",
+    "redoShortcut": "Ctrl+Y",
+    "saveShortcut": "Ctrl+S",
+    "unsavedChanges": "Cambios sin guardar",
+    "group": "Grupo",
+    "groupName": "Nombre del grupo",
+    "groupList": "Grupos",
+    "duplicateGroup": "Duplicar este grupo",
+    "removeGroup": "Quitar este grupo",
+    "initialGroup": "Grupo 1",
+    "groupDescription": "Descripción del grupo",
+    "new": "Nueva"
   },
-  "fichero": {
-    "filtro": "Colección de parámetros de vía",
-    "filtroJson": "Cualquier JSON",
-    "tituloAbrir": "Abrir una colección de parámetros de vía",
-    "tituloGuardar": "Guardar la colección de parámetros de vía",
-    "noSePudoAbrir": "No se pudo abrir el fichero:",
-    "noSePudoGuardar": "No se pudo guardar el fichero: {detalle}",
-    "noSePudoLeer": "No se pudo leer el fichero: {detalle}",
-    "guardadoEn": "Guardado en {ruta}",
-    "sinFicheros": "En el navegador no se pueden abrir ni guardar ficheros: usa la aplicación de escritorio.",
-    "json_no_valido": "El fichero no es un JSON válido.",
-    "version_no_admitida": "El fichero es de una versión de esquema que esta aplicación no conoce ({detalle}).",
-    "forma_no_valida": "En {ruta} se esperaba {esperado}.",
-    "clave_desconocida": "{ruta} no es un dato de una colección de parámetros de vía."
+  "file": {
+    "filter": "Colección de parámetros de vía",
+    "jsonFilter": "Cualquier JSON",
+    "openTitle": "Abrir una colección de parámetros de vía",
+    "saveTitle": "Guardar la colección de parámetros de vía",
+    "couldNotOpen": "No se pudo abrir el fichero:",
+    "couldNotSave": "No se pudo guardar el fichero: {detail}",
+    "couldNotRead": "No se pudo leer el fichero: {detail}",
+    "savedTo": "Guardado en {filePath}",
+    "withoutFiles": "En el navegador no se pueden abrir ni guardar ficheros: usa la aplicación de escritorio.",
+    "invalid_json": "El fichero no es un JSON válido.",
+    "version_unsupported": "El fichero es de una versión de esquema que esta aplicación no conoce ({detail}).",
+    "invalid_shape": "En {jsonPath} se esperaba {expected}.",
+    "unknown_key": "{jsonPath} no es un dato de una colección de parámetros de vía.",
+    "expected": {
+      "object": "un objeto",
+      "text": "un texto",
+      "number": "un número",
+      "boolean": "verdadero o falso",
+      "list": "una lista",
+      "value_or_branches": "un valor, unas ramas o unos tramos"
+    }
   },
-  "tabla": {
-    "parametro": "Parámetro",
-    "descripcion": "Descripción",
-    "sinTramos": "—",
-    "dividirTramo": "Dividir este tramo en dos",
-    "unirTramo": "Unir este tramo con el anterior",
-    "incluido": "El final pertenece a este tramo (≤). Pulsa para que pase al siguiente (<).",
-    "noIncluido": "El final pertenece al tramo siguiente (<). Pulsa para que se quede en este (≤).",
-    "finalTramo": "Final del tramo {n}",
-    "valorDe": "Valor de {parametro}",
-    "mas_de_un_criterio_de_tramos": "Este parámetro depende de más de un criterio de intervalos y la tabla no lo puede mostrar.",
-    "arbol_no_representable": "Este parámetro tiene valores sin definir y la tabla no lo puede mostrar. Revisa la lista de problemas.",
-    "tramoFinal": "El último tramo llega siempre hasta el infinito."
+  "table": {
+    "parameter": "Parámetro",
+    "description": "Descripción",
+    "withoutSegments": "—",
+    "splitSegment": "Dividir este tramo en dos",
+    "mergeSegment": "Unir este tramo con el anterior",
+    "included": "El final pertenece a este tramo (≤). Pulsa para que pase al siguiente (<).",
+    "notIncluded": "El final pertenece al tramo siguiente (<). Pulsa para que se quede en este (≤).",
+    "segmentEnd": "Final del tramo {n}",
+    "valueOf": "Valor de {parameter}",
+    "more_than_one_segment_criterion": "Este parámetro depende de más de un criterio de intervalos y la tabla no lo puede mostrar.",
+    "tree_not_drawable": "Este parámetro tiene valores sin definir y la tabla no lo puede mostrar. Revisa la lista de problemas.",
+    "finalSegment": "El último tramo llega siempre hasta el infinito."
   },
-  "criterios": {
-    "nombre": {
-      "tipo_via": "Tipo de vía",
-      "lado": "Lado",
+  "criteria": {
+    "name": {
+      "track_type": "Tipo de vía",
+      "side": "Lado",
       "V": "Velocidad"
     },
-    "valores": {
-      "balasto_mal": "Balasto\nMal estado",
-      "balasto_bueno": "Balasto\nBuen estado",
-      "sin_balasto": "Sin balasto",
-      "interior": "Interior de la curva",
-      "exterior": "Exterior de la curva"
+    "values": {
+      "ballast_poor": "Balasto\nMal estado",
+      "ballast_good": "Balasto\nBuen estado",
+      "no_ballast": "Sin balasto",
+      "inside": "Interior de la curva",
+      "outside": "Exterior de la curva"
     }
   },
   "menu": {
-    "valoresParametro": "Valores de este parámetro",
-    "nivel": {
+    "parameterValues": "Valores de este parámetro",
+    "level": {
       "1": "Un valor para las 6 celdas",
       "2": "Dos valores (balasto y sin balasto)",
       "3": "Tres valores (mal estado, buen estado y sin balasto)"
     },
-    "vincularLado": "Vincular interior y exterior (mismo valor)",
-    "desvincularLado": "Desvincular interior y exterior",
-    "franjasVelocidad": "Dividir en franjas de velocidad"
+    "linkSide": "Vincular interior y exterior (mismo valor)",
+    "unlinkSide": "Desvincular interior y exterior",
+    "speedBands": "Dividir en franjas de velocidad"
   },
-  "preguntas": {
-    "titulo": "Rail Gauging Kit",
-    "descartarCambios": "La colección tiene cambios sin guardar. ¿Descartarlos?",
-    "cerrar": "La colección tiene cambios sin guardar. ¿Cerrar sin guardar?",
-    "si": "Sí",
+  "questions": {
+    "title": "Rail Gauging Kit",
+    "discardChanges": "La colección tiene cambios sin guardar. ¿Descartarlos?",
+    "close": "La colección tiene cambios sin guardar. ¿Cerrar sin guardar?",
+    "yes": "Sí",
     "no": "No",
-    "quitarGrupo": "¿Quitar el grupo «{grupo}» con todos sus valores?",
-    "perderNivel": "Al reducir los valores del parámetro {parametro}, las celdas que se unen conservarán el valor de la primera. ¿Continuar?"
+    "removeGroup": "¿Quitar el grupo «{group}» con todos sus valores?",
+    "loseLevel": "Al reducir los valores del parámetro {parameter}, las celdas que se unen conservarán el valor de la primera. ¿Continuar?"
   },
-  "valores": {
-    "noEsNumero": "Escribe un número, con coma o punto decimal.",
-    "vacio": "Cada celda necesita un valor.",
-    "tramoEntero": "El final del tramo debe ser un número entero, sin decimales."
+  "values": {
+    "notANumber": "Escribe un número, con coma o punto decimal.",
+    "empty": "Cada celda necesita un valor.",
+    "integerSegment": "El final del tramo debe ser un número entero, sin decimales."
   },
-  "edicion": {
-    "parametro_desconocido": "El parámetro {detalle} no existe.",
-    "camino_no_valido": "Esa celda ya no existe.",
-    "no_es_valor": "Esa celda no tiene un valor que escribir.",
-    "valor_no_valido": "El valor debe ser un número.",
-    "criterio_desconocido": "El criterio {detalle} no existe.",
-    "ya_depende": "El parámetro ya depende de ese criterio.",
-    "no_depende": "El parámetro no depende de ese criterio.",
-    "rama_de_un_valor": "Esa celda ya es de un solo valor.",
-    "sin_rama_siguiente": "No hay una celda a la derecha con la que unirla.",
-    "tramo_inexistente": "Ese tramo no existe.",
-    "tramo_unico": "El primer tramo no tiene uno anterior con el que unirse.",
-    "hasta_no_valido": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente.",
-    "hasta_no_entero": "El final del tramo debe ser un número entero.",
-    "tramo_demasiado_corto": "El tramo es demasiado corto para dividirlo en dos tramos enteros.",
-    "tramo_final_abierto": "El último tramo llega siempre hasta el infinito: su final no se cambia.",
-    "grupo_inexistente": "Ese grupo no existe.",
-    "grupo_sin_nombre": "El grupo necesita un nombre.",
-    "grupo_repetido": "Ya hay un grupo llamado «{detalle}».",
-    "ultimo_grupo": "La colección necesita al menos un grupo.",
-    "valor_no_positivo": "El valor debe ser un número positivo."
+  "edit": {
+    "unknown_parameter": "El parámetro {detail} no existe.",
+    "invalid_path": "Esa celda ya no existe.",
+    "not_a_value": "Esa celda no tiene un valor que escribir.",
+    "invalid_value": "El valor debe ser un número.",
+    "unknown_criterion": "El criterio {detail} no existe.",
+    "already_depends": "El parámetro ya depende de ese criterio.",
+    "not_dependent": "El parámetro no depende de ese criterio.",
+    "single_value_branch": "Esa celda ya es de un solo valor.",
+    "no_next_branch": "No hay una celda a la derecha con la que unirla.",
+    "segment_missing": "Ese tramo no existe.",
+    "single_segment": "El primer tramo no tiene uno anterior con el que unirse.",
+    "up_to_invalid": "El final del tramo debe ser mayor que su inicio y menor que el final del tramo siguiente.",
+    "up_to_not_integer": "El final del tramo debe ser un número entero.",
+    "segment_too_short": "El tramo es demasiado corto para dividirlo en dos tramos enteros.",
+    "final_segment_open": "El último tramo llega siempre hasta el infinito: su final no se cambia.",
+    "group_missing": "Ese grupo no existe.",
+    "group_without_name": "El grupo necesita un nombre.",
+    "group_repeated": "Ya hay un grupo llamado «{detail}».",
+    "last_group": "La colección necesita al menos un grupo.",
+    "non_positive_value": "El valor debe ser un número positivo."
   },
-  "problemas": {
-    "titulo": "Problemas de la colección",
-    "aviso": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
-    "enColeccion": "Colección",
-    "parametro_repetido": "El símbolo {detalle} está repetido.",
-    "parametro_fuera_de_catalogo": "{detalle} no es un parámetro de vía de la aplicación.",
-    "falta_parametro": "Falta el parámetro {detalle}.",
-    "criterio_desconocido": "El criterio {detalle} no existe.",
-    "criterio_fuera_de_orden": "El criterio {detalle} está fuera del orden de la colección.",
-    "criterio_de_otro_tipo": "El criterio {detalle} es de otro tipo.",
-    "rama_vacia": "Hay una celda sin valores de criterio.",
-    "rama_no_contigua": "Una celda combinada abarca valores que no son contiguos.",
-    "valor_desconocido": "El valor {detalle} no existe en su criterio.",
-    "valor_en_varias_ramas": "El valor {detalle} está en dos celdas.",
-    "valor_sin_rama": "Falta la celda de {detalle}.",
-    "tramificacion_repetida": "Los tramos de {detalle} están repetidos.",
-    "tramificacion_sin_uso": "Los tramos de {detalle} no se usan.",
-    "tramificacion_ausente": "Faltan los tramos de {detalle}.",
-    "sin_tramos": "{detalle} no tiene ningún tramo.",
-    "tramo_no_creciente": "El final del tramo ({detalle}) no es mayor que su inicio.",
-    "tramo_no_entero": "El final del tramo ({detalle}) no es un número entero.",
-    "tramo_abierto_no_final": "Solo el último tramo puede quedar abierto.",
-    "numero_de_tramos": "El número de valores no coincide con el de tramos ({detalle}).",
-    "valor_no_valido": "Hay un valor que no es un número.",
-    "ultimo_tramo_cerrado": "El último tramo debe llegar hasta el infinito.",
-    "sin_grupos": "La colección no tiene ningún grupo.",
-    "grupo_sin_nombre": "El grupo {detalle} no tiene nombre.",
-    "grupo_repetido": "Hay varios grupos llamados «{detalle}».",
-    "valor_no_positivo": "Hay un valor que no es positivo.",
-    "seguridad_no_positiva": "El factor de seguridad {detalle} debe ser un número positivo."
+  "problems": {
+    "title": "Problemas de la colección",
+    "warning": "Se puede guardar con problemas, pero una colección con problemas no se podrá usar en los cálculos.",
+    "inCollection": "Colección",
+    "parameter_repeated": "El símbolo {detail} está repetido.",
+    "parameter_out_of_catalog": "{detail} no es un parámetro de vía de la aplicación.",
+    "missing_parameter": "Falta el parámetro {detail}.",
+    "unknown_criterion": "El criterio {detail} no existe.",
+    "criterion_out_of_order": "El criterio {detail} está fuera del orden de la colección.",
+    "criterion_of_other_type": "El criterio {detail} es de otro tipo.",
+    "empty_branch": "Hay una celda sin valores de criterio.",
+    "non_contiguous_branch": "Una celda combinada abarca valores que no son contiguos.",
+    "unknown_value": "El valor {detail} no existe en su criterio.",
+    "value_in_several_branches": "El valor {detail} está en dos celdas.",
+    "value_without_branch": "Falta la celda de {detail}.",
+    "branching_repeated": "Los tramos de {detail} están repetidos.",
+    "branching_unused": "Los tramos de {detail} no se usan.",
+    "branching_missing": "Faltan los tramos de {detail}.",
+    "no_segments": "{detail} no tiene ningún tramo.",
+    "segment_not_increasing": "El final del tramo ({detail}) no es mayor que su inicio.",
+    "segment_not_integer": "El final del tramo ({detail}) no es un número entero.",
+    "open_segment_not_last": "Solo el último tramo puede quedar abierto.",
+    "number_of_segments": "El número de valores no coincide con el de tramos ({detail}).",
+    "invalid_value": "Hay un valor que no es un número.",
+    "last_segment_closed": "El último tramo debe llegar hasta el infinito.",
+    "no_groups": "La colección no tiene ningún grupo.",
+    "group_without_name": "El grupo {detail} no tiene nombre.",
+    "group_repeated": "Hay varios grupos llamados «{detail}».",
+    "non_positive_value": "Hay un valor que no es positivo.",
+    "safety_non_positive": "El factor de seguridad {detail} debe ser un número positivo."
   },
-  "parametrosVia": {
-    "descripcion": {
+  "trackParameters": {
+    "description": {
       "T_voie": "Desplazamiento lateral de la vía",
       "T_No": "Hacia arriba",
       "T_Nu_a": "Hacia abajo\n(solidario)",
@@ -182,323 +190,322 @@
       "T_charge": "Disimetría debida al reparto de cargas",
       "T_susp": "Disimetría debida al reglaje de las suspensiones"
     },
-    "grupos": {
-      "desplazamientoVertical": "Desplazamiento vertical de la vía",
-      "oscilaciones": "Oscilaciones por irregularidades"
+    "groups": {
+      "verticalDisplacement": "Desplazamiento vertical de la vía",
+      "oscillations": "Oscilaciones por irregularidades"
     },
-    "unidades": {
+    "units": {
       "m": "[m]",
       "deg": "[°]"
     }
   },
-  "seguridad": {
+  "safety": {
     "k": {
-      "descripcion": "Factor de seguridad del gálibo límite de implantación de obstáculos",
-      "cabeceraDescripcion": "Descripción",
-      "cabeceraSimbolo": "Parámetro",
-      "cabeceraDireccion": "Dirección",
-      "direcciones": {
+      "description": "Factor de seguridad del gálibo límite de implantación de obstáculos",
+      "descriptionHeader": "Descripción",
+      "symbolHeader": "Parámetro",
+      "directionHeader": "Dirección",
+      "directions": {
         "lateral": "Lateral",
         "vertical": "Vertical"
       },
-      "puntos": {
+      "points": {
         "pt": "Punto PT",
-        "otros_altos": "Otros puntos\nhCR>hc0",
-        "otros_bajos": "Otros puntos\nhCR≤hc0"
+        "other_upper": "Otros puntos\nhCR>hc0",
+        "other_lower": "Otros puntos\nhCR≤hc0"
       },
-      "valorDe": "K, dirección {direccion}, {punto}"
+      "valueOf": "K, dirección {direction}, {point}"
     },
-    "kPantografo": {
-      "descripcion": "Factor de seguridad del gálibo del pantógrafo",
-      "cabeceraDescripcion": "Descripción",
-      "cabeceraSimbolo": "Parámetro",
-      "cabeceraValor": "Valor",
-      "valor": "Valor de k'"
+    "pantographK": {
+      "description": "Factor de seguridad del gálibo del pantógrafo",
+      "descriptionHeader": "Descripción",
+      "symbolHeader": "Parámetro",
+      "valueHeader": "Valor",
+      "value": "Valor de k'"
     }
   },
-  "idiomas": {
+  "languages": {
     "es": "Español",
     "en": "English"
   },
-  "formato": {
-    "separadorDecimal": ","
+  "format": {
+    "decimalSeparator": ","
   },
-  "galibos": {
-    "galibo": "Gálibo",
-    "nombre": "Nombre del gálibo",
-    "lista": "Gálibos",
-    "duplicar": "Duplicar este gálibo",
-    "quitar": "Quitar este gálibo",
-    "inicial": "Gálibo 1",
-    "preguntaQuitar": "¿Quitar el gálibo «{galibo}» con todos sus puntos?",
-    "dibujo": "Dibujo del gálibo {galibo}",
-    "fichero": {
-      "filtro": "Colección de gálibos",
-      "tituloAbrir": "Abrir una colección de gálibos",
-      "tituloGuardar": "Guardar la colección de gálibos"
+  "gauges": {
+    "gauge": "Gálibo",
+    "name": "Nombre del gálibo",
+    "list": "Gálibos",
+    "duplicate": "Duplicar este gálibo",
+    "remove": "Quitar este gálibo",
+    "initial": "Gálibo 1",
+    "removeQuestion": "¿Quitar el gálibo «{gauge}» con todos sus puntos?",
+    "drawing": "Dibujo del gálibo {gauge}",
+    "file": {
+      "filter": "Colección de gálibos",
+      "openTitle": "Abrir una colección de gálibos",
+      "saveTitle": "Guardar la colección de gálibos"
     },
-    "tabla": {
-      "numero": "#",
+    "table": {
+      "num": "#",
       "b": "b [m]",
       "h": "h [m]",
-      "sinNombre": "-",
-      "quitar": "Quitar el último punto",
-      "valorDe": "{coordenada} del punto {n}",
-      "punto": "punto {n}",
-      "ejeB": "b [m]",
-      "ejeH": "h [m]",
-      "anadir": "Añadir un punto al final",
-      "derivado": "Punto del eje de vía: lo deduce la aplicación, a la altura del PT"
+      "withoutName": "-",
+      "remove": "Quitar el último punto",
+      "valueOf": "{coordinate} del punto {n}",
+      "point": "punto {n}",
+      "axisB": "b [m]",
+      "axisH": "h [m]",
+      "add": "Añadir un punto al final",
+      "derived": "Punto del eje de vía: lo deduce la aplicación, a la altura del PT"
     },
-    "tipo": "Tipo",
-    "tipos": {
-      "partes_altas": "Partes altas",
-      "partes_bajas": "Partes bajas",
-      "pantografo": "Pantógrafo"
+    "type": "Tipo",
+    "types": {
+      "upper_parts": "Partes altas",
+      "lower_parts": "Partes bajas",
+      "pantograph": "Pantógrafo"
     },
     "zoom": {
-      "ampliar": "Ampliar",
-      "reducir": "Reducir"
+      "zoomIn": "Ampliar",
+      "zoomOut": "Reducir"
     },
-    "anadir": "Nuevo gálibo",
-    "nuevo": "Gálibo",
-    "sinGalibos": "No hay gálibos de este tipo. Crea el primero.",
-    "contorno": "Contorno de referencia"
+    "add": "Nuevo gálibo",
+    "fresh": "Gálibo",
+    "withoutGauges": "No hay gálibos de este tipo. Crea el primero.",
+    "contour": "Contorno de referencia"
   },
-  "edicionGalibos": {
-    "galibo_inexistente": "Ese gálibo no existe.",
-    "galibo_sin_nombre": "El gálibo necesita un nombre.",
-    "galibo_repetido": "Ya hay un gálibo de este tipo llamado «{detalle}».",
-    "ultimo_galibo": "La colección necesita al menos un gálibo.",
-    "punto_inexistente": "Ese punto no existe.",
-    "puntos_minimos": "Un gálibo necesita al menos dos puntos.",
-    "valor_no_valido": "El valor debe ser un número.",
-    "fuera_de_rango": "Fuera del rango de este tipo de gálibo: {rango}.",
-    "orden_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
-    "orden_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente.",
-    "datos_no_propios": "Los datos son los de otro gálibo: elige «Valores propios» para cambiarlos.",
-    "dato_desconocido": "Ese dato no existe.",
-    "dato_no_positivo": "El dato debe ser un número positivo.",
-    "formula_no_valida": "La fórmula no se puede leer.",
-    "referencia_no_valida": "No se puede hacer referencia a «{detalle}»: tiene que ser otro gálibo con datos propios, y este no puede ser el referido por otro.",
-    "sin_kh": "El gálibo no tiene tabla de k_h.",
-    "horquilla_inexistente": "Esa horquilla no existe.",
-    "kh_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
-    "kh_limites_minimos": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "kh_no_aplicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
-    "kh_limite_fuera_de_rango": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {rango}.",
-    "saliente_limite_fuera_de_rango": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
-    "saliente_limite_fuera_de_orden": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
-    "saliente_filas_minimas": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "salientes_no_propios": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
-    "dato_obligatorio": "El dato no se puede quitar: es obligatorio.",
-    "verticales_no_propios": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
-    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical.",
-    "salientes_banda_no_valida": "Esa tabla de salientes no tiene esa horquilla de altura.",
-    "salientes_sin_alturas": "Los salientes no tienen horquillas de altura: actívalas primero."
+  "gaugeEdit": {
+    "gauge_missing": "Ese gálibo no existe.",
+    "gauge_without_name": "El gálibo necesita un nombre.",
+    "gauge_repeated": "Ya hay un gálibo de este tipo llamado «{detail}».",
+    "last_gauge": "La colección necesita al menos un gálibo.",
+    "point_missing": "Ese punto no existe.",
+    "minimum_points": "Un gálibo necesita al menos dos puntos.",
+    "invalid_value": "El valor debe ser un número.",
+    "out_of_range": "Fuera del rango de este tipo de gálibo: {range}.",
+    "order_h": "En este tipo de gálibo la h no puede bajar de un punto al siguiente: debe ser igual o mayor que la del punto anterior e igual o menor que la del siguiente.",
+    "order_b": "En este tipo de gálibo la b no puede crecer de un punto al siguiente: debe ser igual o menor que la del punto anterior e igual o mayor que la del siguiente.",
+    "data_not_own": "Los datos son los de otro gálibo: elige «Valores propios» para cambiarlos.",
+    "unknown_datum": "Ese dato no existe.",
+    "non_positive_datum": "El dato debe ser un número positivo.",
+    "invalid_formula": "La fórmula no se puede leer.",
+    "reference_invalid": "No se puede hacer referencia a «{detail}»: tiene que ser otro gálibo con datos propios, y este no puede ser el referido por otro.",
+    "no_kh": "El gálibo no tiene tabla de k_h.",
+    "bracket_missing": "Esa horquilla no existe.",
+    "kh_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
+    "kh_minimum_limits": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
+    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
+    "kh_limit_out_of_range": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {range}.",
+    "projection_limit_out_of_range": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
+    "projection_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
+    "projection_minimum_rows": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
+    "projections_not_own": "Los salientes son los de otro gálibo: elige «Valores propios» para cambiarlos.",
+    "mandatory_datum": "El dato no se puede quitar: es obligatorio.",
+    "verticals_not_own": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
+    "vertical_projection_not_applicable": "Este tipo de gálibo no tiene ese saliente vertical.",
+    "projections_bracket_invalid": "Esa tabla de salientes no tiene esa horquilla de altura.",
+    "projections_without_heights": "Los salientes no tienen horquillas de altura: actívalas primero."
   },
-  "problemasGalibos": {
-    "sin_galibos": "La colección no tiene ningún gálibo.",
-    "galibo_sin_nombre": "El gálibo {detalle} no tiene nombre.",
-    "galibo_repetido": "Hay varios gálibos del mismo tipo llamados «{detalle}».",
-    "pocos_puntos": "El gálibo «{detalle}» necesita al menos dos puntos.",
-    "valor_no_valido": "Hay un valor que no es un número.",
-    "punto_repetido": "Este punto coincide con el anterior.",
-    "fuera_de_rango": "Hay un valor fuera del rango de su tipo de gálibo: {rango}.",
-    "orden_h": "Hay una h que baja respecto a la del punto anterior.",
-    "orden_b": "Hay una b que crece respecto a la del punto anterior.",
-    "referencia_inexistente": "El gálibo «{detalle}», del que toma los datos, no existe.",
-    "dato_no_valido": "Hay un dato que no es un número.",
-    "dato_no_positivo": "Hay un dato que no es positivo.",
-    "formula_no_valida": "La fórmula de s0 no se puede leer: solo admite kh como variable.",
-    "s0_sin_kh": "s0 lleva kh y este gálibo no tiene tabla de k_h.",
-    "kh_sin_limites": "La tabla de k_h necesita al menos un límite.",
-    "kh_numero_de_valores": "La tabla de k_h necesita un valor más que límites ({detalle}).",
-    "kh_limite_no_valido": "Hay un límite de la tabla de k_h que no es un número.",
-    "kh_limite_no_creciente": "Un límite de la tabla de k_h no es mayor que el anterior.",
-    "kh_valor_no_valido": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
-    "kh_no_aplicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
-    "kh_limite_fuera_de_rango": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {rango}.",
-    "referencia_no_propia": "El gálibo «{detalle}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
-    "kh_sin_uso": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
-    "salientes_sin_limites": "La tabla de salientes necesita al menos un límite.",
-    "salientes_numero_de_filas": "La tabla de salientes necesita una fila más que límites ({detalle}).",
-    "salientes_limite_no_valido": "Hay un límite de la tabla de salientes que no es un número.",
-    "salientes_limite_no_creciente": "Un límite de la tabla de salientes no es mayor que el anterior.",
-    "salientes_limite_fuera_de_rango": "Un límite de la tabla de salientes no es mayor que R_min, el radio mínimo de los datos básicos.",
-    "saliente_no_valido": "Un saliente no es un número ni una fórmula en R y kh.",
-    "saliente_sin_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
-    "salientes_referencia_inexistente": "El gálibo «{detalle}», del que toma los salientes, no existe.",
-    "salientes_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
-    "verticales_faltan": "Faltan las fórmulas de los salientes verticales de este gálibo.",
-    "verticales_no_aplicables": "Este tipo de gálibo no tiene salientes verticales.",
-    "verticales_referencia_inexistente": "El gálibo «{detalle}», del que toma las fórmulas de los salientes verticales, no existe.",
-    "verticales_referencia_no_propia": "El gálibo «{detalle}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
-    "saliente_vertical_no_valido": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
-    "saliente_vertical_sin_escribir": "Falta escribir la fórmula de un saliente vertical.",
-    "saliente_vertical_no_aplicable": "Este tipo de gálibo no tiene ese saliente vertical.",
-    "salientes_alturas_sin_limites": "Las horquillas de altura de los salientes necesitan al menos un límite.",
-    "salientes_alturas_numero_de_tablas": "Los salientes necesitan una tabla de radios más que límites de altura ({detalle}).",
-    "salientes_limite_altura_no_valido": "Hay un límite de altura de los salientes que no es un número.",
-    "salientes_limite_altura_no_creciente": "Un límite de altura de los salientes no es mayor que el anterior.",
-    "salientes_limite_altura_fuera_de_rango": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {rango}."
+  "gaugesProblems": {
+    "no_gauges": "La colección no tiene ningún gálibo.",
+    "gauge_without_name": "El gálibo {detail} no tiene nombre.",
+    "gauge_repeated": "Hay varios gálibos del mismo tipo llamados «{detail}».",
+    "few_points": "El gálibo «{detail}» necesita al menos dos puntos.",
+    "invalid_value": "Hay un valor que no es un número.",
+    "point_repeated": "Este punto coincide con el anterior.",
+    "out_of_range": "Hay un valor fuera del rango de su tipo de gálibo: {range}.",
+    "order_h": "Hay una h que baja respecto a la del punto anterior.",
+    "order_b": "Hay una b que crece respecto a la del punto anterior.",
+    "reference_missing": "El gálibo «{detail}», del que toma los datos, no existe.",
+    "invalid_datum": "Hay un dato que no es un número.",
+    "non_positive_datum": "Hay un dato que no es positivo.",
+    "invalid_formula": "La fórmula de s0 no se puede leer: solo admite kh como variable.",
+    "s0_without_kh": "s0 lleva kh y este gálibo no tiene tabla de k_h.",
+    "kh_without_limits": "La tabla de k_h necesita al menos un límite.",
+    "kh_number_of_values": "La tabla de k_h necesita un valor más que límites ({detail}).",
+    "kh_limit_invalid": "Hay un límite de la tabla de k_h que no es un número.",
+    "kh_limit_not_increasing": "Un límite de la tabla de k_h no es mayor que el anterior.",
+    "kh_value_invalid": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
+    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
+    "kh_limit_out_of_range": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {range}.",
+    "reference_not_own": "El gálibo «{detail}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
+    "kh_unused": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
+    "projections_without_limits": "La tabla de salientes necesita al menos un límite.",
+    "projections_number_of_rows": "La tabla de salientes necesita una fila más que límites ({detail}).",
+    "projections_limit_invalid": "Hay un límite de la tabla de salientes que no es un número.",
+    "projections_limit_not_increasing": "Un límite de la tabla de salientes no es mayor que el anterior.",
+    "projections_limit_out_of_range": "Un límite de la tabla de salientes no es mayor que R_min, el radio mínimo de los datos básicos.",
+    "projection_invalid": "Un saliente no es un número ni una fórmula en R y kh.",
+    "projection_without_kh": "Un saliente lleva kh y este gálibo no tiene tabla de k_h.",
+    "projections_reference_missing": "El gálibo «{detail}», del que toma los salientes, no existe.",
+    "projections_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
+    "verticals_missing": "Faltan las fórmulas de los salientes verticales de este gálibo.",
+    "verticals_not_applicable": "Este tipo de gálibo no tiene salientes verticales.",
+    "verticals_reference_missing": "El gálibo «{detail}», del que toma las fórmulas de los salientes verticales, no existe.",
+    "verticals_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
+    "vertical_projection_invalid": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
+    "vertical_projection_unwritten": "Falta escribir la fórmula de un saliente vertical.",
+    "vertical_projection_not_applicable": "Este tipo de gálibo no tiene ese saliente vertical.",
+    "projections_heights_without_limits": "Las horquillas de altura de los salientes necesitan al menos un límite.",
+    "projections_heights_number_of_tables": "Los salientes necesitan una tabla de radios más que límites de altura ({detail}).",
+    "projections_height_limit_invalid": "Hay un límite de altura de los salientes que no es un número.",
+    "projections_height_limit_not_increasing": "Un límite de altura de los salientes no es mayor que el anterior.",
+    "projections_height_limit_out_of_range": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {range}."
   },
-  "reglas": {
-    "titulo": "Reglas asociadas",
-    "origen": "Datos básicos",
-    "propios": "Valores propios",
-    "tablaDatos": "Datos básicos del gálibo",
-    "valorDe": "Valor de {dato}",
-    "referenciaSolo": "Son los datos de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
-    "referenciaRota": "No se pueden resolver los datos de «{galibo}»: no existe o no tiene datos propios.",
-    "unidades": {
+  "rules": {
+    "title": "Reglas asociadas",
+    "origin": "Datos básicos",
+    "own": "Valores propios",
+    "dataTable": "Datos básicos del gálibo",
+    "valueOf": "Valor de {datum}",
+    "referenceOnly": "Son los datos de «{gauge}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
+    "brokenReference": "No se pueden resolver los datos de «{gauge}»: no existe o no tiene datos propios.",
+    "units": {
       "m": "m",
       "deg": "°"
     },
     "kh": {
-      "anadir": "Añadir una horquilla por arriba",
-      "quitar": "Quitar la horquilla de arriba",
-      "altura": "Altura",
-      "valor": "Valor",
-      "limite": "Límite entre horquillas: {n}",
-      "valorHorquilla": "Valor de k_h en la horquilla {n}"
+      "add": "Añadir una horquilla por arriba",
+      "remove": "Quitar la horquilla de arriba",
+      "height": "Altura",
+      "value": "Valor",
+      "limit": "Límite entre horquillas: {n}",
+      "bracketValue": "Valor de k_h en la horquilla {n}"
     },
-    "referencia": "Referencia a",
-    "galiboReferido": "Gálibo al que se hace referencia",
-    "sinReferibles": "No hay otro gálibo con datos propios al que hacer referencia, o algún gálibo hace referencia a este.",
-    "referenciaNoValida": "«{galibo}» (no existe o no tiene datos propios)",
-    "salientes": {
-      "tabla": "Salientes laterales por la curva",
-      "anadir": "Añadir una horquilla de radio por arriba",
-      "quitar": "Quitar la horquilla de radio de arriba",
-      "radio": "Radio",
-      "interior": "Interior de la curva",
-      "exterior": "Exterior de la curva",
-      "limite": "Límite entre horquillas de radio: {n}",
-      "valorCelda": "Saliente, {curva}, horquilla {n}",
-      "sobreancho": "El saliente por sobreancho de vía es siempre",
-      "titulo": "Salientes laterales",
-      "origen": "Origen de los salientes laterales",
-      "propios": "Valores propios",
-      "sinReferibles": "No hay otro gálibo con salientes propios al que hacer referencia, o algún gálibo hace referencia a este.",
-      "referenciaNoValida": "«{galibo}» (no existe o no tiene salientes propios)",
-      "referenciaSolo": "Son los salientes de «{galibo}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
-      "referenciaRota": "No se pueden resolver los salientes de «{galibo}»: no existe o no tiene salientes propios.",
-      "alturas": "Horquillas de",
-      "anadirEnAltura": "Añadir una horquilla de radio por arriba (en esta altura)",
-      "quitarEnAltura": "Quitar la horquilla de radio de arriba (en esta altura)",
-      "anadirAltura": "Añadir una horquilla de altura por arriba",
-      "quitarAltura": "Quitar la horquilla de altura de arriba",
-      "limiteAltura": "Límite entre horquillas de altura: {n}"
+    "reference": "Referencia a",
+    "referredGauge": "Gálibo al que se hace referencia",
+    "withoutReferable": "No hay otro gálibo con datos propios al que hacer referencia, o algún gálibo hace referencia a este.",
+    "invalidReference": "«{gauge}» (no existe o no tiene datos propios)",
+    "projections": {
+      "table": "Salientes laterales por la curva",
+      "add": "Añadir una horquilla de radio por arriba",
+      "remove": "Quitar la horquilla de radio de arriba",
+      "radius": "Radio",
+      "inside": "Interior de la curva",
+      "outside": "Exterior de la curva",
+      "limit": "Límite entre horquillas de radio: {n}",
+      "cellValue": "Saliente, {curve}, horquilla {n}",
+      "trackGaugeWidening": "El saliente por sobreancho de vía es siempre",
+      "title": "Salientes laterales",
+      "origin": "Origen de los salientes laterales",
+      "own": "Valores propios",
+      "withoutReferable": "No hay otro gálibo con salientes propios al que hacer referencia, o algún gálibo hace referencia a este.",
+      "invalidReference": "«{gauge}» (no existe o no tiene salientes propios)",
+      "referenceOnly": "Son los salientes de «{gauge}»: para cambiarlos, elige «Valores propios» o edítalos en ese gálibo.",
+      "brokenReference": "No se pueden resolver los salientes de «{gauge}»: no existe o no tiene salientes propios.",
+      "heights": "Horquillas de",
+      "addAtHeight": "Añadir una horquilla de radio por arriba (en esta altura)",
+      "removeAtHeight": "Quitar la horquilla de radio de arriba (en esta altura)",
+      "addHeight": "Añadir una horquilla de altura por arriba",
+      "removeHeight": "Quitar la horquilla de altura de arriba",
+      "heightLimit": "Límite entre horquillas de altura: {n}"
     },
-    "verticales": {
-      "titulo": "Salientes verticales",
-      "origen": "Origen de los salientes verticales",
-      "tabla": "Salientes verticales del gálibo",
-      "inferior": "Hacia abajo",
-      "superior": "Hacia arriba",
-      "valorDe": "Fórmula del saliente vertical {saliente}",
-      "ayuda": "Variables de las fórmulas: Rv (radio vertical) y hCR (altura del punto). Se admiten min, max, abs y sqrt, con los argumentos separados por punto y coma.",
-      "referenciaSolo": "Son las fórmulas de «{galibo}»: para cambiarlas, elige «Valores propios» o edítalas en ese gálibo.",
-      "referenciaRota": "No se pueden resolver las fórmulas de «{galibo}»: no existe o no las tiene propias.",
-      "sinReferibles": "No hay otro gálibo de este tipo con fórmulas propias al que hacer referencia, o algún gálibo hace referencia a este.",
-      "referenciaNoValida": "«{galibo}» (no existe o no tiene fórmulas propias)"
+    "verticals": {
+      "title": "Salientes verticales",
+      "origin": "Origen de los salientes verticales",
+      "table": "Salientes verticales del gálibo",
+      "lower": "Hacia abajo",
+      "upper": "Hacia arriba",
+      "valueOf": "Fórmula del saliente vertical {projection}",
+      "help": "Variables de las fórmulas: Rv (radio vertical) y hCR (altura del punto). Se admiten min, max, abs y sqrt, con los argumentos separados por punto y coma.",
+      "referenceOnly": "Son las fórmulas de «{gauge}»: para cambiarlas, elige «Valores propios» o edítalas en ese gálibo.",
+      "brokenReference": "No se pueden resolver las fórmulas de «{gauge}»: no existe o no las tiene propias.",
+      "withoutReferable": "No hay otro gálibo de este tipo con fórmulas propias al que hacer referencia, o algún gálibo hace referencia a este.",
+      "invalidReference": "«{gauge}» (no existe o no tiene fórmulas propias)"
     }
   },
   "formulas": {
-    "fin_inesperado": "La fórmula está incompleta.",
-    "parentesis_sin_cerrar": "Falta cerrar un paréntesis.",
-    "caracter_no_valido": "El carácter «{detalle}» no vale en una fórmula.",
-    "variable_desconocida": "La variable «{detalle}» no existe aquí. Solo se puede usar: {permitidas}.",
-    "variable_ambigua": "El nombre «{detalle}» puede ser varias variables: {candidatas}.",
-    "argumentos_funcion": "La función {detalle} necesita {esperados} argumentos."
+    "unexpected_end": "La fórmula está incompleta.",
+    "unclosed_parenthesis": "Falta cerrar un paréntesis.",
+    "invalid_character": "El carácter «{detail}» no vale en una fórmula.",
+    "unknown_variable": "La variable «{detail}» no existe aquí. Solo se puede usar: {allowed}.",
+    "ambiguous_variable": "El nombre «{detail}» puede ser varias variables: {candidates}.",
+    "function_arguments": "La función {detail} necesita {expectedValues} argumentos."
   },
-  "infraestructura": {
-    "proyecto": "Proyecto",
-    "seccion": "Sección",
-    "metodo": "Método de cálculo",
-    "metodos": {
+  "infrastructure": {
+    "project": "Proyecto",
+    "section": "Sección",
+    "method": "Método de cálculo",
+    "methods": {
       "nominal": "Nominal",
-      "limite": "Límite",
-      "verificacion": "Verificación"
+      "limit": "Límite",
+      "verification": "Verificación"
     },
-    "galiboAltas": "Gálibo de partes altas",
-    "galiboBajas": "Gálibo de partes bajas",
-    "grupoVia": "Grupo de parámetros de vía",
-    "nombreDeSeccion": "Sección",
-    "nombreSeccion": "Sección {n}",
-    "listaSecciones": "Secciones del proyecto",
-    "anadirSeccion": "Nueva sección",
-    "duplicarSeccion": "Duplicar la sección",
-    "quitarSeccion": "Quitar la sección",
-    "preguntaQuitar": "¿Quitar la sección «{seccion}»?",
-    "tipoVia": "Tipo de vía",
-    "velocidad": "Velocidad",
-    "radioHorizontal": "Radio horizontal",
-    "peralte": "Peralte",
-    "insuficienciaPeralte": "Insuficiencia de peralte",
-    "radioVertical": "Radio vertical",
-    "ayudaRadios": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
-    "dibujo": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
-    "interior": "Interior",
-    "exterior": "Exterior",
-    "campos": {
-      "nombre": "el nombre",
-      "tipo_via": "el tipo de vía",
-      "velocidad": "la velocidad",
-      "radio_horizontal": "el radio horizontal",
-      "peralte": "el peralte",
-      "insuficiencia_peralte": "la insuficiencia de peralte",
-      "radio_vertical": "el radio vertical",
-      "sobreancho": "el sobreancho de vía",
-      "pantografo": "el gálibo del pantógrafo",
-      "desplazamiento_via": "el desplazamiento lateral de la vía (T_voie)",
-      "obstaculos_solidarios": "Obstáculos de partes bajas solidarios a la vía"
+    "upperPartsGauge": "Gálibo de partes altas",
+    "lowerPartsGauge": "Gálibo de partes bajas",
+    "trackGroup": "Grupo de parámetros de vía",
+    "sectionName": "Sección",
+    "sectionList": "Secciones del proyecto",
+    "addSection": "Nueva sección",
+    "duplicateSection": "Duplicar la sección",
+    "removeSection": "Quitar la sección",
+    "removeQuestion": "¿Quitar la sección «{section}»?",
+    "trackType": "Tipo de vía",
+    "speed": "Velocidad",
+    "horizontalRadius": "Radio horizontal",
+    "cant": "Peralte",
+    "cantDeficiency": "Insuficiencia de peralte",
+    "verticalRadius": "Radio vertical",
+    "radiiHelp": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
+    "drawing": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
+    "inside": "Interior",
+    "outside": "Exterior",
+    "fields": {
+      "name": "el nombre",
+      "track_type": "el tipo de vía",
+      "speed": "la velocidad",
+      "horizontal_radius": "el radio horizontal",
+      "cant": "el peralte",
+      "cant_deficiency": "la insuficiencia de peralte",
+      "vertical_radius": "el radio vertical",
+      "pantograph": "el gálibo del pantógrafo",
+      "track_displacement": "el desplazamiento lateral de la vía (T_voie)",
+      "attached_obstacles": "Obstáculos de partes bajas solidarios a la vía",
+      "track_gauge_widening": "el sobreancho de vía"
     },
-    "sobreancho": "Sobreancho de vía",
-    "vertice": "Vértice",
-    "referencia": "Referencia",
-    "implantacion": "Implantación",
-    "lado": {
-      "derecha": "derecha",
-      "izquierda": "izquierda"
+    "trackGaugeWidening": "Sobreancho de vía",
+    "vertex": "Vértice",
+    "reference": "Referencia",
+    "installation": "Implantación",
+    "side": {
+      "right": "derecha",
+      "left": "izquierda"
     },
-    "combinacion": "Combinación de efectos cuasiestáticos y aleatorios",
-    "combinaciones": {
-      "sin_combinacion": "Sin combinación",
+    "combination": "Combinación de efectos cuasiestáticos y aleatorios",
+    "combinations": {
+      "no_combination": "Sin combinación",
       "en_15273_3_2025": "EN 15273-3:2025",
       "en_15273_3_2014": "EN 15273-3:2014"
     },
-    "plegarProyecto": "Plegar las opciones del proyecto",
-    "desplegarProyecto": "Desplegar las opciones del proyecto",
-    "pantografo": "Gálibo del pantógrafo",
-    "sino": {
-      "si": "Sí",
+    "collapseProject": "Plegar las opciones del proyecto",
+    "expandProject": "Desplegar las opciones del proyecto",
+    "pantograph": "Gálibo del pantógrafo",
+    "yesNo": {
+      "yes": "Sí",
       "no": "No"
     },
-    "expresionOscilaciones": "Expresión de T_osc",
-    "expresiones": {
-      "peralte": "Insuficiencia de peralte",
-      "angulo": "Ángulo"
+    "oscillationsExpression": "Expresión de T_osc",
+    "expressions": {
+      "cant": "Insuficiencia de peralte",
+      "angle": "Ángulo"
     },
-    "desplazamientoVia": "Sobrescribir T_voie",
-    "obstaculosSolidarios": "Obstáculos de partes bajas solidarios a la vía",
-    "desglose": {
+    "trackDisplacement": "Sobrescribir T_voie",
+    "attachedObstacles": "Obstáculos de partes bajas solidarios a la vía",
+    "breakdown": {
       "lateral": "Lateral (Δb)",
       "vertical": "Vertical (Δh)",
-      "ayudaSobreancho": "Saliente debido al sobreancho de vía, (l − l_nom) / 2",
-      "saliente": "Saliente",
+      "trackGaugeWideningHelp": "Saliente debido al sobreancho de vía, (l − l_nom) / 2",
+      "projection": "Saliente",
       "qs": "qs",
-      "aleatorios": "Fenómenos aleatorios"
+      "randomPhenomena": "Fenómenos aleatorios"
     },
-    "desplazamientoViaValor": "Valor de T_voie",
-    "desplazamientoViaAyuda": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía).",
-    "detalle": {
-      "cerrar": "Cerrar el detalle",
-      "noCuenta": "(no cuenta)",
-      "sinAleatorios": "Sin fenómenos aleatorios: los parámetros de vía no se resuelven.",
-      "datos": {
-        "titulo": "Valores básicos",
+    "trackDisplacementValue": "Valor de T_voie",
+    "trackDisplacementHelp": "Sin marcar, se usa el T_voie de los parámetros de vía de cada sección, y la celda enseña el de la sección elegida. Marcada, el valor de la celda se usa en todas las secciones, sea cual sea su tipo de vía (un 0 no tiene en cuenta el desplazamiento lateral de la vía).",
+    "detail": {
+      "close": "Cerrar el detalle",
+      "notCounted": "(no cuenta)",
+      "withoutRandom": "Sin fenómenos aleatorios: los parámetros de vía no se resuelven.",
+      "data": {
+        "title": "Valores básicos",
         "b": "Coordenada lateral del punto",
         "kh": "k_h a esa altura (— si el gálibo no tiene tabla)",
         "s0": "s₀, flexibilidad de la suspensión, a esa altura",
@@ -509,16 +516,16 @@
         "D": "D, exceso de peralte con el vehículo parado: el peralte en valor absoluto",
         "I": "I, insuficiencia de peralte a la máxima velocidad"
       },
-      "sentido": {
-        "arriba": "hacia arriba",
-        "abajo": "hacia abajo"
+      "sense": {
+        "up": "hacia arriba",
+        "down": "hacia abajo"
       },
-      "combinacion": {
+      "combination": {
         "nominal": "Combinación nominal: suma aritmética de los términos.",
-        "limite": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
-        "verificacion": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
+        "limit": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
+        "verification": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
       },
-      "fenomenos": {
+      "phenomena": {
         "T_osc": "Oscilaciones por irregularidades de la vía",
         "T_voie": "Desplazamiento lateral de la vía",
         "T_D": "Desviación del peralte (efecto geométrico y de la suspensión)",
@@ -527,56 +534,57 @@
         "T_No": "Desplazamiento vertical de la vía, hacia arriba",
         "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
       },
-      "pista": "Clic para ver el detalle",
-      "presupuesto": "Desglose",
-      "saliente": {
-        "geometrico": "Geométrico",
-        "ayudaGeometrico": "Saliente por el radio horizontal (o vertical)",
-        "sobreancho": "Por sobreancho"
+      "switch-track": "Clic para ver el detalle",
+      "budget": "Desglose",
+      "projection": {
+        "geometric": "Geométrico",
+        "geometricHelp": "Saliente por el radio horizontal (o vertical)",
+        "trackGaugeWidening": "Por sobreancho"
       }
     },
-    "avisos": "Avisos"
+    "warnings": "Avisos",
+    "defaultSectionName": "Sección {n}"
   },
-  "edicionInfraestructura": {
-    "metodo_desconocido": "Ese método de cálculo no existe.",
-    "galibo_inexistente": "El gálibo «{detalle}» no existe.",
-    "galibo_no_compatible": "El gálibo «{detalle}» no tiene el mismo ancho de vía nominal que el de partes altas.",
-    "seccion_inexistente": "Esa sección no existe.",
-    "seccion_sin_nombre": "La sección necesita un nombre.",
-    "seccion_repetida": "Ya hay una sección llamada «{detalle}».",
-    "ultima_seccion": "El proyecto necesita al menos una sección.",
-    "tipo_via_desconocido": "Ese tipo de vía no existe.",
-    "campo_desconocido": "Ese dato no existe.",
-    "valor_no_valido": "El valor debe ser un número.",
-    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detalle} mm en el gálibo de partes altas).",
-    "combinacion_desconocida": "Esa combinación de efectos no existe.",
-    "expresion_desconocida": "Esa expresión de T_osc no existe.",
-    "desplazamiento_negativo": "El desplazamiento lateral de la vía no puede ser negativo."
+  "infrastructureEdit": {
+    "unknown_method": "Ese método de cálculo no existe.",
+    "gauge_missing": "El gálibo «{detail}» no existe.",
+    "gauge_not_compatible": "El gálibo «{detail}» no tiene el mismo ancho de vía nominal que el de partes altas.",
+    "section_missing": "Esa sección no existe.",
+    "section_without_name": "La sección necesita un nombre.",
+    "section_repeated": "Ya hay una sección llamada «{detail}».",
+    "last_section": "El proyecto necesita al menos una sección.",
+    "unknown_track_type": "Ese tipo de vía no existe.",
+    "unknown_field": "Ese dato no existe.",
+    "invalid_value": "El valor debe ser un número.",
+    "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
+    "unknown_combination": "Esa combinación de efectos no existe.",
+    "unknown_expression": "Esa expresión de T_osc no existe.",
+    "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo."
   },
-  "problemasInfraestructura": {
-    "metodo_desconocido": "El método de cálculo «{detalle}» no existe.",
-    "galibo_altas_inexistente": "El gálibo de partes altas «{detalle}» no existe en la colección, o sus referencias no se resuelven.",
-    "galibo_bajas_inexistente": "El gálibo de partes bajas «{detalle}» no existe en la colección, o sus referencias no se resuelven.",
-    "galibos_no_compatibles": "Los gálibos {detalle} no tienen el mismo ancho de vía nominal: no se puede calcular.",
-    "grupo_via_inexistente": "El grupo de parámetros de vía «{detalle}» no existe en la biblioteca.",
-    "sin_secciones": "El proyecto no tiene ninguna sección.",
-    "seccion_sin_nombre": "La sección no tiene nombre.",
-    "seccion_repetida": "Hay varias secciones llamadas «{detalle}».",
-    "tipo_via_desconocido": "El tipo de vía «{detalle}» no existe.",
-    "valor_no_valido": "Falta {campo}, o no es un número.",
-    "valor_negativo": "{campo} no puede ser negativo.",
-    "radio_nulo": "Un radio no puede ser 0: déjalo en blanco para una recta.",
-    "sin_galibo_altas": "No hay ningún gálibo de partes altas en la colección.",
-    "sin_galibo_bajas_compatible": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detalle}».",
-    "sobreancho_fuera_de_rango": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detalle} mm en el gálibo de partes altas).",
-    "combinacion_desconocida": "La combinación de efectos «{detalle}» no existe.",
-    "expresion_desconocida": "La expresión de T_osc «{detalle}» no existe.",
-    "parametro_via_sin_valor": "El grupo de parámetros de vía no da un valor para {detalle} con el tipo de vía y la velocidad de la sección: no se calcula."
+  "infrastructureProblems": {
+    "unknown_method": "El método de cálculo «{detail}» no existe.",
+    "upper_gauge_missing": "El gálibo de partes altas «{detail}» no existe en la colección, o sus referencias no se resuelven.",
+    "lower_gauge_missing": "El gálibo de partes bajas «{detail}» no existe en la colección, o sus referencias no se resuelven.",
+    "gauges_not_compatible": "Los gálibos {detail} no tienen el mismo ancho de vía nominal: no se puede calcular.",
+    "track_group_missing": "El grupo de parámetros de vía «{detail}» no existe en la biblioteca.",
+    "no_sections": "El proyecto no tiene ninguna sección.",
+    "section_without_name": "La sección no tiene nombre.",
+    "section_repeated": "Hay varias secciones llamadas «{detail}».",
+    "unknown_track_type": "El tipo de vía «{detail}» no existe.",
+    "invalid_value": "Falta {field}, o no es un número.",
+    "negative_value": "{field} no puede ser negativo.",
+    "zero_radius": "Un radio no puede ser 0: déjalo en blanco para una recta.",
+    "no_upper_gauge": "No hay ningún gálibo de partes altas en la colección.",
+    "no_compatible_lower_gauge": "No hay ningún gálibo de partes bajas con el mismo ancho de vía nominal que «{detail}».",
+    "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
+    "unknown_combination": "La combinación de efectos «{detail}» no existe.",
+    "unknown_expression": "La expresión de T_osc «{detail}» no existe.",
+    "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula."
   },
-  "modo": {
-    "avisoSoloLectura": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
+  "mode": {
+    "readOnlyNotice": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
   },
-  "avisosInfraestructura": {
-    "recta_sin_equilibrio": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero."
+  "infrastructureWarnings": {
+    "straight_without_equilibrium": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero."
   }
 }

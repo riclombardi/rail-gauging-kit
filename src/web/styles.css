@@ -1,0 +1,441 @@
+/* Engineering tool: a sober spreadsheet, plan-blue headers, aligned monospaced numbers, and colour only for what is
+   merged, what depends on something or what needs attention. System fonts: the application loads nothing from the internet. */
+:root {
+  --background: #f3f5f8;
+  --surface: #ffffff;
+  --text: #18212c;
+  --muted: #5a6878;
+  --border: #d3dae3;
+  --header-border: #d3dae3;
+  --header: #1f4a78;
+  --header-text: #ffffff;
+  --subheader: #dbe6f2;
+  --accent: #1f6fb8;
+  --accent-text: #ffffff;
+  --combined: #eef4fb;
+  --danger: #b3261e;
+  --error-background: #fde4e1;
+  --warning: #8a5300;
+  --warning-background: #fff4dc;
+  --ok: #1d7a46;
+  --ok-background: #e3f4ea;
+  --focus: #1f6fb8;
+  --menu: #e8ecf1;
+  --menu-hover: #dde3ea;
+  --font: "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  color-scheme: light;
+}
+/* Dark theme: chosen in the settings (data-theme="dark") or, with «system», if Windows or the browser asks for it. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
+    --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
+    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+    --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
+    --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
+    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--background); color: var(--text); font: 14px/1.45 var(--font); }
+/* Application frame: the sections menu on the left, from side to side of the window, and the chosen
+   section on the right, with its own scrolling. */
+#app { display: grid; grid-template-columns: 98px minmax(0, 1fr); height: 100%; }
+.sections-menu { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; background: var(--menu); border-right: 1px solid var(--border); }
+.section-button {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin: 0 4px; padding: 8px 2px 7px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font-size: 11px; line-height: 1.2; text-align: center;
+}
+.section-button:hover { background: var(--menu-hover); color: var(--text); }
+.section-button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.menu-separator { width: 36px; align-self: center; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.section-button[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
+.section-button .icon { width: 24px; height: 24px; }
+.content { overflow: auto; }
+/* Central column with the width of the table: when the window is enlarged, everything stays centred and the table does not change. */
+.section { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
+.section[hidden] { display: none; }
+
+.options { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.option { display: grid; gap: 6px; }
+.option .row { display: flex; align-items: center; gap: 12px; }
+.option label { font-weight: 600; min-width: 80px; }
+.options .help { margin: 0; }
+.new-options .option label { min-width: 290px; }
+.new-options .option select { min-width: 240px; }
+h1 { font-size: 18px; font-weight: 600; margin: 0; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.section-header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.open-file { font-style: italic; color: var(--muted); }
+.help { margin: 0; color: var(--muted); font-size: 13px; }
+
+button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 2px 6px; }
+
+/* Dropdowns in the style of Teams: a box with an accent bottom line, an arrow that turns when opening and a floating
+   list with a shadow, a ✓ mark next to the chosen option and a box around the option with the focus. It is the system
+   <select> with `appearance: base-select` (recent WebView2 and Chromium), so the keyboard and accessibility are the
+   usual ones; where it is not supported, the normal dropdown is shown. */
+select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select {
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 200px;
+    padding: 5px 10px 4px 12px; border: 1px solid var(--border); border-bottom: 1px solid var(--muted); border-radius: 4px;
+    background: var(--surface); cursor: pointer; transition: border-color .1s;
+  }
+  select:hover { border-color: var(--muted); }
+  select:focus-visible, select:open { outline: none; border-bottom: 2px solid var(--accent); padding-bottom: 3px; }
+  select::picker-icon {
+    content: ""; width: 7px; height: 7px; margin: -4px 2px 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg; transition: rotate .15s, margin .15s;
+  }
+  select:open::picker-icon { rotate: 225deg; margin-top: 4px; }
+  ::picker(select) {
+    margin-top: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+    box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+  }
+  option { display: flex; align-items: center; padding: 7px 14px 7px 12px; border-radius: 4px; color: var(--text); background: transparent; cursor: pointer; }
+  option:hover { background: var(--menu-hover); }
+  option:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+  option:checked { font-weight: inherit; }
+  /* The ✓ mark is drawn with two borders, like the arrow, so as not to depend on the encoding of the CSS. All the
+     options reserve their gap, so that the texts stay aligned, and only the chosen one shows it. */
+  option::checkmark { display: none; }
+  option::before {
+    content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--text);
+    border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+  }
+  option:checked::before { visibility: visible; }
+}
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* Same width as the table below: width 0 makes the bar not widen the column, and min-width 100% stretches it
+   to the width of the table. If the buttons do not fit, they wrap to another line. */
+.bar { display: grid; gap: 8px; width: 0; min-width: 100%; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+.bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.separate-label { margin-left: 16px; }
+.bar label { color: var(--muted); }
+.group-description { width: 440px; }
+.separator { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
+.gap { flex: 1; }
+.file-state { font-size: 12px; color: var(--muted); }
+.file-state.with-changes { color: var(--warning); background: var(--warning-background); border-radius: 999px; padding: 1px 10px; }
+.warning { margin: 0; min-height: 1.45em; color: var(--warning); font-size: 13px; }
+
+.table-frame { overflow: auto; justify-self: center; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.parameters-table { border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.parameters-table th, .parameters-table td { border: 1px solid var(--border); padding: 3px 5px; }
+.parameters-table thead th { background: var(--header); color: var(--header-text); font-weight: 500; text-align: center; position: sticky; top: 0; z-index: 1; padding: 4px 8px; border-color: var(--header-border); white-space: pre-line; }
+.parameters-table thead tr + tr th { background: var(--subheader); color: var(--text); font-size: 13px; top: 30px; padding: 4px; line-height: 1.25; }
+/* The header of the parameters table has two rows (track type and condition, and below the side): the first one is as tall as two lines of text, and the second one sticks below it. */
+.track-table tbody tr { height: 45px; } /* at least, that of a row with two lines of text (T_susp) */
+.track-table tbody tr.with-segments { height: auto; } /* except those of the speed segments, which are as tall as their content */
+.track-table thead tr:first-child th { height: 50px; line-height: 1.25; }
+.track-table thead tr + tr th { top: 50px; }
+.th-description { text-align: left !important; min-width: 160px; }
+.th-parameter { min-width: 0; }
+.th-v { width: 1%; }
+tr.first > td { border-top: 2px solid var(--header); }
+
+td.description { vertical-align: middle; color: var(--text); font-size: 13px; }
+td.group-description { vertical-align: middle; font-size: 13px; background: var(--surface); }
+td.sub-description { vertical-align: middle; font-size: 12.5px; color: var(--text); white-space: pre-line; line-height: 1.25; }
+td.parameter { vertical-align: middle; text-align: center; background: var(--surface); }
+.symbol-line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.symbol { font-size: 17px; line-height: 1.2; }
+.unit { justify-self: end; font-size: 11.5px; color: var(--muted); }
+.symbol math { font-family: "Cambria Math", "STIX Two Math", math; }
+.icon-button { width: 20px; height: 20px; padding: 0; line-height: 1; border-radius: 50%; color: var(--accent); flex: none; }
+
+td.v { background: var(--background); white-space: nowrap; font-family: var(--mono); font-size: 12.5px; padding: 3px 5px; }
+td.v.no-segments { color: var(--muted); text-align: center; font-family: var(--font); }
+.interval { display: flex; align-items: center; justify-content: center; gap: 3px; }
+.interval .num { min-width: 3ch; text-align: right; }
+.op-button { font-family: var(--mono); padding: 0 4px; }
+.infinity { width: calc(3ch + 14px); flex: none; text-align: center; font-size: 1.15em; }
+.up-to-field { width: calc(3ch + 14px); flex: none; font-family: var(--mono); text-align: center; padding: 1px 4px; }
+
+/* Safety factor tables: self-contained, with the rounded frame of the parameters one. Together they take
+   the same width (the editor sets it in `.safety`) and wrap to another line if they do not fit. */
+.safety { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; max-width: 100%; box-sizing: border-box; }
+.safety-frame { justify-self: auto; box-sizing: border-box; }
+.safety-frame > table { height: 100%; }
+.safety-table thead th { white-space: pre-line; line-height: 1.25; font-size: 13.5px; padding: 4px 6px; height: 44px; box-sizing: border-box; }
+.safety-table td.direction { text-align: center; font-size: 13px; }
+.safety-table td.description { padding: 3px 8px; }
+.safety-table .symbol { font-size: 17px; }
+
+td.value { padding: 0; }
+td.value input { width: 100%; min-width: 7ch; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 5px 4px; }
+td.value.combined { background: var(--combined); }
+td.value input:focus { background: var(--surface); outline: 2px solid var(--focus); outline-offset: -2px; }
+td.value.invalid, td.v.invalid { background: var(--error-background); }
+td.value.invalid input, td.v.invalid .up-to-field { color: var(--danger); font-weight: 600; }
+td.not-drawable { color: var(--warning); background: var(--warning-background); }
+
+.problems { background: var(--error-background); border: 1px solid var(--danger); border-left-width: 4px; border-radius: 6px; padding: 10px 14px; }
+.problems[hidden] { display: none; }
+.problems p { margin: 0 0 4px; color: var(--muted); }
+.problems ul { margin: 4px 0 0; padding-left: 18px; }
+
+.menu { position: fixed; z-index: 10; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 20px rgb(0 0 0 / .18); padding: 4px; display: grid; min-width: 220px; }
+.menu button { border: 0; text-align: left; padding: 6px 10px; }
+.menu button:hover, .menu button:focus { background: var(--combined); }
+.menu-title { margin: 0; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+.menu-divider { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
+.menu button[aria-checked] { padding-left: 24px; position: relative; }
+.menu button[aria-checked="true"] { font-weight: 600; }
+.menu button[aria-checked="true"]::before { content: "✓"; position: absolute; left: 8px; color: var(--accent); }
+
+.question { border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; background: var(--surface); color: var(--text); max-width: 440px; }
+.question::backdrop { background: rgb(0 0 0 / .35); }
+.question p { margin: 0 0 14px; }
+.question .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.question .main { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+.parameter-symbol { display: inline-flex; flex-direction: column; align-items: center; }
+.parameter-symbol .italic { font-style: italic; }
+
+/* Editable dropdown of groups: a field and an arrow inside a box with the look of the <select>s, and a
+   floating list (popover) with the mark of the chosen group and the actions below. */
+.combo {
+  display: inline-flex; align-items: center; width: 200px; border: 1px solid var(--border); border-bottom: 1px solid var(--muted);
+  border-radius: 4px; background: var(--surface);
+}
+.combo:hover { border-color: var(--muted); }
+.combo:focus-within, .combo.open { border-bottom: 2px solid var(--accent); margin-bottom: -1px; }
+.combo-text { flex: 1; min-width: 0; border: 0; background: transparent; padding: 5px 4px 4px 12px; font-weight: 600; }
+.combo-text:focus { outline: none; }
+.combo-arrow { align-self: stretch; display: grid; place-items: center; width: 32px; padding: 0; border: 0; background: transparent; }
+.combo-arrow::before {
+  content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg; transition: rotate .15s, margin .15s;
+}
+.combo.open .combo-arrow::before { rotate: 225deg; margin-top: 4px; }
+.combo-list {
+  position: fixed; inset: auto; margin: 0; padding: 4px; border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+  background: var(--surface); box-shadow: 0 6px 18px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1);
+}
+.combo-list:popover-open { display: grid; }
+.combo-list button { display: flex; align-items: center; border: 0; border-radius: 4px; padding: 7px 14px 7px 12px; background: transparent; text-align: left; }
+.combo-list button:hover:not(:disabled) { background: var(--menu-hover); }
+.combo-list button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.combo-option::before {
+  content: ""; flex: none; width: 5px; height: 10px; margin: -3px 15px 0 4px; border: solid var(--text);
+  border-width: 0 1.5px 1.5px 0; rotate: 45deg; visibility: hidden;
+}
+.combo-option[aria-selected="true"]::before { visibility: visible; }
+.combo-action { padding-left: 34px !important; color: var(--muted) !important; }
+.combo-list hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+
+/* Gauge editor: the drawing on the left and the points table on the right, in a fixed width like the parameters
+   table, so that the top bar (which is as wide) and the body line up. */
+.contours-title { margin: 4px 0 0; }
+.gauges-body { display: grid; grid-template-columns: 540px 300px; gap: 16px; width: 856px; max-width: 100%; align-items: start; }
+.drawing-frame { position: relative; margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.canvas { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; } /* dragging the drawing does not select its labels; the calculation detail is outside the canvas and can be selected */
+.canvas.zoomedIn { cursor: grab; }
+.canvas.dragging { cursor: grabbing; }
+.zoom-controls { position: absolute; top: 12px; right: 12px; display: grid; gap: 4px; }
+.zoom-controls button { width: 28px; height: 28px; padding: 0; font-size: 18px; line-height: 1; }
+.gauge-drawing { width: 100%; height: auto; }
+.gauge-drawing line, .gauge-drawing polyline, .gauge-drawing polygon, .gauge-drawing circle { vector-effect: non-scaling-stroke; }
+.gauge-drawing .grid-line { stroke: var(--border); stroke-width: 1; }
+.gauge-drawing .track-axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 6 4; }
+.gauge-drawing .marked-height { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 7 4; }
+.gauge-drawing .fill-gauge { fill: var(--accent); fill-opacity: .08; stroke: none; }
+.gauge-drawing .contour-gauge { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+/* Sizes in screen pixels, which do not change with the zoom: `--u` is the metres one pixel occupies (the
+   editor sets it on the <svg> when the view changes), and `px` in an SVG are its units, that is, metres. */
+.gauge-drawing { --u: 0.01; }
+.gauge-drawing .point { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; r: calc(var(--u) * 3px); }
+.gauge-drawing .selected-point { fill: none; stroke: var(--danger); stroke-width: 2; r: calc(var(--u) * 8px); }
+.gauge-drawing text { font-family: var(--font); fill: var(--muted); font-size: calc(var(--u) * 11px); }
+.gauge-drawing .number-b { text-anchor: middle; transform: translate(0, calc(var(--u) * 14px)); }
+.gauge-drawing .number-h { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 4px)); }
+.gauge-drawing .axis-title { font-style: italic; text-anchor: end; }
+.gauge-drawing .height-title { fill: var(--accent); font-weight: 700; transform: translate(calc(var(--u) * 6px), calc(var(--u) * 4px)); }
+.gauge-drawing .axis-b-title { transform: translate(0, calc(var(--u) * 30px)); }
+.gauge-drawing .axis-h-title { transform: translate(calc(var(--u) * -6px), calc(var(--u) * -9px)); }
+.gauge-drawing .index { font-size: calc(var(--u) * 11px); font-weight: 700; transform: translate(calc(var(--u) * 8px), calc(var(--u) * -6px)); }
+.gauge-drawing .selected-index { fill: var(--danger); }
+
+.points-frame { justify-self: stretch; max-height: 640px; overflow-x: hidden; }
+.points-table { width: 100%; }
+.points-table tbody tr.selected { background: var(--combined); }
+.points-table td.point-number { text-align: center; color: var(--muted); font-size: 12.5px; }
+.points-table td.point-name { text-align: center; color: var(--muted); font-weight: 400; }
+.points-table td.point-name.with-name { color: var(--accent); font-weight: 700; }
+.points-table tr.axis-point td { color: var(--muted); }
+.points-table td.derived { text-align: center; font-family: var(--mono); font-style: italic; padding: 5px 4px; }
+/* The gauges dropdown only carries short names (G1, GEA16): a box much narrower than that of the groups. */
+.combo-short { width: 100px; }
+.type-selector { min-width: 140px; }
+
+/* Rules associated with a gauge: the origin of the data, the basic data table (a row of thirteen values, as in the
+   standard) and the k_h table with its brackets. They have the width of the drawing and the points table together. */
+.rules { width: 856px; max-width: 100%; display: grid; gap: 8px; }
+.rules-body { display: grid; gap: 10px; }
+.origin-selector { min-width: 240px; }
+.data-frame { justify-self: stretch; overflow-x: hidden; }
+.data-table { width: 100%; }
+.data-table th { padding: 4px 2px; font-size: 14px; }
+.data-table .datum-unit { font-size: 11px; font-weight: 400; min-height: 1.2em; opacity: .85; }
+.data-table td.value input { font-size: 13px; padding: 6px 2px; }
+.data-table td.from-reference input, .projections-table td.from-reference input, .verticals-table td.from-reference input, .kh-limit.from-reference input { color: var(--muted); font-style: italic; cursor: default; }
+/* A value that is not edited (that of a reference) is not marked on click: it does not look selected. */
+td.value input[readonly]:focus, td.value input[readonly]:focus-visible, .kh-limit input[readonly]:focus, .kh-limit input[readonly]:focus-visible { outline: none; background: transparent; }
+.help-error { color: var(--warning); }
+.kh-block { display: grid; gap: 6px; width: 380px; max-width: 100%; }
+.activate-kh { display: inline-flex; align-items: center; gap: 4px; }
+.kh-frame, .projections-frame { justify-self: stretch; }
+.kh-table, .projections-table { width: 100%; }
+.projections-table td.height-condition { vertical-align: middle; border-right: 1px solid var(--border); }
+.kh-table td.kh-condition, .projections-table td.kh-condition { white-space: nowrap; font-size: 13px; padding: 2px 8px; }
+.kh-table td.value input, .projections-table td.value input { font-size: 13px; padding: 6px 4px; text-align: left; }
+.projections-table th { padding: 4px 6px; font-size: 14px; }
+/* The projections table and, to its right, the note about the projection due to track gauge widening, which has a fixed formula. */
+.projections-block { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
+.projections-container { display: grid; gap: 6px; width: 600px; max-width: 100%; }
+.verticals-frame { justify-self: start; }
+.projections-note { flex: 1 1 190px; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.projections-note math { font-size: 1.5em; }
+.projections-note .parameter-symbol { display: block; margin-top: 4px; }
+select[hidden] { display: none; }
+.kh-limit input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
+.kh-limit.invalid input { background: var(--error-background); color: var(--danger); font-weight: 600; }
+
+/* Without gauges of the chosen type: a warning and the button to create the first one. */
+.empty-gauges { display: grid; justify-items: start; gap: 8px; width: 856px; max-width: 100%; padding: 24px 4px; color: var(--muted); }
+.empty-gauges[hidden] { display: none; }
+.empty-gauges p { margin: 0; }
+.gauges-body[hidden], .rules[hidden] { display: none; }
+
+/* Infrastructure gauge: on the left the box with the input data and, on the right, the drawing, larger than that of the library. */
+.section.wide-section { width: 100%; max-width: none; margin: 0; }
+.infra-project { position: relative; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.project-header { display: flex; align-items: center; width: 100%; padding: 8px 14px; border: 0; border-radius: 5px 5px 0 0; background: var(--header); color: var(--header-text); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.project-header:hover { filter: brightness(1.08); }
+.project-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+/* Tab with a V hanging from the centre of the bottom edge: it says the box expands downwards (and, expanded, with the V upside down, that it collapses). */
+.collapse-handle { position: absolute; left: 50%; bottom: -15px; z-index: 1; display: grid; place-items: center; width: 36px; height: 14px; padding: 0; border: 1px solid var(--border); border-top-color: var(--surface); border-radius: 0 0 18px 18px; background: var(--surface); cursor: pointer; transform: translateX(-50%); }
+.collapse-handle:hover { background: var(--header); border-color: var(--header); }
+.collapse-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.collapse-v { width: 5px; height: 5px; margin-top: -3px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate .15s, margin .15s; }
+.collapse-handle:hover .collapse-v { border-color: var(--header-text); }
+.collapse-handle[aria-expanded="true"] .collapse-v { margin-top: 2px; rotate: 225deg; }
+.project-body { display: grid; gap: 8px; padding: 10px 14px; }
+.project-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
+.project-options { display: grid; gap: 8px; }
+.project-options[hidden] { display: none; }
+.infra-project .infra-row { grid-template-columns: auto auto auto; gap: 8px; }
+.infra-project .infra-row label { white-space: nowrap; }
+.infra-project .infra-row:has(.infra-unit:empty) { grid-template-columns: auto auto; }
+.infra-project .infra-row:has(.infra-unit:empty) .infra-unit { display: none; }
+/* The dropdowns of the base sheet are at least 200 px wide; in the project box, each one as wide as what it carries. */
+.infra-project select { min-width: 0; padding-left: 10px; padding-right: 8px; }
+#infra-method { width: 118px; }
+#infra-upper-gauge, #infra-lower-gauge { width: 84px; }
+/* the pantograph checkbox, larger than that of T_voie */
+.toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; font-size: 13px; }
+.toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle .switch-track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--border); transition: background 0.15s; flex: none; }
+.toggle .switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); transition: left 0.15s; }
+.toggle input:checked + .switch-track { background: var(--accent); }
+.toggle input:checked + .switch-track::after { left: 18px; }
+.toggle input:focus-visible + .switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
+.toggle input:disabled + .switch-track { opacity: 0.5; }
+.toggle:has(input:disabled) { cursor: default; color: var(--muted); }
+.large-checkbox { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--header); }
+#infra-track-group { width: 150px; }
+#infra-track-gauge-widening { width: 80px; }
+#infra-combination { width: 170px; }
+#infra-osc-expression { width: 235px; }
+#infra-attached { width: 72px; }
+#infra-track-displacement { width: 80px; }
+.infra-project .infra-row.wide-label { grid-template-columns: 330px auto auto; }
+.infra-project .infra-row.wide-label:has(.infra-unit:empty) { grid-template-columns: 330px auto; }
+.checkbox-label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.infra-field.from-reference { color: var(--muted); font-style: italic; cursor: default; }
+.infra { display: grid; grid-template-columns: 380px 720px; gap: 16px; align-items: start; }
+.infra-panel { display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.infra-panel h2 { margin: 0; font-size: 14px; }
+.infra-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 36px; align-items: center; gap: 6px; }
+.infra-row label { font-size: 13px; }
+.infra-selector, .infra-field { width: 100%; }
+.infra-field { font-family: var(--mono); text-align: right; }
+.infra-field::placeholder { color: var(--muted); }
+.infra-unit { color: var(--muted); font-size: 12px; }
+.infra-separation { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
+.infra-column { display: grid; gap: 16px; }
+.vertex-detail { padding: 10px 14px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.vertex-detail[hidden] { display: none; }
+.vertex-detail .detail-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+.vertex-detail .close-detail { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; }
+.vertex-detail h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 13px; }
+.vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
+.detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
+.detail-basics .basic { display: flex; justify-content: space-between; gap: 8px; }
+.detail-basics .term { color: var(--muted); }
+.detail-basics .term-value { font-family: var(--mono); }
+/* the breakdown as a budget: the components indented in the first column of values, the subtotals in the second and the total in the third */
+.detail-budget { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 50px); gap: 1px 8px; }
+.detail-budget .p-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.detail-budget .p-level-0 { font-weight: 700; color: var(--text); }
+.detail-budget .p-label.p-level-0 { margin-top: 8px; }
+.detail-budget .p-value.p-level-0 { margin-top: 8px; }
+.detail-budget .p-label.p-level-1 { padding-left: 12px; color: var(--text); }
+.detail-budget .p-label.p-level-2 { padding-left: 26px; }
+.detail-budget .p-value { font-family: var(--mono); text-align: right; }
+.detail-budget .p-value.p-level-1 { color: var(--text); }
+.detail-budget .p-value.p-level-2 { color: var(--muted); }
+.detail-budget .p-note { grid-column: 1 / -1; padding-left: 26px; font-size: 11px; color: var(--muted); }
+.detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
+.vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+.detail-grid .term { color: var(--muted); }
+.detail-grid .term-value { font-family: var(--mono); text-align: right; }
+.vertex-detail .detail-note { margin: 3px 0 0; color: var(--muted); }
+.infra .drawing-frame { width: 720px; }
+.infra .gauge-drawing { width: 704px; height: 760px; }
+.infra-panel .warning:empty, .infra-panel .help:empty { display: none; }
+/* the helper rails: an ornament at the back of the drawing, which does not represent the real geometry of the track */
+.gauge-drawing .helper-rail, .gauge-drawing .helper-sleeper { stroke: var(--muted); stroke-linecap: round; pointer-events: none; }
+.gauge-drawing .fill-lower { fill: var(--ok); fill-opacity: .12; stroke: none; }
+.gauge-drawing .contour-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linejoin: round; }
+.gauge-drawing .fill-installation-gauge { fill: var(--accent); fill-opacity: .16; stroke: none; }
+.gauge-drawing .contour-installation-gauge { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .fill-installation-lower { fill: var(--ok); fill-opacity: .2; stroke: none; }
+.gauge-drawing .contour-installation-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .vertex-infra { cursor: pointer; }
+.gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; }
+.gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
+.gauge-drawing .vertex-infra .vertex-installation { stroke: var(--text); }
+.gauge-drawing .vertex-infra.active .displacement, .gauge-drawing .vertex-infra.pinned .displacement { opacity: 1; }
+.gauge-drawing .vertex-infra.pinned circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--accent); stroke-width: 2.4; r: calc(var(--u) * 5px); }
+.gauge-drawing .vertex-infra.active circle { fill-opacity: 1; stroke-opacity: 1; stroke: var(--danger); stroke-width: 2; r: calc(var(--u) * 5px); }
+.vertex-reading { position: absolute; left: 12px; top: 12px; z-index: 1; display: grid; gap: 2px; padding: 6px 10px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; pointer-events: none; }
+.vertex-reading[hidden] { display: none; }
+.vertex-reading .vertex-data { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px; font-family: var(--mono); }
+.vertex-reading .vertex-data span:nth-child(3n+1) { font-family: inherit; color: var(--muted); }
+.gauge-drawing .curve-side { font-size: calc(var(--u) * 12px); font-weight: 700; fill: var(--accent); }
+.gauge-drawing .side-right { text-anchor: end; transform: translate(calc(var(--u) * -6px), calc(var(--u) * 16px)); }
+.gauge-drawing .side-left { text-anchor: start; transform: translate(calc(var(--u) * 6px), calc(var(--u) * 16px)); }
+.toggle.option-toggle { margin-left: 0; }
+.field-notice { margin: 0; align-self: center; }
+.infra-project input[aria-invalid="true"] { background: var(--error-background); color: var(--danger); }
+.warnings { background: var(--warning-background); border: 1px solid var(--warning); border-left-width: 4px; border-radius: 6px; padding: 10px 14px; }
+.warnings[hidden] { display: none; }
+.warnings h2 { margin: 0 0 4px; font-size: 14px; }
+.warnings ul { margin: 4px 0 0; padding-left: 18px; }

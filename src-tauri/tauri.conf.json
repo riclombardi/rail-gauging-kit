@@ -37,7 +37,7 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "template": "windows/instalador.nsi"
+        "template": "windows/installer.nsi"
       },
       "webviewInstallMode": {
         "type": "downloadBootstrapper"

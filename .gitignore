@@ -1,25 +1,25 @@
-# Dependencias y compilaciones
+# Dependencies and builds
 node_modules/
 dist/
-vista-previa/
+preview/
 coverage/
 
-# Binarios: nunca en el repositorio
+# Binaries: never in the repository
 *.exe
 *.zip
 *.dll
 
-# Sistema y editores
+# System and editors
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 *.log
 
-# Tauri: compilación, ficheros generados e iconos (se generan desde src-tauri/icono.svg)
+# Tauri: build, generated files and icons (generated from src-tauri/icon.svg)
 src-tauri/target/
 src-tauri/gen/
 src-tauri/icons/
 
-# Instaladores compilados en la sesión (scripts/instalador-windows.sh)
-salida/
+# Installers built in the session (scripts/installer-windows.sh)
+output/

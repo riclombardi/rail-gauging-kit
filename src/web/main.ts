@@ -1,111 +1,111 @@
 // Interface startup. Inside the desktop application it uses the Tauri platform; in a browser, a platform without files that serves to develop and
 // test the interface.
-import ejemploGalibos from '../../datos/default.gauge.json';
-import ejemplo from '../../datos/default.track.json';
-import { leerColeccionGalibos } from '../core/galibos/fichero';
-import type { ColeccionGalibos } from '../core/galibos/modelo';
-import { resolverGalibo, type GaliboResuelto } from '../core/galibos/resuelto';
-import { leerColeccion } from '../core/parametrosVia/fichero';
-import { plataformaNavegador } from '../plataforma/navegador';
-import { enTauri, plataformaTauri } from '../plataforma/tauri';
-import { Aplicacion } from './aplicacion';
-import { SeccionConfiguracion } from './configuracion/configuracion';
-import './estilos.css';
-import { establecerIdioma, esIdioma, t, type Idioma } from './i18n/i18n';
-import { EditorGalibos, estadoInicialGalibos } from './galibos/editor';
-import { EditorInfraestructura, estadoInicialInfraestructura, type FuentesInfraestructura } from './infraestructura/editor';
-import { EditorParametrosVia, estadoInicialEditor } from './parametrosVia/editor';
-import { iconoConfiguracion, iconoGalibos, iconoInfraestructura, iconoParametrosVia } from './secciones/iconos';
-import { esModo, type Modo } from './modo';
-import { leerOpcionesProyectoNuevo, serializarOpcionesProyectoNuevo, type OpcionesProyectoNuevo } from '../core/infraestructura/opcionesProyectoNuevo';
-import { aplicarTema, esTema, temaDeVentana, type Tema } from './tema';
+import exampleGauges from '../../data/default.gauge.json';
+import example from '../../data/default.track.json';
+import { readGaugeCollection } from '../core/gauges/file';
+import type { GaugeCollection } from '../core/gauges/model';
+import { resolveGauge, type ResolvedGauge } from '../core/gauges/resolved';
+import { readCollection } from '../core/trackParameters/file';
+import { browserPlatform } from '../platform/browser';
+import { inTauri, tauriPlatform } from '../platform/tauri';
+import { Application } from './application';
+import { SettingsSection } from './settings/settings';
+import './styles.css';
+import { setLanguage, isLanguage, t, type Language } from './i18n/i18n';
+import { GaugeEditor, initialGaugeState } from './gauges/editor';
+import { InfrastructureEditor, initialInfrastructureState, type InfrastructureSources } from './infrastructure/editor';
+import { TrackParameterEditor, initialEditorState } from './trackParameters/editor';
+import { settingsIcon, gaugesIcon, infrastructureIcon, trackParametersIcon } from './sections/icons';
+import { isMode, type Mode } from './mode';
+import { readNewProjectOptions, serializeNewProjectOptions, type NewProjectOptions } from '../core/infrastructure/newProjectOptions';
+import { applyTheme, isTheme, windowTheme, type Theme } from './theme';
 
-const lectura = leerColeccion(JSON.stringify(ejemplo));
-if (!lectura.ok) throw new Error(`The example collection is not valid: ${JSON.stringify(lectura.errores)}`);
+const reading = readCollection(JSON.stringify(example));
+if (!reading.ok) throw new Error(`The example collection is not valid: ${JSON.stringify(reading.errors)}`);
 
-const lecturaGalibos = leerColeccionGalibos(JSON.stringify(ejemploGalibos));
-if (!lecturaGalibos.ok) throw new Error(`The example gauge collection is not valid: ${JSON.stringify(lecturaGalibos.errores)}`);
+const gaugeReading = readGaugeCollection(JSON.stringify(exampleGauges));
+if (!gaugeReading.ok) throw new Error(`The example gauge collection is not valid: ${JSON.stringify(gaugeReading.errors)}`);
 
-const raiz = document.getElementById('app');
-if (!raiz) throw new Error('Missing element #app');
+const root = document.getElementById('app');
+if (!root) throw new Error('Missing element #app');
 
 // The language and the theme chosen in the settings are stored in the window storage, which may not be available: then the starting ones are used
 // (Spanish and the system theme).
-const CLAVE_IDIOMA = 'rail-gauging-kit.idioma';
-const CLAVE_TEMA = 'rail-gauging-kit.tema';
-const CLAVE_MODO = 'rail-gauging-kit.modo';
-const CLAVE_PROYECTO_NUEVO = 'rail-gauging-kit.proyectoNuevo';
-function leerGuardado(clave: string): string | null {
+const LANGUAGE_KEY = 'rail-gauging-kit.language';
+const THEME_KEY = 'rail-gauging-kit.theme';
+const MODE_KEY = 'rail-gauging-kit.mode';
+const NEW_PROJECT_KEY = 'rail-gauging-kit.newProject';
+function readStored(key: string): string | null {
   try {
-    return localStorage.getItem(clave);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
-function guardar(clave: string, valor: string): void {
+function save(key: string, value: string): void {
   try {
-    localStorage.setItem(clave, valor);
+    localStorage.setItem(key, value);
   } catch {
     /* no storage: the change lasts until closing */
   }
 }
-const idiomaGuardado = leerGuardado(CLAVE_IDIOMA);
-if (idiomaGuardado && esIdioma(idiomaGuardado)) establecerIdioma(idiomaGuardado);
-const temaGuardado = leerGuardado(CLAVE_TEMA);
-let tema: Tema = temaGuardado && esTema(temaGuardado) ? temaGuardado : 'sistema';
-const modoGuardado = leerGuardado(CLAVE_MODO);
+const savedLanguage = readStored(LANGUAGE_KEY);
+if (savedLanguage && isLanguage(savedLanguage)) setLanguage(savedLanguage);
+const savedTheme = readStored(THEME_KEY);
+let theme: Theme = savedTheme && isTheme(savedTheme) ? savedTheme : 'system';
+const savedMode = readStored(MODE_KEY);
 // With no stored choice, the normal mode: the libraries read-only.
-let modo: Modo = modoGuardado && esModo(modoGuardado) ? modoGuardado : 'normal';
-const modoVigente = () => modo;
+let mode: Mode = savedMode && isMode(savedMode) ? savedMode : 'normal';
+const currentMode = () => mode;
 
-const plataforma = enTauri() ? plataformaTauri() : plataformaNavegador(() => ({ si: t('preguntas.si'), no: t('preguntas.no') }));
-const estadoEditor = estadoInicialEditor(lectura.coleccion, 'default.track.json');
-const estadoGalibos = estadoInicialGalibos(lecturaGalibos.coleccion, 'default.gauge.json');
+const platform = inTauri() ? tauriPlatform() : browserPlatform(() => ({ yes: t('questions.yes'), no: t('questions.no') }));
+const editorState = initialEditorState(reading.collection, 'default.track.json');
+const gaugeState = initialGaugeState(gaugeReading.collection, 'default.gauge.json');
 
 // The infrastructure gauge takes the libraries as they are in memory in their editors, with the unsaved changes. The gauges are resolved once for
 // each version of the collection (edits return new collections, and identity says when it changed).
-let galibosResueltos: { coleccion: ColeccionGalibos; resueltos: readonly GaliboResuelto[] } | null = null;
-const fuentesInfraestructura: FuentesInfraestructura = {
-  galibos: () => {
-    const coleccion = estadoGalibos.historial.valor;
-    if (galibosResueltos?.coleccion !== coleccion) galibosResueltos = { coleccion, resueltos: coleccion.galibos.flatMap((_, i) => resolverGalibo(coleccion, i) ?? []) };
-    return galibosResueltos.resueltos;
+let resolvedGauges: { collection: GaugeCollection; resolved: readonly ResolvedGauge[] } | null = null;
+const infrastructureSources: InfrastructureSources = {
+  gauges: () => {
+    const collection = gaugeState.history.value;
+    if (resolvedGauges?.collection !== collection) resolvedGauges = { collection, resolved: collection.gauges.flatMap((_, i) => resolveGauge(collection, i) ?? []) };
+    return resolvedGauges.resolved;
   },
-  gruposVia: () => estadoEditor.historial.valor.grupos.map((g) => g.nombre),
-  grupo: (nombre) => estadoEditor.historial.valor.grupos.find((g) => g.nombre === nombre),
+  trackGroups: () => editorState.history.value.groups.map((g) => g.name),
+  group: (name) => editorState.history.value.groups.find((g) => g.name === name),
 };
 // the options a new project starts with, from the settings
-let opcionesProyectoNuevo: OpcionesProyectoNuevo = leerOpcionesProyectoNuevo(leerGuardado(CLAVE_PROYECTO_NUEVO));
-const estadoInfraestructura = estadoInicialInfraestructura(fuentesInfraestructura.galibos(), fuentesInfraestructura.gruposVia(), opcionesProyectoNuevo);
+let newProjectOptions: NewProjectOptions = readNewProjectOptions(readStored(NEW_PROJECT_KEY));
+const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), infrastructureSources.trackGroups(), newProjectOptions);
 
-function cambiarTema(nuevo: Tema): void {
-  tema = nuevo;
-  aplicarTema(tema);
-  plataforma.temaVentana(temaDeVentana(tema));
+function changeTheme(fresh: Theme): void {
+  theme = fresh;
+  applyTheme(theme);
+  platform.setWindowTheme(windowTheme(theme));
 }
-cambiarTema(tema);
+changeTheme(theme);
 
-const aplicacion: Aplicacion = new Aplicacion(raiz, plataforma, [
-  { id: 'infraestructura', texto: 'secciones.infraestructura', icono: iconoInfraestructura, separadorDespues: true, crear: (c) => new EditorInfraestructura(c, plataforma, estadoInfraestructura, fuentesInfraestructura) },
-  { id: 'parametrosVia', texto: 'secciones.parametrosVia', icono: iconoParametrosVia, crear: (c) => new EditorParametrosVia(c, plataforma, estadoEditor, modoVigente) },
-  { id: 'galibos', texto: 'secciones.galibos', icono: iconoGalibos, crear: (c) => new EditorGalibos(c, plataforma, estadoGalibos, modoVigente) },
-  { id: 'configuracion', texto: 'secciones.configuracion', icono: iconoConfiguracion, crear: (c) => new SeccionConfiguracion(c, {
-    alCambiarIdioma: (i) => aplicacion.cambiarIdioma(i),
-    tema: () => tema,
-    modo: modoVigente,
-    opcionesProyectoNuevo: () => opcionesProyectoNuevo,
-    alCambiarOpcionesProyectoNuevo: (o) => {
-      opcionesProyectoNuevo = o;
-      guardar(CLAVE_PROYECTO_NUEVO, serializarOpcionesProyectoNuevo(o));
+const application: Application = new Application(root, platform, [
+  { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources) },
+  { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, currentMode) },
+  { id: 'gauges', text: 'sections.gauges', icon: gaugesIcon, create: (c) => new GaugeEditor(c, platform, gaugeState, currentMode) },
+  { id: 'settings', text: 'sections.settings', icon: settingsIcon, create: (c) => new SettingsSection(c, {
+    onLanguageChange: (i) => application.changeLanguage(i),
+    theme: () => theme,
+    mode: currentMode,
+    newProjectOptions: () => newProjectOptions,
+    onNewProjectOptionsChange: (o) => {
+      newProjectOptions = o;
+      save(NEW_PROJECT_KEY, serializeNewProjectOptions(o));
     },
-    alCambiarModo: (x) => {
-      modo = x;
-      guardar(CLAVE_MODO, x);
+    onModeChange: (x) => {
+      mode = x;
+      save(MODE_KEY, x);
     },
-    alCambiarTema: (x) => {
-      guardar(CLAVE_TEMA, x);
-      cambiarTema(x);
+    onThemeChange: (x) => {
+      save(THEME_KEY, x);
+      changeTheme(x);
     },
   }) },
-], (i: Idioma) => guardar(CLAVE_IDIOMA, i));
-aplicacion.montar();
+], (i: Language) => save(LANGUAGE_KEY, i));
+application.mount();

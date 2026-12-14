@@ -1,177 +1,185 @@
 {
   "app": {
-    "nombre": "Rail Gauging Kit"
+    "name": "Rail Gauging Kit"
   },
-  "secciones": {
+  "sections": {
     "menu": "Sections",
-    "parametrosVia": "Track parameters",
-    "configuracion": "Settings",
-    "galibos": "Gauges",
-    "infraestructura": "Infrastructure gauge"
+    "trackParameters": "Track parameters",
+    "settings": "Settings",
+    "gauges": "Gauges",
+    "infrastructure": "Infrastructure gauge"
   },
-  "configuracion": {
-    "idioma": "Language",
-    "ayudaIdioma": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work.",
-    "tema": "Theme",
-    "ayudaTema": "Light or dark colours. With “Use system setting”, those of Windows.",
-    "temas": {
-      "sistema": "Use system setting",
-      "claro": "Light",
-      "oscuro": "Dark"
+  "settings": {
+    "language": "Language",
+    "languageHelp": "Language of the texts and decimal separator of the numbers. Changing it keeps any unsaved work.",
+    "theme": "Theme",
+    "themeHelp": "Light or dark colours. With “Use system setting”, those of Windows.",
+    "themes": {
+      "system": "Use system setting",
+      "light": "Light",
+      "dark": "Dark"
     },
-    "modo": "Experimental mode",
-    "ayudaModo": "Off, the track parameters, the reference gauges and their associated rules are read-only. On, they can be edited.",
+    "mode": "Experimental mode",
+    "modeHelp": "Off, the track parameters, the reference gauges and their associated rules are read-only. On, they can be edited.",
     "general": "General",
-    "proyectoNuevo": {
-      "titulo": "Default settings for new projects",
-      "ayuda": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
-      "ayudaMetodo": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
+    "newProject": {
+      "title": "Default settings for new projects",
+      "help": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
+      "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
     }
   },
-  "barra": {
-    "descripcion": "Description",
-    "nueva": "New",
-    "abrir": "Open…",
-    "guardar": "Save",
-    "guardarComo": "Save as…",
-    "deshacer": "Undo",
-    "rehacer": "Redo",
-    "atajoDeshacer": "Ctrl+Z",
-    "atajoRehacer": "Ctrl+Y",
-    "atajoGuardar": "Ctrl+S",
-    "cambiosSinGuardar": "Unsaved changes",
-    "grupo": "Group",
-    "nombreGrupo": "Group name",
-    "listaGrupos": "Groups",
-    "duplicarGrupo": "Duplicate this group",
-    "quitarGrupo": "Remove this group",
-    "grupoInicial": "Group 1",
-    "nuevaColeccion": "New collection",
-    "descripcionGrupo": "Group description"
+  "bar": {
+    "description": "Description",
+    "newCollection": "New collection",
+    "open": "Open…",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoShortcut": "Ctrl+Z",
+    "redoShortcut": "Ctrl+Y",
+    "saveShortcut": "Ctrl+S",
+    "unsavedChanges": "Unsaved changes",
+    "group": "Group",
+    "groupName": "Group name",
+    "groupList": "Groups",
+    "duplicateGroup": "Duplicate this group",
+    "removeGroup": "Remove this group",
+    "initialGroup": "Group 1",
+    "groupDescription": "Group description",
+    "new": "New"
   },
-  "fichero": {
-    "filtro": "Track parameter collection",
-    "filtroJson": "Any JSON file",
-    "tituloAbrir": "Open a track parameter collection",
-    "tituloGuardar": "Save the track parameter collection",
-    "noSePudoAbrir": "The file could not be opened:",
-    "noSePudoGuardar": "The file could not be saved: {detalle}",
-    "noSePudoLeer": "The file could not be read: {detalle}",
-    "guardadoEn": "Saved to {ruta}",
-    "sinFicheros": "Files cannot be opened or saved in the browser: use the desktop application.",
-    "json_no_valido": "The file is not valid JSON.",
-    "version_no_admitida": "The file uses a schema version this application does not know ({detalle}).",
-    "forma_no_valida": "{esperado} was expected at {ruta}.",
-    "clave_desconocida": "{ruta} is not part of a track parameter collection."
+  "file": {
+    "filter": "Track parameter collection",
+    "jsonFilter": "Any JSON file",
+    "openTitle": "Open a track parameter collection",
+    "saveTitle": "Save the track parameter collection",
+    "couldNotOpen": "The file could not be opened:",
+    "couldNotSave": "The file could not be saved: {detail}",
+    "couldNotRead": "The file could not be read: {detail}",
+    "savedTo": "Saved to {filePath}",
+    "withoutFiles": "Files cannot be opened or saved in the browser: use the desktop application.",
+    "invalid_json": "The file is not valid JSON.",
+    "version_unsupported": "The file uses a schema version this application does not know ({detail}).",
+    "invalid_shape": "{expected} was expected at {jsonPath}.",
+    "unknown_key": "{jsonPath} is not part of a track parameter collection.",
+    "expected": {
+      "object": "an object",
+      "text": "a text",
+      "number": "a number",
+      "boolean": "true or false",
+      "list": "a list",
+      "value_or_branches": "a value, some branches or some segments"
+    }
   },
-  "tabla": {
-    "parametro": "Parameter",
-    "descripcion": "Description",
-    "sinTramos": "—",
-    "dividirTramo": "Split this range in two",
-    "unirTramo": "Merge this range with the previous one",
-    "incluido": "The upper limit belongs to this range (≤). Click to move it to the next one (<).",
-    "noIncluido": "The upper limit belongs to the next range (<). Click to keep it in this one (≤).",
-    "finalTramo": "Upper limit of range {n}",
-    "valorDe": "Value of {parametro}",
-    "mas_de_un_criterio_de_tramos": "This parameter depends on more than one range criterion and the table cannot show it.",
-    "arbol_no_representable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
-    "tramoFinal": "The last range always extends to infinity."
+  "table": {
+    "parameter": "Parameter",
+    "description": "Description",
+    "withoutSegments": "—",
+    "splitSegment": "Split this range in two",
+    "mergeSegment": "Merge this range with the previous one",
+    "included": "The upper limit belongs to this range (≤). Click to move it to the next one (<).",
+    "notIncluded": "The upper limit belongs to the next range (<). Click to keep it in this one (≤).",
+    "segmentEnd": "Upper limit of range {n}",
+    "valueOf": "Value of {parameter}",
+    "more_than_one_segment_criterion": "This parameter depends on more than one range criterion and the table cannot show it.",
+    "tree_not_drawable": "This parameter has undefined values and the table cannot show it. Check the list of problems.",
+    "finalSegment": "The last range always extends to infinity."
   },
-  "criterios": {
-    "nombre": {
-      "tipo_via": "Track type",
-      "lado": "Side",
+  "criteria": {
+    "name": {
+      "track_type": "Track type",
+      "side": "Side",
       "V": "Speed"
     },
-    "valores": {
-      "balasto_mal": "Ballast\nOther track quality",
-      "balasto_bueno": "Ballast\nGood track quality",
-      "sin_balasto": "Ballastless track",
-      "interior": "Inside of curve",
-      "exterior": "Outside of curve"
+    "values": {
+      "ballast_poor": "Ballast\nOther track quality",
+      "ballast_good": "Ballast\nGood track quality",
+      "no_ballast": "Ballastless track",
+      "inside": "Inside of curve",
+      "outside": "Outside of curve"
     }
   },
   "menu": {
-    "valoresParametro": "Values for this parameter",
-    "nivel": {
+    "parameterValues": "Values for this parameter",
+    "level": {
       "1": "One value for all 6 cells",
       "2": "Two values (ballast and ballastless)",
       "3": "Three values (other quality, good quality and ballastless)"
     },
-    "vincularLado": "Link inside and outside (same value)",
-    "desvincularLado": "Unlink inside and outside",
-    "franjasVelocidad": "Split into speed ranges"
+    "linkSide": "Link inside and outside (same value)",
+    "unlinkSide": "Unlink inside and outside",
+    "speedBands": "Split into speed ranges"
   },
-  "preguntas": {
-    "titulo": "Rail Gauging Kit",
-    "descartarCambios": "The collection has unsaved changes. Discard them?",
-    "cerrar": "The collection has unsaved changes. Close without saving?",
-    "si": "Yes",
+  "questions": {
+    "title": "Rail Gauging Kit",
+    "discardChanges": "The collection has unsaved changes. Discard them?",
+    "close": "The collection has unsaved changes. Close without saving?",
+    "yes": "Yes",
     "no": "No",
-    "quitarGrupo": "Remove the group “{grupo}” with all its values?",
-    "perderNivel": "When the values of parameter {parametro} are reduced, the cells that merge keep the value of the first one. Continue?"
+    "removeGroup": "Remove the group “{group}” with all its values?",
+    "loseLevel": "When the values of parameter {parameter} are reduced, the cells that merge keep the value of the first one. Continue?"
   },
-  "valores": {
-    "noEsNumero": "Enter a number, with a decimal point or comma.",
-    "vacio": "Every cell needs a value.",
-    "tramoEntero": "The upper limit of a range must be a whole number, without decimals."
+  "values": {
+    "notANumber": "Enter a number, with a decimal point or comma.",
+    "empty": "Every cell needs a value.",
+    "integerSegment": "The upper limit of a range must be a whole number, without decimals."
   },
-  "edicion": {
-    "parametro_desconocido": "Parameter {detalle} does not exist.",
-    "camino_no_valido": "That cell no longer exists.",
-    "no_es_valor": "That cell has no value to write.",
-    "valor_no_valido": "The value must be a number.",
-    "criterio_desconocido": "Criterion {detalle} does not exist.",
-    "ya_depende": "The parameter already depends on that criterion.",
-    "no_depende": "The parameter does not depend on that criterion.",
-    "rama_de_un_valor": "That cell already covers a single value.",
-    "sin_rama_siguiente": "There is no cell to the right to merge it with.",
-    "tramo_inexistente": "That range does not exist.",
-    "tramo_unico": "The first range has no previous range to merge with.",
-    "hasta_no_valido": "The upper limit must be above the start of the range and below the upper limit of the next one.",
-    "hasta_no_entero": "The upper limit of a range must be a whole number.",
-    "tramo_demasiado_corto": "The range is too short to split into two whole-number ranges.",
-    "tramo_final_abierto": "The last range always extends to infinity: its upper limit cannot be changed.",
-    "grupo_inexistente": "That group does not exist.",
-    "grupo_sin_nombre": "The group needs a name.",
-    "grupo_repetido": "There is already a group called “{detalle}”.",
-    "ultimo_grupo": "The collection needs at least one group.",
-    "valor_no_positivo": "The value must be a positive number."
+  "edit": {
+    "unknown_parameter": "Parameter {detail} does not exist.",
+    "invalid_path": "That cell no longer exists.",
+    "not_a_value": "That cell has no value to write.",
+    "invalid_value": "The value must be a number.",
+    "unknown_criterion": "Criterion {detail} does not exist.",
+    "already_depends": "The parameter already depends on that criterion.",
+    "not_dependent": "The parameter does not depend on that criterion.",
+    "single_value_branch": "That cell already covers a single value.",
+    "no_next_branch": "There is no cell to the right to merge it with.",
+    "segment_missing": "That range does not exist.",
+    "single_segment": "The first range has no previous range to merge with.",
+    "up_to_invalid": "The upper limit must be above the start of the range and below the upper limit of the next one.",
+    "up_to_not_integer": "The upper limit of a range must be a whole number.",
+    "segment_too_short": "The range is too short to split into two whole-number ranges.",
+    "final_segment_open": "The last range always extends to infinity: its upper limit cannot be changed.",
+    "group_missing": "That group does not exist.",
+    "group_without_name": "The group needs a name.",
+    "group_repeated": "There is already a group called “{detail}”.",
+    "last_group": "The collection needs at least one group.",
+    "non_positive_value": "The value must be a positive number."
   },
-  "problemas": {
-    "titulo": "Problems in the collection",
-    "aviso": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
-    "enColeccion": "Collection",
-    "parametro_repetido": "Symbol {detalle} is repeated.",
-    "parametro_fuera_de_catalogo": "{detalle} is not one of the application's track parameters.",
-    "falta_parametro": "Parameter {detalle} is missing.",
-    "criterio_desconocido": "Criterion {detalle} does not exist.",
-    "criterio_fuera_de_orden": "Criterion {detalle} is out of the collection's order.",
-    "criterio_de_otro_tipo": "Criterion {detalle} is of another type.",
-    "rama_vacia": "There is a cell with no criterion values.",
-    "rama_no_contigua": "A merged cell covers values that are not adjacent.",
-    "valor_desconocido": "Value {detalle} does not exist in its criterion.",
-    "valor_en_varias_ramas": "Value {detalle} is in two cells.",
-    "valor_sin_rama": "The cell for {detalle} is missing.",
-    "tramificacion_repetida": "The ranges of {detalle} are repeated.",
-    "tramificacion_sin_uso": "The ranges of {detalle} are not used.",
-    "tramificacion_ausente": "The ranges of {detalle} are missing.",
-    "sin_tramos": "{detalle} has no ranges.",
-    "tramo_no_creciente": "The upper limit of the range ({detalle}) is not above its start.",
-    "tramo_no_entero": "The upper limit of the range ({detalle}) is not a whole number.",
-    "tramo_abierto_no_final": "Only the last range can be left open.",
-    "numero_de_tramos": "The number of values does not match the number of ranges ({detalle}).",
-    "valor_no_valido": "There is a value that is not a number.",
-    "ultimo_tramo_cerrado": "The last range must extend to infinity.",
-    "sin_grupos": "The collection has no groups.",
-    "grupo_sin_nombre": "Group {detalle} has no name.",
-    "grupo_repetido": "Several groups are called “{detalle}”.",
-    "valor_no_positivo": "A value is not positive.",
-    "seguridad_no_positiva": "The safety coefficient {detalle} must be a positive number."
+  "problems": {
+    "title": "Problems in the collection",
+    "warning": "The collection can be saved with problems, but it cannot be used in calculations until they are solved.",
+    "inCollection": "Collection",
+    "parameter_repeated": "Symbol {detail} is repeated.",
+    "parameter_out_of_catalog": "{detail} is not one of the application's track parameters.",
+    "missing_parameter": "Parameter {detail} is missing.",
+    "unknown_criterion": "Criterion {detail} does not exist.",
+    "criterion_out_of_order": "Criterion {detail} is out of the collection's order.",
+    "criterion_of_other_type": "Criterion {detail} is of another type.",
+    "empty_branch": "There is a cell with no criterion values.",
+    "non_contiguous_branch": "A merged cell covers values that are not adjacent.",
+    "unknown_value": "Value {detail} does not exist in its criterion.",
+    "value_in_several_branches": "Value {detail} is in two cells.",
+    "value_without_branch": "The cell for {detail} is missing.",
+    "branching_repeated": "The ranges of {detail} are repeated.",
+    "branching_unused": "The ranges of {detail} are not used.",
+    "branching_missing": "The ranges of {detail} are missing.",
+    "no_segments": "{detail} has no ranges.",
+    "segment_not_increasing": "The upper limit of the range ({detail}) is not above its start.",
+    "segment_not_integer": "The upper limit of the range ({detail}) is not a whole number.",
+    "open_segment_not_last": "Only the last range can be left open.",
+    "number_of_segments": "The number of values does not match the number of ranges ({detail}).",
+    "invalid_value": "There is a value that is not a number.",
+    "last_segment_closed": "The last range must extend to infinity.",
+    "no_groups": "The collection has no groups.",
+    "group_without_name": "Group {detail} has no name.",
+    "group_repeated": "Several groups are called “{detail}”.",
+    "non_positive_value": "A value is not positive.",
+    "safety_non_positive": "The safety coefficient {detail} must be a positive number."
   },
-  "parametrosVia": {
-    "descripcion": {
+  "trackParameters": {
+    "description": {
       "T_voie": "Lateral track position",
       "T_No": "Upwards",
       "T_Nu_a": "Downwards\n(attached)",
@@ -182,323 +190,322 @@
       "T_charge": "Loading dissymmetry",
       "T_susp": "Suspension adjustment dissymmetry"
     },
-    "grupos": {
-      "desplazamientoVertical": "Vertical track position",
-      "oscilaciones": "Oscillations"
+    "groups": {
+      "verticalDisplacement": "Vertical track position",
+      "oscillations": "Oscillations"
     },
-    "unidades": {
+    "units": {
       "m": "[m]",
       "deg": "[°]"
     }
   },
-  "seguridad": {
+  "safety": {
     "k": {
-      "descripcion": "Safety coefficient for the limit installation gauge",
-      "cabeceraDescripcion": "Description",
-      "cabeceraSimbolo": "Parameter",
-      "cabeceraDireccion": "Direction",
-      "direcciones": {
+      "description": "Safety coefficient for the limit installation gauge",
+      "descriptionHeader": "Description",
+      "symbolHeader": "Parameter",
+      "directionHeader": "Direction",
+      "directions": {
         "lateral": "Lateral",
         "vertical": "Vertical"
       },
-      "puntos": {
+      "points": {
         "pt": "PT point",
-        "otros_altos": "Other points\nhCR>hc0",
-        "otros_bajos": "Other points\nhCR≤hc0"
+        "other_upper": "Other points\nhCR>hc0",
+        "other_lower": "Other points\nhCR≤hc0"
       },
-      "valorDe": "K, {direccion} direction, {punto}"
+      "valueOf": "K, {direction} direction, {point}"
     },
-    "kPantografo": {
-      "descripcion": "Safety coefficient for the pantograph gauge",
-      "cabeceraDescripcion": "Description",
-      "cabeceraSimbolo": "Parameter",
-      "cabeceraValor": "Value",
-      "valor": "Value of k'"
+    "pantographK": {
+      "description": "Safety coefficient for the pantograph gauge",
+      "descriptionHeader": "Description",
+      "symbolHeader": "Parameter",
+      "valueHeader": "Value",
+      "value": "Value of k'"
     }
   },
-  "idiomas": {
+  "languages": {
     "es": "Español",
     "en": "English"
   },
-  "formato": {
-    "separadorDecimal": "."
+  "format": {
+    "decimalSeparator": "."
   },
-  "galibos": {
-    "galibo": "Gauge",
-    "nombre": "Gauge name",
-    "lista": "Gauges",
-    "duplicar": "Duplicate this gauge",
-    "quitar": "Remove this gauge",
-    "inicial": "Gauge 1",
-    "preguntaQuitar": "Remove the gauge “{galibo}” with all its points?",
-    "dibujo": "Drawing of gauge {galibo}",
-    "fichero": {
-      "filtro": "Gauge collection",
-      "tituloAbrir": "Open a gauge collection",
-      "tituloGuardar": "Save the gauge collection"
+  "gauges": {
+    "gauge": "Gauge",
+    "name": "Gauge name",
+    "list": "Gauges",
+    "duplicate": "Duplicate this gauge",
+    "remove": "Remove this gauge",
+    "initial": "Gauge 1",
+    "removeQuestion": "Remove the gauge “{gauge}” with all its points?",
+    "drawing": "Drawing of gauge {gauge}",
+    "file": {
+      "filter": "Gauge collection",
+      "openTitle": "Open a gauge collection",
+      "saveTitle": "Save the gauge collection"
     },
-    "tabla": {
-      "numero": "#",
+    "table": {
+      "num": "#",
       "b": "b [m]",
       "h": "h [m]",
-      "sinNombre": "-",
-      "quitar": "Remove the last point",
-      "valorDe": "{coordenada} of point {n}",
-      "punto": "point {n}",
-      "ejeB": "b [m]",
-      "ejeH": "h [m]",
-      "anadir": "Add a point at the end",
-      "derivado": "Track axis point: deduced by the application, at the height of PT"
+      "withoutName": "-",
+      "remove": "Remove the last point",
+      "valueOf": "{coordinate} of point {n}",
+      "point": "point {n}",
+      "axisB": "b [m]",
+      "axisH": "h [m]",
+      "add": "Add a point at the end",
+      "derived": "Track axis point: deduced by the application, at the height of PT"
     },
-    "tipo": "Type",
-    "tipos": {
-      "partes_altas": "Upper parts",
-      "partes_bajas": "Lower parts",
-      "pantografo": "Pantograph"
+    "type": "Type",
+    "types": {
+      "upper_parts": "Upper parts",
+      "lower_parts": "Lower parts",
+      "pantograph": "Pantograph"
     },
     "zoom": {
-      "ampliar": "Zoom in",
-      "reducir": "Zoom out"
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
-    "anadir": "New gauge",
-    "nuevo": "Gauge",
-    "sinGalibos": "There are no gauges of this type. Create the first one.",
-    "contorno": "Reference profile"
+    "add": "New gauge",
+    "fresh": "Gauge",
+    "withoutGauges": "There are no gauges of this type. Create the first one.",
+    "contour": "Reference profile"
   },
-  "edicionGalibos": {
-    "galibo_inexistente": "That gauge does not exist.",
-    "galibo_sin_nombre": "The gauge needs a name.",
-    "galibo_repetido": "There is already a gauge of this type called “{detalle}”.",
-    "ultimo_galibo": "The collection needs at least one gauge.",
-    "punto_inexistente": "That point does not exist.",
-    "puntos_minimos": "A gauge needs at least two points.",
-    "valor_no_valido": "The value must be a number.",
-    "fuera_de_rango": "Outside the range of this gauge type: {rango}.",
-    "orden_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
-    "orden_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s.",
-    "datos_no_propios": "The data is that of another gauge: choose “Own values” to change it.",
-    "dato_desconocido": "That data item does not exist.",
-    "dato_no_positivo": "The data item must be a positive number.",
-    "formula_no_valida": "The formula cannot be read.",
-    "referencia_no_valida": "Cannot refer to “{detalle}”: it must be another gauge with own data, and this one cannot be the one referred to by another.",
-    "sin_kh": "The gauge has no k_h table.",
-    "horquilla_inexistente": "That bracket does not exist.",
-    "kh_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next one.",
-    "kh_limites_minimos": "The table needs at least two brackets, with a limit between them.",
-    "kh_no_aplicable": "Only upper and lower parts gauges have a k_h table.",
-    "kh_limite_fuera_de_rango": "A limit must lie between the ends of the table, which cannot be changed: {rango}.",
-    "saliente_limite_fuera_de_rango": "A limit must be greater than R_min, the minimum radius of the basic data.",
-    "saliente_limite_fuera_de_orden": "A limit must be greater than the previous one and less than the next.",
-    "saliente_filas_minimas": "The table needs at least two brackets, with one limit between them.",
-    "salientes_no_propios": "The projections are those of another gauge: choose “Own values” to change them.",
-    "dato_obligatorio": "The data item cannot be removed: it is required.",
-    "verticales_no_propios": "The formulas are those of another gauge: choose “Own values” to change them.",
-    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection.",
-    "salientes_banda_no_valida": "That projections table does not have that height bracket.",
-    "salientes_sin_alturas": "The projections have no height brackets: turn them on first."
+  "gaugeEdit": {
+    "gauge_missing": "That gauge does not exist.",
+    "gauge_without_name": "The gauge needs a name.",
+    "gauge_repeated": "There is already a gauge of this type called “{detail}”.",
+    "last_gauge": "The collection needs at least one gauge.",
+    "point_missing": "That point does not exist.",
+    "minimum_points": "A gauge needs at least two points.",
+    "invalid_value": "The value must be a number.",
+    "out_of_range": "Outside the range of this gauge type: {range}.",
+    "order_h": "In this gauge type the h cannot decrease from one point to the next: it must be equal to or greater than the previous point’s and equal to or less than the next one’s.",
+    "order_b": "In this gauge type the b cannot increase from one point to the next: it must be equal to or less than the previous point’s and equal to or greater than the next one’s.",
+    "data_not_own": "The data is that of another gauge: choose “Own values” to change it.",
+    "unknown_datum": "That data item does not exist.",
+    "non_positive_datum": "The data item must be a positive number.",
+    "invalid_formula": "The formula cannot be read.",
+    "reference_invalid": "Cannot refer to “{detail}”: it must be another gauge with own data, and this one cannot be the one referred to by another.",
+    "no_kh": "The gauge has no k_h table.",
+    "bracket_missing": "That bracket does not exist.",
+    "kh_limit_out_of_order": "A limit must be greater than the previous one and less than the next one.",
+    "kh_minimum_limits": "The table needs at least two brackets, with a limit between them.",
+    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
+    "kh_limit_out_of_range": "A limit must lie between the ends of the table, which cannot be changed: {range}.",
+    "projection_limit_out_of_range": "A limit must be greater than R_min, the minimum radius of the basic data.",
+    "projection_limit_out_of_order": "A limit must be greater than the previous one and less than the next.",
+    "projection_minimum_rows": "The table needs at least two brackets, with one limit between them.",
+    "projections_not_own": "The projections are those of another gauge: choose “Own values” to change them.",
+    "mandatory_datum": "The data item cannot be removed: it is required.",
+    "verticals_not_own": "The formulas are those of another gauge: choose “Own values” to change them.",
+    "vertical_projection_not_applicable": "This type of gauge does not have that vertical projection.",
+    "projections_bracket_invalid": "That projections table does not have that height bracket.",
+    "projections_without_heights": "The projections have no height brackets: turn them on first."
   },
-  "problemasGalibos": {
-    "sin_galibos": "The collection has no gauges.",
-    "galibo_sin_nombre": "Gauge {detalle} has no name.",
-    "galibo_repetido": "Several gauges of the same type are called “{detalle}”.",
-    "pocos_puntos": "The gauge “{detalle}” needs at least two points.",
-    "valor_no_valido": "A value is not a number.",
-    "punto_repetido": "This point is the same as the previous one.",
-    "fuera_de_rango": "A value is outside the range of its gauge type: {rango}.",
-    "orden_h": "An h is lower than the previous point’s.",
-    "orden_b": "A b is greater than the previous point’s.",
-    "referencia_inexistente": "The gauge “{detalle}”, whose data it takes, does not exist.",
-    "dato_no_valido": "A data item is not a number.",
-    "dato_no_positivo": "A data item is not positive.",
-    "formula_no_valida": "The formula of s0 cannot be read: it only accepts kh as a variable.",
-    "s0_sin_kh": "s0 uses kh and this gauge has no k_h table.",
-    "kh_sin_limites": "The k_h table needs at least one limit.",
-    "kh_numero_de_valores": "The k_h table needs one more value than limits ({detalle}).",
-    "kh_limite_no_valido": "A limit of the k_h table is not a number.",
-    "kh_limite_no_creciente": "A limit of the k_h table is not greater than the previous one.",
-    "kh_valor_no_valido": "A value of the k_h table is neither a number nor a formula in hCR.",
-    "kh_no_aplicable": "Only upper and lower parts gauges have a k_h table.",
-    "kh_limite_fuera_de_rango": "A limit of the k_h table lies outside the ends of the table: {rango}.",
-    "referencia_no_propia": "The gauge “{detalle}”, which it refers to, has no own data: it must have them.",
-    "kh_sin_uso": "There is a k_h table but neither s0 nor the projections use kh.",
-    "salientes_sin_limites": "The projections table needs at least one limit.",
-    "salientes_numero_de_filas": "The projections table needs one more row than limits ({detalle}).",
-    "salientes_limite_no_valido": "A limit of the projections table is not a number.",
-    "salientes_limite_no_creciente": "A limit of the projections table is not greater than the previous one.",
-    "salientes_limite_fuera_de_rango": "A limit of the projections table is not greater than R_min, the minimum radius of the basic data.",
-    "saliente_no_valido": "A projection is neither a number nor a formula in R and kh.",
-    "saliente_sin_kh": "A projection uses kh and this gauge has no k_h table.",
-    "salientes_referencia_inexistente": "The gauge “{detalle}”, whose projections are used, does not exist.",
-    "salientes_referencia_no_propia": "The gauge “{detalle}”, referred to for the projections, has no own projections: it must have them.",
-    "verticales_faltan": "The vertical projection formulas of this gauge are missing.",
-    "verticales_no_aplicables": "This type of gauge has no vertical projections.",
-    "verticales_referencia_inexistente": "The gauge “{detalle}”, whose vertical projection formulas are used, does not exist.",
-    "verticales_referencia_no_propia": "The gauge “{detalle}”, referred to for the vertical projections, has no own formulas: it must have them.",
-    "saliente_vertical_no_valido": "A vertical projection is neither a number nor a formula in Rv and hCR.",
-    "saliente_vertical_sin_escribir": "The formula of a vertical projection has not been written yet.",
-    "saliente_vertical_no_aplicable": "This type of gauge does not have that vertical projection.",
-    "salientes_alturas_sin_limites": "The height brackets of the projections need at least one limit.",
-    "salientes_alturas_numero_de_tablas": "The projections need one more radius table than height limits ({detalle}).",
-    "salientes_limite_altura_no_valido": "A height limit of the projections is not a number.",
-    "salientes_limite_altura_no_creciente": "A height limit of the projections is not greater than the previous one.",
-    "salientes_limite_altura_fuera_de_rango": "A height limit of the projections is outside the ends of the table: {rango}."
+  "gaugesProblems": {
+    "no_gauges": "The collection has no gauges.",
+    "gauge_without_name": "Gauge {detail} has no name.",
+    "gauge_repeated": "Several gauges of the same type are called “{detail}”.",
+    "few_points": "The gauge “{detail}” needs at least two points.",
+    "invalid_value": "A value is not a number.",
+    "point_repeated": "This point is the same as the previous one.",
+    "out_of_range": "A value is outside the range of its gauge type: {range}.",
+    "order_h": "An h is lower than the previous point’s.",
+    "order_b": "A b is greater than the previous point’s.",
+    "reference_missing": "The gauge “{detail}”, whose data it takes, does not exist.",
+    "invalid_datum": "A data item is not a number.",
+    "non_positive_datum": "A data item is not positive.",
+    "invalid_formula": "The formula of s0 cannot be read: it only accepts kh as a variable.",
+    "s0_without_kh": "s0 uses kh and this gauge has no k_h table.",
+    "kh_without_limits": "The k_h table needs at least one limit.",
+    "kh_number_of_values": "The k_h table needs one more value than limits ({detail}).",
+    "kh_limit_invalid": "A limit of the k_h table is not a number.",
+    "kh_limit_not_increasing": "A limit of the k_h table is not greater than the previous one.",
+    "kh_value_invalid": "A value of the k_h table is neither a number nor a formula in hCR.",
+    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
+    "kh_limit_out_of_range": "A limit of the k_h table lies outside the ends of the table: {range}.",
+    "reference_not_own": "The gauge “{detail}”, which it refers to, has no own data: it must have them.",
+    "kh_unused": "There is a k_h table but neither s0 nor the projections use kh.",
+    "projections_without_limits": "The projections table needs at least one limit.",
+    "projections_number_of_rows": "The projections table needs one more row than limits ({detail}).",
+    "projections_limit_invalid": "A limit of the projections table is not a number.",
+    "projections_limit_not_increasing": "A limit of the projections table is not greater than the previous one.",
+    "projections_limit_out_of_range": "A limit of the projections table is not greater than R_min, the minimum radius of the basic data.",
+    "projection_invalid": "A projection is neither a number nor a formula in R and kh.",
+    "projection_without_kh": "A projection uses kh and this gauge has no k_h table.",
+    "projections_reference_missing": "The gauge “{detail}”, whose projections are used, does not exist.",
+    "projections_reference_not_own": "The gauge “{detail}”, referred to for the projections, has no own projections: it must have them.",
+    "verticals_missing": "The vertical projection formulas of this gauge are missing.",
+    "verticals_not_applicable": "This type of gauge has no vertical projections.",
+    "verticals_reference_missing": "The gauge “{detail}”, whose vertical projection formulas are used, does not exist.",
+    "verticals_reference_not_own": "The gauge “{detail}”, referred to for the vertical projections, has no own formulas: it must have them.",
+    "vertical_projection_invalid": "A vertical projection is neither a number nor a formula in Rv and hCR.",
+    "vertical_projection_unwritten": "The formula of a vertical projection has not been written yet.",
+    "vertical_projection_not_applicable": "This type of gauge does not have that vertical projection.",
+    "projections_heights_without_limits": "The height brackets of the projections need at least one limit.",
+    "projections_heights_number_of_tables": "The projections need one more radius table than height limits ({detail}).",
+    "projections_height_limit_invalid": "A height limit of the projections is not a number.",
+    "projections_height_limit_not_increasing": "A height limit of the projections is not greater than the previous one.",
+    "projections_height_limit_out_of_range": "A height limit of the projections is outside the ends of the table: {range}."
   },
-  "reglas": {
-    "titulo": "Associated rules",
-    "origen": "Basic data",
-    "propios": "Own values",
-    "tablaDatos": "Basic data of the gauge",
-    "valorDe": "Value of {dato}",
-    "referenciaSolo": "This is the data of “{galibo}”: to change it, choose “Own values” or edit it in that gauge.",
-    "referenciaRota": "The data of “{galibo}” cannot be resolved: it does not exist or has no own data.",
-    "unidades": {
+  "rules": {
+    "title": "Associated rules",
+    "origin": "Basic data",
+    "own": "Own values",
+    "dataTable": "Basic data of the gauge",
+    "valueOf": "Value of {datum}",
+    "referenceOnly": "This is the data of “{gauge}”: to change it, choose “Own values” or edit it in that gauge.",
+    "brokenReference": "The data of “{gauge}” cannot be resolved: it does not exist or has no own data.",
+    "units": {
       "m": "m",
       "deg": "°"
     },
     "kh": {
-      "anadir": "Add a bracket on top",
-      "quitar": "Remove the top bracket",
-      "altura": "Height",
-      "valor": "Value",
-      "limite": "Limit between brackets: {n}",
-      "valorHorquilla": "Value of k_h in bracket {n}"
+      "add": "Add a bracket on top",
+      "remove": "Remove the top bracket",
+      "height": "Height",
+      "value": "Value",
+      "limit": "Limit between brackets: {n}",
+      "bracketValue": "Value of k_h in bracket {n}"
     },
-    "referencia": "Reference to",
-    "galiboReferido": "Gauge referred to",
-    "sinReferibles": "There is no other gauge with own data to refer to, or another gauge refers to this one.",
-    "referenciaNoValida": "“{galibo}” (does not exist or has no own data)",
-    "salientes": {
-      "tabla": "Lateral projections by the curve",
-      "anadir": "Add a radius bracket at the top",
-      "quitar": "Remove the top radius bracket",
-      "radio": "Radius",
-      "interior": "Inside curve",
-      "exterior": "Outside curve",
-      "limite": "Limit between radius brackets: {n}",
-      "valorCelda": "Projection, {curva}, bracket {n}",
-      "sobreancho": "Lateral projections for track gauge widening are always",
-      "titulo": "Lateral projections",
-      "origen": "Source of the lateral projections",
-      "propios": "Own values",
-      "sinReferibles": "There is no other gauge with its own projections to refer to, or another gauge refers to this one.",
-      "referenciaNoValida": "“{galibo}” (does not exist or has no own projections)",
-      "referenciaSolo": "These are the projections of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
-      "referenciaRota": "The projections of “{galibo}” cannot be resolved: it does not exist or has no own projections.",
-      "alturas": "Brackets of",
-      "anadirEnAltura": "Add a radius bracket at the top (at this height)",
-      "quitarEnAltura": "Remove the top radius bracket (at this height)",
-      "anadirAltura": "Add a height bracket at the top",
-      "quitarAltura": "Remove the top height bracket",
-      "limiteAltura": "Limit between height brackets: {n}"
+    "reference": "Reference to",
+    "referredGauge": "Gauge referred to",
+    "withoutReferable": "There is no other gauge with own data to refer to, or another gauge refers to this one.",
+    "invalidReference": "“{gauge}” (does not exist or has no own data)",
+    "projections": {
+      "table": "Lateral projections by the curve",
+      "add": "Add a radius bracket at the top",
+      "remove": "Remove the top radius bracket",
+      "radius": "Radius",
+      "inside": "Inside curve",
+      "outside": "Outside curve",
+      "limit": "Limit between radius brackets: {n}",
+      "cellValue": "Projection, {curve}, bracket {n}",
+      "trackGaugeWidening": "Lateral projections for track gauge widening are always",
+      "title": "Lateral projections",
+      "origin": "Source of the lateral projections",
+      "own": "Own values",
+      "withoutReferable": "There is no other gauge with its own projections to refer to, or another gauge refers to this one.",
+      "invalidReference": "“{gauge}” (does not exist or has no own projections)",
+      "referenceOnly": "These are the projections of “{gauge}”: to change them, choose “Own values” or edit them in that gauge.",
+      "brokenReference": "The projections of “{gauge}” cannot be resolved: it does not exist or has no own projections.",
+      "heights": "Brackets of",
+      "addAtHeight": "Add a radius bracket at the top (at this height)",
+      "removeAtHeight": "Remove the top radius bracket (at this height)",
+      "addHeight": "Add a height bracket at the top",
+      "removeHeight": "Remove the top height bracket",
+      "heightLimit": "Limit between height brackets: {n}"
     },
-    "verticales": {
-      "titulo": "Vertical projections",
-      "origen": "Source of the vertical projections",
-      "tabla": "Vertical projections of the gauge",
-      "inferior": "Downwards",
-      "superior": "Upwards",
-      "valorDe": "Formula of the {saliente} vertical projection",
-      "ayuda": "Variables of the formulas: Rv (vertical radius) and hCR (height of the point). min, max, abs and sqrt are accepted, with arguments separated by semicolons.",
-      "referenciaSolo": "These are the formulas of “{galibo}”: to change them, choose “Own values” or edit them in that gauge.",
-      "referenciaRota": "The formulas of “{galibo}” cannot be resolved: it does not exist or has no own formulas.",
-      "sinReferibles": "There is no other gauge of this type with its own formulas to refer to, or another gauge refers to this one.",
-      "referenciaNoValida": "“{galibo}” (does not exist or has no own formulas)"
+    "verticals": {
+      "title": "Vertical projections",
+      "origin": "Source of the vertical projections",
+      "table": "Vertical projections of the gauge",
+      "lower": "Downwards",
+      "upper": "Upwards",
+      "valueOf": "Formula of the {projection} vertical projection",
+      "help": "Variables of the formulas: Rv (vertical radius) and hCR (height of the point). min, max, abs and sqrt are accepted, with arguments separated by semicolons.",
+      "referenceOnly": "These are the formulas of “{gauge}”: to change them, choose “Own values” or edit them in that gauge.",
+      "brokenReference": "The formulas of “{gauge}” cannot be resolved: it does not exist or has no own formulas.",
+      "withoutReferable": "There is no other gauge of this type with its own formulas to refer to, or another gauge refers to this one.",
+      "invalidReference": "“{gauge}” (does not exist or has no own formulas)"
     }
   },
   "formulas": {
-    "fin_inesperado": "The formula is incomplete.",
-    "parentesis_sin_cerrar": "A parenthesis is not closed.",
-    "caracter_no_valido": "The character “{detalle}” is not valid in a formula.",
-    "variable_desconocida": "The variable “{detalle}” does not exist here. You can only use: {permitidas}.",
-    "variable_ambigua": "The name “{detalle}” could be several variables: {candidatas}.",
-    "argumentos_funcion": "The function {detalle} needs {esperados} arguments."
+    "unexpected_end": "The formula is incomplete.",
+    "unclosed_parenthesis": "A parenthesis is not closed.",
+    "invalid_character": "The character “{detail}” is not valid in a formula.",
+    "unknown_variable": "The variable “{detail}” does not exist here. You can only use: {allowed}.",
+    "ambiguous_variable": "The name “{detail}” could be several variables: {candidates}.",
+    "function_arguments": "The function {detail} needs {expectedValues} arguments."
   },
-  "infraestructura": {
-    "proyecto": "Project",
-    "seccion": "Section",
-    "metodo": "Calculation method",
-    "metodos": {
+  "infrastructure": {
+    "project": "Project",
+    "section": "Section",
+    "method": "Calculation method",
+    "methods": {
       "nominal": "Nominal",
-      "limite": "Limit",
-      "verificacion": "Verification"
+      "limit": "Limit",
+      "verification": "Verification"
     },
-    "galiboAltas": "Upper parts gauge",
-    "galiboBajas": "Lower parts gauge",
-    "grupoVia": "Track parameter group",
-    "nombreDeSeccion": "Section",
-    "nombreSeccion": "Section {n}",
-    "listaSecciones": "Sections of the project",
-    "anadirSeccion": "New section",
-    "duplicarSeccion": "Duplicate the section",
-    "quitarSeccion": "Remove the section",
-    "preguntaQuitar": "Remove the section “{seccion}”?",
-    "tipoVia": "Track type",
-    "velocidad": "Speed",
-    "radioHorizontal": "Horizontal radius",
-    "peralte": "Cant",
-    "insuficienciaPeralte": "Cant deficiency",
-    "radioVertical": "Vertical radius",
-    "ayudaRadios": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
-    "dibujo": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
-    "interior": "Inside",
-    "exterior": "Outside",
-    "campos": {
-      "nombre": "the name",
-      "tipo_via": "the track type",
-      "velocidad": "the speed",
-      "radio_horizontal": "the horizontal radius",
-      "peralte": "the cant",
-      "insuficiencia_peralte": "the cant deficiency",
-      "radio_vertical": "the vertical radius",
-      "sobreancho": "the track gauge widening",
-      "pantografo": "the pantograph gauge",
-      "desplazamiento_via": "the lateral track displacement (T_voie)",
-      "obstaculos_solidarios": "Lower-part obstacles attached to the track"
+    "upperPartsGauge": "Upper parts gauge",
+    "lowerPartsGauge": "Lower parts gauge",
+    "trackGroup": "Track parameter group",
+    "sectionName": "Section",
+    "sectionList": "Sections of the project",
+    "addSection": "New section",
+    "duplicateSection": "Duplicate the section",
+    "removeSection": "Remove the section",
+    "removeQuestion": "Remove the section “{section}”?",
+    "trackType": "Track type",
+    "speed": "Speed",
+    "horizontalRadius": "Horizontal radius",
+    "cant": "Cant",
+    "cantDeficiency": "Cant deficiency",
+    "verticalRadius": "Vertical radius",
+    "radiiHelp": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
+    "drawing": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
+    "inside": "Inside",
+    "outside": "Outside",
+    "fields": {
+      "name": "the name",
+      "track_type": "the track type",
+      "speed": "the speed",
+      "horizontal_radius": "the horizontal radius",
+      "cant": "the cant",
+      "cant_deficiency": "the cant deficiency",
+      "vertical_radius": "the vertical radius",
+      "pantograph": "the pantograph gauge",
+      "track_displacement": "the lateral track displacement (T_voie)",
+      "attached_obstacles": "Lower-part obstacles attached to the track",
+      "track_gauge_widening": "the track gauge widening"
     },
-    "sobreancho": "Track gauge widening",
-    "vertice": "Vertex",
-    "referencia": "Reference",
-    "implantacion": "Installation",
-    "lado": {
-      "derecha": "right",
-      "izquierda": "left"
+    "trackGaugeWidening": "Track gauge widening",
+    "vertex": "Vertex",
+    "reference": "Reference",
+    "installation": "Installation",
+    "side": {
+      "right": "right",
+      "left": "left"
     },
-    "combinacion": "Combination of quasi-static and random effects",
-    "combinaciones": {
-      "sin_combinacion": "No combination",
+    "combination": "Combination of quasi-static and random effects",
+    "combinations": {
+      "no_combination": "No combination",
       "en_15273_3_2025": "EN 15273-3:2025",
       "en_15273_3_2014": "EN 15273-3:2014"
     },
-    "plegarProyecto": "Collapse the project options",
-    "desplegarProyecto": "Expand the project options",
-    "pantografo": "Pantograph gauge",
-    "sino": {
-      "si": "Yes",
+    "collapseProject": "Collapse the project options",
+    "expandProject": "Expand the project options",
+    "pantograph": "Pantograph gauge",
+    "yesNo": {
+      "yes": "Yes",
       "no": "No"
     },
-    "expresionOscilaciones": "T_osc expression",
-    "expresiones": {
-      "peralte": "Cant deficiency",
-      "angulo": "Angle"
+    "oscillationsExpression": "T_osc expression",
+    "expressions": {
+      "cant": "Cant deficiency",
+      "angle": "Angle"
     },
-    "desplazamientoVia": "Override T_voie",
-    "obstaculosSolidarios": "Lower-part obstacles attached to the track",
-    "desglose": {
+    "trackDisplacement": "Override T_voie",
+    "attachedObstacles": "Lower-part obstacles attached to the track",
+    "breakdown": {
       "lateral": "Lateral (Δb)",
       "vertical": "Vertical (Δh)",
-      "ayudaSobreancho": "Lateral projection due to gauge widening, (l − l_nom) / 2",
-      "saliente": "Projection",
+      "trackGaugeWideningHelp": "Lateral projection due to gauge widening, (l − l_nom) / 2",
+      "projection": "Projection",
       "qs": "qs",
-      "aleatorios": "Random phenomena"
+      "randomPhenomena": "Random phenomena"
     },
-    "desplazamientoViaValor": "T_voie value",
-    "desplazamientoViaAyuda": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track).",
-    "detalle": {
-      "cerrar": "Close the detail",
-      "noCuenta": "(not counted)",
-      "sinAleatorios": "No random phenomena: the track parameters cannot be resolved.",
-      "datos": {
-        "titulo": "Basic values",
+    "trackDisplacementValue": "T_voie value",
+    "trackDisplacementHelp": "Unchecked, the T_voie of the track parameters of each section is used, and the cell shows the one of the chosen section. Checked, the value of the cell is used in all sections, whatever their track type (a 0 ignores the lateral displacement of the track).",
+    "detail": {
+      "close": "Close the detail",
+      "notCounted": "(not counted)",
+      "withoutRandom": "No random phenomena: the track parameters cannot be resolved.",
+      "data": {
+        "title": "Basic values",
         "b": "Lateral coordinate of the point",
         "kh": "k_h at that height (— if the gauge has no table)",
         "s0": "s₀, suspension flexibility, at that height",
@@ -509,16 +516,16 @@
         "D": "D, cant excess with the vehicle stopped: the absolute value of the cant",
         "I": "I, cant deficiency at maximum speed"
       },
-      "sentido": {
-        "arriba": "upwards",
-        "abajo": "downwards"
+      "sense": {
+        "up": "upwards",
+        "down": "downwards"
       },
-      "combinacion": {
+      "combination": {
         "nominal": "Nominal combination: arithmetic sum of the terms.",
-        "limite": "Limit combination: quadratic sum multiplied by K = {K}.",
-        "verificacion": "Verification combination: quadratic sum times K = {K}, without the track displacements."
+        "limit": "Limit combination: quadratic sum multiplied by K = {K}.",
+        "verification": "Verification combination: quadratic sum times K = {K}, without the track displacements."
       },
-      "fenomenos": {
+      "phenomena": {
         "T_osc": "Vehicle oscillations due to track irregularities",
         "T_voie": "Lateral track displacement",
         "T_D": "Cross level variation (geometrical and suspension effects)",
@@ -527,56 +534,57 @@
         "T_No": "Vertical track displacement, upward",
         "T_Nu": "Vertical track displacement, downward"
       },
-      "pista": "Click for details",
-      "presupuesto": "Breakdown",
-      "saliente": {
-        "geometrico": "Geometric",
-        "ayudaGeometrico": "Projection due to the horizontal (or vertical) radius",
-        "sobreancho": "Due to track gauge widening"
+      "switch-track": "Click for details",
+      "budget": "Breakdown",
+      "projection": {
+        "geometric": "Geometric",
+        "geometricHelp": "Projection due to the horizontal (or vertical) radius",
+        "trackGaugeWidening": "Due to track gauge widening"
       }
     },
-    "avisos": "Warnings"
+    "warnings": "Warnings",
+    "defaultSectionName": "Section {n}"
   },
-  "edicionInfraestructura": {
-    "metodo_desconocido": "That calculation method does not exist.",
-    "galibo_inexistente": "The gauge “{detalle}” does not exist.",
-    "galibo_no_compatible": "The gauge “{detalle}” does not have the same nominal track gauge as the upper parts one.",
-    "seccion_inexistente": "That section does not exist.",
-    "seccion_sin_nombre": "The section needs a name.",
-    "seccion_repetida": "There is already a section called “{detalle}”.",
-    "ultima_seccion": "The project needs at least one section.",
-    "tipo_via_desconocido": "That track type does not exist.",
-    "campo_desconocido": "That data item does not exist.",
-    "valor_no_valido": "The value must be a number.",
-    "sobreancho_fuera_de_rango": "The track gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
-    "combinacion_desconocida": "That combination of effects does not exist.",
-    "expresion_desconocida": "That T_osc expression does not exist.",
-    "desplazamiento_negativo": "The lateral track displacement cannot be negative."
+  "infrastructureEdit": {
+    "unknown_method": "That calculation method does not exist.",
+    "gauge_missing": "The gauge “{detail}” does not exist.",
+    "gauge_not_compatible": "The gauge “{detail}” does not have the same nominal track gauge as the upper parts one.",
+    "section_missing": "That section does not exist.",
+    "section_without_name": "The section needs a name.",
+    "section_repeated": "There is already a section called “{detail}”.",
+    "last_section": "The project needs at least one section.",
+    "unknown_track_type": "That track type does not exist.",
+    "unknown_field": "That data item does not exist.",
+    "invalid_value": "The value must be a number.",
+    "track_gauge_widening_out_of_range": "The track gauge widening must be between 0 and l_max − l_nom ({detail} mm for the upper-part gauge).",
+    "unknown_combination": "That combination of effects does not exist.",
+    "unknown_expression": "That T_osc expression does not exist.",
+    "negative_displacement": "The lateral track displacement cannot be negative."
   },
-  "problemasInfraestructura": {
-    "metodo_desconocido": "The calculation method “{detalle}” does not exist.",
-    "galibo_altas_inexistente": "The upper parts gauge “{detalle}” does not exist in the collection, or its references cannot be resolved.",
-    "galibo_bajas_inexistente": "The lower parts gauge “{detalle}” does not exist in the collection, or its references cannot be resolved.",
-    "galibos_no_compatibles": "The gauges {detalle} do not have the same nominal track gauge: it cannot be calculated.",
-    "grupo_via_inexistente": "The track parameter group “{detalle}” does not exist in the library.",
-    "sin_secciones": "The project has no sections.",
-    "seccion_sin_nombre": "The section has no name.",
-    "seccion_repetida": "Several sections are called “{detalle}”.",
-    "tipo_via_desconocido": "The track type “{detalle}” does not exist.",
-    "valor_no_valido": "{campo} is missing or is not a number.",
-    "valor_negativo": "{campo} cannot be negative.",
-    "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
-    "sin_galibo_altas": "There is no upper parts gauge in the collection.",
-    "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
-    "sobreancho_fuera_de_rango": "The track gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
-    "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
-    "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
-    "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated."
+  "infrastructureProblems": {
+    "unknown_method": "The calculation method “{detail}” does not exist.",
+    "upper_gauge_missing": "The upper parts gauge “{detail}” does not exist in the collection, or its references cannot be resolved.",
+    "lower_gauge_missing": "The lower parts gauge “{detail}” does not exist in the collection, or its references cannot be resolved.",
+    "gauges_not_compatible": "The gauges {detail} do not have the same nominal track gauge: it cannot be calculated.",
+    "track_group_missing": "The track parameter group “{detail}” does not exist in the library.",
+    "no_sections": "The project has no sections.",
+    "section_without_name": "The section has no name.",
+    "section_repeated": "Several sections are called “{detail}”.",
+    "unknown_track_type": "The track type “{detail}” does not exist.",
+    "invalid_value": "{field} is missing or is not a number.",
+    "negative_value": "{field} cannot be negative.",
+    "zero_radius": "A radius cannot be 0: leave it blank for straight track.",
+    "no_upper_gauge": "There is no upper parts gauge in the collection.",
+    "no_compatible_lower_gauge": "There is no lower parts gauge with the same nominal track gauge as “{detail}”.",
+    "track_gauge_widening_out_of_range": "The track gauge widening must be between 0 and l_max − l_nom ({detail} mm for the upper-part gauge).",
+    "unknown_combination": "The combination of effects \"{detail}\" does not exist.",
+    "unknown_expression": "The T_osc expression \"{detail}\" does not exist.",
+    "track_parameter_without_value": "The track parameter group gives no value for {detail} with the track type and speed of the section: it is not calculated."
   },
-  "modo": {
-    "avisoSoloLectura": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
+  "mode": {
+    "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
   },
-  "avisosInfraestructura": {
-    "recta_sin_equilibrio": "On a straight track, the cant deficiency and the cant normally add up to zero."
+  "infrastructureWarnings": {
+    "straight_without_equilibrium": "On a straight track, the cant deficiency and the cant normally add up to zero."
   }
 }

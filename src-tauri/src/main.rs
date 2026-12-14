@@ -1,8 +1,7 @@
-// Parte de escritorio de Rail Gauging Kit (SPEC.md, sección 5): una capa fina sin lógica de cálculo.
-// Lee y escribe ficheros (la escritura es atómica y reintenta si OneDrive o el antivirus bloquean el
-// fichero un instante), abre los diálogos nativos mediante tauri-plugin-dialog y mantiene una sola
-// instancia: si la aplicación ya está abierta, un segundo arranque trae al frente la ventana existente.
-// Los errores son códigos, que traduce la interfaz. Sin consola en Windows.
+// Desktop side of Rail Gauging Kit (SPEC.md, section 5): a thin layer without calculation logic. It reads and writes files (writing is atomic and
+// retries if OneDrive or the antivirus lock the file for a moment), opens the native dialogs through tauri-plugin-dialog and keeps a single
+// instance: if the application is already open, a second launch brings the existing window to the front. Errors are codes, which the interface
+// translates. No console on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
@@ -10,36 +9,36 @@ use std::{fs, io, path::PathBuf, thread, time::Duration};
 use tauri::Manager;
 
 #[derive(Serialize)]
-struct ErrorFichero {
-    codigo: &'static str,
-    detalle: String,
+struct FileError {
+    code: &'static str,
+    detail: String,
 }
 
-fn error(codigo: &'static str, e: &io::Error) -> ErrorFichero {
-    ErrorFichero { codigo, detalle: e.to_string() }
+fn error(code: &'static str, e: &io::Error) -> FileError {
+    FileError { code, detail: e.to_string() }
 }
 
-/// Un bloqueo momentáneo (OneDrive, antivirus) merece reintentar; otros errores, no.
-fn es_bloqueo(e: &io::Error) -> bool {
+/// A momentary lock (OneDrive, antivirus) is worth retrying; other errors are not.
+fn is_lock(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::PermissionDenied || matches!(e.raw_os_error(), Some(5 | 32 | 33))
 }
 
-/// Escribe en un temporal junto al destino y lo renombra, reintentando si otro proceso bloquea el fichero.
-fn escribir_atomico(ruta: &PathBuf, contenido: &str) -> Result<(), ErrorFichero> {
-    let marca = format!(
+/// Writes to a temporary file next to the target and renames it, retrying if another process locks the file.
+fn write_atomic(path: &PathBuf, content: &str) -> Result<(), FileError> {
+    let stamp = format!(
         "{}.{}",
         std::process::id(),
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
     );
-    let temporal = PathBuf::from(format!("{}.{marca}.tmp", ruta.display()));
-    fs::write(&temporal, contenido).map_err(|e| error("escritura", &e))?;
-    for intento in 1..=6u64 {
-        match fs::rename(&temporal, ruta) {
+    let temporary = PathBuf::from(format!("{}.{stamp}.tmp", path.display()));
+    fs::write(&temporary, content).map_err(|e| error("write", &e))?;
+    for attempt in 1..=6u64 {
+        match fs::rename(&temporary, path) {
             Ok(()) => return Ok(()),
-            Err(e) if es_bloqueo(&e) && intento < 6 => thread::sleep(Duration::from_millis(250 * intento)),
+            Err(e) if is_lock(&e) && attempt < 6 => thread::sleep(Duration::from_millis(250 * attempt)),
             Err(e) => {
-                let _ = fs::remove_file(&temporal);
-                return Err(error("escritura", &e));
+                let _ = fs::remove_file(&temporary);
+                return Err(error("write", &e));
             }
         }
     }
@@ -47,27 +46,27 @@ fn escribir_atomico(ruta: &PathBuf, contenido: &str) -> Result<(), ErrorFichero>
 }
 
 #[tauri::command]
-fn leer_fichero(ruta: String) -> Result<String, ErrorFichero> {
-    fs::read_to_string(&ruta).map_err(|e| error("lectura", &e))
+fn read_file(file_path: String) -> Result<String, FileError> {
+    fs::read_to_string(&file_path).map_err(|e| error("read", &e))
 }
 
 #[tauri::command]
-fn escribir_fichero(ruta: String, contenido: String) -> Result<(), ErrorFichero> {
-    escribir_atomico(&PathBuf::from(ruta), &contenido)
+fn write_file(file_path: String, content: String) -> Result<(), FileError> {
+    write_atomic(&PathBuf::from(file_path), &content)
 }
 
 fn main() {
     tauri::Builder::default()
-        // Debe ser el primer plugin: un segundo arranque trae al frente la ventana existente y termina.
+        // It must be the first plugin: a second launch brings the existing window to the front and exits.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(ventana) = app.get_webview_window("main") {
-                let _ = ventana.unminimize();
-                let _ = ventana.show();
-                let _ = ventana.set_focus();
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
             }
         }))
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![leer_fichero, escribir_fichero])
+        .invoke_handler(tauri::generate_handler![read_file, write_file])
         .run(tauri::generate_context!())
-        .expect("no se pudo arrancar la aplicación");
+        .expect("the application could not start");
 }

@@ -1,0 +1,68 @@
+// File of an infrastructure project: JSON with `schema_version` and the project data, user data only. Like those of the libraries, reading checks
+// the shape (types and keys), rejects unknown keys and gives each error with its path; content problems are given separately by `validation.ts`, so
+// that a half-finished project can be opened.
+import { withExtension, Reader, type FileError } from '../jsonFile';
+import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, SCHEMA_VERSION, type Combination, type OscillationExpression, type Method, type InfrastructureProject, type InfrastructureSection } from './model';
+
+export type ProjectReading = { ok: true; project: InfrastructureProject } | { ok: false; errors: FileError[] };
+
+/** A number, or null (an infinite radius, a value that is not overridden): undefined if it is neither. */
+function readNumberOrNull(l: Reader, x: unknown, jsonPath: string): number | null | undefined {
+  if (x === null) return null;
+  const num = l.num(x, jsonPath);
+  return num === null ? undefined : num;
+}
+
+function readSection(l: Reader, x: unknown, jsonPath: string): InfrastructureSection | null {
+  const o = l.object(x, jsonPath, ['name', 'track_type', 'speed', 'horizontal_radius', 'cant', 'cant_deficiency', 'vertical_radius']);
+  if (!o) return null;
+  const name = l.text(o.name, `${jsonPath}.name`);
+  const trackType = l.text(o.track_type, `${jsonPath}.track_type`);
+  const speed = l.num(o.speed, `${jsonPath}.speed`);
+  const horizontal = readNumberOrNull(l, o.horizontal_radius, `${jsonPath}.horizontal_radius`);
+  const cant = l.num(o.cant, `${jsonPath}.cant`);
+  const deficiency = l.num(o.cant_deficiency, `${jsonPath}.cant_deficiency`);
+  const vertical = readNumberOrNull(l, o.vertical_radius, `${jsonPath}.vertical_radius`);
+  if (name === null || trackType === null || speed === null || horizontal === undefined || cant === null || deficiency === null || vertical === undefined) return null;
+  return { name, track_type: trackType, speed, horizontal_radius: horizontal, cant, cant_deficiency: deficiency, vertical_radius: vertical };
+}
+
+export function readProject(text: string): ProjectReading {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: [{ code: 'invalid_json' }] };
+  }
+  const version = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).schema_version : undefined;
+  if (version !== SCHEMA_VERSION) return { ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] };
+  const l = new Reader();
+  const o = l.object(raw, '$', ['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameter_group', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
+  if (!o) return { ok: false, errors: l.errors };
+  const method = METHODS.find((m): m is Method => m === o.method) ?? (l.shape('$.method', METHODS.map((m) => `"${m}"`).join(', ')) as null);
+  const upper = l.text(o.upper_parts_gauge, '$.upper_parts_gauge');
+  const lower = l.text(o.lower_parts_gauge, '$.lower_parts_gauge');
+  const group = l.text(o.track_parameter_group, '$.track_parameter_group');
+  const track_gauge_widening = l.num(o.track_gauge_widening, '$.track_gauge_widening');
+  const pantograph = l.logical(o.pantograph, '$.pantograph');
+  const expression = OSCILLATION_EXPRESSIONS.find((x): x is OscillationExpression => x === o.oscillations_expression) ?? (l.shape('$.oscillations_expression', OSCILLATION_EXPRESSIONS.map((x) => `"${x}"`).join(', ')) as null);
+  const trackDisplacement = readNumberOrNull(l, o.manual_track_displacement, '$.manual_track_displacement');
+  const attached = l.logical(o.attached_obstacles, '$.attached_obstacles');
+  const combination = COMBINATIONS.find((c): c is Combination => c === o.effects_combination) ?? (l.shape('$.effects_combination', COMBINATIONS.map((c) => `"${c}"`).join(', ')) as null);
+  const sections = l.list(o.sections, '$.sections', (e, r) => readSection(l, e, r));
+  if (l.errors.length > 0 || !method || upper === null || lower === null || group === null || track_gauge_widening === null || pantograph === null || !expression || trackDisplacement === undefined || attached === null || !combination || !sections) return { ok: false, errors: l.errors };
+  return { ok: true, project: { schema_version: SCHEMA_VERSION, method, upper_parts_gauge: upper, lower_parts_gauge: lower, track_parameter_group: group, track_gauge_widening, pantograph, oscillations_expression: expression, manual_track_displacement: trackDisplacement, attached_obstacles: attached, effects_combination: combination, sections } };
+}
+
+/** The file of a project: readable JSON, with two-space indentation. */
+export function serializeProject(p: InfrastructureProject): string {
+  return JSON.stringify(p, null, 2) + '\n';
+}
+
+/** Double extension of infrastructure project files. */
+export const INFRASTRUCTURE_EXTENSION = 'infra.json';
+
+/** Save path with the `.infra.json` double extension (see `withExtension`). */
+export function withInfrastructureExtension(filePath: string): string {
+  return withExtension(filePath, INFRASTRUCTURE_EXTENSION);
+}

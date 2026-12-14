@@ -10,7 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri": "tauri",
-    "vista-previa": "vite build && node scripts/vista-previa.mjs"
+    "preview": "vite build && node scripts/preview.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.4",

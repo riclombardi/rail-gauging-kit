@@ -1,18 +1,18 @@
-// Building elements without a framework: el('td', { class: 'valor', colspan: 2 }, child, 'text').
+// Building elements without a framework: el('td', { class: 'value', colspan: 2 }, child, 'text').
 
-type Atributos = Readonly<Record<string, string | number | boolean | undefined>>;
-type Hijo = Node | string | null | undefined | false;
+type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
+type Child = Node | string | null | undefined | false;
 
-export function el<K extends keyof HTMLElementTagNameMap>(etiqueta: K, atributos: Atributos = {}, ...hijos: Hijo[]): HTMLElementTagNameMap[K] {
-  const nodo = document.createElement(etiqueta);
-  for (const [nombre, valor] of Object.entries(atributos)) {
-    if (valor === undefined || valor === false) continue;
-    nodo.setAttribute(nombre, valor === true ? '' : String(valor));
+export function el<K extends keyof HTMLElementTagNameMap>(label: K, attributes: Attributes = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(label);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value === undefined || value === false) continue;
+    node.setAttribute(name, value === true ? '' : String(value));
   }
-  for (const hijo of hijos) if (hijo !== null && hijo !== undefined && hijo !== false) nodo.append(hijo);
-  return nodo;
+  for (const child of children) if (child !== null && child !== undefined && child !== false) node.append(child);
+  return node;
 }
 
-export function vaciar(nodo: Element): void {
-  while (nodo.firstChild) nodo.firstChild.remove();
+export function clear(node: Element): void {
+  while (node.firstChild) node.firstChild.remove();
 }

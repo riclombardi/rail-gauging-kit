@@ -1,0 +1,347 @@
+{
+  "schema_version": 5,
+  "groups": [
+    {
+      "name": "standard",
+      "description": "Starting values to try the application",
+      "parameters": [
+        {
+          "id": "T_voie",
+          "branchings": [],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor",
+                  "ballast_good"
+                ],
+                "tree": {
+                  "value": 0.025
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "value": 0.005
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_No",
+          "branchings": [],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor",
+                  "ballast_good"
+                ],
+                "tree": {
+                  "value": 0.021
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "value": 0.005
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_Nu_a",
+          "branchings": [],
+          "tree": {
+            "value": 0.005
+          }
+        },
+        {
+          "id": "T_Nu_na",
+          "branchings": [],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor",
+                  "ballast_good"
+                ],
+                "tree": {
+                  "value": 0.021
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "value": 0.005
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_D",
+          "branchings": [
+            {
+              "criterion": "V",
+              "segments": [
+                {
+                  "up_to": 80,
+                  "included": true
+                },
+                {
+                  "up_to": null,
+                  "included": true
+                }
+              ]
+            }
+          ],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor",
+                  "ballast_good"
+                ],
+                "tree": {
+                  "criterion": "V",
+                  "segments": [
+                    {
+                      "value": 0.02
+                    },
+                    {
+                      "value": 0.015
+                    }
+                  ]
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "value": 0.005
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_osc",
+          "branchings": [],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.013
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 0.065
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "values": [
+                  "ballast_good"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.007
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 0.039
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.007
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 0.039
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_osc_alfa",
+          "branchings": [],
+          "tree": {
+            "criterion": "track_type",
+            "branches": [
+              {
+                "values": [
+                  "ballast_poor"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.2
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "values": [
+                  "ballast_good"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.1
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 0.6
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "values": [
+                  "no_ballast"
+                ],
+                "tree": {
+                  "criterion": "side",
+                  "branches": [
+                    {
+                      "values": [
+                        "inside"
+                      ],
+                      "tree": {
+                        "value": 0.1
+                      }
+                    },
+                    {
+                      "values": [
+                        "outside"
+                      ],
+                      "tree": {
+                        "value": 0.6
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "T_charge",
+          "branchings": [],
+          "tree": {
+            "value": 0.77
+          }
+        },
+        {
+          "id": "T_susp",
+          "branchings": [],
+          "tree": {
+            "value": 0.23
+          }
+        }
+      ],
+      "safety": {
+        "K": {
+          "lateral": {
+            "pt": 1.2,
+            "other_upper": 1.2,
+            "other_lower": 1
+          },
+          "vertical": {
+            "pt": 1.2,
+            "other_upper": 1,
+            "other_lower": 1
+          }
+        },
+        "pantograph_k": 1
+      }
+    }
+  ]
+}

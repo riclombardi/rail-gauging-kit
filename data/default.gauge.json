@@ -1,0 +1,1046 @@
+{
+  "schema_version": 2,
+  "gauges": [
+    {
+      "name": "G1",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.25
+        },
+        {
+          "b": 1.425,
+          "h": 3.7
+        },
+        {
+          "b": 1.12,
+          "h": 4.01
+        },
+        {
+          "b": 0.525,
+          "h": 4.31
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.5,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "Ic": 0.18,
+          "lnom": 1.435,
+          "lmax": 1.465,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "projections": {
+          "limits": [
+            250
+          ],
+          "rows": [
+            {
+              "inside": "50/R-0.185",
+              "outside": "60/R-0.225"
+            },
+            {
+              "inside": "3.75/R",
+              "outside": "3.75/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "lower": "min(hCR;50/Rv)",
+          "upper": "50/Rv"
+        }
+      }
+    },
+    {
+      "name": "G2",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.53
+        },
+        {
+          "b": 1.47,
+          "h": 3.835
+        },
+        {
+          "b": 0.785,
+          "h": 4.68
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "G1"
+        },
+        "projections": {
+          "same_projections_as": "G1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GA",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.25
+        },
+        {
+          "b": 1.36,
+          "h": 3.88
+        },
+        {
+          "b": 1.09,
+          "h": 4.08
+        },
+        {
+          "b": 0.545,
+          "h": 4.35
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.5,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": "0.4-0.1*kh",
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "Ic": 0.18,
+          "lnom": 1.435,
+          "lmax": 1.465,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "kh": {
+          "limits": [
+            3.25,
+            3.88
+          ],
+          "values": [
+            0,
+            "(hCR-3.25)/0.63",
+            1
+          ]
+        },
+        "projections": {
+          "limits": [
+            250
+          ],
+          "rows": [
+            {
+              "inside": "50/R-0.185+0.065*kh",
+              "outside": "60/R-0.225+kh*(0.105-10/R)"
+            },
+            {
+              "inside": "3.75/R+16.25*kh/R",
+              "outside": "3.75/R+16.25*kh/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GB",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.25
+        },
+        {
+          "b": 1.36,
+          "h": 4.11
+        },
+        {
+          "b": 0.545,
+          "h": 4.35
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GA"
+        },
+        "kh": {
+          "limits": [
+            3.25,
+            4.11
+          ],
+          "values": [
+            0,
+            "(hCR-3.25)/0.86",
+            1
+          ]
+        },
+        "projections": {
+          "same_projections_as": "GA"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GC",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.55
+        },
+        {
+          "b": 1.54,
+          "h": 4.7
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "G1"
+        },
+        "projections": {
+          "same_projections_as": "G1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GEA16",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.695,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 3.32
+        },
+        {
+          "b": 1.58,
+          "h": 3.7
+        },
+        {
+          "b": 1.25,
+          "h": 4.1
+        },
+        {
+          "b": 0.761,
+          "h": 4.35
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.733,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": "0.4-0.1*kh",
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "Ic": 0.175,
+          "lnom": 1.668,
+          "lmax": 1.698,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "kh": {
+          "limits": [
+            3.32,
+            3.7
+          ],
+          "values": [
+            0,
+            "(hCR-3.32)/0.38",
+            1
+          ]
+        },
+        "projections": {
+          "same_projections_as": "GA"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GEB16",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.695,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 3.32
+        },
+        {
+          "b": 1.58,
+          "h": 3.7
+        },
+        {
+          "b": 1.36,
+          "h": 4.11
+        },
+        {
+          "b": 0.761,
+          "h": 4.35
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GEA16"
+        },
+        "kh": {
+          "limits": [
+            3.32,
+            4.11
+          ],
+          "values": [
+            0,
+            "(hCR-3.32)/0.79",
+            1
+          ]
+        },
+        "projections": {
+          "same_projections_as": "GA"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GEC16",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.695,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 3.32
+        },
+        {
+          "b": 1.54,
+          "h": 4.7
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GHE16"
+        },
+        "projections": {
+          "same_projections_as": "G1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GHE16",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.675,
+          "h": 0.4
+        },
+        {
+          "b": 1.675,
+          "h": 0.6
+        },
+        {
+          "b": 1.695,
+          "h": 0.6
+        },
+        {
+          "b": 1.695,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 1.15
+        },
+        {
+          "b": 1.72,
+          "h": 3.32
+        },
+        {
+          "b": 1.58,
+          "h": 3.7
+        },
+        {
+          "b": 1.25,
+          "h": 4.1
+        },
+        {
+          "b": 0.8,
+          "h": 4.33
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.733,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "Ic": 0.175,
+          "lnom": 1.668,
+          "lmax": 1.698,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "projections": {
+          "same_projections_as": "G1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GEE10",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.53,
+          "h": 3.55
+        },
+        {
+          "b": 1.185,
+          "h": 3.9
+        },
+        {
+          "b": 0.5,
+          "h": 4.1
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.055,
+          "D0": 0.07,
+          "I0": 0.07,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.12,
+          "Imax": 0.12,
+          "Ic": 0.108,
+          "lnom": 1,
+          "lmax": 1.03,
+          "Rmin": 80,
+          "Rvmin": 500
+        },
+        "projections": {
+          "limits": [
+            100
+          ],
+          "rows": [
+            {
+              "inside": "20/R-0.185",
+              "outside": "24/R-0.225"
+            },
+            {
+              "inside": "1.5/R",
+              "outside": "1.5/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GED10",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.53,
+          "h": 3.55
+        },
+        {
+          "b": 1.15,
+          "h": 3.8
+        },
+        {
+          "b": 0.75,
+          "h": 3.9
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GEE10"
+        },
+        "projections": {
+          "same_projections_as": "GEE10"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "BE1",
+      "type": "upper_parts",
+      "points": [
+        {
+          "b": 1.185,
+          "h": 0.1
+        },
+        {
+          "b": 1.4,
+          "h": 0.315
+        },
+        {
+          "b": 1.62,
+          "h": 0.315
+        },
+        {
+          "b": 1.62,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 1.17
+        },
+        {
+          "b": 1.645,
+          "h": 3.35
+        },
+        {
+          "b": 1.5,
+          "h": 3.7
+        },
+        {
+          "b": 1.31,
+          "h": 4.01
+        },
+        {
+          "b": 1.025,
+          "h": 4.31
+        },
+        {
+          "b": 0.7,
+          "h": 4.51
+        },
+        {
+          "b": 0.3,
+          "h": 4.63
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "G1"
+        },
+        "projections": {
+          "hcr_limits": [
+            1.17
+          ],
+          "tables": [
+            {
+              "limits": [
+                165,
+                1000
+              ],
+              "rows": [
+                {
+                  "inside": "26.47/R-0.0215",
+                  "outside": "60/R-0.225"
+                },
+                {
+                  "inside": "26.47/R-0.0215",
+                  "outside": "26.47/R-0.0215"
+                },
+                {
+                  "inside": "5/R",
+                  "outside": "5/R"
+                }
+              ]
+            },
+            {
+              "limits": [
+                162.5,
+                250,
+                400
+              ],
+              "rows": [
+                {
+                  "inside": "40.5/R-0.105",
+                  "outside": "60/R-0.225"
+                },
+                {
+                  "inside": "40.5/R-0.105",
+                  "outside": "40.5/R-0.105"
+                },
+                {
+                  "inside": "28/R-0.055",
+                  "outside": "28/R-0.055"
+                },
+                {
+                  "inside": "6/R",
+                  "outside": "6/R"
+                }
+              ]
+            }
+          ]
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "G1"
+        }
+      }
+    },
+    {
+      "name": "GI1",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.25,
+          "h": 0.13
+        },
+        {
+          "b": 1.212,
+          "h": 0.115
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.5,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.2,
+          "Imax": 0.2,
+          "lnom": 1.435,
+          "lmax": 1.465,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "projections": {
+          "limits": [
+            250
+          ],
+          "rows": [
+            {
+              "inside": "50/R-0.19",
+              "outside": "60/R-0.23"
+            },
+            {
+              "inside": "2.5/R",
+              "outside": "2.5/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "lower": "min(hCR;50/Rv)"
+        }
+      }
+    },
+    {
+      "name": "GI2",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.62,
+          "h": 0.4
+        },
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.25,
+          "h": 0.13
+        },
+        {
+          "b": 1.175,
+          "h": 0.1
+        },
+        {
+          "b": 0.935,
+          "h": 0.08
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GI1"
+        },
+        "projections": {
+          "same_projections_as": "GI1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    },
+    {
+      "name": "GI3",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.52,
+          "h": 0.4
+        },
+        {
+          "b": 1.45,
+          "h": 0.25
+        },
+        {
+          "b": 1.425,
+          "h": 0.08
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GI1"
+        },
+        "kh": {
+          "limits": [
+            0.25
+          ],
+          "values": [
+            1,
+            "(0.4-hCR)/0.15"
+          ]
+        },
+        "projections": {
+          "limits": [
+            250
+          ],
+          "rows": [
+            {
+              "inside": "50/R-0.19+kh*(0.05-12.5/R)",
+              "outside": "60/R-0.23+kh*(0.07-20/R)"
+            },
+            {
+              "inside": "2.5/R",
+              "outside": "2.5/R-kh*2.5/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    },
+    {
+      "name": "GEI1",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.367,
+          "h": 0.13
+        },
+        {
+          "b": 1.292,
+          "h": 0.115
+        },
+        {
+          "b": 0.964,
+          "h": 0.115
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.733,
+          "D0": 0.05,
+          "I0": 0.05,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.16,
+          "Imax": 0.16,
+          "Ic": 0.175,
+          "lnom": 1.668,
+          "lmax": 1.698,
+          "Rmin": 150,
+          "Rvmin": 500
+        },
+        "projections": {
+          "same_projections_as": "GI1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    },
+    {
+      "name": "GEI2",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.367,
+          "h": 0.13
+        },
+        {
+          "b": 1.292,
+          "h": 0.1
+        },
+        {
+          "b": 1.052,
+          "h": 0.08
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GEI1"
+        },
+        "projections": {
+          "same_projections_as": "GI1"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    },
+    {
+      "name": "GEI3",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.695,
+          "h": 0.4
+        },
+        {
+          "b": 1.637,
+          "h": 0.4
+        },
+        {
+          "b": 1.45,
+          "h": 0.21
+        },
+        {
+          "b": 1.425,
+          "h": 0.08
+        },
+        {
+          "b": 0.964,
+          "h": 0.08
+        }
+      ],
+      "rules": {
+        "data": {
+          "same_data_as": "GEI1"
+        },
+        "kh": {
+          "limits": [
+            0.25
+          ],
+          "values": [
+            1,
+            "(0.4-hCR)/0.15"
+          ]
+        },
+        "projections": {
+          "same_projections_as": "GI3"
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    },
+    {
+      "name": "GEE10",
+      "type": "lower_parts",
+      "points": [
+        {
+          "b": 1.53,
+          "h": 0.4
+        },
+        {
+          "b": 1.44,
+          "h": 0.4
+        },
+        {
+          "b": 1.44,
+          "h": 0.15
+        },
+        {
+          "b": 0.87,
+          "h": 0.15
+        },
+        {
+          "b": 0.87,
+          "h": 0.1
+        }
+      ],
+      "rules": {
+        "data": {
+          "L": 1.055,
+          "D0": 0.07,
+          "I0": 0.07,
+          "hc0": 0.5,
+          "s0": 0.4,
+          "eta0r": 1,
+          "Dmax": 0.12,
+          "Imax": 0.12,
+          "lnom": 1,
+          "lmax": 1.03,
+          "Rmin": 80,
+          "Rvmin": 500
+        },
+        "projections": {
+          "limits": [
+            100
+          ],
+          "rows": [
+            {
+              "inside": "20/R-0.19",
+              "outside": "24/R-0.23"
+            },
+            {
+              "inside": "1/R",
+              "outside": "1/R"
+            }
+          ]
+        },
+        "vertical_projections": {
+          "same_vertical_projections_as": "GI1"
+        }
+      }
+    }
+  ]
+}

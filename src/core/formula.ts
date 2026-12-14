@@ -2,377 +2,377 @@
 // four operations, the power ^, the unary minus, parentheses and the functions sqrt, abs, min and max, with the arguments separated by ';' (the comma
 // is the decimal separator). Multiplication may be omitted in front of a variable, a function or a parenthesis (2V, 2(V+1), (V+1)V, R h), with the
 // same priority as *. Own parser, without eval. Adapted from the V formula processor of alineaciones-planta.
-import { leerNumero } from './formato';
+import { readNumber } from './format';
 
-/** A library value: a number, or a formula in canonical form (see `canonica` in Compilada). */
-export type Valor = number | string;
+/** A library value: a number, or a formula in canonical form (see `canonical` in Compiled). */
+export type Value = number | string;
 
 /** Values of the variables with which a formula is evaluated. */
 export type Variables = Readonly<Record<string, number>>;
 
-/** Why a formula cannot be read. They are codes and not texts: the interface translates them. `detalle` is the character, variable or function concerned. */
-export type ErrorFormula =
-  | { codigo: 'fin_inesperado' }
-  | { codigo: 'parentesis_sin_cerrar' }
-  | { codigo: 'caracter_no_valido'; detalle: string }
-  | { codigo: 'variable_desconocida'; detalle: string; permitidas: readonly string[] }
-  | { codigo: 'variable_ambigua'; detalle: string; candidatas: readonly string[] }
-  | { codigo: 'argumentos_funcion'; detalle: string; esperados: string };
+/** Why a formula cannot be read. They are codes and not texts: the interface translates them. `detail` is the character, variable or function concerned. */
+export type FormulaError =
+  | { code: 'unexpected_end' }
+  | { code: 'unclosed_parenthesis' }
+  | { code: 'invalid_character'; detail: string }
+  | { code: 'unknown_variable'; detail: string; allowed: readonly string[] }
+  | { code: 'ambiguous_variable'; detail: string; candidates: readonly string[] }
+  | { code: 'function_arguments'; detail: string; expectedValues: string };
 
-type Binario = 'suma' | 'resta' | 'producto' | 'implicito' | 'cociente' | 'potencia';
+type Binary = 'sum' | 'subtraction' | 'product' | 'implicit' | 'quotient' | 'power';
 
 /** Tree of a formula: the function that evaluates it, its canonical form and its drawing come from it. Parentheses as written are kept. */
 export type Expr =
-  | { tipo: 'numero'; texto: string }
-  | { tipo: 'variable'; nombre: string }
-  | { tipo: 'menos'; a: Expr }
-  | { tipo: 'parentesis'; a: Expr }
-  | { tipo: 'funcion'; nombre: NombreFuncion; args: Expr[] }
-  | { tipo: Binario; a: Expr; b: Expr };
+  | { type: 'num'; text: string }
+  | { type: 'variable'; name: string }
+  | { type: 'minus'; a: Expr }
+  | { type: 'parenthesis'; a: Expr }
+  | { type: 'function_'; name: FunctionName; args: Expr[] }
+  | { type: Binary; a: Expr; b: Expr };
 
-type Evaluador = (valores: Variables) => number;
+type Evaluator = (values: Variables) => number;
 
-interface Funcion {
-  /** Number of arguments: exact, or minimum if `variadica`. */
-  aridad: number;
-  variadica: boolean;
-  calcular: (...args: number[]) => number;
+interface FormulaFunction {
+  /** Number of arguments: exact, or minimum if `variadic`. */
+  arity: number;
+  variadic: boolean;
+  calculate: (...args: number[]) => number;
 }
 
-export type NombreFuncion = 'sqrt' | 'abs' | 'min' | 'max';
+export type FunctionName = 'sqrt' | 'abs' | 'min' | 'max';
 
-export const FUNCIONES: Readonly<Record<NombreFuncion, Funcion>> = {
-  sqrt: { aridad: 1, variadica: false, calcular: Math.sqrt },
-  abs: { aridad: 1, variadica: false, calcular: Math.abs },
-  min: { aridad: 2, variadica: true, calcular: Math.min },
-  max: { aridad: 2, variadica: true, calcular: Math.max },
+export const FUNCTIONS: Readonly<Record<FunctionName, FormulaFunction>> = {
+  sqrt: { arity: 1, variadic: false, calculate: Math.sqrt },
+  abs: { arity: 1, variadic: false, calculate: Math.abs },
+  min: { arity: 2, variadic: true, calculate: Math.min },
+  max: { arity: 2, variadic: true, calculate: Math.max },
 };
 
-class FalloAnalisis extends Error {
-  constructor(readonly error: ErrorFormula) {
-    super(error.codigo);
+class ParseFailure extends Error {
+  constructor(readonly error: FormulaError) {
+    super(error.code);
   }
 }
 
-const EMPIEZA_IDENTIFICADOR = /[\p{L}_]/u;
-const IDENTIFICADOR = /^[\p{L}_][\p{L}\p{N}_]*/u;
+const STARTS_WITH_IDENTIFIER = /[\p{L}_]/u;
+const IDENTIFIER = /^[\p{L}_][\p{L}\p{N}_]*/u;
 /** A number, with optional scientific notation (`1e-7`): specialised formulas need it for very small or very large values. */
-const NUMERO = /^(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?/;
+const NUMBER = /^(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?/;
 
-function esFuncion(nombre: string): nombre is NombreFuncion {
-  return Object.hasOwn(FUNCIONES, nombre);
+function isFormulaFunction(name: string): name is FunctionName {
+  return Object.hasOwn(FUNCTIONS, name);
 }
 
 /**
  * Name of the variable an identifier refers to: the same one if it exists; otherwise, the only one that matches ignoring case (so `v` is `V` when
  * there is no other `v`).
  */
-function resolverVariable(nombre: string, permitidas: readonly string[]): string {
-  if (permitidas.includes(nombre)) return nombre;
-  const candidatas = permitidas.filter((p) => p.toLowerCase() === nombre.toLowerCase());
-  if (candidatas.length === 1) return candidatas[0]!;
-  if (candidatas.length > 1) throw new FalloAnalisis({ codigo: 'variable_ambigua', detalle: nombre, candidatas });
-  throw new FalloAnalisis({ codigo: 'variable_desconocida', detalle: nombre, permitidas });
+function resolveVariable(name: string, allowed: readonly string[]): string {
+  if (allowed.includes(name)) return name;
+  const candidates = allowed.filter((p) => p.toLowerCase() === name.toLowerCase());
+  if (candidates.length === 1) return candidates[0]!;
+  if (candidates.length > 1) throw new ParseFailure({ code: 'ambiguous_variable', detail: name, candidates });
+  throw new ParseFailure({ code: 'unknown_variable', detail: name, allowed });
 }
 
-function analizar(texto: string, permitidas: readonly string[]): Expr {
+function parse(text: string, allowed: readonly string[]): Expr {
   let i = 0;
-  const mirar = (): string | undefined => {
-    while (texto[i] === ' ' || texto[i] === '\t') i++;
-    return texto[i];
+  const look = (): string | undefined => {
+    while (text[i] === ' ' || text[i] === '\t') i++;
+    return text[i];
   };
-  const fallo = (error: ErrorFormula): never => {
-    throw new FalloAnalisis(error);
+  const failure = (error: FormulaError): never => {
+    throw new ParseFailure(error);
   };
-  const caracterNoValido = (c: string | undefined): never =>
-    fallo(c === undefined ? { codigo: 'fin_inesperado' } : { codigo: 'caracter_no_valido', detalle: c });
+  const invalidCharacter = (c: string | undefined): never =>
+    failure(c === undefined ? { code: 'unexpected_end' } : { code: 'invalid_character', detail: c });
 
-  function suma(): Expr {
-    let izquierda = producto();
+  function sum(): Expr {
+    let left = product();
     for (;;) {
-      const op = mirar();
-      if (op !== '+' && op !== '-') return izquierda;
+      const op = look();
+      if (op !== '+' && op !== '-') return left;
       i++;
-      izquierda = { tipo: op === '+' ? 'suma' : 'resta', a: izquierda, b: producto() };
+      left = { type: op === '+' ? 'sum' : 'subtraction', a: left, b: product() };
     }
   }
 
-  function producto(): Expr {
-    let izquierda = unario();
+  function product(): Expr {
+    let left = unary();
     for (;;) {
-      const op = mirar();
-      const implicito = op !== undefined && (op === '(' || EMPIEZA_IDENTIFICADOR.test(op));
-      if (op !== '*' && op !== '/' && !implicito) return izquierda;
-      if (!implicito) i++;
-      const tipo = implicito ? 'implicito' : op === '*' ? 'producto' : 'cociente';
-      izquierda = { tipo, a: izquierda, b: unario() };
+      const op = look();
+      const implicit = op !== undefined && (op === '(' || STARTS_WITH_IDENTIFIER.test(op));
+      if (op !== '*' && op !== '/' && !implicit) return left;
+      if (!implicit) i++;
+      const type = implicit ? 'implicit' : op === '*' ? 'product' : 'quotient';
+      left = { type, a: left, b: unary() };
     }
   }
 
   /** The unary minus goes below the power: -V^2 is -(V^2). */
-  function unario(): Expr {
-    const c = mirar();
+  function unary(): Expr {
+    const c = look();
     if (c === '-') {
       i++;
-      return { tipo: 'menos', a: unario() };
+      return { type: 'minus', a: unary() };
     }
     if (c === '+') {
       i++;
-      return unario();
+      return unary();
     }
-    return potencia();
+    return power();
   }
 
   /** Right associative (2^3^2 is 2^9) and with a signed exponent (2^-1). */
-  function potencia(): Expr {
-    const base = primario();
-    if (mirar() !== '^') return base;
+  function power(): Expr {
+    const base = primary();
+    if (look() !== '^') return base;
     i++;
-    return { tipo: 'potencia', a: base, b: unario() };
+    return { type: 'power', a: base, b: unary() };
   }
 
-  function argumentos(): Expr[] {
+  function parseArgs(): Expr[] {
     i++; // the opening parenthesis
-    const args = [suma()];
-    while (mirar() === ';') {
+    const args = [sum()];
+    while (look() === ';') {
       i++;
-      args.push(suma());
+      args.push(sum());
     }
-    if (mirar() !== ')') fallo({ codigo: 'parentesis_sin_cerrar' });
+    if (look() !== ')') failure({ code: 'unclosed_parenthesis' });
     i++;
     return args;
   }
 
-  function llamada(nombre: NombreFuncion): Expr {
-    const args = argumentos();
-    const { aridad, variadica } = FUNCIONES[nombre];
-    if (variadica ? args.length < aridad : args.length !== aridad) {
-      fallo({ codigo: 'argumentos_funcion', detalle: nombre, esperados: variadica ? `${aridad}+` : String(aridad) });
+  function call(name: FunctionName): Expr {
+    const args = parseArgs();
+    const { arity, variadic } = FUNCTIONS[name];
+    if (variadic ? args.length < arity : args.length !== arity) {
+      failure({ code: 'function_arguments', detail: name, expectedValues: variadic ? `${arity}+` : String(arity) });
     }
-    return { tipo: 'funcion', nombre, args };
+    return { type: 'function_', name, args };
   }
 
-  function primario(): Expr {
-    const c = mirar();
+  function primary(): Expr {
+    const c = look();
     if (c === '(') {
       i++;
-      const interior = suma();
-      if (mirar() !== ')') fallo({ codigo: 'parentesis_sin_cerrar' });
+      const inside = sum();
+      if (look() !== ')') failure({ code: 'unclosed_parenthesis' });
       i++;
-      return { tipo: 'parentesis', a: interior };
+      return { type: 'parenthesis', a: inside };
     }
-    const identificador = IDENTIFICADOR.exec(texto.slice(i));
-    if (identificador) {
-      i += identificador[0].length;
-      const nombre = identificador[0];
-      const comoFuncion = nombre.toLowerCase();
-      if (mirar() === '(' && esFuncion(comoFuncion) && !permitidas.includes(nombre)) return llamada(comoFuncion);
-      return { tipo: 'variable', nombre: resolverVariable(nombre, permitidas) };
+    const identifier = IDENTIFIER.exec(text.slice(i));
+    if (identifier) {
+      i += identifier[0].length;
+      const name = identifier[0];
+      const asFunction = name.toLowerCase();
+      if (look() === '(' && isFormulaFunction(asFunction) && !allowed.includes(name)) return call(asFunction);
+      return { type: 'variable', name: resolveVariable(name, allowed) };
     }
-    const numero = NUMERO.exec(texto.slice(i));
-    if (numero) {
-      i += numero[0].length;
-      return { tipo: 'numero', texto: numero[0].replace(',', '.') };
+    const num = NUMBER.exec(text.slice(i));
+    if (num) {
+      i += num[0].length;
+      return { type: 'num', text: num[0].replace(',', '.') };
     }
-    return caracterNoValido(c);
+    return invalidCharacter(c);
   }
 
-  const raiz = suma();
-  const resto = mirar();
-  if (resto !== undefined) caracterNoValido(resto);
-  return raiz;
+  const root = sum();
+  const rest = look();
+  if (rest !== undefined) invalidCharacter(rest);
+  return root;
 }
 
-const OPERADOR: Record<Exclude<Binario, 'implicito'>, string> = {
-  suma: '+',
-  resta: '-',
-  producto: '*',
-  cociente: '/',
-  potencia: '^',
+const OPERATOR: Record<Exclude<Binary, 'implicit'>, string> = {
+  sum: '+',
+  subtraction: '-',
+  product: '*',
+  quotient: '/',
+  power: '^',
 };
 
 /** If the last thing written of an expression is an identifier, another one stuck behind it would merge with it. */
-function terminaEnIdentificador(e: Expr): boolean {
-  switch (e.tipo) {
+function endsWithIdentifier(e: Expr): boolean {
+  switch (e.type) {
     case 'variable':
       return true;
-    case 'numero':
-    case 'parentesis':
-    case 'funcion':
+    case 'num':
+    case 'parenthesis':
+    case 'function_':
       return false;
-    case 'menos':
-      return terminaEnIdentificador(e.a);
+    case 'minus':
+      return endsWithIdentifier(e.a);
     default:
-      return terminaEnIdentificador(e.b);
+      return endsWithIdentifier(e.b);
   }
 }
 
 /** Canonical form of a tree: decimal point, no spaces except between two multiplied identifiers (R h). */
-function imprimir(e: Expr): string {
-  switch (e.tipo) {
-    case 'numero':
-      return e.texto;
+function print(e: Expr): string {
+  switch (e.type) {
+    case 'num':
+      return e.text;
     case 'variable':
-      return e.nombre;
-    case 'menos':
-      return '-' + imprimir(e.a);
-    case 'parentesis':
-      return `(${imprimir(e.a)})`;
-    case 'funcion':
-      return `${e.nombre}(${e.args.map(imprimir).join(';')})`;
-    case 'implicito': {
-      const izquierda = imprimir(e.a);
-      const derecha = imprimir(e.b);
-      const separar = terminaEnIdentificador(e.a) && EMPIEZA_IDENTIFICADOR.test(derecha[0] ?? '');
-      return izquierda + (separar ? ' ' : '') + derecha;
+      return e.name;
+    case 'minus':
+      return '-' + print(e.a);
+    case 'parenthesis':
+      return `(${print(e.a)})`;
+    case 'function_':
+      return `${e.name}(${e.args.map(print).join(';')})`;
+    case 'implicit': {
+      const left = print(e.a);
+      const right = print(e.b);
+      const separate = endsWithIdentifier(e.a) && STARTS_WITH_IDENTIFIER.test(right[0] ?? '');
+      return left + (separate ? ' ' : '') + right;
     }
     default:
-      return imprimir(e.a) + OPERADOR[e.tipo] + imprimir(e.b);
+      return print(e.a) + OPERATOR[e.type] + print(e.b);
   }
 }
 
-function evaluadorDe(e: Expr): Evaluador {
-  switch (e.tipo) {
-    case 'numero': {
-      const valor = Number(e.texto);
-      return () => valor;
+function evaluatorOf(e: Expr): Evaluator {
+  switch (e.type) {
+    case 'num': {
+      const value = Number(e.text);
+      return () => value;
     }
     case 'variable': {
-      const nombre = e.nombre;
-      return (valores) => valores[nombre] ?? Number.NaN;
+      const name = e.name;
+      return (values) => values[name] ?? Number.NaN;
     }
-    case 'parentesis':
-      return evaluadorDe(e.a);
-    case 'menos': {
-      const a = evaluadorDe(e.a);
-      return (valores) => -a(valores);
+    case 'parenthesis':
+      return evaluatorOf(e.a);
+    case 'minus': {
+      const a = evaluatorOf(e.a);
+      return (values) => -a(values);
     }
-    case 'funcion': {
-      const args = e.args.map(evaluadorDe);
-      const { calcular } = FUNCIONES[e.nombre];
-      return (valores) => calcular(...args.map((a) => a(valores)));
+    case 'function_': {
+      const args = e.args.map(evaluatorOf);
+      const { calculate } = FUNCTIONS[e.name];
+      return (values) => calculate(...args.map((a) => a(values)));
     }
     default:
-      return evaluadorBinario(e.tipo, evaluadorDe(e.a), evaluadorDe(e.b));
+      return binaryEvaluator(e.type, evaluatorOf(e.a), evaluatorOf(e.b));
   }
 }
 
-function evaluadorBinario(tipo: Binario, a: Evaluador, b: Evaluador): Evaluador {
-  switch (tipo) {
-    case 'suma':
+function binaryEvaluator(type: Binary, a: Evaluator, b: Evaluator): Evaluator {
+  switch (type) {
+    case 'sum':
       return (x) => a(x) + b(x);
-    case 'resta':
+    case 'subtraction':
       return (x) => a(x) - b(x);
-    case 'producto':
-    case 'implicito':
+    case 'product':
+    case 'implicit':
       return (x) => a(x) * b(x);
-    case 'cociente':
+    case 'quotient':
       return (x) => a(x) / b(x);
-    case 'potencia':
+    case 'power':
       return (x) => a(x) ** b(x);
   }
 }
 
 /** Variables that appear in a tree, without repeating, in the order in which they appear. */
-function variablesDe(e: Expr, encontradas = new Set<string>()): Set<string> {
-  switch (e.tipo) {
+function variablesOf(e: Expr, found = new Set<string>()): Set<string> {
+  switch (e.type) {
     case 'variable':
-      encontradas.add(e.nombre);
+      found.add(e.name);
       break;
-    case 'numero':
+    case 'num':
       break;
-    case 'menos':
-    case 'parentesis':
-      variablesDe(e.a, encontradas);
+    case 'minus':
+    case 'parenthesis':
+      variablesOf(e.a, found);
       break;
-    case 'funcion':
-      for (const a of e.args) variablesDe(a, encontradas);
+    case 'function_':
+      for (const a of e.args) variablesOf(a, found);
       break;
     default:
-      variablesDe(e.a, encontradas);
-      variablesDe(e.b, encontradas);
+      variablesOf(e.a, found);
+      variablesOf(e.b, found);
   }
-  return encontradas;
+  return found;
 }
 
-export type Compilada =
-  | { ok: true; arbol: Expr; canonica: string; variables: readonly string[]; evaluar: Evaluador }
-  | { ok: false; error: ErrorFormula };
+export type Compiled =
+  | { ok: true; tree: Expr; canonical: string; variables: readonly string[]; evaluate: Evaluator }
+  | { ok: false; error: FormulaError };
 
-const compiladas = new Map<string, Compilada>();
+const compiledFormulas = new Map<string, Compiled>();
 
 /** Parses a formula with the allowed variables of its table. The result is stored: repeated queries reuse the analysis. */
-export function compilarFormula(texto: string, permitidas: readonly string[]): Compilada {
-  const clave = `${permitidas.join('\u0001')}\u0000${texto}`;
-  let resultado = compiladas.get(clave);
-  if (!resultado) {
+export function compileFormula(text: string, allowed: readonly string[]): Compiled {
+  const key = `${allowed.join('\u0001')}\u0000${text}`;
+  let result = compiledFormulas.get(key);
+  if (!result) {
     try {
-      const arbol = analizar(texto, permitidas);
-      resultado = { ok: true, arbol, canonica: imprimir(arbol), variables: [...variablesDe(arbol)], evaluar: evaluadorDe(arbol) };
+      const tree = parse(text, allowed);
+      result = { ok: true, tree, canonical: print(tree), variables: [...variablesOf(tree)], evaluate: evaluatorOf(tree) };
     } catch (e) {
-      if (!(e instanceof FalloAnalisis)) throw e;
-      resultado = { ok: false, error: e.error };
+      if (!(e instanceof ParseFailure)) throw e;
+      result = { ok: false, error: e.error };
     }
-    compiladas.set(clave, resultado);
+    compiledFormulas.set(key, result);
   }
-  return resultado;
+  return result;
 }
 
 // --- Specialisation: replacing variables by numbers ---
 
 /** A number as formula text, with scientific notation if JavaScript uses it (`1e-7`); null if it is not finite. */
-function textoDeNumero(v: number): string | null {
+function numberText(v: number): string | null {
   return Number.isFinite(v) ? String(Math.abs(v)) : null;
 }
 
 /** A number as a tree node: negatives in parentheses, so that they can be put anywhere. */
-function constante(v: number): Expr | null {
-  const texto = textoDeNumero(v);
-  if (texto === null) return null;
-  const numero: Expr = { tipo: 'numero', texto };
-  return v < 0 ? { tipo: 'parentesis', a: { tipo: 'menos', a: numero } } : numero;
+function constant(v: number): Expr | null {
+  const text = numberText(v);
+  if (text === null) return null;
+  const num: Expr = { type: 'num', text };
+  return v < 0 ? { type: 'parenthesis', a: { type: 'minus', a: num } } : num;
 }
 
 /** The tree with those variables replaced by their values. Implicit multiplication becomes explicit, because a number stuck to another would not be read. */
-function sustituir(e: Expr, valores: Variables): Expr {
-  switch (e.tipo) {
-    case 'numero':
+function substitute(e: Expr, values: Variables): Expr {
+  switch (e.type) {
+    case 'num':
       return e;
     case 'variable': {
-      const valor = valores[e.nombre];
-      return (valor === undefined ? null : constante(valor)) ?? e;
+      const value = values[e.name];
+      return (value === undefined ? null : constant(value)) ?? e;
     }
-    case 'menos':
-    case 'parentesis':
-      return { ...e, a: sustituir(e.a, valores) };
-    case 'funcion':
-      return { ...e, args: e.args.map((a) => sustituir(a, valores)) };
-    case 'implicito':
-      return { tipo: 'producto', a: sustituir(e.a, valores), b: sustituir(e.b, valores) };
+    case 'minus':
+    case 'parenthesis':
+      return { ...e, a: substitute(e.a, values) };
+    case 'function_':
+      return { ...e, args: e.args.map((a) => substitute(a, values)) };
+    case 'implicit':
+      return { type: 'product', a: substitute(e.a, values), b: substitute(e.b, values) };
     default:
-      return { ...e, a: sustituir(e.a, valores), b: sustituir(e.b, valores) };
+      return { ...e, a: substitute(e.a, values), b: substitute(e.b, values) };
   }
 }
 
 /** Computes the subtrees without variables, from the leaves to the root; the order of the operations is the same, so the final result does not change by a single bit. */
-function plegar(e: Expr): Expr {
-  let nuevo: Expr;
-  switch (e.tipo) {
-    case 'numero':
+function collapse(e: Expr): Expr {
+  let fresh: Expr;
+  switch (e.type) {
+    case 'num':
     case 'variable':
       return e;
-    case 'menos':
-    case 'parentesis':
-      nuevo = { ...e, a: plegar(e.a) };
+    case 'minus':
+    case 'parenthesis':
+      fresh = { ...e, a: collapse(e.a) };
       break;
-    case 'funcion':
-      nuevo = { ...e, args: e.args.map(plegar) };
+    case 'function_':
+      fresh = { ...e, args: e.args.map(collapse) };
       break;
     default:
-      nuevo = { ...e, a: plegar(e.a), b: plegar(e.b) };
+      fresh = { ...e, a: collapse(e.a), b: collapse(e.b) };
   }
-  if (variablesDe(nuevo).size > 0) return nuevo;
-  return constante(evaluadorDe(nuevo)({})) ?? nuevo;
+  if (variablesOf(fresh).size > 0) return fresh;
+  return constant(evaluatorOf(fresh)({})) ?? fresh;
 }
 
 /**
@@ -382,21 +382,21 @@ function plegar(e: Expr): Expr {
  * as they were. Evaluating the resulting formula gives exactly the same as evaluating the original with all the variables: there is no rounding, only
  * the operations between constants are brought forward, in the same order.
  */
-export function especializarFormula(valor: Valor, permitidas: readonly string[], sustituciones: Variables): Valor {
-  if (typeof valor === 'number') return valor;
-  const compilada = compilarFormula(valor, permitidas);
-  if (!compilada.ok) return valor;
-  const arbol = plegar(sustituir(compilada.arbol, sustituciones));
-  return variablesDe(arbol).size === 0 ? evaluadorDe(arbol)({}) : imprimir(arbol);
+export function specializeFormula(value: Value, allowed: readonly string[], substitutions: Variables): Value {
+  if (typeof value === 'number') return value;
+  const compiled = compileFormula(value, allowed);
+  if (!compiled.ok) return value;
+  const tree = collapse(substitute(compiled.tree, substitutions));
+  return variablesOf(tree).size === 0 ? evaluatorOf(tree)({}) : print(tree);
 }
 
 /**
- * Evaluators of formulas in canonical form, by their text. It is the fast path of `evaluarValor`: a hit costs one lookup by text, without building
- * the key of `compiladas` (which forces sorting the variables on every call). Only formulas that are already in canonical form enter, with the exact
- * variable names: the evaluator reads each variable by its name and works with any `valores` that has it, and does not depend on which other
+ * Evaluators of formulas in canonical form, by their text. It is the fast path of `evaluateValue`: a hit costs one lookup by text, without building
+ * the key of `compiledFormulas` (which forces sorting the variables on every call). Only formulas that are already in canonical form enter, with the exact
+ * variable names: the evaluator reads each variable by its name and works with any `values` that has it, and does not depend on which other
  * variables were declared when compiling.
  */
-const evaluadores = new Map<string, Evaluador>();
+const evaluators = new Map<string, Evaluator>();
 
 /**
  * Numeric value of a library value with the values of the variables. Stored formulas are already in canonical form, with the exact variable names.
@@ -406,30 +406,30 @@ const evaluadores = new Map<string, Evaluador>();
  * lookup. A formula that is not in canonical form (`v` instead of `V`, spaces, decimal comma) or that is not valid is resolved without that fast
  * path.
  */
-export function evaluarValor(valor: Valor, valores: Variables): number {
-  if (typeof valor === 'number') return valor;
-  const rapido = evaluadores.get(valor);
-  if (rapido) return rapido(valores);
-  const compilada = compilarFormula(valor, Object.keys(valores).sort());
-  if (!compilada.ok) return Number.NaN;
-  if (compilada.canonica === valor) evaluadores.set(valor, compilada.evaluar);
-  return compilada.evaluar(valores);
+export function evaluateValue(value: Value, values: Variables): number {
+  if (typeof value === 'number') return value;
+  const fast = evaluators.get(value);
+  if (fast) return fast(values);
+  const compiled = compileFormula(value, Object.keys(values).sort());
+  if (!compiled.ok) return Number.NaN;
+  if (compiled.canonical === value) evaluators.set(value, compiled.evaluate);
+  return compiled.evaluate(values);
 }
 
-export type LecturaValor = { ok: true; valor: Valor | null } | { ok: false; error: ErrorFormula };
+export type ValueReading = { ok: true; value: Value | null } | { ok: false; error: FormulaError };
 
 /**
  * What the user writes in a value cell: empty (no value), a number or a formula in the allowed variables. A number written as a number is stored as a
  * number; a formula, in canonical form.
  */
-export function leerValor(texto: string, permitidas: readonly string[]): LecturaValor {
-  const numero = leerNumero(texto);
-  if (numero !== 'invalido') return { ok: true, valor: numero };
-  const compilada = compilarFormula(texto, permitidas);
-  return compilada.ok ? { ok: true, valor: compilada.canonica } : { ok: false, error: compilada.error };
+export function readValue(text: string, allowed: readonly string[]): ValueReading {
+  const num = readNumber(text);
+  if (num !== 'invalid') return { ok: true, value: num };
+  const compiled = compileFormula(text, allowed);
+  return compiled.ok ? { ok: true, value: compiled.canonical } : { ok: false, error: compiled.error };
 }
 
 /** How a stored formula is shown for editing: with a decimal comma, like the rest of the numbers. */
-export function textoDeFormula(formula: string): string {
+export function formulaText(formula: string): string {
   return formula.replace(/\./g, ',');
 }

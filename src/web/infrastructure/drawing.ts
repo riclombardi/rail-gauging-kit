@@ -1,0 +1,90 @@
+// Drawing of the infrastructure gauge in SVG: the grid of the gauge drawing, larger (from -2,5 to 2,5 m on each side of the axis and from 0 to 6 m
+// high), with the contours of the two chosen reference gauges (upper parts and lower parts) and the sides of the curve. Later it will also carry the
+// installation contours that come out of the calculation. It is not edited: it is redrawn whole on every change. The SVG coordinates are metres, with
+// the vertical axis inverted (y = -h).
+import type { DrawingRange } from '../../core/gauges/geometry';
+import { PARTS_SEPARATION_HEIGHT } from '../../core/gauges/ranges';
+import type { View } from '../../core/gauges/view';
+import type { InsideSide } from '../../core/infrastructure/input';
+import type { InstallationVertex } from '../../core/infrastructure/installation';
+import { canvasWithGrid, list, node, type DrawingLabels } from '../gauges/drawing';
+import { helperRails, type Segment } from './rails';
+
+/** What the infrastructure drawing covers: 2,5 m on each side of the track axis and 6 m high. */
+export const INFRASTRUCTURE_RANGE: DrawingRange = { halfWidth: 2.5, totalHeight: 6 };
+
+/** A contour to draw: its points (the complete contour, with its mirror image) and the style class. */
+export interface DrawnContour {
+  points: readonly { x: number; h: number }[];
+  /** `gauge` and `lower`: the reference contours of upper and lower parts; `installation-gauge` and `installation-lower`: the installation ones that come from them. */
+  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower';
+  /** In an installation contour, its vertices with those of the reference contour: the mouse is moved over them to see their coordinates. */
+  vertices?: readonly InstallationVertex[];
+  /** The name of the gauge the installation contour comes from. */
+  gauge?: string;
+}
+
+export interface InfrastructureLabels extends DrawingLabels {
+  inside: string;
+  outside: string;
+}
+
+/**
+ * The contours over the grid. `inside` is the side of the axis on which the inside of the curve lies (null on a straight), which is labelled at the
+ * top together with the outside.
+ */
+/**
+ * The vertices of an installation contour and the reference ones they come from, as points to move the mouse over. Each pair is a group with its
+ * number (`data-vertex`), the same on both points, to highlight them together and give their coordinates. Its content (`data-ref-*`, `data-inst-*`)
+ * is the metres, with full precision. The detail of a vertex is not here: it comes from its `InstallationVertex`.
+ */
+function activeVertices(vertices: readonly InstallationVertex[], contour: string, styleClass: DrawnContour['styleClass']): SVGGElement {
+  const group = node('g', { class: `vertices vertices-${styleClass}` });
+  vertices.forEach(({ reference, installation }, k) => {
+    if (!Number.isFinite(installation.x) || !Number.isFinite(installation.h)) return;
+    const cell = node('g', {
+      class: 'vertex-infra',
+      'data-vertex': `${contour}-${k}`,
+      'data-ref-b': String(Math.abs(reference.x)),
+      'data-ref-h': String(reference.h),
+      'data-inst-b': String(Math.abs(installation.x)),
+      'data-inst-h': String(installation.h),
+      'data-side': reference.x === 0 ? '' : reference.x > 0 ? 'right' : 'left',
+    });
+    cell.append(
+      node('line', { x1: reference.x, y1: -reference.h, x2: installation.x, y2: -installation.h, class: 'displacement' }),
+      node('circle', { cx: reference.x, cy: -reference.h, class: 'vertex-reference' }),
+      node('circle', { cx: installation.x, cy: -installation.h, class: 'vertex-installation' }),
+    );
+    group.append(cell);
+  });
+  return group;
+}
+
+/** The helper rails with their sleepers, at the back: behind the contours, but over the grid. */
+function backgroundRails(inside: InsideSide | null): SVGGElement {
+  const { rails, sleepers } = helperRails(inside);
+  const group = node('g', { class: 'helper-rails', 'aria-hidden': 'true' });
+  const stroke = ({ from, upTo, thickness, opacity }: Segment, styleClass: string) =>
+    node('line', { x1: from.x, y1: -from.h, x2: upTo.x, y2: -upTo.h, class: styleClass, 'stroke-width': thickness, opacity: opacity });
+  group.append(...sleepers.map((s) => stroke(s, 'helper-sleeper')), ...rails.map((s) => stroke(s, 'helper-rail')));
+  return group;
+}
+
+export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, labels: InfrastructureLabels): SVGSVGElement {
+  const svg = canvasWithGrid(view, INFRASTRUCTURE_RANGE, PARTS_SEPARATION_HEIGHT, labels);
+  svg.append(backgroundRails(inside));
+  for (const { points, styleClass } of contours) {
+    if (points.length === 0) continue;
+    svg.append(node('polygon', { points: list(points), class: `fill-${styleClass}` }), node('polyline', { points: list(points), class: `contour-${styleClass}` }));
+  }
+  contours.forEach(({ styleClass, vertices }, c) => {
+    if (vertices) svg.append(activeVertices(vertices, `${c}`, styleClass));
+  });
+  if (inside !== null) {
+    const { halfWidth, totalHeight } = INFRASTRUCTURE_RANGE;
+    const label = (side: InsideSide, text: string) => node('text', { x: side === 'right' ? halfWidth : -halfWidth, y: -totalHeight, class: `curve-side side-${side}` }, text);
+    svg.append(label(inside, labels.inside), label(inside === 'right' ? 'left' : 'right', labels.outside));
+  }
+  return svg;
+}
