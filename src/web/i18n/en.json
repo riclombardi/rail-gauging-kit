@@ -93,8 +93,8 @@
       "V": "Speed"
     },
     "values": {
-      "ballast_poor": "Ballast\nOther track quality",
-      "ballast_good": "Ballast\nGood track quality",
+      "ballast_poor": "Ballast\nOther quality",
+      "ballast_good": "Ballast\nGood quality",
       "no_ballast": "Ballastless track",
       "inside": "Inside of curve",
       "outside": "Outside of curve"
