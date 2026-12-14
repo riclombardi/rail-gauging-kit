@@ -25,7 +25,7 @@
     "proyectoNuevo": {
       "titulo": "Default settings for new projects",
       "ayuda": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
-      "ayudaMetodo": "The starting track widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
+      "ayudaMetodo": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
     }
   },
   "barra": {
@@ -376,7 +376,7 @@
       "exterior": "Outside curve",
       "limite": "Limit between radius brackets: {n}",
       "valorCelda": "Projection, {curva}, bracket {n}",
-      "sobreancho": "Lateral projections for gauge widening are always",
+      "sobreancho": "Lateral projections for track gauge widening are always",
       "titulo": "Lateral projections",
       "origen": "Source of the lateral projections",
       "propios": "Own values",
@@ -450,12 +450,12 @@
       "peralte": "the cant",
       "insuficiencia_peralte": "the cant deficiency",
       "radio_vertical": "the vertical radius",
-      "sobreancho": "the gauge widening",
+      "sobreancho": "the track gauge widening",
       "pantografo": "the pantograph gauge",
       "desplazamiento_via": "the lateral track displacement (T_voie)",
       "obstaculos_solidarios": "Lower-part obstacles attached to the track"
     },
-    "sobreancho": "Gauge widening",
+    "sobreancho": "Track gauge widening",
     "vertice": "Vertex",
     "referencia": "Reference",
     "implantacion": "Installation",
@@ -532,7 +532,7 @@
       "saliente": {
         "geometrico": "Geometric",
         "ayudaGeometrico": "Projection due to the horizontal (or vertical) radius",
-        "sobreancho": "Due to gauge widening"
+        "sobreancho": "Due to track gauge widening"
       }
     },
     "avisos": "Warnings"
@@ -548,7 +548,7 @@
     "tipo_via_desconocido": "That track type does not exist.",
     "campo_desconocido": "That data item does not exist.",
     "valor_no_valido": "The value must be a number.",
-    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
+    "sobreancho_fuera_de_rango": "The track gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
     "combinacion_desconocida": "That combination of effects does not exist.",
     "expresion_desconocida": "That T_osc expression does not exist.",
     "desplazamiento_negativo": "The lateral track displacement cannot be negative."
@@ -568,7 +568,7 @@
     "radio_nulo": "A radius cannot be 0: leave it blank for straight track.",
     "sin_galibo_altas": "There is no upper parts gauge in the collection.",
     "sin_galibo_bajas_compatible": "There is no lower parts gauge with the same nominal track gauge as “{detalle}”.",
-    "sobreancho_fuera_de_rango": "The gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
+    "sobreancho_fuera_de_rango": "The track gauge widening must be between 0 and l_max − l_nom ({detalle} mm for the upper-part gauge).",
     "combinacion_desconocida": "The combination of effects \"{detalle}\" does not exist.",
     "expresion_desconocida": "The T_osc expression \"{detalle}\" does not exist.",
     "parametro_via_sin_valor": "The track parameter group gives no value for {detalle} with the track type and speed of the section: it is not calculated."
