@@ -13,7 +13,11 @@ tauri-build = { version = "~2.7", features = [] }
 tauri = { version = "~2.12", features = [] }
 tauri-plugin-dialog = "~2.8"
 tauri-plugin-single-instance = "~2.5"
+# The TLS of Windows and not one of its own, so that it accepts the certificates that company networks install on the computer.
+tauri-plugin-updater = { version = "~2.14", default-features = false, features = ["native-tls", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
+# Used by the code tauri::generate_context! generates for the configuration of the updater.
+serde_json = "1"
 
 [profile.release]
 strip = true

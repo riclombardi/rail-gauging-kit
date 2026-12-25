@@ -1,10 +1,35 @@
-// Platform of the desktop application: commands of src-tauri and tauri-plugin-dialog.
+// Platform of the desktop application: commands of src-tauri, tauri-plugin-dialog and tauri-plugin-updater.
+import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
-import type { FileFilter, Platform } from './platform';
+import { check, type Update } from '@tauri-apps/plugin-updater';
+import type { AvailableUpdate, FileFilter, Platform } from './platform';
+
+/** Milliseconds waiting for the answer about new versions. */
+const CHECK_TIMEOUT = 20_000;
 
 const tauriFilters = (filters: FileFilter[]) => filters.map((f) => ({ name: f.name, extensions: f.extensions }));
+
+function availableUpdate(update: Update): AvailableUpdate {
+  return {
+    installedVersion: update.currentVersion,
+    version: update.version,
+    async install(onProgress) {
+      let total: number | undefined;
+      let downloaded = 0;
+      try {
+        await update.downloadAndInstall((event) => {
+          if (event.event === 'Started') total = event.data.contentLength;
+          if (event.event === 'Progress') downloaded += event.data.chunkLength;
+          onProgress(total ? Math.min(downloaded / total, 1) : null);
+        });
+      } catch (e) {
+        throw { code: 'update', detail: String(e) };
+      }
+    },
+  };
+}
 
 export function tauriPlatform(): Platform {
   return {
@@ -25,6 +50,11 @@ export function tauriPlatform(): Platform {
       void getCurrentWindow().onCloseRequested(async (event) => {
         if (!(await canClose())) event.preventDefault();
       });
+    },
+    version: getVersion,
+    async checkUpdate() {
+      const update = await check({ timeout: CHECK_TIMEOUT });
+      return update && availableUpdate(update);
     },
   };
 }

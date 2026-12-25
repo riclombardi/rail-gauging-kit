@@ -1,7 +1,9 @@
 // Platform to see the interface in a browser, without the desktop application: it is useful for developing and testing it, also in the published
 // preview. It does not open or save files, nor can it prevent the tab from closing. Questions are asked with a window of the page itself, because
-// where the preview is published the browser dialog boxes do not work.
-import type { Platform } from './platform';
+// where the preview is published the browser dialog boxes do not work. The search for updates is simulated: it always finds a later version, whose
+// download advances and installs nothing.
+import { version as packageVersion } from '../../package.json';
+import type { AvailableUpdate, Platform } from './platform';
 
 /**
  * Texts of the question buttons; they are supplied by the interface, which has the translations. They are requested in each question, because the
@@ -39,6 +41,21 @@ function askInPage(text: string, buttons: BrowserTexts): Promise<boolean> {
   });
 }
 
+function simulatedUpdate(): AvailableUpdate {
+  const [first, second, third] = packageVersion.split('.').map(Number);
+  return {
+    installedVersion: packageVersion,
+    version: `${first}.${second}.${third! + 1}`,
+    async install(onProgress) {
+      for (let step = 0; step <= 20; step++) {
+        onProgress(step / 20);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw { code: 'simulated', detail: '' };
+    },
+  };
+}
+
 export function browserPlatform(buttons: () => BrowserTexts): Platform {
   const withoutFiles = () => Promise.reject({ code: 'no_files', detail: '' });
   return {
@@ -49,5 +66,7 @@ export function browserPlatform(buttons: () => BrowserTexts): Platform {
     ask: (text) => askInPage(text, buttons()),
     setWindowTheme() {},
     onClose() {},
+    version: async () => packageVersion,
+    checkUpdate: async () => simulatedUpdate(),
   };
 }

@@ -1,5 +1,8 @@
-# Builds Rail Gauging Kit on Windows and publishes its installer as a pre-release (tag app-vX.Y.Z)
+# Builds Rail Gauging Kit on Windows and publishes its installer as a release (tag app-vX.Y.Z)
 # when the version in src-tauri/tauri.conf.json is not published yet. Tests run first.
+# The release carries latest.json, where the installed applications look for new versions, so publishing it offers
+# the update to all of them (SPEC.md, section 10). The installer is signed with the key of the updater, in the secrets
+# TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
 # It is only launched by hand (Actions tab, or from a Claude session): not on pushes to main, because every
 # build raises the version on main and local ones are not published (CLAUDE.md, «Publishing»).
 name: Application
@@ -34,6 +37,16 @@ jobs:
             echo "publish=yes" >> "$GITHUB_OUTPUT"
           fi
 
+      # Without the key, the installed applications could not check the update nor those of this version the next ones.
+      - name: Check that the key of the updates is configured
+        if: steps.version.outputs.publish == 'yes'
+        env:
+          PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          PUBLIC_KEY="$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")"
+          [ -n "$PUBLIC_KEY" ] || { echo "::error::plugins.updater.pubkey is empty in src-tauri/tauri.conf.json"; exit 1; }
+          [ -n "$PRIVATE_KEY" ] || { echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing"; exit 1; }
+
   installer:
     needs: version
     if: needs.version.outputs.publish == 'yes'
@@ -67,16 +80,20 @@ jobs:
         run: npx tauri icon src-tauri/icon.svg
 
       - name: Build the installer
-        run: npx tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
       - name: Publish the version
         run: |
           SOURCE="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
           EXE="RailGaugingKit-Setup-$VERSION.exe"
           cp "$SOURCE" "$EXE"
+          node scripts/update-manifest.mjs "$VERSION" "$EXE" "$SOURCE.sig" > latest.json
           SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
-          gh release create "app-v$VERSION" "$EXE" --prerelease --target "$GITHUB_SHA" \
+          gh release create "app-v$VERSION" "$EXE" latest.json --latest --target "$GITHUB_SHA" \
             --title "Rail Gauging Kit $VERSION" \
-            --notes "Test version of Rail Gauging Kit $VERSION, built from the ${GITHUB_REF_NAME} branch. It installs per user without administrator rights.
+            --notes "Rail Gauging Kit $VERSION, built from the ${GITHUB_REF_NAME} branch. It installs per user without administrator rights.
 
           SHA-256 of the installer: \`$SHA\`"

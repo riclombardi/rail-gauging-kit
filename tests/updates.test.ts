@@ -1,0 +1,205 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { REPOSITORY, updateManifest } from '../scripts/update-manifest.mjs';
+import type { AvailableUpdate } from '../src/platform/platform';
+import {
+  INITIAL_PREFERENCES, isAnnounced, isCheckDue, isLater, localDay, postpone, readPreferences, recordCheck, type Reminder, type UpdatePreferences,
+} from '../src/web/updates/schedule';
+import { Updates } from '../src/web/updates/updates';
+
+/** Local time: month from 1 to 12. */
+const at = (year: number, month: number, day: number, hour = 10, minute = 0) => new Date(year, month - 1, day, hour, minute);
+
+describe('when to look for updates', () => {
+  it('days are those of the local calendar, across months, years and clock changes', () => {
+    expect(localDay(at(2026, 3, 9, 0, 0))).toBe('2026-03-09');
+    expect(localDay(at(2026, 3, 9, 23, 59))).toBe('2026-03-09');
+    expect(localDay(at(2026, 12, 31, 23, 59), 1)).toBe('2027-01-01');
+    expect(localDay(at(2028, 2, 28), 1)).toBe('2028-02-29');
+    expect(localDay(at(2026, 3, 28, 23, 30), 1)).toBe('2026-03-29');
+    expect(localDay(at(2026, 10, 25, 0, 30), 1)).toBe('2026-10-26');
+  });
+
+  it('once per calendar day, although fewer than 24 hours have passed', () => {
+    const checked = recordCheck(INITIAL_PREFERENCES, at(2026, 3, 9, 23, 50));
+    expect(isCheckDue(INITIAL_PREFERENCES, at(2026, 3, 9))).toBe(true);
+    expect(isCheckDue(checked, at(2026, 3, 9, 23, 59))).toBe(false);
+    expect(isCheckDue(checked, at(2026, 3, 10, 0, 0))).toBe(true);
+  });
+
+  it('never when it is switched off', () => {
+    expect(isCheckDue({ ...INITIAL_PREFERENCES, automatic: false }, at(2026, 3, 9))).toBe(false);
+  });
+
+  it('«tomorrow» is from midnight, not in 24 hours', () => {
+    const p = postpone(INITIAL_PREFERENCES, 'tomorrow', '0.2.12', at(2026, 3, 9, 23, 50));
+    expect(isCheckDue(p, at(2026, 3, 9, 23, 59))).toBe(false);
+    expect(isCheckDue(p, at(2026, 3, 10, 0, 0))).toBe(true);
+  });
+
+  it('«in a week» is from midnight of the same day of the next week', () => {
+    const p = postpone(INITIAL_PREFERENCES, 'week', '0.2.12', at(2026, 3, 9, 18));
+    expect(isCheckDue(p, at(2026, 3, 15, 23, 59))).toBe(false);
+    expect(isCheckDue(p, at(2026, 3, 16, 0, 0))).toBe(true);
+  });
+
+  it('a reminder beyond a week, from a wrong system clock, does not silence the search', () => {
+    expect(isCheckDue({ ...INITIAL_PREFERENCES, remindOn: '2050-01-01' }, at(2026, 3, 9))).toBe(true);
+  });
+});
+
+describe('which versions are announced', () => {
+  it('versions are compared by number, not as text', () => {
+    expect(isLater('0.2.10', '0.2.9')).toBe(true);
+    expect(isLater('0.3.0', '0.2.99')).toBe(true);
+    expect(isLater('0.2.9', '0.2.9')).toBe(false);
+    expect(isLater('0.2.9', '0.2.10')).toBe(false);
+  });
+
+  it('a skipped version is not announced again, and a later one is', () => {
+    const p = postpone(INITIAL_PREFERENCES, 'skip', '0.2.12', at(2026, 3, 9));
+    expect(isAnnounced(p, '0.2.12')).toBe(false);
+    expect(isAnnounced(p, '0.2.13')).toBe(true);
+    expect(isCheckDue(p, at(2026, 3, 9))).toBe(true); // it keeps looking, for later ones
+  });
+});
+
+describe('stored preferences', () => {
+  it('are read as they were written', () => {
+    const p: UpdatePreferences = { automatic: false, lastCheck: '2026-03-09', remindOn: '2026-03-10', skippedVersion: '0.2.12' };
+    expect(readPreferences(JSON.stringify(p))).toEqual(p);
+  });
+
+  it('whatever is missing or not valid takes its starting value', () => {
+    for (const text of [null, '', 'x', 'null', '[]', '3']) expect(readPreferences(text)).toEqual(INITIAL_PREFERENCES);
+    expect(readPreferences('{"automatic":"no","lastCheck":5,"remindOn":"soon","skippedVersion":"latest"}')).toEqual(INITIAL_PREFERENCES);
+    expect(readPreferences('{"automatic":false}')).toEqual({ ...INITIAL_PREFERENCES, automatic: false });
+  });
+});
+
+/** A search with doubles: the published version (null if none, an error if there is no connection), the clock and what the user answers. */
+function setUp(stored: Partial<UpdatePreferences> = {}) {
+  const world = {
+    published: '0.2.12' as string | null | Error,
+    now: at(2026, 3, 9),
+    reply: 'tomorrow' as Reminder | null,
+    stored: JSON.stringify({ ...INITIAL_PREFERENCES, ...stored }),
+    checks: 0,
+    announced: [] as { version: string; withReminders: boolean }[],
+    whileChecking: () => {},
+  };
+  const updates = new Updates({
+    platform: {
+      async checkUpdate(): Promise<AvailableUpdate | null> {
+        world.checks++;
+        world.whileChecking();
+        if (world.published instanceof Error) throw world.published;
+        return world.published === null ? null : { installedVersion: '0.2.11', version: world.published, install: async () => {} };
+      },
+    },
+    readStored: () => world.stored,
+    store: (text) => { world.stored = text; },
+    now: () => world.now,
+    announce: async (update, withReminders) => {
+      world.announced.push({ version: update.version, withReminders });
+      return world.reply;
+    },
+  });
+  return { world, updates };
+}
+
+describe('search for updates', () => {
+  it('announces the new version once a day', async () => {
+    const { world, updates } = setUp();
+    await updates.review();
+    await updates.review();
+    expect(world.checks).toBe(1);
+    expect(world.announced).toEqual([{ version: '0.2.12', withReminders: true }]);
+    world.now = at(2026, 3, 10, 0, 5);
+    await updates.review();
+    expect(world.announced).toHaveLength(2);
+  });
+
+  it('without a connection it says nothing and tries again at the next review', async () => {
+    const { world, updates } = setUp();
+    world.published = new Error('offline');
+    await updates.review();
+    expect(world.announced).toEqual([]);
+    world.published = '0.2.12';
+    await updates.review();
+    expect(world.announced).toHaveLength(1);
+  });
+
+  it('in a week it announces the latest version, also if it came out in the meantime', async () => {
+    const { world, updates } = setUp();
+    world.reply = 'week';
+    await updates.review();
+    world.published = '0.2.13';
+    world.now = at(2026, 3, 12);
+    await updates.review();
+    expect(world.announced).toHaveLength(1);
+    world.now = at(2026, 3, 16);
+    await updates.review();
+    expect(world.announced.map((a) => a.version)).toEqual(['0.2.12', '0.2.13']);
+  });
+
+  it('a skipped version stays silent, also after restarting, until there is a later one', async () => {
+    const first = setUp();
+    first.world.reply = 'skip';
+    await first.updates.review();
+    const { world, updates } = setUp(JSON.parse(first.world.stored));
+    world.now = at(2026, 3, 10);
+    await updates.review();
+    expect(world.announced).toEqual([]);
+    world.published = '0.2.13';
+    world.now = at(2026, 3, 11);
+    await updates.review();
+    expect(world.announced.map((a) => a.version)).toEqual(['0.2.13']);
+  });
+
+  it('switched off it does not connect, and if it is switched off while waiting it does not announce', async () => {
+    const off = setUp({ automatic: false });
+    await off.updates.review();
+    expect(off.world.checks).toBe(0);
+    const { world, updates } = setUp();
+    world.whileChecking = () => updates.setAutomatic(false);
+    await updates.review();
+    expect(world.announced).toEqual([]);
+    expect(readPreferences(world.stored).automatic).toBe(false);
+  });
+
+  it('the one asked for ignores reminders and skipped versions, and does not offer reminders if the automatic one is off', async () => {
+    const { world, updates } = setUp({ automatic: false, skippedVersion: '0.2.12', remindOn: '2026-03-12', lastCheck: '2026-03-09' });
+    world.reply = null;
+    expect(await updates.searchNow()).toBe('announced');
+    expect(world.announced).toEqual([{ version: '0.2.12', withReminders: false }]);
+    world.published = null;
+    expect(await updates.searchNow()).toBe('up_to_date');
+    world.published = new Error('offline');
+    expect(await updates.searchNow()).toBe('failed');
+  });
+
+  it('there is only one search at a time', async () => {
+    const { world, updates } = setUp();
+    const [, second] = await Promise.all([updates.review(), updates.searchNow()]);
+    expect(second).toBeNull();
+    expect(world.checks).toBe(1);
+  });
+});
+
+describe('publication', () => {
+  const read = (filePath: string) => readFileSync(new URL(`../${filePath}`, import.meta.url), 'utf8');
+
+  it('the manifest points to the installer of its release, with its signature', () => {
+    expect(updateManifest('0.2.12', 'RailGaugingKit-Setup-0.2.12.exe', 'abc\n', new Date(Date.UTC(2026, 2, 9)))).toEqual({
+      version: '0.2.12',
+      pub_date: '2026-03-09T00:00:00.000Z',
+      platforms: { 'windows-x86_64': { signature: 'abc', url: `${REPOSITORY}/releases/download/app-v0.2.12/RailGaugingKit-Setup-0.2.12.exe` } },
+    });
+  });
+
+  it('the application looks for the manifest in the latest release of the same repository', () => {
+    const config = JSON.parse(read('src-tauri/tauri.conf.json')) as { plugins: { updater: { endpoints: string[] } } };
+    expect(config.plugins.updater.endpoints).toEqual([`${REPOSITORY}/releases/latest/download/latest.json`]);
+  });
+});

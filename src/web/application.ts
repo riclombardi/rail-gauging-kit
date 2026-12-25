@@ -85,7 +85,7 @@ export class Application {
   }
 
   /** It can be closed if all the sections allow it; they are asked starting with the one in view. */
-  private async canClose(): Promise<boolean> {
+  async canClose(): Promise<boolean> {
     const inOrder = [...this.mounted].sort((a, b) => Number(b.input.id === this.active) - Number(a.input.id === this.active));
     for (const m of inOrder) {
       if (!(await m.section.canClose())) return false;

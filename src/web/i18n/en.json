@@ -26,7 +26,33 @@
       "title": "Default settings for new projects",
       "help": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
       "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
+    },
+    "updates": {
+      "title": "Updates",
+      "installed": "Installed version",
+      "search": "Check now",
+      "searching": "Checking…",
+      "up_to_date": "You have the latest version.",
+      "failed": "It was not possible to check for a new version.",
+      "automatic": "Check online for new versions",
+      "automaticHelp": "On, the application checks once a day and tells you if there is a new version. Off, it does not connect to the internet on its own."
     }
+  },
+  "updates": {
+    "title": "There is a new version of Rail Gauging Kit",
+    "installed": "Installed version",
+    "available": "New version",
+    "question": "Do you want to update? The application will close to install it and open again.",
+    "install": "Update now",
+    "reminders": {
+      "tomorrow": "Remind me tomorrow",
+      "week": "Remind me in a week",
+      "skip": "Do not remind me of this version again"
+    },
+    "close": "Close",
+    "downloading": "Downloading the new version…",
+    "couldNotInstall": "The update failed: {detail}",
+    "simulated": "This is a simulation: nothing is installed in the browser."
   },
   "bar": {
     "description": "Description",

@@ -1,4 +1,4 @@
-// The only part of the interface that talks to the desktop side (CLAUDE.md, rule 2): dialogs, files, questions, theme and window closing. Behind this
+// The only part of the interface that talks to the desktop side (CLAUDE.md, rule 2): dialogs, files, questions, theme, window closing and updates. Behind this
 // interface, so that it can be replaced in tests or in the browser.
 
 export interface FileFilter {
@@ -6,10 +6,21 @@ export interface FileFilter {
   extensions: string[];
 }
 
-/** Error of a file: a code (read, write) and the system detail. */
+/** Error of the desktop side: a code (read, write, update) and the system detail. */
 export interface PlatformError {
   code: string;
   detail: string;
+}
+
+/** A published version later than the installed one. */
+export interface AvailableUpdate {
+  installedVersion: string;
+  version: string;
+  /**
+   * Downloads it, checks its signature and installs it, which closes the application and opens the new one. `onProgress` receives the downloaded
+   * fraction, or null if the size is not known.
+   */
+  install(onProgress: (fraction: number | null) => void): Promise<void>;
 }
 
 export interface Platform {
@@ -25,6 +36,10 @@ export interface Platform {
   setWindowTheme(theme: 'light' | 'dark' | null): void;
   /** Before closing the window: if `canClose` returns false, it is not closed. */
   onClose(canClose: () => Promise<boolean>): void;
+  /** Version of the application. */
+  version(): Promise<string>;
+  /** Asks the internet for a later version; null if there is none. It fails without a connection. */
+  checkUpdate(): Promise<AvailableUpdate | null>;
 }
 
 export function isPlatformError(e: unknown): e is PlatformError {

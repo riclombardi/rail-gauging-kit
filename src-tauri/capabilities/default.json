@@ -1,6 +1,6 @@
 {
   "identifier": "default",
-  "description": "The main window: open and save dialogs, questions and notices, title bar theme and closing after confirmation.",
+  "description": "The main window: open and save dialogs, questions and notices, title bar theme, closing after confirmation and updates.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -9,6 +9,7 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",
-    "dialog:allow-message"
+    "dialog:allow-message",
+    "updater:default"
   ]
 }

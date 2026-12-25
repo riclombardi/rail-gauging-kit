@@ -1,4 +1,5 @@
-// Settings section: the options of the application. For the moment, the language, the colour theme and the working mode.
+// Settings section: the options of the application. For the moment, the language, the colour theme, the working mode, the updates and the
+// options of new projects.
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, type Combination, type OscillationExpression, type Method } from '../../core/infrastructure/model';
 import type { NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
 import { el, clear } from '../dom';
@@ -6,6 +7,7 @@ import { LANGUAGES, currentLanguage, t, type Language } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import type { Mode } from '../mode';
 import { THEMES, type Theme } from '../theme';
+import type { SearchResult } from '../updates/updates';
 
 /** What the section needs from the application, which stores the choices and applies them. */
 export interface ApplicationOptions {
@@ -18,6 +20,13 @@ export interface ApplicationOptions {
   /** The options a new infrastructure project starts with, and how they are stored. */
   newProjectOptions(): NewProjectOptions;
   onNewProjectOptionsChange(options: NewProjectOptions): void;
+  /** Installed version. */
+  version(): Promise<string>;
+  /** Does the application look for new versions on its own? */
+  automaticUpdates(): boolean;
+  onAutomaticUpdatesChange(automatic: boolean): void;
+  /** Looks for a new version now and announces it if there is one; null if another search is under way. */
+  searchUpdates(): Promise<SearchResult | null>;
 }
 
 export class SettingsSection implements Section {
@@ -39,9 +48,30 @@ export class SettingsSection implements Section {
         this.option('language-option', t('settings.language'), language, t('settings.languageHelp')),
         this.option('theme-option', t('settings.theme'), theme, t('settings.themeHelp')),
         this.option('mode-option', t('settings.mode'), mode, t('settings.modeHelp'))),
+      el('h2', {}, t('settings.updates.title')),
+      this.updateOptions(),
       el('h2', {}, t('settings.newProject.title')),
       this.newProjectOptions(),
     );
+  }
+
+  /** The installed version, with the search for a later one, and whether the application searches on its own. */
+  private updateOptions(): HTMLElement {
+    const version = el('span', { class: 'installed-version' });
+    void this.options.version().then((v) => { version.textContent = v; });
+    const search = el('button', { type: 'button', id: 'search-updates' }, t('settings.updates.search'));
+    const result = el('span', { class: 'help', role: 'status' });
+    search.addEventListener('click', async () => {
+      search.disabled = true;
+      result.textContent = t('settings.updates.searching');
+      const found = await this.options.searchUpdates();
+      result.textContent = found === null || found === 'announced' ? '' : t(`settings.updates.${found}`);
+      search.disabled = false;
+    });
+    const automatic = this.toggle('updates-option', this.options.automaticUpdates(), (active) => this.options.onAutomaticUpdatesChange(active));
+    return el('section', { class: 'options' },
+      el('div', { class: 'option' }, el('div', { class: 'row' }, el('span', { class: 'option-label' }, t('settings.updates.installed')), version, search, result)),
+      this.option('updates-option', t('settings.updates.automatic'), automatic, t('settings.updates.automaticHelp')));
   }
 
   /** The options a new infrastructure project starts with: they are stored as each one changes. */

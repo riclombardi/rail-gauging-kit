@@ -18,6 +18,8 @@ import { TrackParameterEditor, initialEditorState } from './trackParameters/edit
 import { settingsIcon, gaugesIcon, infrastructureIcon, trackParametersIcon } from './sections/icons';
 import { isMode, type Mode } from './mode';
 import { readNewProjectOptions, serializeNewProjectOptions, type NewProjectOptions } from '../core/infrastructure/newProjectOptions';
+import { announceUpdate } from './updates/dialog';
+import { Updates } from './updates/updates';
 import { applyTheme, isTheme, windowTheme, type Theme } from './theme';
 
 const reading = readCollection(JSON.stringify(example));
@@ -35,6 +37,7 @@ const LANGUAGE_KEY = 'rail-gauging-kit.language';
 const THEME_KEY = 'rail-gauging-kit.theme';
 const MODE_KEY = 'rail-gauging-kit.mode';
 const NEW_PROJECT_KEY = 'rail-gauging-kit.newProject';
+const UPDATES_KEY = 'rail-gauging-kit.updates';
 function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -85,6 +88,14 @@ function changeTheme(fresh: Theme): void {
 }
 changeTheme(theme);
 
+const updates = new Updates({
+  platform,
+  readStored: () => readStored(UPDATES_KEY),
+  store: (text) => save(UPDATES_KEY, text),
+  now: () => new Date(),
+  announce: (update, withReminders) => announceUpdate(update, withReminders, () => application.canClose()),
+});
+
 const application: Application = new Application(root, platform, [
   { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources) },
   { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, currentMode) },
@@ -106,6 +117,15 @@ const application: Application = new Application(root, platform, [
       save(THEME_KEY, x);
       changeTheme(x);
     },
+    version: () => platform.version(),
+    automaticUpdates: () => updates.automatic,
+    onAutomaticUpdatesChange: (automatic) => {
+      updates.setAutomatic(automatic);
+      if (inTauri()) void updates.review();
+    },
+    searchUpdates: () => updates.searchNow(),
   }) },
 ], (i: Language) => save(LANGUAGE_KEY, i));
 application.mount();
+// In a browser there is nothing to update: there the search, simulated, is only made from the settings.
+if (inTauri()) updates.start();

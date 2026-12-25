@@ -66,6 +66,8 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // Looks for new versions, checks their signature and installs them; the interface decides when.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![read_file, write_file])
         .run(tauri::generate_context!())
         .expect("the application could not start");

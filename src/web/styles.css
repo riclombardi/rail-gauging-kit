@@ -67,7 +67,7 @@ body { margin: 0; background: var(--background); color: var(--text); font: 14px/
 .options { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
 .option { display: grid; gap: 6px; }
 .option .row { display: flex; align-items: center; gap: 12px; }
-.option label { font-weight: 600; min-width: 80px; }
+.option label, .option-label { font-weight: 600; min-width: 80px; }
 .options .help { margin: 0; }
 .new-options .option label { min-width: 290px; }
 .new-options .option select { min-width: 240px; }
@@ -202,6 +202,18 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .question::backdrop { background: rgb(0 0 0 / .35); }
 .question p { margin: 0 0 14px; }
 .question .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.question.update { width: 400px; }
+.question.update h2 { margin: 0 0 12px; font-size: 16px; }
+.update-versions { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0 0 14px; }
+.update-versions dt { color: var(--muted); }
+.update-versions dd { margin: 0; font-family: var(--mono); font-weight: 600; }
+.update-buttons { display: grid; gap: 8px; }
+.update-buttons button { padding: 6px 10px; }
+.update-progress { display: grid; gap: 6px; }
+.update-progress progress { width: 100%; accent-color: var(--accent); }
+.update-buttons[hidden], .update-progress[hidden] { display: none; }
+.question .update-failure { color: var(--danger); overflow-wrap: anywhere; }
+.installed-version { font-family: var(--mono); }
 .question .main { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
 .parameter-symbol { display: inline-flex; flex-direction: column; align-items: center; }
