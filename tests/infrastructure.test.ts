@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sectionInput } from '../src/core/infrastructure/input';
 import {
+  adaptToLibraries,
   addSection,
   changeCombination,
   changeMethod,
@@ -17,6 +18,7 @@ import {
   newProject,
   removeSection,
   renameSection,
+  replacedNames,
   blankSection,
 } from '../src/core/infrastructure/edit';
 import { withInfrastructureExtension, readProject, serializeProject } from '../src/core/infrastructure/file';
@@ -309,5 +311,25 @@ describe('project file', () => {
     expect(withInfrastructureExtension('obra')).toBe('obra.infra.json');
     expect(withInfrastructureExtension('obra.json')).toBe('obra.infra.json');
     expect(withInfrastructureExtension('obra.infra.json')).toBe('obra.infra.json');
+  });
+});
+
+describe('project on other libraries', () => {
+  it('a project whose gauges and group exist does not change', () => {
+    const p = fresh();
+    expect(adaptToLibraries(p, gauges(), GROUPS)).toBe(p);
+    expect(replacedNames(p, p)).toEqual([]);
+  });
+
+  it('the gauges and the group that are missing are replaced, and it is known which ones', () => {
+    const p: InfrastructureProject = { ...fresh(), upper_parts_gauge: 'Mine', track_parameter_group: 'my group' };
+    const adapted = adaptToLibraries(p, gauges(), GROUPS);
+    expect(replacedNames(p, adapted)).toEqual([{ from: 'Mine', to: upperPartsGauges(gauges())[0] }, { from: 'my group', to: 'standard' }]);
+    expect(projectProblems(adapted, gauges(), GROUPS)).toEqual([]);
+    expect(adapted.sections).toEqual(p.sections);
+  });
+
+  it('without track parameter groups, the one of the project is kept', () => {
+    expect(adaptToLibraries(fresh(), gauges(), []).track_parameter_group).toBe('standard');
   });
 });

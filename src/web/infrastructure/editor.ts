@@ -9,6 +9,7 @@ import { fullContour } from '../../core/gauges/geometry';
 import type { ResolvedGauge } from '../../core/gauges/resolved';
 import { sectionInput } from '../../core/infrastructure/input';
 import {
+  adaptToLibraries,
   addSection,
   changeCombination,
   changeTrackDisplacement,
@@ -28,19 +29,22 @@ import {
   newProject,
   removeSection,
   renameSection,
+  replacedNames,
 } from '../../core/infrastructure/edit';
+import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
 import { randomCalculation, randomConfiguration, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import { installationContour, type InstallationVertex } from '../../core/infrastructure/installation';
 import type { NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
 import type { TrackParameterGroup } from '../../core/trackParameters/model';
-import { findGauge, correctGauges, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
+import { findGauge, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, TRACK_TYPES, type NumericField, type RadiusField, type Combination, type OscillationExpression, type Method, type InfrastructureProject } from '../../core/infrastructure/model';
 import { projectWarnings, projectProblems } from '../../core/infrastructure/validation';
-import type { Platform } from '../../platform/platform';
+import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { GroupSelector } from '../components/groupSelector';
 import { el, clear } from '../dom';
+import { fileErrorText, fileName, withAnyJson } from '../files';
 import { decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { drawInfrastructure, INFRASTRUCTURE_RANGE, type DrawnContour } from './drawing';
@@ -52,6 +56,9 @@ export interface InfrastructureState {
   section: number;
   /** Whether the project box is collapsed (only the method and the two gauges are seen), as it always starts. It belongs to the interface, not to the file. */
   collapsed: boolean;
+  filePath: string | null;
+  /** Content of the file when it was opened or last saved (or of the project as it was created), to know whether there are changes. */
+  saved: string;
 }
 
 /** Where the section takes the libraries from: what is in memory in their editors, with the changes even if they are not saved. */
@@ -65,8 +72,15 @@ export interface InfrastructureSources {
 
 /** Starting state: a new project with one section, on the given libraries. */
 export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackGroups: readonly string[], options?: NewProjectOptions): InfrastructureState {
-  return { project: newProject(gauges, trackGroups, t('infrastructure.defaultSectionName', { n: '1' }), options), section: 0, collapsed: true };
+  const project = blankProject(gauges, trackGroups, options);
+  return { project, section: 0, collapsed: true, filePath: null, saved: serializeProject(project) };
 }
+
+function blankProject(gauges: readonly ResolvedGauge[], trackGroups: readonly string[], options?: NewProjectOptions): InfrastructureProject {
+  return newProject(gauges, trackGroups, t('infrastructure.defaultSectionName', { n: '1' }), options);
+}
+
+const filters = (): FileFilter[] => [{ name: t('infrastructure.file.filter'), extensions: [INFRASTRUCTURE_EXTENSION] }];
 
 const num = (value: number) => fullNumber(value, decimalSeparator());
 /** The name of a track type on a single line, for the dropdowns. */
@@ -76,6 +90,12 @@ export class InfrastructureEditor implements Section {
   readonly id = 'infrastructure';
   private readonly listeners = new AbortController();
   private noticeTimer: number | undefined;
+
+  private readonly openFile = el('span', { class: 'open-file' });
+  private readonly state = el('span', { class: 'file-state', role: 'status' });
+  /** What happened with the file: saved, could not be opened... */
+  private readonly fileNotice = el('p', { class: 'warning file-notice', role: 'alert' });
+  private fileNoticeTimer: number | undefined;
 
   private readonly method = this.selector('infra-method', t('infrastructure.method'));
   private readonly upperPartsGauge = this.selector('infra-upper-gauge', t('infrastructure.upperPartsGauge'));
@@ -135,6 +155,8 @@ export class InfrastructureEditor implements Section {
     private readonly platform: Platform,
     private readonly e: InfrastructureState,
     private readonly sources: InfrastructureSources,
+    /** The options a new project starts with, from the settings. */
+    private readonly newProjectOptions: () => NewProjectOptions,
   ) {}
 
   // --- Elements ---
@@ -202,8 +224,21 @@ export class InfrastructureEditor implements Section {
       this.warnings,
     );
     panel.addEventListener('keydown', (ev) => this.onNavigate(ev), { signal: this.listeners.signal });
+    const button = (action: string, text: string, title?: string) => el('button', { type: 'button', 'data-action': action, title }, text);
+    const bar = el('div', { class: 'bar' },
+      el('div', { class: 'bar-row', role: 'toolbar', 'aria-label': t('sections.infrastructure') },
+        button('new', t('infrastructure.file.new')),
+        button('open', t('bar.open')),
+        button('save', t('bar.save'), t('bar.saveShortcut')),
+        button('saveAs', t('bar.saveAs')),
+        el('span', { class: 'gap' }),
+        this.state));
+    bar.addEventListener('click', (ev) => this.onBarPress(ev.target as HTMLElement));
+    document.addEventListener('keydown', (ev) => this.onKeyPress(ev), { signal: this.listeners.signal });
     this.container.append(
-      el('div', { class: 'section-header' }, el('h1', {}, t('sections.infrastructure'))),
+      el('div', { class: 'section-header' }, el('h1', {}, t('sections.infrastructure')), this.openFile),
+      bar,
+      this.fileNotice,
       project,
       el('div', { class: 'infra' }, el('div', { class: 'infra-column' }, panel, this.detail), this.drawing.element),
     );
@@ -217,16 +252,26 @@ export class InfrastructureEditor implements Section {
   unmount(): void {
     this.listeners.abort();
     window.clearTimeout(this.noticeTimer);
+    window.clearTimeout(this.fileNoticeTimer);
     clear(this.container);
     this.container.classList.remove('wide-section');
   }
 
   windowTitle(): string {
-    return t('sections.infrastructure');
+    return this.fileName;
+  }
+
+  private get fileName(): string {
+    return this.e.filePath ? fileName(this.e.filePath) : t('infrastructure.file.unsaved');
+  }
+
+  private get modified(): boolean {
+    return serializeProject(this.e.project) !== this.e.saved;
   }
 
   async canClose(): Promise<boolean> {
-    return true;
+    this.commitField();
+    return !this.modified || this.platform.ask(t('infrastructure.file.close'), t('questions.title'));
   }
 
   /** On switching to this section, the libraries may have changed in their editors: they are taken again. */
@@ -428,6 +473,109 @@ export class InfrastructureEditor implements Section {
     this.reading.hidden = true;
   }
 
+  // --- Files ---
+
+  /** What is being typed in a field is only written when leaving it: before saving or closing, it is written. */
+  private commitField(): void {
+    const field = document.activeElement;
+    if (!(field instanceof HTMLInputElement) || !this.container.contains(field)) return;
+    field.blur();
+    if (field.classList.contains('infra-field')) field.focus();
+  }
+
+  /** A notice about the file. It goes away on its own after 8 s, unless it is `lasting`: then it stays until the next one. */
+  private notifyFile(text: string, lasting = false): void {
+    window.clearTimeout(this.fileNoticeTimer);
+    this.fileNotice.textContent = text;
+    if (!lasting) this.fileNoticeTimer = window.setTimeout(() => (this.fileNotice.textContent = ''), 8000);
+  }
+
+  private platformError(e: unknown, key: string): void {
+    if (isPlatformError(e) && e.code === 'no_files') this.notifyFile(t('file.withoutFiles'));
+    else this.notifyFile(t(key, { detail: isPlatformError(e) ? e.detail : String(e) }));
+  }
+
+  private async proceedIfChanges(): Promise<boolean> {
+    this.commitField();
+    return !this.modified || this.platform.ask(t('infrastructure.file.discardChanges'), t('questions.title'));
+  }
+
+  /** Switches to another project, at its first section and without a pinned vertex. */
+  private reset(project: InfrastructureProject, filePath: string | null): void {
+    this.e.project = project;
+    this.e.section = 0;
+    this.e.filePath = filePath;
+    this.e.saved = serializeProject(project);
+    this.pinned = null;
+    this.warning.textContent = '';
+    this.trackGaugeWideningNotice.textContent = '';
+    this.notifyFile('');
+    this.paint();
+    this.refreshTitle();
+  }
+
+  /** The title of the window carries the name of the file. */
+  private refreshTitle(): void {
+    document.title = `${this.windowTitle()} · ${t('app.name')}`;
+  }
+
+  private async newProject(): Promise<void> {
+    if (!(await this.proceedIfChanges())) return;
+    this.reset(blankProject(this.sources.gauges(), this.sources.trackGroups(), this.newProjectOptions()), null);
+  }
+
+  private async open(): Promise<void> {
+    if (!(await this.proceedIfChanges())) return;
+    try {
+      const filePath = await this.platform.chooseToOpen(t('infrastructure.file.openTitle'), withAnyJson(filters()));
+      if (!filePath) return;
+      const reading = readProject(await this.platform.read(filePath));
+      if (!reading.ok) {
+        this.notifyFile([t('file.couldNotOpen'), ...reading.errors.map(fileErrorText)].join(' '));
+        return;
+      }
+      this.reset(reading.project, filePath);
+      // The project only carries the names of its gauges and of its group: if the libraries in memory lack any, painting has changed it.
+      const replaced = replacedNames(reading.project, this.e.project);
+      if (replaced.length > 0) this.notifyFile(t('infrastructure.file.replaced', { names: replaced.map(({ from, to }) => `${from || '—'} → ${to || '—'}`).join(', ') }), true);
+    } catch (e) {
+      this.platformError(e, 'file.couldNotRead');
+    }
+  }
+
+  private async save(asNew: boolean): Promise<void> {
+    this.commitField();
+    try {
+      const suggested = this.e.filePath ?? withInfrastructureExtension(t('infrastructure.file.suggestedName'));
+      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('infrastructure.file.saveTitle'), suggested, filters()) : null;
+      const filePath = chosen ? withInfrastructureExtension(chosen) : asNew ? null : this.e.filePath;
+      if (!filePath) return;
+      const content = serializeProject(this.e.project);
+      await this.platform.write(filePath, content);
+      this.e.filePath = filePath;
+      this.e.saved = content;
+      this.notifyFile(t('file.savedTo', { filePath }));
+      this.paint();
+      this.refreshTitle();
+    } catch (e) {
+      this.platformError(e, 'file.couldNotSave');
+    }
+  }
+
+  private onBarPress(target: HTMLElement): void {
+    const action = target.closest<HTMLElement>('button[data-action]')?.dataset.action;
+    if (action === 'new') void this.newProject();
+    else if (action === 'open') void this.open();
+    else if (action === 'save') void this.save(false);
+    else if (action === 'saveAs') void this.save(true);
+  }
+
+  private onKeyPress(ev: KeyboardEvent): void {
+    if (this.container.hidden || !(ev.ctrlKey || ev.metaKey) || ev.key.toLowerCase() !== 's') return;
+    ev.preventDefault();
+    void this.save(false);
+  }
+
   // --- Changes ---
 
   /** Applies an edit to the project; if it is not valid, it notifies and leaves everything as it was. */
@@ -562,9 +710,14 @@ export class InfrastructureEditor implements Section {
     const groups = this.sources.trackGroups();
     // The libraries may have changed since the last time: the gauges are kept consistent and the group, if it no longer exists, moves to the first
     // one.
-    let project = correctGauges(this.e.project, gauges);
-    if (!groups.includes(project.track_parameter_group) && groups[0] !== undefined) project = changeProjectTrackGroup(project, groups[0]);
+    const untouched = this.e.filePath === null && !this.modified;
+    const project = adaptToLibraries(this.e.project, gauges, groups);
     this.e.project = project;
+    // a new project nobody has written in has nothing to save, although the libraries have changed under it
+    if (untouched) this.e.saved = serializeProject(project);
+    this.openFile.textContent = this.fileName;
+    this.state.textContent = this.modified ? t('bar.unsavedChanges') : '';
+    this.state.classList.toggle('with-changes', this.modified);
     this.e.section = Math.min(Math.max(this.e.section, 0), project.sections.length - 1);
     const section = project.sections[this.e.section];
 

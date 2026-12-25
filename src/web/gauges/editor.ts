@@ -22,12 +22,12 @@ import { drawingRange } from '../../core/gauges/geometry';
 import { inRange, rangeOf, type Range } from '../../core/gauges/ranges';
 import { pointNames, axisPoint, fullPoints } from '../../core/gauges/rules';
 import { POINT_PROBLEMS, RULES_PROBLEMS, collectionProblems, type Problem } from '../../core/gauges/validation';
-import type { FileError } from '../../core/jsonFile';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { ContextMenu } from '../components/contextMenu';
 import { blockEditing } from '../components/readOnly';
 import { GroupSelector } from '../components/groupSelector';
+import { fileErrorText, fileName, withAnyJson } from '../files';
 import { readOnly, type Mode } from '../mode';
 import { el, clear } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
@@ -53,17 +53,6 @@ const DECIMALS = 3;
 const TABLE_WIDTHS = [40, 52, null, null] as const;
 
 const filters = (): FileFilter[] => [{ name: t('gauges.file.filter'), extensions: [GAUGE_EXTENSION] }];
-/** When opening, any JSON as well. */
-const openFilters = (): FileFilter[] => [...filters(), { name: t('file.jsonFilter'), extensions: ['json'] }];
-
-const fileName = (filePath: string) => filePath.split(/[\\/]/).at(-1) ?? filePath;
-/** The text of a file error; what was expected is a code (`object`, `number`...) that is translated, or a list of allowed values that is shown as it is. */
-const fileErrorText = (e: FileError) => {
-  const values = e as unknown as Record<string, string>;
-  const expected = 'expected' in e && t(`file.expected.${e.expected}`) !== `file.expected.${e.expected}` ? t(`file.expected.${e.expected}`) : (values.expected ?? '');
-  return t(`file.${e.code}`, { ...values, expected });
-};
-
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface GaugeEditorState {
   history: History<GaugeCollection>;
@@ -354,7 +343,7 @@ export class GaugeEditor implements Section {
   private async open(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
     try {
-      const filePath = await this.platform.chooseToOpen(t('gauges.file.openTitle'), openFilters());
+      const filePath = await this.platform.chooseToOpen(t('gauges.file.openTitle'), withAnyJson(filters()));
       if (!filePath) return;
       const reading = readGaugeCollection(await this.platform.read(filePath));
       if (!reading.ok) {

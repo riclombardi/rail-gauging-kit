@@ -88,7 +88,7 @@
     "invalid_json": "El fichero no es un JSON válido.",
     "version_unsupported": "El fichero es de una versión de esquema que esta aplicación no conoce ({detail}).",
     "invalid_shape": "En {jsonPath} se esperaba {expected}.",
-    "unknown_key": "{jsonPath} no es un dato de una colección de parámetros de vía.",
+    "unknown_key": "{jsonPath} no es un dato de este tipo de fichero.",
     "expected": {
       "object": "un objeto",
       "text": "un texto",
@@ -569,7 +569,18 @@
       }
     },
     "warnings": "Avisos",
-    "defaultSectionName": "Sección {n}"
+    "defaultSectionName": "Sección {n}",
+    "file": {
+      "new": "Nuevo",
+      "unsaved": "Nuevo proyecto",
+      "suggestedName": "proyecto",
+      "filter": "Proyecto de gálibo de infraestructura",
+      "openTitle": "Abrir un proyecto de infraestructura",
+      "saveTitle": "Guardar el proyecto de infraestructura",
+      "discardChanges": "El proyecto de infraestructura tiene cambios sin guardar. ¿Descartarlos?",
+      "close": "El proyecto de infraestructura tiene cambios sin guardar. ¿Cerrar sin guardar?",
+      "replaced": "El proyecto usa gálibos o grupos de parámetros de vía que no están en las colecciones abiertas y se han sustituido: {names}. Para recuperarlos, abre primero su colección y vuelve a abrir el proyecto sin guardarlo."
+    }
   },
   "infrastructureEdit": {
     "unknown_method": "Ese método de cálculo no existe.",

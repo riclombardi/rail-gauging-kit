@@ -88,7 +88,7 @@
     "invalid_json": "The file is not valid JSON.",
     "version_unsupported": "The file uses a schema version this application does not know ({detail}).",
     "invalid_shape": "{expected} was expected at {jsonPath}.",
-    "unknown_key": "{jsonPath} is not part of a track parameter collection.",
+    "unknown_key": "{jsonPath} is not part of this kind of file.",
     "expected": {
       "object": "an object",
       "text": "a text",
@@ -569,7 +569,18 @@
       }
     },
     "warnings": "Warnings",
-    "defaultSectionName": "Section {n}"
+    "defaultSectionName": "Section {n}",
+    "file": {
+      "new": "New",
+      "unsaved": "New project",
+      "suggestedName": "project",
+      "filter": "Infrastructure gauge project",
+      "openTitle": "Open an infrastructure project",
+      "saveTitle": "Save the infrastructure project",
+      "discardChanges": "The infrastructure project has unsaved changes. Discard them?",
+      "close": "The infrastructure project has unsaved changes. Close without saving?",
+      "replaced": "The project uses gauges or track parameter groups that are not in the open collections, and they have been replaced: {names}. To recover them, open their collection first and then open the project again without saving it."
+    }
   },
   "infrastructureEdit": {
     "unknown_method": "That calculation method does not exist.",

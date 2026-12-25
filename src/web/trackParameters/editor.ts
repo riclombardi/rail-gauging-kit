@@ -33,7 +33,7 @@ import {
   mergeBranchWithNext,
   mergeSegmentWithPrevious,
 } from '../../core/trackParameters/edit';
-import { withCollectionExtension, COLLECTION_EXTENSION, readCollection, serializeCollection, type FileError } from '../../core/trackParameters/file';
+import { withCollectionExtension, COLLECTION_EXTENSION, readCollection, serializeCollection } from '../../core/trackParameters/file';
 import { settingLevelChangesValues, setTrackTypeLevel, TRACK_TYPE_LEVELS, trackTypeLevel } from '../../core/trackParameters/levels';
 import { changeGroup, duplicateGroup, removeGroup, renameGroup } from '../../core/trackParameters/groups';
 import {
@@ -52,6 +52,7 @@ import { layout, type ParameterLayout, type SegmentRow, type Rectangle } from '.
 import { isValidValue, CELL_PROBLEMS, collectionProblems, groupProblems, type Step, type Problem } from '../../core/trackParameters/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { el, clear } from '../dom';
+import { fileErrorText, fileName, withAnyJson } from '../files';
 import { decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { blockEditing } from '../components/readOnly';
@@ -84,24 +85,11 @@ type MenuEntry = MenuOption | { title: string } | { separator: true };
 
 /** File types of the dialogs, in the current language. */
 const filters = (): FileFilter[] => [{ name: t('file.filter'), extensions: [COLLECTION_EXTENSION] }];
-/** When opening, any JSON as well, for collections saved before the double extension. */
-const openFilters = (): FileFilter[] => [...filters(), { name: t('file.jsonFilter'), extensions: ['json'] }];
 
 /** Number of a cell or a segment, with the decimal separator of the language. */
 const num = (value: number | null) => fullNumber(value, decimalSeparator());
 /** Minimum decimals of the values in metres: 0,02 is seen as «0,020», and 0,0125 keeps all its own. */
 const METRE_DECIMALS = 3;
-
-function fileName(filePath: string): string {
-  return filePath.split(/[\\/]/).at(-1) ?? filePath;
-}
-
-/** The text of a file error; what was expected is a code (`object`, `number`...) that is translated, or a list of allowed values that is shown as it is. */
-function fileErrorText(e: FileError): string {
-  const values = e as unknown as Record<string, string>;
-  const expected = 'expected' in e && t(`file.expected.${e.expected}`) !== `file.expected.${e.expected}` ? t(`file.expected.${e.expected}`) : (values.expected ?? '');
-  return t(`file.${e.code}`, { ...values, expected });
-}
 
 /**
  * What the editor cannot lose when the interface is rebuilt (for example, when the language changes): the collection with its history, the chosen
@@ -343,7 +331,7 @@ export class TrackParameterEditor implements Section {
   private async open(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
     try {
-      const filePath = await this.platform.chooseToOpen(t('file.openTitle'), openFilters());
+      const filePath = await this.platform.chooseToOpen(t('file.openTitle'), withAnyJson(filters()));
       if (!filePath) return;
       const reading = readCollection(await this.platform.read(filePath));
       if (!reading.ok) {

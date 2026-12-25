@@ -421,7 +421,7 @@ select[hidden] { display: none; }
 .vertex-detail .detail-note { margin: 3px 0 0; color: var(--muted); }
 .infra .drawing-frame { width: 720px; }
 .infra .gauge-drawing { width: 704px; height: 760px; }
-.infra-panel .warning:empty, .infra-panel .help:empty { display: none; }
+.file-notice:empty, .infra-panel .warning:empty, .infra-panel .help:empty { display: none; }
 /* the helper rails: an ornament at the back of the drawing, which does not represent the real geometry of the track */
 .gauge-drawing .helper-rail, .gauge-drawing .helper-sleeper { stroke: var(--muted); stroke-linecap: round; pointer-events: none; }
 .gauge-drawing .fill-lower { fill: var(--ok); fill-opacity: .12; stroke: none; }

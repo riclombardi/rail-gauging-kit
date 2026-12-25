@@ -151,6 +151,23 @@ export function changeProjectTrackGroup(p: InfrastructureProject, group: string)
   return { ...p, track_parameter_group: group };
 }
 
+/**
+ * The project on the given libraries: with consistent gauges (`correctGauges`) and, if its track parameter group does not exist, the first one. If
+ * it already fits, nothing changes.
+ */
+export function adaptToLibraries(p: InfrastructureProject, gauges: readonly ResolvedGauge[], trackGroups: readonly string[]): InfrastructureProject {
+  const project = correctGauges(p, gauges);
+  const first = trackGroups[0];
+  return first === undefined || trackGroups.includes(project.track_parameter_group) ? project : changeProjectTrackGroup(project, first);
+}
+
+/** The gauges and the track parameter group that changed on adapting a project to the libraries: the name it had and the one it has. */
+export function replacedNames(before: InfrastructureProject, after: InfrastructureProject): { from: string; to: string }[] {
+  return (['upper_parts_gauge', 'lower_parts_gauge', 'track_parameter_group'] as const)
+    .filter((field) => before[field] !== after[field])
+    .map((field) => ({ from: before[field], to: after[field] }));
+}
+
 /** Writes the track gauge widening (mm): a number from 0 to l_max − l_nom of the upper-parts gauge. */
 export function changeTrackGaugeWidening(p: InfrastructureProject, gauges: readonly ResolvedGauge[], value: number): InfrastructureProject {
   if (!Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
