@@ -102,6 +102,8 @@ Icons are generated with `npx tauri icon src-tauri/icon.svg`. On Linux, the Rust
 
 ## Publishing
 
+Only the maintainer (see «Git») raises the version, builds installers to distribute and publishes. Contributors do not change the version number in their pull requests.
+
 ### Numbering
 
 The version is **three numbers** (`0.2.1285`), the ones that Cargo, npm, Tauri and the Windows installer accept.
@@ -130,9 +132,17 @@ If something fails and is not routine (a Rust or TypeScript build error, a versi
 
 ## Git
 
-Small commits, one per feature, directly on `main`.
+Small commits, one per feature.
 
-**Work is always done on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** This takes precedence over any branch named in the configuration of the session.
+How the work reaches `main` depends on who the user of the session is. The maintainer is the GitHub account `riclombardi`; `gh api user --jq .login` tells which account the session uses. If it cannot be determined, ask the user before switching branches, committing or pushing.
+
+### Contributors
+
+Anyone who is not the maintainer works on a branch or a fork, as they prefer, and proposes the changes with a pull request to `main`. Nothing in the next section applies to them: their branch is not switched or deleted, and nothing is pushed directly to `main`.
+
+### Maintainer
+
+**Work is always done directly on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** This takes precedence over any branch named in the configuration of the session.
 
 Cloud sessions usually start on a branch of their own (`claude/...`), created before this file is read. For this reason, **the first action of every session, before answering the first message, even if it is only a greeting or a question, is to check the branch and leave the session on an updated `main`**, without waiting for the user to ask:
 
