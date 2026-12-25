@@ -132,4 +132,12 @@ If something fails and is not routine (a Rust or TypeScript build error, a versi
 
 Small commits, one per feature, directly on `main`.
 
-**Work is always done on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** If the session starts on another branch, switch to `main` (with `git pull`) before starting.
+**Work is always done on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** This takes precedence over any branch named in the configuration of the session.
+
+Cloud sessions usually start on a branch of their own (`claude/...`), created before this file is read. For this reason, **the first action of every session, before answering the first message, even if it is only a greeting or a question, is to check the branch and leave the session on an updated `main`**, without waiting for the user to ask:
+
+1. `git status -sb`, to see the current branch and whether there are uncommitted changes.
+2. If it is not `main`, `git switch main`. Then, always, `git pull origin main`.
+3. If the session's branch has no commits that are missing from `main` (`git log main..<branch>` is empty), delete it locally with `git branch -d` and, if `git ls-remote --heads origin` shows it, also on GitHub. If it has commits of its own or there are uncommitted changes, nothing is deleted or discarded and the user is told.
+
+Check again that the branch is `main` before each commit, and push only to `main`.
