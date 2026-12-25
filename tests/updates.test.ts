@@ -1,6 +1,8 @@
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { REPOSITORY, updateManifest } from '../scripts/update-manifest.mjs';
+import { isSignedWith } from '../scripts/verify-signature.mjs';
 import type { AvailableUpdate } from '../src/platform/platform';
 import {
   INITIAL_PREFERENCES, isAnnounced, isCheckDue, isLater, localDay, postpone, readPreferences, recordCheck, type Reminder, type UpdatePreferences,
@@ -196,6 +198,31 @@ describe('publication', () => {
       pub_date: '2026-03-09T00:00:00.000Z',
       platforms: { 'windows-x86_64': { signature: 'abc', url: `${REPOSITORY}/releases/download/app-v0.2.12/RailGaugingKit-Setup-0.2.12.exe` } },
     });
+  });
+
+  it('the application has a public key of the updater', () => {
+    const { pubkey } = (JSON.parse(read('src-tauri/tauri.conf.json')) as { plugins: { updater: { pubkey: string } } }).plugins.updater;
+    const [comment, data] = Buffer.from(pubkey, 'base64').toString().split('\n');
+    expect(comment).toMatch(/^untrusted comment: minisign public key: [0-9A-F]{16}$/);
+    expect(Buffer.from(data!, 'base64')).toHaveLength(42);
+  });
+
+  it('an installer signed with another key, or changed after signing it, is detected before publishing', () => {
+    const pair = () => {
+      const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+      const id = Buffer.from('12345678');
+      const file = (algorithm: string, content: Buffer) => Buffer.from(`untrusted comment: x\n${Buffer.concat([Buffer.from(algorithm), id, content]).toString('base64')}\n`).toString('base64');
+      return {
+        publicKey: file('Ed', Buffer.from(publicKey.export({ format: 'jwk' }).x!, 'base64url')),
+        signature: (data: Buffer) => file('ED', sign(null, createHash('blake2b512').update(data).digest(), privateKey)),
+      };
+    };
+    const [own, other] = [pair(), pair()];
+    const installer = Buffer.from('installer');
+    expect(isSignedWith(own.publicKey, own.signature(installer), installer)).toBe(true);
+    expect(isSignedWith(own.publicKey, other.signature(installer), installer)).toBe(false);
+    expect(isSignedWith(own.publicKey, own.signature(installer), Buffer.from('changed'))).toBe(false);
+    expect(isSignedWith('', own.signature(installer), installer)).toBe(false);
   });
 
   it('the application looks for the manifest in the latest release of the same repository', () => {

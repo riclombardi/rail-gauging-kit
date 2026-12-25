@@ -90,6 +90,7 @@ jobs:
           SOURCE="$(ls src-tauri/target/release/bundle/nsis/*-setup.exe)"
           EXE="RailGaugingKit-Setup-$VERSION.exe"
           cp "$SOURCE" "$EXE"
+          node scripts/verify-signature.mjs "$EXE" "$SOURCE.sig"
           node scripts/update-manifest.mjs "$VERSION" "$EXE" "$SOURCE.sig" > latest.json
           SHA="$(sha256sum "$EXE" | cut -d' ' -f1)"
           gh release create "app-v$VERSION" "$EXE" latest.json --latest --target "$GITHUB_SHA" \
