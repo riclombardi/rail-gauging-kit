@@ -113,6 +113,12 @@ export class SettingsSection implements Section {
       ...(help === '' ? [] : [el('p', { class: 'help' }, help)]));
   }
 
+  /** The mode may have changed from another section, on adding the track parameters of a project to the collection. */
+  onShow(): void {
+    const mode = this.root.querySelector<HTMLInputElement>('#mode-option');
+    if (mode) mode.checked = this.options.mode() === 'experimental';
+  }
+
   unmount(): void {
     clear(this.root);
   }

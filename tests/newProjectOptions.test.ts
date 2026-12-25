@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { STANDARD } from './defaultGroup';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge } from '../src/core/gauges/resolved';
 import { changeMethodWithTrackGaugeWidening, newProject, defaultTrackGaugeWidening } from '../src/core/infrastructure/edit';
@@ -9,30 +10,23 @@ import { projectProblems } from '../src/core/infrastructure/validation';
 const l = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
-const GROUPS = ['standard', 'other'];
-const having = (change: Partial<NewProjectOptions>) => newProject(gauges, GROUPS, 'S', { ...NEW_PROJECT_OPTIONS, ...change });
+const having = (change: Partial<NewProjectOptions>) => newProject(gauges, STANDARD, 'S', { ...NEW_PROJECT_OPTIONS, ...change });
 
 describe('a new project with the settings options', () => {
-  it('without options, or with the starting ones: the limit method, the first library group, the maximum track gauge widening, no combination, T_osc as cant deficiency and unattached obstacles', () => {
-    const p = newProject(gauges, GROUPS, 'S');
-    expect(p).toMatchObject({ method: 'limit', track_parameter_group: 'standard', track_gauge_widening: 30, effects_combination: 'no_combination', oscillations_expression: 'cant', attached_obstacles: false });
+  it('without options, or with the starting ones: the limit method, the maximum track gauge widening, no combination, T_osc as cant deficiency and unattached obstacles', () => {
+    const p = newProject(gauges, STANDARD, 'S');
+    expect(p).toMatchObject({ method: 'limit', track_parameters: STANDARD, track_gauge_widening: 30, effects_combination: 'no_combination', oscillations_expression: 'cant', attached_obstacles: false });
     expect(having({})).toEqual(p);
   });
 
   it('each option is applied to the project', () => {
     const p = having({ method: 'verification', effects_combination: 'en_15273_3_2025', oscillations_expression: 'angle', attached_obstacles: true });
     expect(p).toMatchObject({ method: 'verification', track_gauge_widening: 0, effects_combination: 'en_15273_3_2025', oscillations_expression: 'angle', attached_obstacles: true });
-    expect(projectProblems(p, gauges, GROUPS)).toEqual([]);
+    expect(projectProblems(p, gauges)).toEqual([]);
   });
 
   it('the method can be any of the three', () => {
     for (const method of ['nominal', 'limit', 'verification'] as const) expect(having({ method }).method).toBe(method);
-  });
-
-  it('the track parameter group is always the first one of the default library', () => {
-    expect(having({}).track_parameter_group).toBe('standard');
-    expect(newProject(gauges, ['other', 'standard'], 'S').track_parameter_group).toBe('other');
-    expect(newProject(gauges, [], 'S').track_parameter_group).toBe('');
   });
 
   it('the track gauge widening depends on the method: the maximum of the upper-parts gauge, l_max − l_nom (30 mm in G1), in the nominal and limit methods, and 0 in verification', () => {

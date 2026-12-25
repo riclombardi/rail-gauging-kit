@@ -96,7 +96,10 @@
       "boolean": "true or false",
       "list": "a list",
       "value_or_branches": "a value, some branches or some segments"
-    }
+    },
+    "newCollectionTitle": "Create a track parameter collection",
+    "suggestedCollection": "parameters",
+    "collectionExists": "{filePath} already exists and has not been changed. To add the parameters to that collection, open it first in “Track parameters”, or choose another name."
   },
   "table": {
     "parameter": "Parameter",
@@ -579,7 +582,32 @@
       "saveTitle": "Save the infrastructure project",
       "discardChanges": "The infrastructure project has unsaved changes. Discard them?",
       "close": "The infrastructure project has unsaved changes. Close without saving?",
-      "replaced": "The project uses gauges or track parameter groups that are not in the open collections, and they have been replaced: {names}. To recover them, open their collection first and then open the project again without saving it."
+      "replaced": "The project uses gauges that are not in the open collection, and they have been replaced: {names}. To recover them, open their collection first and then open the project again without saving it."
+    },
+    "conflict": {
+      "title": "The track parameters do not match",
+      "text": "The project carries track parameters “{group}”, and your collection has others with the same name and different values.",
+      "parameter": "Parameter",
+      "where": "Where",
+      "project": "Project",
+      "collection": "Collection",
+      "everywhere": "In all cases",
+      "newName": "New name",
+      "rename": "Use those of the project with another name",
+      "renameAndAdd": "Use those of the project with another name and save them in my collection",
+      "useCollection": "Use those of the collection",
+      "cancel": "Cancel",
+      "switchesMode": "If you save them in your collection, the experimental mode will be switched on, which allows editing the track parameters and the gauges."
+    },
+    "trackParameters": {
+      "own": "{group} (of the project)",
+      "missing": "The track parameters “{group}” of this project are not in the open collection. The project calculates with its own.",
+      "different": "The track parameters “{group}” have other values in the open collection. The project calculates with its own.",
+      "switchesMode": "If you save them in your collection, the experimental mode will be switched on.",
+      "add": "Save in my collection…",
+      "update": "Update with those of the collection",
+      "close": "Close the notice",
+      "added": "Added to your track parameter collection, which has unsaved changes."
     }
   },
   "infrastructureEdit": {
@@ -603,7 +631,6 @@
     "upper_gauge_missing": "The upper parts gauge “{detail}” does not exist in the collection, or its references cannot be resolved.",
     "lower_gauge_missing": "The lower parts gauge “{detail}” does not exist in the collection, or its references cannot be resolved.",
     "gauges_not_compatible": "The gauges {detail} do not have the same nominal track gauge: it cannot be calculated.",
-    "track_group_missing": "The track parameter group “{detail}” does not exist in the library.",
     "no_sections": "The project has no sections.",
     "section_without_name": "The section has no name.",
     "section_repeated": "Several sections are called “{detail}”.",

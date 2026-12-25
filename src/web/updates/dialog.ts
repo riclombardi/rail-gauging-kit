@@ -31,7 +31,7 @@ export function announceUpdate(update: AvailableUpdate, withReminders: boolean, 
     const others = withReminders
       ? REMINDERS.map((r) => button(t(`updates.reminders.${r}`), () => { choice = r; dialog.close(); }))
       : [button(t('updates.close'), () => dialog.close())];
-    const buttons = el('div', { class: 'update-buttons' }, install, ...others);
+    const buttons = el('div', { class: 'stacked-buttons' }, install, ...others);
     const bar = el('progress', { 'aria-label': t('updates.downloading') });
     const progress = el('div', { class: 'update-progress', hidden: true }, el('span', {}, t('updates.downloading')), bar);
     const failure = el('p', { class: 'update-failure', role: 'alert', hidden: true });

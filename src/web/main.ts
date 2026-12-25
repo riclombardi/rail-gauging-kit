@@ -14,6 +14,7 @@ import './styles.css';
 import { setLanguage, isLanguage, t, type Language } from './i18n/i18n';
 import { GaugeEditor, initialGaugeState } from './gauges/editor';
 import { InfrastructureEditor, initialInfrastructureState, type InfrastructureSources } from './infrastructure/editor';
+import { addToCollection } from './trackParameters/addGroup';
 import { TrackParameterEditor, initialEditorState } from './trackParameters/editor';
 import { settingsIcon, gaugesIcon, infrastructureIcon, trackParametersIcon } from './sections/icons';
 import { isMode, type Mode } from './mode';
@@ -60,6 +61,10 @@ const savedMode = readStored(MODE_KEY);
 // With no stored choice, the normal mode: the libraries read-only.
 let mode: Mode = savedMode && isMode(savedMode) ? savedMode : 'normal';
 const currentMode = () => mode;
+function changeMode(fresh: Mode): void {
+  mode = fresh;
+  save(MODE_KEY, fresh);
+}
 
 const platform = inTauri() ? tauriPlatform() : browserPlatform(() => ({ yes: t('questions.yes'), no: t('questions.no') }));
 const editorState = initialEditorState(reading.collection, 'default.track.json');
@@ -74,12 +79,18 @@ const infrastructureSources: InfrastructureSources = {
     if (resolvedGauges?.collection !== collection) resolvedGauges = { collection, resolved: collection.gauges.flatMap((_, i) => resolveGauge(collection, i) ?? []) };
     return resolvedGauges.resolved;
   },
-  trackGroups: () => editorState.history.value.groups.map((g) => g.name),
-  group: (name) => editorState.history.value.groups.find((g) => g.name === name),
+  trackParameters: () => editorState.history.value,
+  // what is added can only be edited and saved in the experimental mode
+  async addTrackParameters(group) {
+    const added = await addToCollection(editorState, platform, group);
+    if (added.ok) changeMode('experimental');
+    return added;
+  },
+  mode: currentMode,
 };
 // the options a new project starts with, from the settings
 let newProjectOptions: NewProjectOptions = readNewProjectOptions(readStored(NEW_PROJECT_KEY));
-const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), infrastructureSources.trackGroups(), newProjectOptions);
+const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), reading.collection.groups[0]!, newProjectOptions);
 
 function changeTheme(fresh: Theme): void {
   theme = fresh;
@@ -109,10 +120,7 @@ const application: Application = new Application(root, platform, [
       newProjectOptions = o;
       save(NEW_PROJECT_KEY, serializeNewProjectOptions(o));
     },
-    onModeChange: (x) => {
-      mode = x;
-      save(MODE_KEY, x);
-    },
+    onModeChange: changeMode,
     onThemeChange: (x) => {
       save(THEME_KEY, x);
       changeTheme(x);

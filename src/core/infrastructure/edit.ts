@@ -2,6 +2,7 @@
 // `InfrastructureEditError`, which the interface translates. Those that change the gauges leave them consistent (`correctGauges`): the
 // lower-parts one is always compatible with the upper-parts one.
 import type { ResolvedGauge } from '../gauges/resolved';
+import type { TrackParameterGroup } from '../trackParameters/model';
 import { findGauge, correctGauges, compatibleLowerPartsGauges, upperPartsGauges } from './gauges';
 import { maxTrackGaugeWidening } from './installation';
 import { NEW_PROJECT_OPTIONS, type NewProjectOptions } from './newProjectOptions';
@@ -53,15 +54,14 @@ export function blankSection(name: string): InfrastructureSection {
 }
 
 /**
- * A new project with one section: the nominal method, the first upper-parts gauge, the first lower-parts one compatible with it and the first track
- * parameter group (or none, `''`, if there is none), which is that of the default parameter collection. The track gauge widening is the starting one
+ * A new project with one section: the nominal method, the first upper-parts gauge, the first lower-parts one compatible with it and the given track
+ * parameters. The track gauge widening is the starting one
  * of the method (`defaultTrackGaugeWidening`).
  */
-export function newProject(gauges: readonly ResolvedGauge[], trackGroups: readonly string[], sectionName: string, options: NewProjectOptions = NEW_PROJECT_OPTIONS): InfrastructureProject {
-  const group = trackGroups[0] ?? '';
+export function newProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, sectionName: string, options: NewProjectOptions = NEW_PROJECT_OPTIONS): InfrastructureProject {
   const p = correctGauges(
     {
-      schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameter_group: group, track_gauge_widening: 0, pantograph: false,
+      schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: false,
       oscillations_expression: options.oscillations_expression, manual_track_displacement: null, attached_obstacles: options.attached_obstacles,
       effects_combination: options.effects_combination, sections: [blankSection(sectionName)],
     },
@@ -147,23 +147,14 @@ export function chooseLowerPartsGauge(p: InfrastructureProject, gauges: readonly
   return { ...p, lower_parts_gauge: name };
 }
 
-export function changeProjectTrackGroup(p: InfrastructureProject, group: string): InfrastructureProject {
-  return { ...p, track_parameter_group: group };
+/** The project calculates from now on with a copy of this group. */
+export function changeTrackParameters(p: InfrastructureProject, group: TrackParameterGroup): InfrastructureProject {
+  return { ...p, track_parameters: group };
 }
 
-/**
- * The project on the given libraries: with consistent gauges (`correctGauges`) and, if its track parameter group does not exist, the first one. If
- * it already fits, nothing changes.
- */
-export function adaptToLibraries(p: InfrastructureProject, gauges: readonly ResolvedGauge[], trackGroups: readonly string[]): InfrastructureProject {
-  const project = correctGauges(p, gauges);
-  const first = trackGroups[0];
-  return first === undefined || trackGroups.includes(project.track_parameter_group) ? project : changeProjectTrackGroup(project, first);
-}
-
-/** The gauges and the track parameter group that changed on adapting a project to the libraries: the name it had and the one it has. */
-export function replacedNames(before: InfrastructureProject, after: InfrastructureProject): { from: string; to: string }[] {
-  return (['upper_parts_gauge', 'lower_parts_gauge', 'track_parameter_group'] as const)
+/** The gauges that changed on correcting those of a project (`correctGauges`): the name it had and the one it has. */
+export function replacedGauges(before: InfrastructureProject, after: InfrastructureProject): { from: string; to: string }[] {
+  return (['upper_parts_gauge', 'lower_parts_gauge'] as const)
     .filter((field) => before[field] !== after[field])
     .map((field) => ({ from: before[field], to: after[field] }));
 }

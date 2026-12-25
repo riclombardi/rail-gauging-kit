@@ -1,5 +1,5 @@
 // Problems of an infrastructure project. They are codes with their location, and the interface translates them. A project with problems is not
-// calculated. The gauges (already resolved) and the track parameter groups are checked against what is passed in.
+// calculated. The gauges (already resolved) are checked against what is passed in.
 import type { ResolvedGauge } from '../gauges/resolved';
 import { findGauge, areCompatible } from './gauges';
 import { maxTrackGaugeWidening } from './installation';
@@ -14,7 +14,6 @@ export type InfrastructureProblemCode =
   | 'no_upper_gauge'
   | 'no_compatible_lower_gauge'
   | 'gauges_not_compatible'
-  | 'track_group_missing'
   | 'no_sections'
   | 'section_without_name'
   | 'section_repeated'
@@ -37,7 +36,7 @@ export interface InfrastructureProblem {
   detail?: string;
 }
 
-function projectLevelProblems(p: InfrastructureProject, gauges: readonly ResolvedGauge[], trackGroups: readonly string[]): InfrastructureProblem[] {
+function projectLevelProblems(p: InfrastructureProject, gauges: readonly ResolvedGauge[]): InfrastructureProblem[] {
   const problems: InfrastructureProblem[] = [];
   if (!METHODS.includes(p.method)) problems.push({ code: 'unknown_method', where: {}, detail: p.method });
   if (!COMBINATIONS.includes(p.effects_combination)) problems.push({ code: 'unknown_combination', where: {}, detail: String(p.effects_combination) });
@@ -56,7 +55,6 @@ function projectLevelProblems(p: InfrastructureProject, gauges: readonly Resolve
   if (upper && lower && !areCompatible(gauges, p.upper_parts_gauge, p.lower_parts_gauge)) {
     problems.push({ code: 'gauges_not_compatible', where: {}, detail: `${p.upper_parts_gauge}/${p.lower_parts_gauge}` });
   }
-  if (!trackGroups.includes(p.track_parameter_group)) problems.push({ code: 'track_group_missing', where: {}, detail: p.track_parameter_group });
   const upperPartsGauge = findGauge(gauges, 'upper_parts', p.upper_parts_gauge);
   if (!Number.isFinite(p.track_gauge_widening)) problems.push({ code: 'invalid_value', where: { field: 'track_gauge_widening' } });
   else if (upperPartsGauge && (p.track_gauge_widening < 0 || p.track_gauge_widening > maxTrackGaugeWidening(upperPartsGauge))) problems.push({ code: 'track_gauge_widening_out_of_range', where: {}, detail: String(maxTrackGaugeWidening(upperPartsGauge)) });
@@ -87,9 +85,9 @@ function sectionProblems(p: InfrastructureProject): InfrastructureProblem[] {
   });
 }
 
-/** The problems of the project (method, gauges, track parameter group) and those of each of its sections. */
-export function projectProblems(p: InfrastructureProject, gauges: readonly ResolvedGauge[], trackGroups: readonly string[]): InfrastructureProblem[] {
-  return [...projectLevelProblems(p, gauges, trackGroups), ...sectionProblems(p)];
+/** The problems of the project (method, gauges) and those of each of its sections. */
+export function projectProblems(p: InfrastructureProject, gauges: readonly ResolvedGauge[]): InfrastructureProblem[] {
+  return [...projectLevelProblems(p, gauges), ...sectionProblems(p)];
 }
 
 /** Warnings that do not prevent calculating, unlike problems: what the calculation accepts but is unusual. */

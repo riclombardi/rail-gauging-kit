@@ -29,6 +29,7 @@ export interface Platform {
   /** Windows dialog to save; null if cancelled. */
   chooseToSave(title: string, suggested: string, filters: FileFilter[]): Promise<string | null>;
   read(filePath: string): Promise<string>;
+  exists(filePath: string): Promise<boolean>;
   /** Atomic write: if it fails, the previous file stays intact. */
   write(filePath: string, content: string): Promise<void>;
   ask(text: string, title: string): Promise<boolean>;

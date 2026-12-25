@@ -42,7 +42,7 @@ tests/
 1. All the calculation logic lives in `src/core` as pure functions.
 2. Dialogs, disk and network are only used in `src-tauri` and, from the interface, through `src/platform`, behind interfaces that can be replaced by doubles in the tests.
 3. Normative values are never written in the code: reference contours, rules and track parameters come from the libraries.
-4. A work file copies the library data and other files it uses, with their origin, version and fingerprint, instead of linking to them, so that it can be calculated again in the same way even if the library changes.
+4. A work file copies the library data and other files it uses, with their name, instead of linking to them, and calculates with that copy, so that it can be calculated again in the same way even if the library changes. The gauges are the exception: only their name is stored, because they hardly ever change.
 5. Calculations use double precision without intermediate rounding. Rounding is for presentation only.
 6. Every procedure of `core` has tests with Vitest against solved cases.
 7. A change of behaviour is reflected in `SPEC.md` and in a new test in the same commit.

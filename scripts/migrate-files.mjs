@@ -1,5 +1,6 @@
 // Converts files saved by earlier versions of Rail Gauging Kit (keys and values in Spanish) to the current format (English): gauge collections
-// (`.gauge.json`, schema 1 to 2), track parameter collections (`.track.json`, schema 4 to 5) and infrastructure projects (`.infra.json`, schema 1 to 2).
+// (`.gauge.json`, schema 1 to 2), track parameter collections (`.track.json`, schema 4 to 5) and infrastructure projects (`.infra.json`, schema 1 or 2 to 3:
+// they used to carry only the name of their track parameters, which are taken from `data/default.track.json`).
 // The original is not touched: the result goes next to it, with `.migrated` before the extension.
 //
 //   node scripts/migrate-files.mjs my-gauges.gauge.json my-parameters.track.json my-project.infra.json
@@ -96,7 +97,7 @@ const ENUM_KEYS = new Set(['tipo', 'metodo', 'combinacion_efectos', 'expresion_o
 export const KINDS = {
   gauge: { extension: '.gauge.json', from: 1, to: 2 },
   track: { extension: '.track.json', from: 4, to: 5 },
-  infrastructure: { extension: '.infra.json', from: 1, to: 2 },
+  infrastructure: { extension: '.infra.json', from: 1, to: 3 },
 };
 
 const convertValue = (value) => (typeof value === 'string' ? (VALUES[value] ?? value) : value);
@@ -107,13 +108,22 @@ function convert(node, key) {
   return ENUM_KEYS.has(key) ? convertValue(node) : node;
 }
 
+/** An infrastructure project with the copy of its track parameters in place of their name. It throws if the default collection does not have them. */
+function withTrackParameters({ track_parameter_group: name, ...project }) {
+  const collection = JSON.parse(readFileSync(new URL('../data/default.track.json', import.meta.url), 'utf8'));
+  const track_parameters = collection.groups.find((g) => g.name === name);
+  if (!track_parameters) throw new Error(`the track parameters "${name}" are not in data/default.track.json`);
+  return { ...project, schema_version: KINDS.infrastructure.to, track_parameters };
+}
+
 /** Converts the parsed contents of an old file of the given kind (`gauge`, `track` or `infrastructure`). Throws if the schema version is not the one it expects. */
 export function migrate(json, kind) {
   const { from, to } = KINDS[kind];
+  if (kind === 'infrastructure' && json.schema_version === 2) return withTrackParameters(json);
   if (json.version_esquema !== from) throw new Error(`schema version ${json.version_esquema} (expected ${from})`);
   const result = convert(json, '');
   result.schema_version = to;
-  return result;
+  return kind === 'infrastructure' ? withTrackParameters(result) : result;
 }
 
 /** The kind of file by its name, or undefined. */

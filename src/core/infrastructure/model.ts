@@ -3,10 +3,11 @@
 // track and dynamics data. User data only: never calculated results.
 import { OSCILLATION_EXPRESSIONS, type OscillationExpression } from '../randomPhenomena/model';
 import { criterionOf } from '../trackParameters/catalog';
+import type { TrackParameterGroup } from '../trackParameters/model';
 
 export { OSCILLATION_EXPRESSIONS, type OscillationExpression };
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Calculation method: the nominal installation gauge, the limit one (which carries the safety factors K) or verification. */
 export const METHODS = ['nominal', 'limit', 'verification'] as const;
@@ -46,8 +47,11 @@ export interface InfrastructureProject {
   upper_parts_gauge: string;
   /** Name of the lower-parts gauge: it has the same nominal track gauge (`lnom`) as the upper-parts one. */
   lower_parts_gauge: string;
-  /** Name of the group of the track parameter library. */
-  track_parameter_group: string;
+  /**
+   * The project's own copy of its group of track parameters, with which it always calculates. The collection it was taken from is only a catalogue:
+   * changing it does not change the project (`trackGroup.ts`).
+   */
+  track_parameters: TrackParameterGroup;
   /** Track gauge widening (mm), common to all sections: from 0 to l_max − l_nom of the gauge. */
   track_gauge_widening: number;
   /** Whether the pantograph gauge is also calculated. There is only one, and its associated rules depend on the upper-parts gauge. */

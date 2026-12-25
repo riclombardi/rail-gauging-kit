@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_COLLECTION, STANDARD } from './defaultGroup';
 import { sectionInput } from '../src/core/infrastructure/input';
 import {
-  adaptToLibraries,
   addSection,
   changeCombination,
   changeMethod,
   changePantograph,
+  changeTrackParameters,
   duplicateSection,
   chooseUpperPartsGauge,
   chooseLowerPartsGauge,
@@ -18,12 +19,13 @@ import {
   newProject,
   removeSection,
   renameSection,
-  replacedNames,
+  replacedGauges,
   blankSection,
 } from '../src/core/infrastructure/edit';
 import { withInfrastructureExtension, readProject, serializeProject } from '../src/core/infrastructure/file';
 import { findGauge, correctGauges, upperPartsGauges, compatibleLowerPartsGauges, areCompatible } from '../src/core/infrastructure/gauges';
 import { TRACK_TYPES, type InfrastructureProject } from '../src/core/infrastructure/model';
+import { linkWithCollection } from '../src/core/infrastructure/trackGroup';
 import { projectProblems } from '../src/core/infrastructure/validation';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
@@ -35,8 +37,7 @@ function gauges(): ResolvedGauge[] {
   if (!l.ok) throw new Error(JSON.stringify(l.errors));
   return l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 }
-const GROUPS = ['standard', 'other'];
-const fresh = () => newProject(gauges(), GROUPS, 'Section 1');
+const fresh = () => newProject(gauges(), STANDARD, 'Section 1');
 const codeOf = (f: () => unknown) => {
   try {
     f();
@@ -96,15 +97,15 @@ describe('choice of the gauges', () => {
 });
 
 describe('project fresh', () => {
-  it('it starts with the limit method, the first upper-parts gauge, the first compatible lower-parts one and the first group', () => {
+  it('it starts with the limit method, the first upper-parts gauge, the first compatible lower-parts one and the given track parameters', () => {
     expect(fresh()).toEqual({
-      schema_version: 2, method: 'limit', upper_parts_gauge: 'G1', lower_parts_gauge: 'GI1', track_parameter_group: 'standard', track_gauge_widening: 30, pantograph: false, oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false, effects_combination: 'no_combination',
+      schema_version: 3, method: 'limit', upper_parts_gauge: 'G1', lower_parts_gauge: 'GI1', track_parameters: STANDARD, track_gauge_widening: 30, pantograph: false, oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false, effects_combination: 'no_combination',
       sections: [{ name: 'Section 1', track_type: TRACK_TYPES[0], speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null }],
     });
   });
 
   it('no has problems', () => {
-    expect(projectProblems(fresh(), gauges(), GROUPS)).toEqual([]);
+    expect(projectProblems(fresh(), gauges())).toEqual([]);
   });
 });
 
@@ -142,16 +143,16 @@ describe('gauges of the project: the lower-parts one is always compatible', () =
   it('if no compatible lower-parts gauge remains, or no upper-parts one, it is said with its own warning', () => {
     const c = gauges();
     const withoutLower = correctGauges(fresh(), c.filter((g) => g.type !== 'lower_parts'));
-    expect(projectProblems(withoutLower, c.filter((g) => g.type !== 'lower_parts'), GROUPS).map((p) => [p.code, p.detail])).toEqual([['no_compatible_lower_gauge', 'G1']]);
+    expect(projectProblems(withoutLower, c.filter((g) => g.type !== 'lower_parts')).map((p) => [p.code, p.detail])).toEqual([['no_compatible_lower_gauge', 'G1']]);
     const withoutUpper = correctGauges(fresh(), []);
-    expect(projectProblems(withoutUpper, [], GROUPS).map((p) => p.code)).toEqual(['no_upper_gauge', 'no_compatible_lower_gauge']);
+    expect(projectProblems(withoutUpper, []).map((p) => p.code)).toEqual(['no_upper_gauge', 'no_compatible_lower_gauge']);
   });
 
   it('a project with incompatible gauges, which only a file can bring, is flagged and blocked', () => {
     const broken: InfrastructureProject = { ...fresh(), lower_parts_gauge: 'GEI1' };
-    expect(projectProblems(broken, c, GROUPS).map((p) => [p.code, p.detail])).toEqual([['gauges_not_compatible', 'G1/GEI1']]);
-    expect(projectProblems({ ...fresh(), upper_parts_gauge: 'X' }, c, GROUPS).map((p) => p.code)).toEqual(['upper_gauge_missing']);
-    expect(projectProblems({ ...fresh(), lower_parts_gauge: 'X' }, c, GROUPS).map((p) => p.code)).toEqual(['lower_gauge_missing']);
+    expect(projectProblems(broken, c).map((p) => [p.code, p.detail])).toEqual([['gauges_not_compatible', 'G1/GEI1']]);
+    expect(projectProblems({ ...fresh(), upper_parts_gauge: 'X' }, c).map((p) => p.code)).toEqual(['upper_gauge_missing']);
+    expect(projectProblems({ ...fresh(), lower_parts_gauge: 'X' }, c).map((p) => p.code)).toEqual(['lower_gauge_missing']);
   });
 });
 
@@ -160,10 +161,6 @@ describe('method and track parameter group', () => {
     expect(changeMethod(fresh(), 'limit').method).toBe('limit');
     expect(changeMethod(fresh(), 'verification').method).toBe('verification');
     expect(codeOf(() => changeMethod(fresh(), 'other' as never))).toBe('unknown_method');
-  });
-
-  it('a group that does not exist in the library is flagged', () => {
-    expect(projectProblems({ ...fresh(), track_parameter_group: 'x' }, gauges(), GROUPS).map((p) => p.code)).toEqual(['track_group_missing']);
   });
 });
 
@@ -178,7 +175,7 @@ describe('pantograph gauge', () => {
     const p = changePantograph(fresh(), true);
     expect(readProject(serializeProject(p))).toEqual({ ok: true, project: p });
     expect(readProject(JSON.stringify({ ...JSON.parse(serializeProject(fresh())), pantograph: 'yes' })).ok).toBe(false);
-    expect(projectProblems({ ...fresh(), pantograph: 'yes' as never }, gauges(), GROUPS).map((q) => [q.code, q.where.field])).toEqual([['invalid_value', 'pantograph']]);
+    expect(projectProblems({ ...fresh(), pantograph: 'yes' as never }, gauges()).map((q) => [q.code, q.where.field])).toEqual([['invalid_value', 'pantograph']]);
   });
 });
 
@@ -195,7 +192,7 @@ describe('combination of quasi-static and random effects', () => {
     expect(readProject(serializeProject(p))).toEqual({ ok: true, project: p });
     const poor = JSON.stringify({ ...JSON.parse(serializeProject(fresh())), effects_combination: 'other' });
     expect(readProject(poor).ok).toBe(false);
-    expect(projectProblems({ ...fresh(), effects_combination: 'other' as never }, gauges(), GROUPS).map((q) => q.code)).toEqual(['unknown_combination']);
+    expect(projectProblems({ ...fresh(), effects_combination: 'other' as never }, gauges()).map((q) => q.code)).toEqual(['unknown_combination']);
   });
 });
 
@@ -251,7 +248,7 @@ describe('sections', () => {
 
 describe('validation of the sections', () => {
   // a curve: on a straight there can be no cant deficiency
-  const having = (change: (p: InfrastructureProject) => InfrastructureProject) => projectProblems(change(writeRadius(fresh(), 0, 'horizontal_radius', 300)), gauges(), GROUPS).map((p) => [p.code, p.where.section, p.where.field]);
+  const having = (change: (p: InfrastructureProject) => InfrastructureProject) => projectProblems(change(writeRadius(fresh(), 0, 'horizontal_radius', 300)), gauges()).map((p) => [p.code, p.where.section, p.where.field]);
 
   it('flags a negative speed or cant deficiency, in its field, and accepts a negative cant (the body tilted towards the outside)', () => {
     expect(having((p) => writeNumber(p, 0, 'cant', -1))).toEqual([]);
@@ -262,19 +259,19 @@ describe('validation of the sections', () => {
   it('flags empty or repeated names, a track type that does not exist and a radius of 0, which only a file can bring', () => {
     const p = addSection(fresh(), 'B');
     const poor = { ...p, sections: [{ ...p.sections[0]!, name: ' ', track_type: 'x', horizontal_radius: 0 }, { ...p.sections[1]!, name: 'Section 1' }, { ...p.sections[1]!, name: 'Section 1' }] };
-    expect(projectProblems(poor, gauges(), GROUPS).map((q) => [q.code, q.where.section, q.where.field])).toEqual([
+    expect(projectProblems(poor, gauges()).map((q) => [q.code, q.where.section, q.where.field])).toEqual([
       ['section_without_name', 0, 'name'], ['unknown_track_type', 0, 'track_type'], ['zero_radius', 0, 'horizontal_radius'], ['section_repeated', 2, 'name'],
     ]);
   });
 
   it('a project without sections is flagged', () => {
-    expect(projectProblems({ ...fresh(), sections: [] }, gauges(), GROUPS).map((p) => p.code)).toEqual(['no_sections']);
+    expect(projectProblems({ ...fresh(), sections: [] }, gauges()).map((p) => p.code)).toEqual(['no_sections']);
   });
 
   it('a value that is not finite, which only a file can bring, is flagged', () => {
     const p = fresh();
     const poor = { ...p, sections: [{ ...p.sections[0]!, speed: Number.NaN, vertical_radius: Number.POSITIVE_INFINITY }] };
-    expect(projectProblems(poor, gauges(), GROUPS).map((q) => [q.code, q.where.field])).toEqual([['invalid_value', 'speed'], ['invalid_value', 'vertical_radius']]);
+    expect(projectProblems(poor, gauges()).map((q) => [q.code, q.where.field])).toEqual([['invalid_value', 'speed'], ['invalid_value', 'vertical_radius']]);
   });
 });
 
@@ -296,7 +293,7 @@ describe('project file', () => {
   it('only the current version is read, and unknown keys and invalid shapes are rejected', () => {
     const json = JSON.parse(serializeProject(fresh()));
     expect(readProject('{').ok).toBe(false);
-    expect(readProject(JSON.stringify({ ...json, schema_version: 3 }))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: '3' }] });
+    expect(readProject(JSON.stringify({ ...json, schema_version: 2 }))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: '2' }] });
     expect(readProject(JSON.stringify({ ...json, other: 1 }))).toEqual({ ok: false, errors: [{ code: 'unknown_key', jsonPath: '$.other' }] });
     expect(readProject(JSON.stringify({ ...json, method: 'other' })).ok).toBe(false);
     const odd = { ...json, sections: [{ ...json.sections[0], speed: 'rápido' }] };
@@ -304,7 +301,15 @@ describe('project file', () => {
   });
 
   it('the file stores only user data, without results', () => {
-    expect(Object.keys(JSON.parse(serializeProject(fresh())))).toEqual(['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameter_group', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
+    expect(Object.keys(JSON.parse(serializeProject(fresh())))).toEqual(['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameters', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
+  });
+
+  it('it carries the complete copy of its track parameters, without the override of T_voie, and their errors come with their path', () => {
+    const p = { ...fresh(), manual_track_displacement: 40 };
+    const json = JSON.parse(serializeProject(p));
+    expect(json.track_parameters).toEqual(STANDARD);
+    json.track_parameters.safety.pantograph_k = 'x';
+    expect(readProject(JSON.stringify(json))).toEqual({ ok: false, errors: [{ code: 'invalid_shape', jsonPath: '$.track_parameters.safety.pantograph_k', expected: 'number' }] });
   });
 
   it('the double extension is .infra.json', () => {
@@ -315,21 +320,32 @@ describe('project file', () => {
 });
 
 describe('project on other libraries', () => {
-  it('a project whose gauges and group exist does not change', () => {
-    const p = fresh();
-    expect(adaptToLibraries(p, gauges(), GROUPS)).toBe(p);
-    expect(replacedNames(p, p)).toEqual([]);
+  it('the gauges that are missing are replaced, and it is known which ones', () => {
+    const p: InfrastructureProject = { ...fresh(), upper_parts_gauge: 'Mine' };
+    const corrected = correctGauges(p, gauges());
+    expect(replacedGauges(p, corrected)).toEqual([{ from: 'Mine', to: upperPartsGauges(gauges())[0] }]);
+    expect(replacedGauges(corrected, corrected)).toEqual([]);
   });
 
-  it('the gauges and the group that are missing are replaced, and it is known which ones', () => {
-    const p: InfrastructureProject = { ...fresh(), upper_parts_gauge: 'Mine', track_parameter_group: 'my group' };
-    const adapted = adaptToLibraries(p, gauges(), GROUPS);
-    expect(replacedNames(p, adapted)).toEqual([{ from: 'Mine', to: upperPartsGauges(gauges())[0] }, { from: 'my group', to: 'standard' }]);
-    expect(projectProblems(adapted, gauges(), GROUPS)).toEqual([]);
-    expect(adapted.sections).toEqual(p.sections);
+  const other = { ...STANDARD, safety: { ...STANDARD.safety, pantograph_k: STANDARD.safety.pantograph_k + 1 } };
+  const collection = (...groups: (typeof STANDARD)[]) => ({ ...DEFAULT_COLLECTION, groups });
+
+  it('the track parameters of the project may be in the collection, with their name or with another one', () => {
+    expect(linkWithCollection(structuredClone(STANDARD), DEFAULT_COLLECTION)).toEqual({ kind: 'same', group: STANDARD });
+    expect(linkWithCollection({ ...STANDARD, name: 'mine' }, DEFAULT_COLLECTION)).toEqual({ kind: 'other_name', group: STANDARD });
   });
 
-  it('without track parameter groups, the one of the project is kept', () => {
-    expect(adaptToLibraries(fresh(), gauges(), []).track_parameter_group).toBe('standard');
+  it('or another group may have their name and other values, or they may be missing', () => {
+    expect(linkWithCollection(other, DEFAULT_COLLECTION)).toMatchObject({ kind: 'conflict', group: STANDARD, differences: [{ kind: 'pantograph_k' }] });
+    expect(linkWithCollection({ ...other, name: 'mine' }, DEFAULT_COLLECTION)).toEqual({ kind: 'missing' });
+  });
+
+  it('identical values prevail over the name: if they are there with another name, there is no conflict', () => {
+    const renamed = { ...other, name: 'standard 2' };
+    expect(linkWithCollection(other, collection(STANDARD, renamed))).toEqual({ kind: 'other_name', group: renamed });
+  });
+
+  it('choosing a group copies it into the project', () => {
+    expect(changeTrackParameters(fresh(), other).track_parameters).toEqual(other);
   });
 });

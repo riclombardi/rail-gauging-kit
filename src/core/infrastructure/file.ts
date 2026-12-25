@@ -2,6 +2,7 @@
 // the shape (types and keys), rejects unknown keys and gives each error with its path; content problems are given separately by `validation.ts`, so
 // that a half-finished project can be opened.
 import { withExtension, Reader, type FileError } from '../jsonFile';
+import { readGroup } from '../trackParameters/file';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, SCHEMA_VERSION, type Combination, type OscillationExpression, type Method, type InfrastructureProject, type InfrastructureSection } from './model';
 
 export type ProjectReading = { ok: true; project: InfrastructureProject } | { ok: false; errors: FileError[] };
@@ -37,12 +38,12 @@ export function readProject(text: string): ProjectReading {
   const version = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).schema_version : undefined;
   if (version !== SCHEMA_VERSION) return { ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] };
   const l = new Reader();
-  const o = l.object(raw, '$', ['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameter_group', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
+  const o = l.object(raw, '$', ['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameters', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
   if (!o) return { ok: false, errors: l.errors };
   const method = METHODS.find((m): m is Method => m === o.method) ?? (l.shape('$.method', METHODS.map((m) => `"${m}"`).join(', ')) as null);
   const upper = l.text(o.upper_parts_gauge, '$.upper_parts_gauge');
   const lower = l.text(o.lower_parts_gauge, '$.lower_parts_gauge');
-  const group = l.text(o.track_parameter_group, '$.track_parameter_group');
+  const group = readGroup(l, o.track_parameters, '$.track_parameters');
   const track_gauge_widening = l.num(o.track_gauge_widening, '$.track_gauge_widening');
   const pantograph = l.logical(o.pantograph, '$.pantograph');
   const expression = OSCILLATION_EXPRESSIONS.find((x): x is OscillationExpression => x === o.oscillations_expression) ?? (l.shape('$.oscillations_expression', OSCILLATION_EXPRESSIONS.map((x) => `"${x}"`).join(', ')) as null);
@@ -51,7 +52,7 @@ export function readProject(text: string): ProjectReading {
   const combination = COMBINATIONS.find((c): c is Combination => c === o.effects_combination) ?? (l.shape('$.effects_combination', COMBINATIONS.map((c) => `"${c}"`).join(', ')) as null);
   const sections = l.list(o.sections, '$.sections', (e, r) => readSection(l, e, r));
   if (l.errors.length > 0 || !method || upper === null || lower === null || group === null || track_gauge_widening === null || pantograph === null || !expression || trackDisplacement === undefined || attached === null || !combination || !sections) return { ok: false, errors: l.errors };
-  return { ok: true, project: { schema_version: SCHEMA_VERSION, method, upper_parts_gauge: upper, lower_parts_gauge: lower, track_parameter_group: group, track_gauge_widening, pantograph, oscillations_expression: expression, manual_track_displacement: trackDisplacement, attached_obstacles: attached, effects_combination: combination, sections } };
+  return { ok: true, project: { schema_version: SCHEMA_VERSION, method, upper_parts_gauge: upper, lower_parts_gauge: lower, track_parameters: group, track_gauge_widening, pantograph, oscillations_expression: expression, manual_track_displacement: trackDisplacement, attached_obstacles: attached, effects_combination: combination, sections } };
 }
 
 /** The file of a project: readable JSON, with two-space indentation. */

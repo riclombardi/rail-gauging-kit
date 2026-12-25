@@ -41,6 +41,7 @@ export function tauriPlatform(): Platform {
       return (await save({ title: title, defaultPath: suggested, filters: tauriFilters(filters) })) ?? null;
     },
     read: (filePath) => invoke<string>('read_file', { filePath }),
+    exists: (filePath) => invoke<boolean>('file_exists', { filePath }),
     write: (filePath, content) => invoke<void>('write_file', { filePath, content }),
     ask: (text, title) => ask(text, { title: title, kind: 'warning' }),
     setWindowTheme(theme) {

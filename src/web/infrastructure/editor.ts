@@ -9,12 +9,11 @@ import { fullContour } from '../../core/gauges/geometry';
 import type { ResolvedGauge } from '../../core/gauges/resolved';
 import { sectionInput } from '../../core/infrastructure/input';
 import {
-  adaptToLibraries,
   addSection,
   changeCombination,
   changeTrackDisplacement,
   changeOscillationExpression,
-  changeProjectTrackGroup,
+  changeTrackParameters,
   changeAttachedObstacles,
   changeTrackGaugeWidening,
   changeMethodWithTrackGaugeWidening,
@@ -29,15 +28,17 @@ import {
   newProject,
   removeSection,
   renameSection,
-  replacedNames,
+  replacedGauges,
 } from '../../core/infrastructure/edit';
 import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
 import { randomCalculation, randomConfiguration, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import { installationContour, type InstallationVertex } from '../../core/infrastructure/installation';
 import type { NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
-import type { TrackParameterGroup } from '../../core/trackParameters/model';
-import { findGauge, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
+import { linkWithCollection, type GroupLink } from '../../core/infrastructure/trackGroup';
+import { freeName } from '../../core/trackParameters/groups';
+import type { TrackParameterCollection, TrackParameterGroup } from '../../core/trackParameters/model';
+import { findGauge, correctGauges, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, TRACK_TYPES, type NumericField, type RadiusField, type Combination, type OscillationExpression, type Method, type InfrastructureProject } from '../../core/infrastructure/model';
 import { projectWarnings, projectProblems } from '../../core/infrastructure/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
@@ -46,7 +47,10 @@ import { GroupSelector } from '../components/groupSelector';
 import { el, clear } from '../dom';
 import { fileErrorText, fileName, withAnyJson } from '../files';
 import { decimalSeparator, t } from '../i18n/i18n';
+import { readOnly, type Mode } from '../mode';
 import type { Section } from '../sections/section';
+import type { AddResult } from '../trackParameters/addGroup';
+import { askConflict, type ConflictChoice } from './conflictDialog';
 import { drawInfrastructure, INFRASTRUCTURE_RANGE, type DrawnContour } from './drawing';
 
 /** What the section cannot lose when the interface is rebuilt (for example, when the language changes). */
@@ -59,26 +63,33 @@ export interface InfrastructureState {
   filePath: string | null;
   /** Content of the file when it was opened or last saved (or of the project as it was created), to know whether there are changes. */
   saved: string;
+  /** The notice about the track parameters that was closed, so as not to show it again; null if none. */
+  closedNotice: string | null;
 }
 
 /** Where the section takes the libraries from: what is in memory in their editors, with the changes even if they are not saved. */
 export interface InfrastructureSources {
   /** The gauges of the current collection with their rules resolved (those with broken references are not included). */
   gauges(): readonly ResolvedGauge[];
-  trackGroups(): string[];
-  /** The track parameter group of that name, if it exists. */
-  group(name: string): TrackParameterGroup | undefined;
+  /** The collection the track parameters of a project are taken from. The project does not calculate with it, but with its own copy. */
+  trackParameters(): TrackParameterCollection;
+  /** Adds a group to that collection, or to a new one if it is the default one, and switches on the experimental mode. */
+  addTrackParameters(group: TrackParameterGroup): Promise<AddResult>;
+  mode(): Mode;
 }
 
 /** Starting state: a new project with one section, on the given libraries. */
-export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackGroups: readonly string[], options?: NewProjectOptions): InfrastructureState {
-  const project = blankProject(gauges, trackGroups, options);
-  return { project, section: 0, collapsed: true, filePath: null, saved: serializeProject(project) };
+export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options?: NewProjectOptions): InfrastructureState {
+  const project = blankProject(gauges, trackParameters, options);
+  return { project, section: 0, collapsed: true, filePath: null, saved: serializeProject(project), closedNotice: null };
 }
 
-function blankProject(gauges: readonly ResolvedGauge[], trackGroups: readonly string[], options?: NewProjectOptions): InfrastructureProject {
-  return newProject(gauges, trackGroups, t('infrastructure.defaultSectionName', { n: '1' }), options);
+function blankProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options?: NewProjectOptions): InfrastructureProject {
+  return newProject(gauges, trackParameters, t('infrastructure.defaultSectionName', { n: '1' }), options);
 }
+
+/** Value, in the dropdown of groups, of that of the project when the collection does not have it. */
+const OWN_GROUP = 'own';
 
 const filters = (): FileFilter[] => [{ name: t('infrastructure.file.filter'), extensions: [INFRASTRUCTURE_EXTENSION] }];
 
@@ -96,6 +107,8 @@ export class InfrastructureEditor implements Section {
   /** What happened with the file: saved, could not be opened... */
   private readonly fileNotice = el('p', { class: 'warning file-notice', role: 'alert' });
   private fileNoticeTimer: number | undefined;
+  /** How the track parameters of the project relate to the open collection, if there is something to say or do. */
+  private readonly groupNotice = el('div', { class: 'group-notice', role: 'status', hidden: true });
 
   private readonly method = this.selector('infra-method', t('infrastructure.method'));
   private readonly upperPartsGauge = this.selector('infra-upper-gauge', t('infrastructure.upperPartsGauge'));
@@ -239,6 +252,7 @@ export class InfrastructureEditor implements Section {
       el('div', { class: 'section-header' }, el('h1', {}, t('sections.infrastructure')), this.openFile),
       bar,
       this.fileNotice,
+      this.groupNotice,
       project,
       el('div', { class: 'infra' }, el('div', { class: 'infra-column' }, panel, this.detail), this.drawing.element),
     );
@@ -298,7 +312,7 @@ export class InfrastructureEditor implements Section {
     onChange(this.method, () => this.apply((p, c) => changeMethodWithTrackGaugeWidening(p, c, this.method.value as Method)));
     onChange(this.upperPartsGauge, () => this.apply((p, c) => chooseUpperPartsGauge(p, c, this.upperPartsGauge.value)));
     onChange(this.lowerPartsGauge, () => this.apply((p, c) => chooseLowerPartsGauge(p, c, this.lowerPartsGauge.value)));
-    onChange(this.trackGroup, () => this.apply((p) => changeProjectTrackGroup(p, this.trackGroup.value)));
+    onChange(this.trackGroup, () => this.chooseTrackParameters());
     onChange(this.trackGaugeWidening, () => this.onWriteTrackGaugeWidening());
     this.pantograph.addEventListener('change', () => this.apply((p) => changePantograph(p, this.pantograph.checked)), { signal });
     onChange(this.oscillationsExpression, () => this.apply((p) => changeOscillationExpression(p, this.oscillationsExpression.value as OscillationExpression)));
@@ -500,12 +514,13 @@ export class InfrastructureEditor implements Section {
     return !this.modified || this.platform.ask(t('infrastructure.file.discardChanges'), t('questions.title'));
   }
 
-  /** Switches to another project, at its first section and without a pinned vertex. */
-  private reset(project: InfrastructureProject, filePath: string | null): void {
+  /** Switches to another project, at its first section and without a pinned vertex. `saved` is what its file contains. */
+  private reset(project: InfrastructureProject, filePath: string | null, saved = serializeProject(project)): void {
     this.e.project = project;
     this.e.section = 0;
     this.e.filePath = filePath;
-    this.e.saved = serializeProject(project);
+    this.e.saved = saved;
+    this.e.closedNotice = null;
     this.pinned = null;
     this.warning.textContent = '';
     this.trackGaugeWideningNotice.textContent = '';
@@ -521,7 +536,9 @@ export class InfrastructureEditor implements Section {
 
   private async newProject(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
-    this.reset(blankProject(this.sources.gauges(), this.sources.trackGroups(), this.newProjectOptions()), null);
+    // a collection without groups can only come from a hand-written file: then those of the current project are used
+    const trackParameters = this.sources.trackParameters().groups[0] ?? this.e.project.track_parameters;
+    this.reset(blankProject(this.sources.gauges(), trackParameters, this.newProjectOptions()), null);
   }
 
   private async open(): Promise<void> {
@@ -534,13 +551,45 @@ export class InfrastructureEditor implements Section {
         this.notifyFile([t('file.couldNotOpen'), ...reading.errors.map(fileErrorText)].join(' '));
         return;
       }
-      this.reset(reading.project, filePath);
-      // The project only carries the names of its gauges and of its group: if the libraries in memory lack any, painting has changed it.
-      const replaced = replacedNames(reading.project, this.e.project);
+      const choice = await this.solveConflict(reading.project.track_parameters);
+      if (choice === 'cancelled') return;
+      const project = choice ? changeTrackParameters(reading.project, choice.group) : reading.project;
+      this.reset(project, filePath, serializeProject(reading.project));
+      if (choice?.notice) this.notifyFile(choice.notice);
+      // The project only carries the names of its gauges: if the collection in memory lacks any, painting has changed it.
+      const replaced = replacedGauges(project, this.e.project);
       if (replaced.length > 0) this.notifyFile(t('infrastructure.file.replaced', { names: replaced.map(({ from, to }) => `${from || '—'} → ${to || '—'}`).join(', ') }), true);
     } catch (e) {
       this.platformError(e, 'file.couldNotRead');
     }
+  }
+
+  /**
+   * If the collection has another group with the name of that of a project that is being opened and other values, asks which one to use. It gives the
+   * group chosen and what to notify, or null if there is no conflict.
+   */
+  private async solveConflict(own: TrackParameterGroup): Promise<{ group: TrackParameterGroup; notice: string } | 'cancelled' | null> {
+    const collection = this.sources.trackParameters();
+    const link = linkWithCollection(own, collection);
+    if (link.kind !== 'conflict') return null;
+    const choice: ConflictChoice | null = await askConflict({
+      name: own.name,
+      differences: link.differences,
+      suggestedName: freeName(collection, own.name.trim()),
+      nameProblem: (name) => {
+        if (name === '') return t('edit.group_without_name');
+        return collection.groups.some((g) => g.name.trim() === name) ? t('edit.group_repeated', { detail: name }) : null;
+      },
+      switchesMode: readOnly(this.sources.mode()),
+      add: (name) => this.sources.addTrackParameters({ ...own, name }),
+    });
+    if (choice === null) return 'cancelled';
+    if (choice.use === 'collection') return { group: link.group, notice: '' };
+    return { group: { ...own, name: choice.name }, notice: choice.added ? this.addedText(choice.added) : '' };
+  }
+
+  private addedText(added: AddResult & { ok: true }): string {
+    return added.filePath ? t('file.savedTo', { filePath: added.filePath }) : t('infrastructure.trackParameters.added');
   }
 
   private async save(asNew: boolean): Promise<void> {
@@ -593,6 +642,18 @@ export class InfrastructureEditor implements Section {
     this.warning.textContent = text;
     window.clearTimeout(this.noticeTimer);
     this.noticeTimer = window.setTimeout(() => (this.warning.textContent = ''), 8000);
+  }
+
+  /** Copies the chosen group of the collection into the project; the first entry, if there is one of the project itself, changes nothing. */
+  private chooseTrackParameters(): void {
+    const group = this.sources.trackParameters().groups[Number(this.trackGroup.value)];
+    if (this.trackGroup.value !== OWN_GROUP && group) this.apply((p) => changeTrackParameters(p, group));
+  }
+
+  private async addOwnGroup(): Promise<void> {
+    const added = await this.sources.addTrackParameters(this.e.project.track_parameters);
+    this.notifyFile(added.ok ? this.addedText(added) : added.message);
+    this.paint();
   }
 
   private onWriteNumber(field: NumericField): void {
@@ -707,11 +768,18 @@ export class InfrastructureEditor implements Section {
 
   private paint(): void {
     const gauges = this.sources.gauges();
-    const groups = this.sources.trackGroups();
-    // The libraries may have changed since the last time: the gauges are kept consistent and the group, if it no longer exists, moves to the first
-    // one.
+    const collection = this.sources.trackParameters();
+    // The libraries may have changed since the last time: the gauges are kept consistent, and the track parameters of the project, which are its own,
+    // only take the name that the same values have in the collection. That is not a change of the project that has to be saved.
+    let link = linkWithCollection(this.e.project.track_parameters, collection);
+    if (link.kind === 'other_name') {
+      const { modified } = this;
+      this.e.project = changeTrackParameters(this.e.project, { ...this.e.project.track_parameters, name: link.group.name });
+      if (!modified) this.e.saved = serializeProject(this.e.project);
+      link = { kind: 'same', group: link.group };
+    }
     const untouched = this.e.filePath === null && !this.modified;
-    const project = adaptToLibraries(this.e.project, gauges, groups);
+    const project = correctGauges(this.e.project, gauges);
     this.e.project = project;
     // a new project nobody has written in has nothing to save, although the libraries have changed under it
     if (untouched) this.e.saved = serializeProject(project);
@@ -729,7 +797,8 @@ export class InfrastructureEditor implements Section {
     this.paintCollapsed();
     this.fill(this.upperPartsGauge, upperPartsGauges(gauges), project.upper_parts_gauge);
     this.fill(this.lowerPartsGauge, compatibleLowerPartsGauges(gauges, project.upper_parts_gauge), project.lower_parts_gauge);
-    this.fill(this.trackGroup, groups, project.track_parameter_group);
+    this.paintTrackGroups(collection, link);
+    this.paintGroupNotice(link);
     this.setField(this.trackGaugeWidening, project.track_gauge_widening);
     this.sectionSelector.paint(project.sections.map((s) => s.name), this.e.section);
     if (section) {
@@ -740,10 +809,9 @@ export class InfrastructureEditor implements Section {
       this.setField(this.fields.cant_deficiency, section.cant_deficiency);
       this.setField(this.fields.vertical_radius, section.vertical_radius);
     }
-    const problems = projectProblems(project, gauges, groups);
-    // the track parameters of the section: if the group does not give a value, there are no installation contours and a warning is given
-    const group = section ? this.sources.group(project.track_parameter_group) : undefined;
-    const via = section && group ? randomConfiguration(project, group, section) : null;
+    const problems = projectProblems(project, gauges);
+    // the track parameters of the section: if its group does not give a value, there are no installation contours and a warning is given
+    const via = section ? randomConfiguration(project, project.track_parameters, section) : null;
     const withoutParameter = via && !via.ok ? [t('infrastructureProblems.track_parameter_without_value', { detail: via.parameter })] : [];
     this.paintTrackDisplacement(project, via?.ok ? (via.settings.via.outside.T_voie ?? null) : null);
     // the problems of the track gauge widening are stated next to its cell; the rest, in the section list
@@ -771,6 +839,52 @@ export class InfrastructureEditor implements Section {
     this.trackDisplacementValue.readOnly = manual === null;
     this.trackDisplacementValue.classList.toggle('from-reference', manual === null);
     this.setField(this.trackDisplacementValue, manual ?? this.parametersTvoie);
+  }
+
+  /** The groups of the collection and, if the one of the project is not among them, first that of the project. */
+  private paintTrackGroups(collection: TrackParameterCollection, link: GroupLink): void {
+    clear(this.trackGroup);
+    if (link.kind !== 'same') this.trackGroup.append(el('option', { value: OWN_GROUP }, t('infrastructure.trackParameters.own', { group: this.e.project.track_parameters.name })));
+    collection.groups.forEach((g, i) => this.trackGroup.append(el('option', { value: i }, g.name)));
+    this.trackGroup.value = link.kind === 'same' ? String(collection.groups.indexOf(link.group)) : OWN_GROUP;
+  }
+
+  /** The notice that the collection does not have the track parameters of the project, or has others with their name, with what can be done. */
+  private paintGroupNotice(link: GroupLink): void {
+    const group = this.e.project.track_parameters.name;
+    const notices: Record<GroupLink['kind'], (() => { id: string; text: string; action: string; run: () => void }) | null> = {
+      same: null,
+      other_name: null,
+      missing: () => ({
+        id: `missing ${group}`,
+        text: [t('infrastructure.trackParameters.missing', { group }), ...(readOnly(this.sources.mode()) ? [t('infrastructure.trackParameters.switchesMode')] : [])].join(' '),
+        action: t('infrastructure.trackParameters.add'),
+        run: () => void this.addOwnGroup(),
+      }),
+      conflict: () => {
+        const inCollection = (link as GroupLink & { kind: 'conflict' }).group;
+        return {
+          // with its values: if they change again, it is told again
+          id: `conflict ${JSON.stringify(inCollection)}`,
+          text: t('infrastructure.trackParameters.different', { group }),
+          action: t('infrastructure.trackParameters.update'),
+          run: () => this.apply((p) => changeTrackParameters(p, inCollection)),
+        };
+      },
+    };
+    const notice = notices[link.kind]?.();
+    clear(this.groupNotice);
+    this.groupNotice.hidden = !notice || notice.id === this.e.closedNotice;
+    if (!notice || this.groupNotice.hidden) return;
+    const action = el('button', { type: 'button', 'data-action': 'group' }, notice.action);
+    action.addEventListener('click', notice.run);
+    const closeText = t('infrastructure.trackParameters.close');
+    const close = el('button', { type: 'button', class: 'close-notice', title: closeText, 'aria-label': closeText }, '×');
+    close.addEventListener('click', () => {
+      this.e.closedNotice = notice.id;
+      this.groupNotice.hidden = true;
+    });
+    this.groupNotice.append(el('p', {}, notice.text), action, close);
   }
 
   /** Collapses or expands the project box: collapsed, only the method and the two gauges are seen. */

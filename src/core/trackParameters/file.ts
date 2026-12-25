@@ -100,7 +100,8 @@ function readSafety(l: Reader, x: unknown, jsonPath: string): TrackSafetyFactors
   return lateral && vertical && pantographK !== null ? { K: { lateral, vertical }, pantograph_k: pantographK } : null;
 }
 
-function readGroup(l: Reader, x: unknown, jsonPath: string): TrackParameterGroup | null {
+/** Also used by the files that carry a copy of a group (the projects). */
+export function readGroup(l: Reader, x: unknown, jsonPath: string): TrackParameterGroup | null {
   const o = l.object(x, jsonPath, ['name', 'description', 'parameters', 'safety']);
   if (!o) return null;
   const name = l.text(o.name, `${jsonPath}.name`);

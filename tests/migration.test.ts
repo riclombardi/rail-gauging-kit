@@ -1,8 +1,10 @@
 // Conversion of the files saved by earlier versions (keys and values in Spanish) to the current format (scripts/migrate-files.mjs).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { STANDARD } from './defaultGroup';
 import { kindOf, migrate } from '../scripts/migrate-files.mjs';
 import { readGaugeCollection } from '../src/core/gauges/file';
+import { newProject } from '../src/core/infrastructure/edit';
 import { readProject } from '../src/core/infrastructure/file';
 import { readCollection } from '../src/core/trackParameters/file';
 
@@ -30,11 +32,18 @@ describe('migration of files from earlier versions', () => {
     };
     const migrated = migrate(old, 'infrastructure');
     expect(migrated).toMatchObject({
-      schema_version: 2, method: 'verification', upper_parts_gauge: 'recta', lower_parts_gauge: 'GI1', track_parameter_group: 'standard', track_gauge_widening: 0,
+      schema_version: 3, method: 'verification', upper_parts_gauge: 'recta', lower_parts_gauge: 'GI1', track_parameters: STANDARD, track_gauge_widening: 0,
       oscillations_expression: 'angle', attached_obstacles: true, effects_combination: 'no_combination',
       sections: [{ name: 'recta', track_type: 'no_ballast', speed: 120, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null }],
     });
     expect(readProject(JSON.stringify(migrated)).ok).toBe(true);
+  });
+
+  it('a project that only carried the name of its track parameters receives their copy, if they are in the default collection', () => {
+    const { track_parameters: _, ...rest } = newProject([], STANDARD, 'S');
+    const old = (name: string) => ({ ...rest, schema_version: 2, track_parameter_group: name });
+    expect(readProject(JSON.stringify(migrate(old('standard'), 'infrastructure')))).toEqual({ ok: true, project: newProject([], STANDARD, 'S') });
+    expect(() => migrate(old('mine'), 'infrastructure')).toThrow('"mine" are not in');
   });
 
   it('it only converts the schema version of each kind that earlier versions wrote', () => {

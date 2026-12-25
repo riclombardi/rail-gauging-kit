@@ -96,7 +96,10 @@
       "boolean": "verdadero o falso",
       "list": "una lista",
       "value_or_branches": "un valor, unas ramas o unos tramos"
-    }
+    },
+    "newCollectionTitle": "Crear una colección de parámetros de vía",
+    "suggestedCollection": "parámetros",
+    "collectionExists": "{filePath} ya existe y no se ha cambiado. Para añadir los parámetros a esa colección, ábrela antes en «Parámetros de vía», o elige otro nombre."
   },
   "table": {
     "parameter": "Parámetro",
@@ -579,7 +582,32 @@
       "saveTitle": "Guardar el proyecto de infraestructura",
       "discardChanges": "El proyecto de infraestructura tiene cambios sin guardar. ¿Descartarlos?",
       "close": "El proyecto de infraestructura tiene cambios sin guardar. ¿Cerrar sin guardar?",
-      "replaced": "El proyecto usa gálibos o grupos de parámetros de vía que no están en las colecciones abiertas y se han sustituido: {names}. Para recuperarlos, abre primero su colección y vuelve a abrir el proyecto sin guardarlo."
+      "replaced": "El proyecto usa gálibos que no están en la colección abierta y se han sustituido: {names}. Para recuperarlos, abre primero su colección y vuelve a abrir el proyecto sin guardarlo."
+    },
+    "conflict": {
+      "title": "Los parámetros de vía no coinciden",
+      "text": "El proyecto lleva unos parámetros de vía «{group}», y tu colección tiene otros con el mismo nombre y valores distintos.",
+      "parameter": "Parámetro",
+      "where": "Dónde",
+      "project": "Proyecto",
+      "collection": "Colección",
+      "everywhere": "En todos los casos",
+      "newName": "Nuevo nombre",
+      "rename": "Usar los del proyecto con otro nombre",
+      "renameAndAdd": "Usar los del proyecto con otro nombre y guardarlos en mi colección",
+      "useCollection": "Usar los de la colección",
+      "cancel": "Cancelar",
+      "switchesMode": "Si los guardas en tu colección, se activará el modo experimental, que permite editar los parámetros de vía y los gálibos."
+    },
+    "trackParameters": {
+      "own": "{group} (del proyecto)",
+      "missing": "Los parámetros de vía «{group}» de este proyecto no están en la colección abierta. El proyecto calcula con los suyos.",
+      "different": "Los parámetros de vía «{group}» tienen otros valores en la colección abierta. El proyecto calcula con los suyos.",
+      "switchesMode": "Si los guardas en tu colección, se activará el modo experimental.",
+      "add": "Guardar en mi colección…",
+      "update": "Actualizar con los de la colección",
+      "close": "Cerrar el aviso",
+      "added": "Añadidos a tu colección de parámetros de vía, que tiene cambios sin guardar."
     }
   },
   "infrastructureEdit": {
@@ -603,7 +631,6 @@
     "upper_gauge_missing": "El gálibo de partes altas «{detail}» no existe en la colección, o sus referencias no se resuelven.",
     "lower_gauge_missing": "El gálibo de partes bajas «{detail}» no existe en la colección, o sus referencias no se resuelven.",
     "gauges_not_compatible": "Los gálibos {detail} no tienen el mismo ancho de vía nominal: no se puede calcular.",
-    "track_group_missing": "El grupo de parámetros de vía «{detail}» no existe en la biblioteca.",
     "no_sections": "El proyecto no tiene ninguna sección.",
     "section_without_name": "La sección no tiene nombre.",
     "section_repeated": "Hay varias secciones llamadas «{detail}».",

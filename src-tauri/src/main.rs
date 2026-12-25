@@ -51,6 +51,11 @@ fn read_file(file_path: String) -> Result<String, FileError> {
 }
 
 #[tauri::command]
+fn file_exists(file_path: String) -> Result<bool, FileError> {
+    fs::exists(&file_path).map_err(|e| error("read", &e))
+}
+
+#[tauri::command]
 fn write_file(file_path: String, content: String) -> Result<(), FileError> {
     write_atomic(&PathBuf::from(file_path), &content)
 }
@@ -68,7 +73,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         // Looks for new versions, checks their signature and installs them; the interface decides when.
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![read_file, write_file])
+        .invoke_handler(tauri::generate_handler![read_file, file_exists, write_file])
         .run(tauri::generate_context!())
         .expect("the application could not start");
 }

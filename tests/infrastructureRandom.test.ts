@@ -33,7 +33,7 @@ const degree = Math.PI / 180;
 
 /** A nominal project of G1 and GI1 with a section of 120 km/h, a curve to the right of 200 m (the inside is on the right) and no cant. */
 const project = (change: (p: ReturnType<typeof newProject>) => ReturnType<typeof newProject> = (p) => p) => {
-  let p = changeMethod(newProject(gauges, [group.name], 'S'), 'nominal'); // the starting method of a new project is the limit one
+  let p = changeMethod(newProject(gauges, group, 'S'), 'nominal'); // the starting method of a new project is the limit one
   p = writeNumber(writeRadius(p, 0, 'horizontal_radius', 200), 0, 'speed', 120);
   return change(p);
 };
@@ -213,7 +213,7 @@ describe('installation contour with random phenomena', () => {
 });
 
 describe('project options', () => {
-  const fresh = () => newProject(gauges, [group.name], 'S');
+  const fresh = () => newProject(gauges, group, 'S');
 
   it('a new project expresses T_osc as cant deficiency, does not override T_voie and has no attached obstacles', () => {
     expect(fresh()).toMatchObject({ oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false });
@@ -235,12 +235,12 @@ describe('project options', () => {
     const p = changeAttachedObstacles(changeTrackDisplacement(changeOscillationExpression(fresh(), 'angle'), 25), true);
     expect(readProject(serializeProject(p))).toEqual({ ok: true, project: p });
     const poor = { ...p, oscillations_expression: 'other' as never, manual_track_displacement: 'no' as never };
-    expect(projectProblems(poor, gauges, [group.name]).map((q) => q.code)).toEqual(['unknown_expression', 'invalid_value']);
+    expect(projectProblems(poor, gauges).map((q) => q.code)).toEqual(['unknown_expression', 'invalid_value']);
   });
 
   it('the validation flags an overridden T_voie that is negative, and the file stores it with its value or with null', () => {
     const p = changeTrackDisplacement(fresh(), 40);
-    expect(projectProblems({ ...p, manual_track_displacement: -5 }, gauges, [group.name]).map((q) => [q.code, q.where.field])).toEqual([['negative_value', 'track_displacement']]);
+    expect(projectProblems({ ...p, manual_track_displacement: -5 }, gauges).map((q) => [q.code, q.where.field])).toEqual([['negative_value', 'track_displacement']]);
     expect(serializeProject(p)).toContain('"manual_track_displacement": 40');
     expect(serializeProject(fresh())).toContain('"manual_track_displacement": null');
     expect(readProject(serializeProject(fresh()))).toEqual({ ok: true, project: fresh() });
@@ -248,7 +248,7 @@ describe('project options', () => {
 
   it('the radius and the cant of a section go through the edit: a negative cant is valid', () => {
     const p = writeRadius(addSection(fresh(), 'B'), 1, 'horizontal_radius', -300);
-    expect(projectProblems(writeNumber(p, 1, 'cant', -60), gauges, [group.name])).toEqual([]);
+    expect(projectProblems(writeNumber(p, 1, 'cant', -60), gauges)).toEqual([]);
   });
 });
 

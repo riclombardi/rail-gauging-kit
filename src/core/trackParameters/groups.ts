@@ -1,4 +1,4 @@
-// Edits of the groups of a collection: changing one, renaming it, adding another as a copy and removing it. Like those of the rest of edit.ts,
+// Edits of the groups of a collection: changing one, renaming it, adding another, as a copy or from outside, and removing it. Like those of the rest of edit.ts,
 // they return a new collection without touching the old one, and their errors are codes. The name identifies the group, so it is never empty or
 // repeated.
 import { EditError } from './edit';
@@ -31,6 +31,14 @@ export function freeName(c: TrackParameterCollection, base: string): string {
   let n = 2;
   while (busy(c, `${base} ${n}`, -1)) n++;
   return `${base} ${n}`;
+}
+
+/** Adds a group that comes from outside at the end, with its name, which must be free. */
+export function addGroup(c: TrackParameterCollection, group: TrackParameterGroup): TrackParameterCollection {
+  const name = group.name.trim();
+  if (name === '') throw new EditError('group_without_name');
+  if (busy(c, name, -1)) throw new EditError('group_repeated', name);
+  return { ...c, groups: [...c.groups, { ...group, name }] };
 }
 
 /** Adds, right after group `i`, a copy of it with another name. */

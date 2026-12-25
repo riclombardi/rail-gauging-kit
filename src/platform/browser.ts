@@ -62,6 +62,7 @@ export function browserPlatform(buttons: () => BrowserTexts): Platform {
     chooseToOpen: () => withoutFiles(),
     chooseToSave: () => withoutFiles(),
     read: () => withoutFiles(),
+    exists: () => withoutFiles(),
     write: () => withoutFiles(),
     ask: (text) => askInPage(text, buttons()),
     setWindowTheme() {},
