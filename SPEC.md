@@ -271,7 +271,7 @@ The interface starts in Spanish, but it is already multilingual (`src/web/i18n/`
 
 ## 12. License
 
-AGPL-3.0. The repository is private until the application is ready for production, and then it will be made public with its whole history. No data of real projects or clients are uploaded.
+AGPL-3.0. The repository is public, with its whole history. No data of real projects or clients are uploaded.
 
 ## 13. Why Tauri
 

@@ -4,7 +4,7 @@ Desktop application to calculate railway gauges according to the EN 15273 standa
 
 The architecture and the decisions are in `SPEC.md`. Read it before proposing structural changes.
 
-License: AGPL-3.0. The repository is private until the application is ready for production, and then it will be made public with its whole history.
+License: AGPL-3.0. The repository is public, with its whole history.
 
 ## Status
 
@@ -74,7 +74,7 @@ The symbols of the standard (`L`, `D0`, `I0`, `hc0`, `s0`, `kh`, `hCR`, `Rmin`, 
 
 ## Data
 
-No data of real projects or clients is uploaded, because the history will be made public.
+No data of real projects or clients is uploaded, because the history is public.
 
 ## Language
 
