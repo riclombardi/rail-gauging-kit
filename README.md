@@ -4,8 +4,6 @@ Free and open-source desktop application to calculate railway gauges with the ki
 
 You describe the track (type, speed, curve radius, cant, cant deficiency, vertical radius), choose a reference gauge, and the application calculates the installation gauge and draws it at once over the reference profile.
 
-![Infrastructure gauge section: reference gauge G1 with GI1 as solid lines and the installation gauge as dashed lines, for a curve with a radius of 400 m](docs/screenshot.png)
-
 > [!WARNING]
 > **Early development.** The calculation is incomplete and has not been independently validated. Do not use the results for design, approval or any decision that affects safety.
 
