@@ -419,19 +419,14 @@ select[hidden] { display: none; }
 #infra-upper-gauge, #infra-lower-gauge { width: 84px; }
 /* The box of the pantograph gauge, under that of the project, only when it is calculated. */
 .pantograph-box .box-title { margin: 0; padding: 8px 14px; border-radius: 5px 5px 0 0; background: var(--header); color: var(--header-text); font-size: 14px; font-weight: 600; }
-.pantograph-box .project-row { gap: 8px 24px; }
-.pantograph-box .section-row { padding-top: 8px; border-top: 1px solid var(--border); }
-.pantograph-box .section-name { color: var(--muted); font-size: 13px; }
+.pantograph-box .project-row { gap: 8px 18px; }
 .pantograph-box .warnings { margin: 0; }
-.pantograph-box[hidden] { display: none; }
+.pantograph-box[hidden], .infra-row[hidden] { display: none; }
 .pantograph-box .toggle, .infra-project .infra-row .toggle { margin-left: 0; }
-#panto-wireHeight { width: 80px; }
-#panto-position { width: 190px; }
-#panto-country { width: 110px; }
-#panto-headWidth { width: 96px; }
-#panto-line { width: 170px; }
-#panto-system { width: 165px; }
-#panto-hornWidth { width: 72px; }
+#panto-country { width: 104px; }
+#panto-headWidth { width: 88px; }
+#panto-line { width: 140px; }
+#panto-system { width: 134px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; font-size: 13px; }
 .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
 .toggle .switch-track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--border); transition: background 0.15s; flex: none; }

@@ -744,15 +744,13 @@
       "country": "Country",
       "headWidth": "Pantograph head width",
       "line": "Overhead line",
-      "system": "Electrification system",
-      "noSystem": "No electrical gauge",
+      "system": "System",
+      "noSystem": "None",
       "choose": "Choose…",
-      "horns": "Insulated horns (c_w)",
+      "horns": "Insulated horns",
       "hornsHelp": "With insulated horns, the electrical gauge is reduced by their width c_w, which is taken from the chosen head",
-      "hornWidth": "c_w of the chosen head",
       "wireHeight": "Wire height",
-      "position": "Point of analysis",
-      "inSection": "In the section “{section}”:"
+      "position": "Point of analysis"
     },
     "positions": {
       "midspan": "Midspan",

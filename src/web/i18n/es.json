@@ -744,15 +744,13 @@
       "country": "País",
       "headWidth": "Anchura de la mesilla",
       "line": "Catenaria",
-      "system": "Sistema de electrificación",
-      "noSystem": "Sin gálibo eléctrico",
+      "system": "Sistema",
+      "noSystem": "Ninguno",
       "choose": "Elegir…",
-      "horns": "Trocadores aislados (c_w)",
+      "horns": "Trocadores aislados",
       "hornsHelp": "Con los trocadores aislados, el gálibo eléctrico se reduce en su anchura c_w, que se toma de la mesilla elegida",
-      "hornWidth": "c_w de la mesilla elegida",
       "wireHeight": "Altura del hilo",
-      "position": "Punto de análisis",
-      "inSection": "En la sección «{section}»:"
+      "position": "Punto de análisis"
     },
     "positions": {
       "midspan": "Centro de vano",

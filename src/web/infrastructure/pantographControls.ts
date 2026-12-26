@@ -1,5 +1,5 @@
-// The box of the pantograph gauge in the infrastructure section (SPEC.md, section 6), under that of the project: a row with what all the sections share,
-// another with the data of the section in view and what is missing or unusual. The dropdowns offer the data of the open overhead library and, first, the copy the project carries if the library does
+// The box of the pantograph gauge in the infrastructure section (SPEC.md, section 6), under that of the project: a row with what all the sections share and what
+// is missing or unusual; and two rows of the section box, with what each section has. The dropdowns offer the data of the open overhead library and, first, the copy the project carries if the library does
 // not have it the same. They only paint and call the edits of the core through `apply`.
 import { fullNumber, numberWithMinDecimals, readNumber } from '../../core/format';
 import {
@@ -35,11 +35,8 @@ export class PantographControls {
   private readonly line = this.selector('line');
   private readonly system = this.selector('system');
   private readonly insulated = el('input', { type: 'checkbox', role: 'switch', id: 'panto-insulated' });
-  /** c_w of the chosen head, which is written in the overhead library. */
-  private readonly hornWidth = this.field('hornWidth');
-  private readonly wireHeight = this.field('wireHeight');
+  readonly wireHeight = this.field('wireHeight');
   private readonly position = this.selector('position');
-  private readonly sectionName = el('span', { class: 'section-name' });
   private readonly notice = el('div', { class: 'warnings', hidden: true });
   readonly element = el('section', { class: 'infra-project pantograph-box', 'aria-label': t('infrastructure.pantograph'), hidden: true },
     el('h2', { class: 'box-title' }, t('infrastructure.pantograph')),
@@ -49,15 +46,12 @@ export class PantographControls {
         this.row('headWidth', this.width, 'm'),
         el('div', { class: 'infra-row', title: t('infrastructure.pantographData.hornsHelp') },
           el('label', { class: 'toggle', for: 'panto-insulated' }, el('span', {}, t('infrastructure.pantographData.horns')), this.insulated, el('span', { class: 'switch-track' })),
-          this.hornWidth,
-          el('span', { class: 'infra-unit' }, 'm')),
+          el('span', { class: 'infra-unit' })),
         this.row('line', this.line),
         this.row('system', this.system)),
-      el('div', { class: 'project-row section-row' },
-        this.sectionName,
-        this.row('wireHeight', this.wireHeight, 'm'),
-        this.row('position', this.position)),
       this.notice));
+  /** What each section has, for its box. */
+  readonly sectionRows = [this.row('wireHeight', this.wireHeight, 'm'), this.row('position', this.position)];
 
   constructor(private readonly actions: PantographActions) {
     const onChange = (element: HTMLElement, run: () => void) => element.addEventListener('change', run);
@@ -89,7 +83,7 @@ export class PantographControls {
   }
 
   private field(name: string): HTMLInputElement {
-    return el('input', { type: 'text', inputmode: 'decimal', id: `panto-${name}`, readonly: name === 'hornWidth', class: `infra-field${name === 'hornWidth' ? ' from-reference' : ''}`, size: 10, autocomplete: 'off', 'aria-label': t(`infrastructure.pantographData.${name}`) });
+    return el('input', { type: 'text', inputmode: 'decimal', id: `panto-${name}`, class: 'infra-field', size: 10, autocomplete: 'off', 'aria-label': t(`infrastructure.pantographData.${name}`) });
   }
 
   private row(name: string, control: HTMLElement, unit = ''): HTMLElement {
@@ -118,6 +112,7 @@ export class PantographControls {
   /** `shown`: whether the project calculates the pantograph gauge. */
   paint(p: InfrastructureProject, shown: boolean): void {
     this.element.hidden = !shown;
+    for (const x of this.sectionRows) x.hidden = !shown;
     if (!shown) return;
     const { pantograph_data: own } = p;
     const library = this.actions.overhead();
@@ -131,12 +126,8 @@ export class PantographControls {
     const system = (x: { system: string }) => t(`overhead.systems.${x.system}`);
     this.fill(this.system, data.electrical_clearances, own.electrical_clearance, system, (x) => ofProject(system(x)), t('infrastructure.pantographData.noSystem'), true);
     this.insulated.checked = own.insulated_horns;
-    const horn = own.pantograph_head?.insulated_horn_width ?? null;
-    this.hornWidth.value = horn === null ? '—' : metres(horn);
-    this.hornWidth.disabled = !own.insulated_horns;
     const section = p.sections[this.actions.section()];
     if (!section) return;
-    this.sectionName.textContent = t('infrastructure.pantographData.inSection', { section: section.name });
     this.setField(this.wireHeight, fullNumber(section.contact_wire_height, decimalSeparator()));
     this.position.value = section.overhead_position;
   }

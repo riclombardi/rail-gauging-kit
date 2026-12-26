@@ -53,10 +53,10 @@ describe('default collection of overhead contact line data', () => {
     ]);
   });
 
-  it('has the pantograph heads, without the c_w that is not known, and M_elec of the three systems of Spain (V = 0, V ≠ 0)', () => {
+  it('has the pantograph heads, with their c_w, and M_elec of the three systems of Spain (V = 0, V ≠ 0)', () => {
     expect(widths(DEFAULT)).toEqual([1.6, 1.7, 1.95]);
     expect(widths(DEFAULT).map((width) => halfWidth(width!))).toEqual([0.8, 0.85, 0.975]);
-    expect(horns(DEFAULT)).toEqual([0.2, null, 0.2]);
+    expect(horns(DEFAULT)).toEqual([0.2, 0.2, 0.2]);
     expect(clearances(DEFAULT).map((x) => [x.system, x.v0, x.running])).toEqual([['dc_1_5kv', 0.1, 0.05], ['dc_3kv', 0.15, 0.05], ['ac_25kv_50hz', 0.27, 0.15]]);
   });
 

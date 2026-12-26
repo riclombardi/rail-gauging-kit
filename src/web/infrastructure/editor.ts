@@ -263,6 +263,7 @@ export class InfrastructureEditor implements Section {
       this.row('infra-cant', t('infrastructure.cant'), this.fields.cant, 'mm'),
       this.row('infra-deficiency', t('infrastructure.cantDeficiency'), this.fields.cant_deficiency, 'mm'),
       this.row('infra-vertical-radius', t('infrastructure.verticalRadius'), this.fields.vertical_radius, 'm'),
+      ...this.pantographControls.sectionRows,
       el('p', { class: 'help' }, t('infrastructure.radiiHelp')),
       this.warning,
       this.problems,
@@ -759,7 +760,7 @@ export class InfrastructureEditor implements Section {
   /** The data of the section, in the order in which they are seen, to move through them with the arrows. */
   private get sectionData(): HTMLElement[] {
     const c = this.fields;
-    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius];
+    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius, ...(this.pantographShown ? [this.pantographControls.wireHeight] : [])];
   }
 
   /** Whether the pantograph gauge is calculated: the project asks for it and its upper-parts gauge admits one. */
