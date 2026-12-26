@@ -19,7 +19,7 @@ export class ZoomableDrawing {
   private readonly zoomInButton: HTMLButtonElement;
   private readonly zoomOutButton: HTMLButtonElement;
   private view: View;
-  /** The full view with which `view` was calculated: when the drawing range changes, the zoom goes back to seeing everything. */
+  /** The full view of the drawing. */
   private complete: View;
   /** Last point of the drag, in pixels, or null if not dragging. */
   private drag: { x: number; y: number } | null = null;
@@ -45,13 +45,12 @@ export class ZoomableDrawing {
     signal.addEventListener('abort', () => observer.disconnect());
   }
 
-  /** The range covered by the drawing; if it changes, the zoom goes back to seeing everything. */
-  clampRange(range: DrawingRange): void {
+  /** Changes the range the drawing covers; if it is another one, the zoom goes back to seeing everything. */
+  setRange(range: DrawingRange): void {
     const complete = fullView(range);
-    if (complete.totalHeight !== this.complete.totalHeight || complete.width !== this.complete.width) {
-      this.complete = complete;
-      this.view = complete;
-    }
+    if (complete.totalHeight === this.complete.totalHeight && complete.width === this.complete.width) return;
+    this.complete = complete;
+    this.view = complete;
   }
 
   /** Paints the drawing given by `create`, which receives the current view, and keeps the zoom. */

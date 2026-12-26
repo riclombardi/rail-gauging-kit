@@ -31,14 +31,15 @@ export type EditCode =
   | 'bracket_missing'
   | 'kh_limit_out_of_order'
   | 'kh_minimum_limits'
-  | 'kh_not_applicable'
   | 'kh_limit_out_of_range'
   | 'projection_limit_out_of_range'
   | 'projection_limit_out_of_order'
   | 'projection_minimum_rows'
   | 'projections_bracket_invalid'
   | 'projections_without_heights'
-  | 'type_invalid';
+  | 'type_invalid'
+  | 'pantograph_missing'
+  | 'pantograph_not_applicable';
 
 export class GaugeEditError extends Error {
   constructor(
@@ -97,17 +98,22 @@ function initialPoints(): GaugePoint[] {
   return [{ b: 0, h: 0 }, { b: 0, h: 0 }];
 }
 
-/** `base` if no gauge of that type has that name; otherwise `base 2`, `base 3`... */
-export function freeName(c: GaugeCollection, base: string, type: GaugeType): string {
-  if (!busy(c, base, type, -1)) return base;
+/** `base` if it is not taken; otherwise `base 2`, `base 3`... */
+export function firstFreeName(base: string, taken: (name: string) => boolean): string {
+  if (!taken(base)) return base;
   let n = 2;
-  while (busy(c, `${base} ${n}`, type, -1)) n++;
+  while (taken(`${base} ${n}`)) n++;
   return `${base} ${n}`;
+}
+
+/** The first free name among the gauges of that type. */
+export function freeName(c: GaugeCollection, base: string, type: GaugeType): string {
+  return firstFreeName(base, (name) => busy(c, name, type, -1));
 }
 
 /**
  * New gauge of the given type, with two points at 0 and own basic data at 0, which the person writes (and which `validation.ts` flags until then).
- * The type is not changed afterwards: a gauge is upper parts, lower parts or pantograph from the moment it is created.
+ * The type is not changed afterwards: a gauge is upper parts or lower parts from the moment it is created.
  */
 export function makeGauge(name: string, type: GaugeType): Gauge {
   return { name, type, points: initialPoints(), rules: { data: zeroData(type), projections: initialProjections(), ...initialVerticals(type) } };

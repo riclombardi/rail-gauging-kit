@@ -36,6 +36,7 @@
     ],
     "resources": {
       "../DefaultData/default.gauge.json": "DefaultData/default.gauge.json",
+      "../DefaultData/default.overhead.json": "DefaultData/default.overhead.json",
       "../DefaultData/default.settings.json": "DefaultData/default.settings.json",
       "../DefaultData/default.track.json": "DefaultData/default.track.json"
     },

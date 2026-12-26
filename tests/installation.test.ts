@@ -19,7 +19,7 @@ const all = collection.gauges.flatMap((_, i) => resolveGauge(collection, i) ?? [
 const G1 = gauge('upper_parts', 'G1');
 const GA = gauge('upper_parts', 'GA');
 
-const section = (radius: number | null, verticalRadius: number | null = null): InfrastructureSection => ({ name: 's', track_type: 'x', speed: 100, horizontal_radius: radius, cant: 0, cant_deficiency: 0, vertical_radius: verticalRadius });
+const section = (radius: number | null, verticalRadius: number | null = null): InfrastructureSection => ({ name: 's', track_type: 'x', speed: 100, horizontal_radius: radius, cant: 0, cant_deficiency: 0, vertical_radius: verticalRadius, contact_wire_height: null, overhead_position: 'worst_case' });
 const displacements = (g: ResolvedGauge, radius: number | null, trackGaugeWidening = 0, verticalRadius: number | null = null) =>
   installationContour(g, sectionInput(section(radius, verticalRadius)), trackGaugeWidening).map((v) => ({ x: v.reference.x, h: v.reference.h, dx: Math.sign(v.reference.x) * (Math.abs(v.installation.x) - Math.abs(v.reference.x)), dh: v.installation.h - v.reference.h }));
 

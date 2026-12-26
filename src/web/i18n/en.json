@@ -7,7 +7,8 @@
     "trackParameters": "Track parameters",
     "settings": "Settings",
     "gauges": "Gauges",
-    "infrastructure": "Infrastructure gauge"
+    "infrastructure": "Infrastructure gauge",
+    "overhead": "Overhead"
   },
   "settings": {
     "language": "Language",
@@ -25,7 +26,8 @@
     "newProject": {
       "title": "Default settings for new projects",
       "help": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
-      "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
+      "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification.",
+      "pantographHelp": "The starting overhead contact line, system and contact wire height are the default ones of the first country of the Overhead section, and the pantograph head, the widest one."
     },
     "updates": {
       "title": "Updates",
@@ -59,7 +61,8 @@
     "files": {
       "infrastructure": "infrastructure projects",
       "gauges": "gauge collections",
-      "track_parameters": "track parameter collections"
+      "track_parameters": "track parameter collections",
+      "overhead": "collections of overhead contact lines"
     }
   },
   "bar": {
@@ -102,7 +105,9 @@
       "number": "a number",
       "boolean": "true or false",
       "list": "a list",
-      "value_or_branches": "a value, some branches or some segments"
+      "value_or_branches": "a value, some branches or some segments",
+      "country": "a two-letter ISO 3166-1 country code",
+      "country_once": "a country that is not already in the file"
     },
     "newCollectionTitle": "Create a track parameter collection",
     "suggestedCollection": "parameters",
@@ -335,7 +340,6 @@
     "bracket_missing": "That bracket does not exist.",
     "kh_limit_out_of_order": "A limit must be greater than the previous one and less than the next one.",
     "kh_minimum_limits": "The table needs at least two brackets, with a limit between them.",
-    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limit_out_of_range": "A limit must lie between the ends of the table, which cannot be changed: {range}.",
     "projection_limit_out_of_range": "A limit must be greater than R_min, the minimum radius of the basic data.",
     "projection_limit_out_of_order": "A limit must be greater than the previous one and less than the next.",
@@ -345,7 +349,9 @@
     "verticals_not_own": "The formulas are those of another gauge: choose “Own values” to change them.",
     "vertical_projection_not_applicable": "This type of gauge does not have that vertical projection.",
     "projections_bracket_invalid": "That projections table does not have that height bracket.",
-    "projections_without_heights": "The projections have no height brackets: turn them on first."
+    "projections_without_heights": "The projections have no height brackets: turn them on first.",
+    "pantograph_missing": "There is no pantograph gauge called “{detail}”.",
+    "pantograph_not_applicable": "Only upper parts gauges have an associated pantograph gauge."
   },
   "gaugesProblems": {
     "no_gauges": "The collection has no gauges.",
@@ -367,7 +373,6 @@
     "kh_limit_invalid": "A limit of the k_h table is not a number.",
     "kh_limit_not_increasing": "A limit of the k_h table is not greater than the previous one.",
     "kh_value_invalid": "A value of the k_h table is neither a number nor a formula in hCR.",
-    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limit_out_of_range": "A limit of the k_h table lies outside the ends of the table: {range}.",
     "reference_not_own": "The gauge “{detail}”, which it refers to, has no own data: it must have them.",
     "kh_unused": "There is a k_h table but neither s0 nor the projections use kh.",
@@ -381,7 +386,6 @@
     "projections_reference_missing": "The gauge “{detail}”, whose projections are used, does not exist.",
     "projections_reference_not_own": "The gauge “{detail}”, referred to for the projections, has no own projections: it must have them.",
     "verticals_missing": "The vertical projection formulas of this gauge are missing.",
-    "verticals_not_applicable": "This type of gauge has no vertical projections.",
     "verticals_reference_missing": "The gauge “{detail}”, whose vertical projection formulas are used, does not exist.",
     "verticals_reference_not_own": "The gauge “{detail}”, referred to for the vertical projections, has no own formulas: it must have them.",
     "vertical_projection_invalid": "A vertical projection is neither a number nor a formula in Rv and hCR.",
@@ -391,7 +395,12 @@
     "projections_heights_number_of_tables": "The projections need one more radius table than height limits ({detail}).",
     "projections_height_limit_invalid": "A height limit of the projections is not a number.",
     "projections_height_limit_not_increasing": "A height limit of the projections is not greater than the previous one.",
-    "projections_height_limit_out_of_range": "A height limit of the projections is outside the ends of the table: {range}."
+    "projections_height_limit_out_of_range": "A height limit of the projections is outside the ends of the table: {range}.",
+    "pantograph_missing": "Its associated pantograph gauge, “{detail}”, does not exist.",
+    "pantograph_not_applicable": "Only upper parts gauges have an associated pantograph gauge.",
+    "pantograph_heights_order": "The height h′o must be greater than h′u.",
+    "pantograph_projection_invalid": "The projection is neither a number nor a formula in R.",
+    "pantograph_projection_unwritten": "The formula of the projection has not been written."
   },
   "rules": {
     "title": "Associated rules",
@@ -455,6 +464,120 @@
       "invalidReference": "“{gauge}” (does not exist or has no own formulas)"
     }
   },
+  "pantograph": {
+    "title": "Pantograph gauge",
+    "notAdmitted": "Not admitted",
+    "unassigned": "Not assigned",
+    "missing": "“{gauge}” (does not exist)",
+    "fresh": "Pantograph",
+    "removeQuestion": "Remove the pantograph gauge “{gauge}” with all its data?",
+    "data": "Basic data",
+    "projection": "Projection by the curve"
+  },
+  "overhead": {
+    "table": "Types of overhead contact line",
+    "country": "Country",
+    "name": "Name",
+    "fresh": "Overhead line",
+    "add": "Add an overhead contact line",
+    "addBelow": "Add an overhead contact line below",
+    "duplicate": "Duplicate this overhead contact line",
+    "remove": "Remove this overhead contact line",
+    "positions": {
+      "midspan": "Midspan",
+      "support": "Support"
+    },
+    "positionHelp": {
+      "midspan": "Halfway between two consecutive cantilevers or masts",
+      "support": "At the cantilever or mast"
+    },
+    "speedHelp": {
+      "vmax": "at the maximum speed, for the calculation with the cant deficiency",
+      "v0": "with the vehicle stopped, for the calculation with the cant"
+    },
+    "fwsFwaHelp": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips",
+    "file": {
+      "filter": "Collection of overhead contact lines",
+      "openTitle": "Open a collection of overhead contact lines",
+      "saveTitle": "Save the collection of overhead contact lines",
+      "suggested": "overhead"
+    },
+    "title": "Overhead contact line",
+    "uplift": {
+      "midspan": "at midspan",
+      "support": "at support"
+    },
+    "with": "with",
+    "empty": "The collection has no countries. Add one to start.",
+    "problemsElsewhere": "There are unwritten or invalid values in other countries: {countries}.",
+    "addCountry": {
+      "open": "Add a country…",
+      "title": "Add a country",
+      "add": "Add",
+      "cancel": "Cancel"
+    },
+    "notes": {
+      "fs": "fs is the uplift of the contact wire by the pantograph.",
+      "speeds": "The value at Vmax is used in the calculation with the cant deficiency I, and that at V = 0, with the vehicle stopped, in the calculation with the cant D.",
+      "fwsFwa": "fws + fwa should not exceed 0.060 m according to EN 50367:2020.",
+      "interoperable": "According to the TSIs, the interoperable widths are 1.600 m and 1.950 m.",
+      "halfWidth": "bw is half of the width.",
+      "clearance": "Melec is the electrical clearance calculated according to EN 50119:2020, with the vehicle stopped (V = 0) and running (V ≠ 0).",
+      "systems": "The electrification systems are those of the energy TSI, Regulation (EU) 1301/2014.",
+      "horns": "cw is the width of the insulated horns, if it has them: it reduces the electrical gauge.",
+      "default": "The marked overhead contact line is that of new projects."
+    },
+    "removeCountry": "Remove this country",
+    "removeCountryQuestion": "Remove {country} with all its data?",
+    "widths": "Accepted pantograph heads",
+    "addWidth": "Add a pantograph head",
+    "removeWidth": "Remove this pantograph head",
+    "clearances": "Electrical clearance",
+    "system": "Electrification system",
+    "addSystem": "Add an electrification system",
+    "removeSystem": "Remove this electrification system",
+    "systems": {
+      "ac_25kv_50hz": "25 kV 50 Hz",
+      "ac_15kv_16_7hz": "15 kV 16.7 Hz",
+      "dc_3kv": "3 kV DC",
+      "dc_1_5kv": "1.5 kV DC"
+    },
+    "clearanceHelp": {
+      "v0": "with the vehicle stopped",
+      "running": "with the vehicle running"
+    },
+    "headWidth": "Width",
+    "hornHelp": "Width of the insulated horns. Blank if it has none or it is not known",
+    "default": "Default",
+    "defaultHelp": "The one new projects start with",
+    "wireHeight": "Default contact wire height",
+    "wireHeightHelp": "The height new sections start with"
+  },
+  "overheadEdit": {
+    "line_missing": "That overhead contact line does not exist.",
+    "line_without_name": "The overhead contact line needs a name.",
+    "line_repeated": "There is already an overhead contact line called “{detail}” in this country.",
+    "unknown_country": "The country “{detail}” does not exist.",
+    "invalid_value": "The value must be a number.",
+    "negative_value": "The value cannot be negative.",
+    "country_missing": "That country is not in the collection.",
+    "country_repeated": "That country is already in the collection.",
+    "width_repeated": "That width is already in the list.",
+    "clearance_missing": "That electrification system does not exist.",
+    "system_repeated": "That electrification system is already in the table.",
+    "no_more_systems": "All the electrification systems are already there.",
+    "non_positive_value": "The value must be a positive number.",
+    "head_missing": "That pantograph head does not exist."
+  },
+  "overheadProblems": {
+    "line_without_name": "The name is missing.",
+    "line_repeated": "There is another overhead contact line with this name in the same country.",
+    "value_unwritten": "The value has not been written.",
+    "negative_value": "The value is negative.",
+    "width_repeated": "This width is repeated.",
+    "system_repeated": "This electrification system is repeated.",
+    "non_positive_value": "The value is not positive."
+  },
   "formulas": {
     "unexpected_end": "The formula is incomplete.",
     "unclosed_parenthesis": "A parenthesis is not closed.",
@@ -487,7 +610,6 @@
     "cant": "Cant",
     "cantDeficiency": "Cant deficiency",
     "verticalRadius": "Vertical radius",
-    "radiiHelp": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
     "drawing": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
     "inside": "Inside",
     "outside": "Outside",
@@ -502,7 +624,9 @@
       "pantograph": "the pantograph gauge",
       "track_displacement": "the lateral track displacement (T_voie)",
       "attached_obstacles": "Lower-part obstacles attached to the track",
-      "track_gauge_widening": "the track gauge widening"
+      "track_gauge_widening": "the track gauge widening",
+      "contact_wire_height": "the height of the contact wire",
+      "overhead_position": "the point of analysis"
     },
     "trackGaugeWidening": "Track gauge widening",
     "vertex": "Vertex",
@@ -522,10 +646,6 @@
     "collapseProject": "Collapse the project options",
     "expandProject": "Expand the project options",
     "pantograph": "Pantograph gauge",
-    "yesNo": {
-      "yes": "Yes",
-      "no": "No"
-    },
     "oscillationsExpression": "T_osc expression",
     "expressions": {
       "cant": "Cant deficiency",
@@ -620,7 +740,70 @@
       "update": "Update with those of the collection",
       "close": "Close the notice",
       "added": "Added to your track parameter collection, which has unsaved changes."
-    }
+    },
+    "pantographData": {
+      "country": "Country",
+      "headWidth": "Pantograph head width",
+      "line": "Overhead line",
+      "system": "System",
+      "noSystem": "None",
+      "choose": "Choose…",
+      "horns": "Insulated horns",
+      "hornsHelp": "With insulated horns, the electrical gauge is reduced by their width c_w, which is taken from the chosen head",
+      "wireHeight": "Wire height",
+      "position": "Point of analysis"
+    },
+    "positions": {
+      "midspan": "Midspan",
+      "support": "Support",
+      "worst_case": "Worst case"
+    },
+    "pantographKinds": {
+      "mechanical": "Mechanical pantograph",
+      "electrical": "Electrical pantograph"
+    },
+    "pantographDetail": {
+      "width": "Half width",
+      "height": "Height",
+      "safety": "Safety coefficient k′ of the pantograph gauge, which multiplies the quadratic sum",
+      "sides": {
+        "inside": "inside",
+        "outside": "outside"
+      },
+      "situations": {
+        "v0": "vehicle stopped",
+        "vmax": "running"
+      },
+      "addends": {
+        "bw": "Half width of the pantograph head",
+        "horns": "Width of the insulated horns",
+        "clearance": "Electrical clearance",
+        "ep": "Offset of the pantograph due to the characteristics of the vehicle",
+        "projection": "Projection by the curve",
+        "trackGaugeWidening": "Projection due to track gauge widening",
+        "quasiStatic": "Quasi-static effect"
+      },
+      "heights": {
+        "hf": "Height of the contact wire above the running plane",
+        "fs": "Uplift of the contact wire",
+        "fwsFwa": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips"
+      },
+      "head": "Pantograph head",
+      "interpolation": "The random phenomena are calculated at h′_u and h′_o, and interpolated at the height h.",
+      "data": {
+        "hu": "Lower verification height",
+        "ho": "Upper verification height",
+        "s0": "Flexibility s′₀ of the pantograph gauge",
+        "L": "L, reference width, of the upper parts gauge",
+        "hc0": "Height of the roll centre",
+        "D0": "Reference value of the cant excess",
+        "I0": "Reference value of the cant deficiency",
+        "D": "Cant excess: it only counts with the vehicle stopped",
+        "I": "Cant deficiency: it only counts with the vehicle running"
+      },
+      "suspension": "Dissymmetry due to the suspension adjustment: it is zero, because it is already included in e_po and e_pu"
+    },
+    "signsHelp": "R > 0: curve to the right. R < 0: curve to the left.\nWith D > 0, the outer rail is raised."
   },
   "infrastructureEdit": {
     "unknown_method": "That calculation method does not exist.",
@@ -636,7 +819,9 @@
     "track_gauge_widening_out_of_range": "The track gauge widening must be between 0 and l_max − l_nom ({detail} mm for the upper-part gauge).",
     "unknown_combination": "That combination of effects does not exist.",
     "unknown_expression": "That T_osc expression does not exist.",
-    "negative_displacement": "The lateral track displacement cannot be negative."
+    "negative_displacement": "The lateral track displacement cannot be negative.",
+    "unknown_position": "That point of analysis does not exist.",
+    "non_positive_value": "The value must be a positive number."
   },
   "infrastructureProblems": {
     "unknown_method": "The calculation method “{detail}” does not exist.",
@@ -655,7 +840,8 @@
     "track_gauge_widening_out_of_range": "The track gauge widening must be between 0 and l_max − l_nom ({detail} mm for the upper-part gauge).",
     "unknown_combination": "The combination of effects \"{detail}\" does not exist.",
     "unknown_expression": "The T_osc expression \"{detail}\" does not exist.",
-    "track_parameter_without_value": "The track parameter group gives no value for {detail} with the track type and speed of the section: it is not calculated."
+    "track_parameter_without_value": "The track parameter group gives no value for {detail} with the track type and speed of the section: it is not calculated.",
+    "non_positive_value": "{field} must be a positive number."
   },
   "mode": {
     "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
@@ -669,5 +855,22 @@
     "missing": "The file does not exist.",
     "reinstall": "Install the application again over the current one to recover it. Your settings are kept.",
     "optionsMissing": "Some options are missing or not valid: {options}."
+  },
+  "pantographMissing": {
+    "not_admitted": "The upper parts gauge does not admit a pantograph.",
+    "unassigned": "The upper parts gauge has no pantograph gauge assigned.",
+    "pantograph_missing": "The pantograph gauge of the upper parts gauge does not exist in the collection.",
+    "pantograph_invalid": "The pantograph gauge of the upper parts gauge has data unwritten or not valid.",
+    "head_width": "The width of the pantograph head has to be chosen.",
+    "overhead_line": "The overhead contact line has to be chosen.",
+    "overhead_line_incomplete": "The chosen overhead contact line has unwritten values.",
+    "contact_wire_height": "The height of the contact wire of the section is missing.",
+    "electrical_clearance": "Without an electrification system, the electrical gauge is not calculated.",
+    "electrical_clearance_incomplete": "The chosen electrification system has unwritten values: the electrical gauge is not calculated.",
+    "insulated_horn_width": "The chosen head has no width c_w of its insulated horns written: the electrical gauge is not calculated."
+  },
+  "pantographWarnings": {
+    "above_upper_height": "The gauge exceeds the height h′_o of its reference profile: above it, the width is extrapolated.",
+    "wire_below_gauge": "The contact wire is not above the upper parts gauge."
   }
 }

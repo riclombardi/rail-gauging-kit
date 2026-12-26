@@ -81,6 +81,7 @@ enum ProgramFile {
     DefaultSettings,
     DefaultGauges,
     DefaultTrack,
+    DefaultOverhead,
 }
 
 impl ProgramFile {
@@ -90,6 +91,7 @@ impl ProgramFile {
             Self::DefaultSettings => "DefaultData/default.settings.json",
             Self::DefaultGauges => "DefaultData/default.gauge.json",
             Self::DefaultTrack => "DefaultData/default.track.json",
+            Self::DefaultOverhead => "DefaultData/default.overhead.json",
         }))
     }
 }

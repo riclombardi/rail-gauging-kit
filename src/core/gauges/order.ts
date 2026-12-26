@@ -3,7 +3,6 @@
 //
 // - Upper parts: from bottom to top, so the `h` of a point is equal to or greater than that of the previous one.
 // - Lower parts: from outside to inside, so the `b` of a point is equal to or smaller than that of the previous one.
-// - Pantograph: no conditions, for the moment.
 import type { Coordinate, GaugePoint, GaugeType } from './model';
 
 /** Which coordinate cannot decrease (`h`) or increase (`b`) from one point to the next. */
@@ -15,7 +14,6 @@ export interface OrderConditions {
 export const ORDER_CONDITIONS: Readonly<Record<GaugeType, OrderConditions>> = {
   upper_parts: { hDoesNotDecrease: true, bDoesNotGrow: false },
   lower_parts: { hDoesNotDecrease: false, bDoesNotGrow: true },
-  pantograph: { hDoesNotDecrease: false, bDoesNotGrow: false },
 };
 
 /** Does `after` following `before` in that coordinate break the order, for the given type? */

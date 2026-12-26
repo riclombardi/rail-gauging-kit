@@ -81,3 +81,13 @@ export function trackParametersIcon(): SVGSVGElement {
     }),
   );
 }
+
+/** Overhead contact line: a mast with its cantilever and, hanging from the messenger wire by the droppers, the contact wire. */
+export function overheadIcon(): SVGSVGElement {
+  const thin = { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  return svg(
+    stroke('M4.5 2.5V21.5', { ...thin, 'stroke-width': '2' }),
+    stroke('M4.5 5H10L4.5 11.5M10 5V13', thin),
+    stroke('M10 5C13 8.5 17 9.5 22 9.5M4.5 13H22M14 8.1V13M18 9.3V13M2 21.5H22', thin),
+  );
+}

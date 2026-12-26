@@ -3,7 +3,6 @@
 // installation contours that come out of the calculation. It is not edited: it is redrawn whole on every change. The SVG coordinates are metres, with
 // the vertical axis inverted (y = -h).
 import type { DrawingRange } from '../../core/gauges/geometry';
-import { PARTS_SEPARATION_HEIGHT } from '../../core/gauges/ranges';
 import type { View } from '../../core/gauges/view';
 import type { InsideSide } from '../../core/infrastructure/input';
 import type { InstallationVertex } from '../../core/infrastructure/installation';
@@ -13,15 +12,23 @@ import { helperRails, type Segment } from './rails';
 /** What the infrastructure drawing covers: 2,5 m on each side of the track axis and 6 m high. */
 export const INFRASTRUCTURE_RANGE: DrawingRange = { halfWidth: 2.5, totalHeight: 6 };
 
+/** The range that also covers a contour of that height, in whole metres. */
+export const rangeUpTo = (height: number): DrawingRange => ({ ...INFRASTRUCTURE_RANGE, totalHeight: Math.max(INFRASTRUCTURE_RANGE.totalHeight, Math.ceil(height + 0.1)) });
+
+/** A vertex over which the mouse is moved: the point of the calculated contour and that of the reference one it comes from. */
+export type DrawnVertex = Pick<InstallationVertex, 'reference' | 'installation'>;
+
 /** A contour to draw: its points (the complete contour, with its mirror image) and the style class. */
 export interface DrawnContour {
   points: readonly { x: number; h: number }[];
   /** `gauge` and `lower`: the reference contours of upper and lower parts; `installation-gauge` and `installation-lower`: the installation ones that come from them. */
-  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower';
+  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower' | 'pantograph-mechanical' | 'pantograph-electrical';
   /** In an installation contour, its vertices with those of the reference contour: the mouse is moved over them to see their coordinates. */
-  vertices?: readonly InstallationVertex[];
+  vertices?: readonly DrawnVertex[];
   /** The name of the gauge the installation contour comes from. */
   gauge?: string;
+  /** A text at the top of the contour. */
+  label?: string;
 }
 
 export interface InfrastructureLabels extends DrawingLabels {
@@ -38,7 +45,7 @@ export interface InfrastructureLabels extends DrawingLabels {
  * number (`data-vertex`), the same on both points, to highlight them together and give their coordinates. Its content (`data-ref-*`, `data-inst-*`)
  * is the metres, with full precision. The detail of a vertex is not here: it comes from its `InstallationVertex`.
  */
-function activeVertices(vertices: readonly InstallationVertex[], contour: string, styleClass: DrawnContour['styleClass']): SVGGElement {
+function activeVertices(vertices: readonly DrawnVertex[], contour: string, styleClass: DrawnContour['styleClass']): SVGGElement {
   const group = node('g', { class: `vertices vertices-${styleClass}` });
   vertices.forEach(({ reference, installation }, k) => {
     if (!Number.isFinite(installation.x) || !Number.isFinite(installation.h)) return;
@@ -71,18 +78,19 @@ function backgroundRails(inside: InsideSide | null): SVGGElement {
   return group;
 }
 
-export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, labels: InfrastructureLabels): SVGSVGElement {
-  const svg = canvasWithGrid(view, INFRASTRUCTURE_RANGE, PARTS_SEPARATION_HEIGHT, labels);
+export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, range: DrawingRange, labels: InfrastructureLabels): SVGSVGElement {
+  const svg = canvasWithGrid(view, range, labels);
   svg.append(backgroundRails(inside));
-  for (const { points, styleClass } of contours) {
+  for (const { points, styleClass, label } of contours) {
     if (points.length === 0) continue;
     svg.append(node('polygon', { points: list(points), class: `fill-${styleClass}` }), node('polyline', { points: list(points), class: `contour-${styleClass}` }));
+    if (label) svg.append(node('text', { x: 0, y: -Math.max(...points.map((p) => p.h)), class: `contour-label label-${styleClass}` }, label));
   }
   contours.forEach(({ styleClass, vertices }, c) => {
     if (vertices) svg.append(activeVertices(vertices, `${c}`, styleClass));
   });
   if (inside !== null) {
-    const { halfWidth, totalHeight } = INFRASTRUCTURE_RANGE;
+    const { halfWidth, totalHeight } = range;
     const label = (side: InsideSide, text: string) => node('text', { x: side === 'right' ? halfWidth : -halfWidth, y: -totalHeight, class: `curve-side side-${side}` }, text);
     svg.append(label(inside, labels.inside), label(inside === 'right' ? 'left' : 'right', labels.outside));
   }

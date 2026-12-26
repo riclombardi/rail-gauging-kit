@@ -7,7 +7,7 @@
 // projections, carries k_h, and the edits that can change that create or remove it (`normalizeKh`).
 import { compileFormula, type Value } from '../formula';
 import { khDomain, resolveData, resolveProjections } from './kinematics';
-import { zeroData, isOptionalDatum, isReference, hasKh, usesKh, HEIGHT_VARIABLE, VARIABLE_KH } from './basicData';
+import { zeroData, isOptionalDatum, isReference, usesKh, HEIGHT_VARIABLE, VARIABLE_KH } from './basicData';
 import { changeGauge, GaugeEditError } from './edit';
 import { DATA_IDS, type GaugeCollection, type BasicData, type Gauge, type DatumId, type GaugeRules, type KhTable } from './model';
 import { PARTS_SEPARATION_HEIGHT } from './ranges';
@@ -43,7 +43,7 @@ export function normalizeKh(c: GaugeCollection): GaugeCollection {
       if (!resolved.ok) return g;
       const projections = resolveProjections(c, i);
       const uses = usesKh(resolved.data.s0) || (projections.ok && usesKhInProjections(projections.table));
-      if (uses && !g.rules.kh && hasKh(g.type)) return { ...g, rules: { ...g.rules, kh: initialKh(g) } };
+      if (uses && !g.rules.kh) return { ...g, rules: { ...g.rules, kh: initialKh(g) } };
       if (!uses && g.rules.kh) {
         const { kh: _, ...rules } = g.rules;
         return { ...g, rules };
@@ -102,15 +102,13 @@ function withoutDatum(g: Gauge, id: DatumId): BasicData {
 
 /**
  * Writes an own basic datum of gauge `i`; `null` removes an optional datum. Only `s0` accepts a formula (in kh); the others are numbers. If `s0`
- * starts to carry kh, the gauge (and those that refer to it) have a k_h table, and if it stops carrying it, they lose it. The pantograph has no k_h
- * table, so its `s0` cannot carry kh.
+ * starts to carry kh, the gauge (and those that refer to it) have a k_h table, and if it stops carrying it, they lose it.
  */
 export function writeDatum(c: GaugeCollection, i: number, id: DatumId, value: Value | null): GaugeCollection {
   if (!DATA_IDS.includes(id)) throw new GaugeEditError('unknown_datum', id);
   const fresh = withRules(c, i, (g) => {
     if (isReference(g.rules.data)) throw new GaugeEditError('data_not_own');
     if (value === null) return { ...g.rules, data: withoutDatum(g, id) };
-    if (id === 's0' && usesKh(datumValue(id, value)) && !hasKh(g.type)) throw new GaugeEditError('kh_not_applicable');
     return { ...g.rules, data: { ...g.rules.data, [id]: datumValue(id, value) } as BasicData };
   });
   return normalizeKh(fresh);
@@ -129,7 +127,6 @@ function withKh(c: GaugeCollection, i: number, change: (kh: KhTable, g: Gauge) =
 export function writeKhLimit(c: GaugeCollection, i: number, k: number, value: number): GaugeCollection {
   if (!Number.isFinite(value)) throw new GaugeEditError('invalid_value');
   return withKh(c, i, (kh, g) => {
-    if (!hasKh(g.type)) throw new GaugeEditError('kh_not_applicable');
     const domain = khDomain(g);
     if (domain && (value <= domain.min || value >= domain.max)) throw new GaugeEditError('kh_limit_out_of_range', 'kh');
     if (kh.limits[k] === undefined) throw new GaugeEditError('bracket_missing', String(k));

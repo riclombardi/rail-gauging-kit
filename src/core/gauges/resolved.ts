@@ -4,7 +4,11 @@
 // references. Only `resolveGauge` needs the collection. It shares the objects with the collection, which are never modified (edits return new
 // objects), so resolving copies nothing.
 import { resolveData, resolveProjections, resolveVerticals } from './kinematics';
-import type { GaugeCollection, BasicData, GaugePoint, OwnProjections, KhTable, VerticalProjectionTable, GaugeType } from './model';
+import { isComplete } from './pantographValidation';
+import type { GaugeCollection, BasicData, GaugePoint, PantographGauge, OwnProjections, KhTable, VerticalProjectionTable, GaugeType } from './model';
+
+/** The pantograph gauge of an upper-parts gauge, or why it cannot be calculated with one. */
+export type ResolvedPantograph = { ok: true; gauge: PantographGauge } | { ok: false; reason: 'not_admitted' | 'unassigned' | 'pantograph_missing' | 'pantograph_invalid' };
 
 export interface ResolvedGauge {
   readonly name: string;
@@ -17,8 +21,18 @@ export interface ResolvedGauge {
   readonly kh?: KhTable;
   /** The lateral projections, own or those of the gauge it referred to. */
   readonly projections: OwnProjections;
-  /** The vertical projections, own or those of the gauge it referred to; missing in the types that do not have them (the pantograph). */
+  /** The vertical projections, own or those of the gauge it referred to. */
   readonly vertical_projections?: VerticalProjectionTable;
+  /** Only in the upper parts. */
+  readonly pantograph?: ResolvedPantograph;
+}
+
+function resolvePantograph(c: GaugeCollection, name: string | null | undefined): ResolvedPantograph {
+  if (name === null) return { ok: false, reason: 'not_admitted' };
+  if (name === undefined) return { ok: false, reason: 'unassigned' };
+  const gauge = c.pantographs.find((p) => p.name === name);
+  if (!gauge) return { ok: false, reason: 'pantograph_missing' };
+  return isComplete(gauge) ? { ok: true, gauge } : { ok: false, reason: 'pantograph_invalid' };
 }
 
 /** Gauge `i` of the collection with its rules resolved; null if it does not exist or some of its references does not resolve. */
@@ -38,5 +52,6 @@ export function resolveGauge(c: GaugeCollection, i: number): ResolvedGauge | nul
     ...(g.rules.kh ? { kh: g.rules.kh } : {}),
     projections: projections.table,
     ...(verticals?.ok ? { vertical_projections: verticals.table } : {}),
+    ...(g.type === 'upper_parts' ? { pantograph: resolvePantograph(c, g.pantograph) } : {}),
   };
 }

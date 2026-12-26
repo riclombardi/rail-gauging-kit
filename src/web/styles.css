@@ -12,7 +12,7 @@
   --subheader: #dbe6f2;
   --accent: #1f6fb8;
   --accent-text: #ffffff;
-  --combined: #eef4fb;
+  --combined: #eef4fb; --pantograph: #7a3fb0; --electrical: #c2410c;
   --danger: #b3261e;
   --error-background: #fde4e1;
   --warning: #8a5300;
@@ -31,14 +31,14 @@
   :root:not([data-theme="light"]) {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
 }
 
@@ -64,13 +64,13 @@ body { margin: 0; background: var(--background); color: var(--text); font: 14px/
 .section { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
 .section[hidden] { display: none; }
 
-.options { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
 .option { display: grid; gap: 6px; }
 .option .row { display: flex; align-items: center; gap: 12px; }
 .option label, .option-label { font-weight: 600; min-width: 80px; }
 .options .help { margin: 0; }
-.new-options .option label { min-width: 290px; }
-.new-options .option select { min-width: 240px; }
+.new-options .option label:not(.toggle) { width: 278px; flex: none; }
+.new-options .option select { width: 240px; flex: none; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .section-header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
@@ -310,8 +310,8 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .points-table td.point-name.with-name { color: var(--accent); font-weight: 700; }
 .points-table tr.axis-point td { color: var(--muted); }
 .points-table td.derived { text-align: center; font-family: var(--mono); font-style: italic; padding: 5px 4px; }
-/* The gauges dropdown only carries short names (G1, GEA16): a box much narrower than that of the groups. */
-.combo-short { width: 100px; }
+/* The gauges dropdown only carries short names (G1, GEA16, standard): a box much narrower than that of the groups. */
+.combo-short { width: 124px; }
 .type-selector { min-width: 140px; }
 
 /* Rules associated with a gauge: the origin of the data, the basic data table (a row of thirteen values, as in the
@@ -346,11 +346,56 @@ select[hidden] { display: none; }
 .kh-limit input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
 .kh-limit.invalid input { background: var(--error-background); color: var(--danger); font-weight: 600; }
 
+/* Overhead contact lines: the name is a text cell, aligned to the left. */
+.overhead-data { display: grid; gap: 24px; width: 100%; }
+.overhead-data section { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.overhead-data h2 { margin: 0; }
+.wire-height { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.wire-height input { width: 80px; font-family: var(--mono); text-align: right; }
+.wire-height.invalid input { color: var(--danger); background: var(--error-background); }
+.overhead-block { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
+.overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.overhead-body .clearances-frame { width: 540px; justify-self: start; }
+.lines-table thead tr + tr th { height: 36px; box-sizing: border-box; }
+/* The pantograph heads: a column each, which scroll if they do not fit, between the names of their two rows and the button that adds one. */
+.heads-row { display: flex; align-items: flex-start; gap: 8px; }
+.heads-frame { display: flex; min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.head-names { flex: none; background: var(--header); color: var(--header-text); font-weight: 500; }
+.head-names > div { display: flex; align-items: center; height: 34px; padding: 0 12px; box-sizing: border-box; }
+.head-names > div + div { border-top: 1px solid var(--header-border); }
+.head-columns { display: flex; min-width: 0; overflow-x: auto; }
+.head-column { flex: none; width: 88px; box-sizing: border-box; border-left: 1px solid var(--border); }
+.head-cell { height: 34px; box-sizing: border-box; }
+.head-cell + .head-cell { border-top: 1px solid var(--border); }
+.head-cell input { width: 100%; height: 100%; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 0 4px; }
+.head-cell input:focus { background: var(--surface); outline: 2px solid var(--focus); outline-offset: -2px; }
+.head-cell.invalid { background: var(--error-background); }
+.head-cell.invalid input { color: var(--danger); font-weight: 600; }
+.add-width { flex: none; width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.overhead-table { width: 100%; }
+.overhead-table thead th { padding: 4px; }
+.overhead-table td.value select { width: 100%; border: 0; border-radius: 0; background: transparent; }
+.overhead-table td.default-cell { text-align: center; padding: 0; }
+.overhead-table td.default-cell input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
+.overhead-table td.text-cell input { font-family: var(--font); text-align: left; padding: 5px 8px; }
+.overhead-body { display: grid; gap: 12px; justify-items: start; width: 850px; max-width: 100%; }
+.overhead-body [hidden], .overhead-body .warning:empty { display: none; }
+.overhead-body ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.span-sketch { flex: none; width: 72px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.with-sketch { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.span-sketch .mast { stroke-width: 1.8; }
+.span-sketch .dropper { stroke-width: .7; opacity: .7; }
+.span-sketch .contact-wire { stroke-width: 1.4; }
+.span-sketch .uplift { stroke: #ffc83d; stroke-width: 2.6; }
+.span-sketch .marked-point { fill: #ffc83d; stroke: none; }
+.question.new-country h2 { margin: 0 0 12px; font-size: 16px; }
+.question.new-country .bar-row { margin-bottom: 16px; }
+
 /* Without gauges of the chosen type: a warning and the button to create the first one. */
 .empty-gauges { display: grid; justify-items: start; gap: 8px; width: 856px; max-width: 100%; padding: 24px 4px; color: var(--muted); }
 .empty-gauges[hidden] { display: none; }
 .empty-gauges p { margin: 0; }
-.gauges-body[hidden], .rules[hidden] { display: none; }
+.gauges-body[hidden], .rules[hidden], .rules .bar-row[hidden], .contours-title[hidden] { display: none; }
 
 /* Infrastructure gauge: on the left the box with the input data and, on the right, the drawing, larger than that of the library. */
 .section.wide-section { width: 100%; max-width: none; margin: 0; }
@@ -377,7 +422,17 @@ select[hidden] { display: none; }
 .infra-project select { min-width: 0; padding-left: 10px; padding-right: 8px; }
 #infra-method { width: 118px; }
 #infra-upper-gauge, #infra-lower-gauge { width: 84px; }
-/* the pantograph checkbox, larger than that of T_voie */
+.infra-panel .convention { white-space: pre-line; }
+/* The box of the pantograph gauge, under that of the project, only when it is calculated. */
+.pantograph-box .box-title { margin: 0; padding: 8px 14px; border-radius: 5px 5px 0 0; background: var(--header); color: var(--header-text); font-size: 14px; font-weight: 600; }
+.pantograph-box .project-row { gap: 8px 18px; }
+.pantograph-box .warnings { margin: 0; }
+.pantograph-box[hidden], .infra-row[hidden] { display: none; }
+.pantograph-box .toggle, .infra-project .infra-row .toggle { margin-left: 0; }
+#panto-country { width: 104px; }
+#panto-headWidth { width: 88px; }
+#panto-line { width: 140px; }
+#panto-system { width: 134px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; font-size: 13px; }
 .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
 .toggle .switch-track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--border); transition: background 0.15s; flex: none; }
@@ -387,14 +442,12 @@ select[hidden] { display: none; }
 .toggle input:focus-visible + .switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toggle input:disabled + .switch-track { opacity: 0.5; }
 .toggle:has(input:disabled) { cursor: default; color: var(--muted); }
-.large-checkbox { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--header); }
 #infra-track-group { width: 150px; }
 #infra-track-gauge-widening { width: 80px; }
 #infra-combination { width: 200px; }
 #infra-combination:disabled { font-style: italic; color: var(--muted); opacity: 1; cursor: default; }
 #infra-combination:disabled:hover { border-color: var(--border); border-bottom-color: var(--muted); }
 #infra-osc-expression { width: 235px; }
-#infra-attached { width: 72px; }
 #infra-track-displacement { width: 80px; }
 .infra-project .infra-row.wide-label { grid-template-columns: 330px auto auto; }
 .infra-project .infra-row.wide-label:has(.infra-unit:empty) { grid-template-columns: 330px auto; }
@@ -416,6 +469,10 @@ select[hidden] { display: none; }
 .vertex-detail .close-detail { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; }
 .vertex-detail h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 13px; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+/* The steps a value is calculated from do not add up to anything: they are muted at any level. */
+.detail-budget .p-value.p-step { font-weight: 400; color: var(--muted); }
+.detail-budget .p-label.governs, .detail-budget .p-value.governs, .detail-budget .p-value.p-level-2.governs, .detail-budget .p-value.p-step.governs { font-weight: 700; color: var(--text); }
+.vertex-detail .help { margin: 4px 0 0; font-size: 11px; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
 .detail-basics .basic { display: grid; grid-template-columns: 34px auto; justify-content: start; gap: 6px; } /* the value next to its symbol */
@@ -441,7 +498,6 @@ select[hidden] { display: none; }
 .detail-budget .p-value.p-level-2 { color: var(--muted); }
 .detail-budget .p-note { grid-column: 1 / -1; padding-left: 36px; font-size: 11px; color: var(--muted); }
 .detail-budget .p-value.p-heading { font-family: inherit; color: var(--muted); }
-.detail-budget .p-label.governs, .detail-budget .p-value.governs.p-level-2 { font-weight: 700; color: var(--text); }
 .detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
 .vertex-reading .reading-combination { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); justify-content: start; grid-template-columns: auto auto; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
@@ -458,8 +514,14 @@ select[hidden] { display: none; }
 .gauge-drawing .contour-installation-gauge { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
 .gauge-drawing .fill-installation-lower { fill: var(--ok); fill-opacity: .2; stroke: none; }
 .gauge-drawing .contour-installation-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .fill-pantograph-mechanical, .gauge-drawing .fill-pantograph-electrical { fill: none; stroke: none; }
+.gauge-drawing .contour-pantograph-mechanical { fill: none; stroke: var(--pantograph); stroke-width: 2.2; stroke-linejoin: round; }
+.gauge-drawing .contour-pantograph-electrical { fill: none; stroke: var(--electrical); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; transform: translate(0, calc(var(--u) * -6px)); }
+.gauge-drawing .label-pantograph-mechanical { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
+.gauge-drawing .label-pantograph-electrical { fill: var(--electrical); }
 .gauge-drawing .vertex-infra { cursor: pointer; }
-.gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; }
+.gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; pointer-events: none; }
 .gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
 .gauge-drawing .vertex-infra .vertex-installation { stroke: var(--text); }
 .gauge-drawing .vertex-infra.active .displacement, .gauge-drawing .vertex-infra.pinned .displacement { opacity: 1; }

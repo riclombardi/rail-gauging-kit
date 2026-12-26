@@ -1,9 +1,10 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "gauges": [
     {
       "name": "G1",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.62,
@@ -74,6 +75,7 @@
     {
       "name": "G2",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.62,
@@ -115,6 +117,7 @@
     {
       "name": "GA",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.62,
@@ -195,6 +198,7 @@
     {
       "name": "GB",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.62,
@@ -247,6 +251,7 @@
     {
       "name": "GC",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.62,
@@ -284,6 +289,7 @@
     {
       "name": "GEA16",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.695,
@@ -352,6 +358,7 @@
     {
       "name": "GEB16",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.695,
@@ -408,6 +415,7 @@
     {
       "name": "GEC16",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.695,
@@ -445,6 +453,7 @@
     {
       "name": "GHE16",
       "type": "upper_parts",
+      "pantograph": "standard",
       "points": [
         {
           "b": 1.675,
@@ -510,6 +519,7 @@
     {
       "name": "GEE10",
       "type": "upper_parts",
+      "pantograph": "GEE10",
       "points": [
         {
           "b": 1.53,
@@ -567,6 +577,7 @@
     {
       "name": "GED10",
       "type": "upper_parts",
+      "pantograph": null,
       "points": [
         {
           "b": 1.53,
@@ -600,6 +611,7 @@
     {
       "name": "BE1",
       "type": "upper_parts",
+      "pantograph": "belgium",
       "points": [
         {
           "b": 1.185,
@@ -1041,6 +1053,65 @@
           "same_vertical_projections_as": "GI1"
         }
       }
+    }
+  ],
+  "pantographs": [
+    {
+      "name": "standard",
+      "data": {
+        "Abto": -0.015,
+        "Abtu": 0.02,
+        "epo": 0.17,
+        "epu": 0.11,
+        "s0": 0.225,
+        "hc0": 0.5,
+        "Rmin": 150,
+        "D0": 0.066,
+        "I0": 0.066,
+        "Dmax": 0.2,
+        "Imax": 0.2,
+        "ho": 6.5,
+        "hu": 5
+      },
+      "projection": "2.5/R"
+    },
+    {
+      "name": "belgium",
+      "data": {
+        "Abto": -0.015,
+        "Abtu": 0.02,
+        "epo": 0.245,
+        "epu": 0.17,
+        "s0": 0.4,
+        "hc0": 0.5,
+        "Rmin": 150,
+        "D0": 0.066,
+        "I0": 0.066,
+        "Dmax": 0.2,
+        "Imax": 0.2,
+        "ho": 6.5,
+        "hu": 5
+      },
+      "projection": "2.5/R"
+    },
+    {
+      "name": "GEE10",
+      "data": {
+        "Abto": -0.02,
+        "Abtu": 0,
+        "epo": 0.15,
+        "epu": 0.082,
+        "s0": 0.225,
+        "hc0": 0.5,
+        "Rmin": 80,
+        "D0": 0.07,
+        "I0": 0.07,
+        "Dmax": 0.12,
+        "Imax": 0.12,
+        "ho": 5.5,
+        "hu": 4.3
+      },
+      "projection": "1/R"
     }
   ]
 }

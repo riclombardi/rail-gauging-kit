@@ -1,6 +1,7 @@
 // Edits of an infrastructure project (SPEC.md, section 6). Each one returns a new project without touching the old one and fails with a code from
 // `InfrastructureEditError`, which the interface translates. Those that change the gauges leave them consistent (`correctGauges`): the
 // lower-parts one is always compatible with the upper-parts one.
+import { defaultClearance, defaultLine, widestHead, type CountryData, type ElectricalClearance, type OverheadLine, type PantographHead } from '../overhead/model';
 import type { ResolvedGauge } from '../gauges/resolved';
 import type { TrackParameterGroup } from '../trackParameters/model';
 import { findGauge, correctGauges, compatibleLowerPartsGauges, upperPartsGauges } from './gauges';
@@ -11,6 +12,7 @@ import {
   RADIUS_FIELDS,
   COMBINATIONS,
   OSCILLATION_EXPRESSIONS,
+  OVERHEAD_POSITIONS,
   METHODS,
   TRACK_TYPES,
   SCHEMA_VERSION,
@@ -18,6 +20,8 @@ import {
   type RadiusField,
   type Combination,
   type OscillationExpression,
+  type OverheadPosition,
+  type PantographOptions,
   type Method,
   type InfrastructureProject,
   type InfrastructureSection,
@@ -28,6 +32,8 @@ export type InfrastructureEditCode =
   | 'unknown_combination'
   | 'unknown_expression'
   | 'negative_displacement'
+  | 'unknown_position'
+  | 'non_positive_value'
   | 'gauge_missing'
   | 'gauge_not_compatible'
   | 'section_missing'
@@ -48,22 +54,35 @@ export class InfrastructureEditError extends Error {
   }
 }
 
-/** A section with everything at its starting value: the first track, with no speed or cant, straight and with an infinite vertical radius. */
-export function blankSection(name: string): InfrastructureSection {
-  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null };
+/** A section with everything at its starting value: the first track, with no speed or cant, straight and with an infinite vertical radius; the height of the contact wire is that of the overhead library, or null. */
+export function blankSection(name: string, wireHeight: number | null = null): InfrastructureSection {
+  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: wireHeight, overhead_position: 'worst_case' };
+}
+
+/** The data of the pantograph gauge a project starts with: the defaults of a country, the widest head and no insulated horns. Nothing chosen without a country. */
+function pantographDefaults(data: CountryData | undefined): PantographOptions {
+  if (!data) return { country: '', pantograph_head: null, overhead_line: null, electrical_clearance: null, insulated_horns: false };
+  return { country: data.country, pantograph_head: widestHead(data), overhead_line: defaultLine(data), electrical_clearance: defaultClearance(data), insulated_horns: false };
+}
+
+/** The project with the starting data of a country for the pantograph gauge: its own ones (`pantographDefaults`) and the height of the contact wire of its sections. */
+export function withOverheadDefaults(p: InfrastructureProject, data: CountryData | undefined): InfrastructureProject {
+  const contact_wire_height = data?.default_contact_wire_height ?? null;
+  return { ...p, pantograph_data: pantographDefaults(data), sections: p.sections.map((section) => ({ ...section, contact_wire_height })) };
 }
 
 /**
  * A new project with one section: the nominal method, the first upper-parts gauge, the first lower-parts one compatible with it and the given track
- * parameters. The track gauge widening is the starting one
+ * parameters, and the data of the pantograph gauge of a country (`overhead`). The track gauge widening is the starting one
  * of the method (`defaultTrackGaugeWidening`).
  */
-export function newProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, sectionName: string, options: NewProjectOptions): InfrastructureProject {
+export function newProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, sectionName: string, options: NewProjectOptions, overhead?: CountryData): InfrastructureProject {
   const p = correctGauges(
     {
-      schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: false,
+      schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: options.pantograph,
+      pantograph_data: pantographDefaults(overhead),
       oscillations_expression: options.oscillations_expression, manual_track_displacement: null, attached_obstacles: options.attached_obstacles,
-      effects_combination: options.effects_combination, sections: [blankSection(sectionName)],
+      effects_combination: options.effects_combination, sections: [blankSection(sectionName, overhead?.default_contact_wire_height)],
     },
     gauges,
   );
@@ -105,6 +124,43 @@ export function changeMethodWithTrackGaugeWidening(p: InfrastructureProject, gau
 export function changePantograph(p: InfrastructureProject, pantograph: boolean): InfrastructureProject {
   if (typeof pantograph !== 'boolean') throw new InfrastructureEditError('invalid_value');
   return { ...p, pantograph };
+}
+
+const withPantographData = (p: InfrastructureProject, change: Partial<PantographOptions>): InfrastructureProject => ({ ...p, pantograph_data: { ...p.pantograph_data, ...change } });
+
+/**
+ * Chooses the country of the pantograph data. The pantograph head and the electrification system are kept if the new country also has them, with its
+ * values; otherwise, and always for the type of overhead contact line, they are the defaults of the new country.
+ */
+export function choosePantographCountry(p: InfrastructureProject, data: CountryData): InfrastructureProject {
+  const { pantograph_head: head, electrical_clearance: clearance } = p.pantograph_data;
+  const defaults = pantographDefaults(data);
+  return withPantographData(p, {
+    country: data.country,
+    pantograph_head: data.pantograph_heads.find((x) => x.width !== null && x.width === head?.width) ?? defaults.pantograph_head,
+    overhead_line: defaults.overhead_line,
+    electrical_clearance: data.electrical_clearances.find((x) => x.system === clearance?.system) ?? defaults.electrical_clearance,
+  });
+}
+
+/** The project calculates from now on with a copy of this pantograph head. */
+export function choosePantographHead(p: InfrastructureProject, country: string, head: PantographHead): InfrastructureProject {
+  return withPantographData(p, { country, pantograph_head: head });
+}
+
+/** The project calculates from now on with a copy of this type of overhead contact line. */
+export function chooseOverheadLine(p: InfrastructureProject, country: string, line: OverheadLine): InfrastructureProject {
+  return withPantographData(p, { country, overhead_line: line });
+}
+
+/** The project calculates from now on with a copy of this electrification system and its clearances; null if the electrical gauge is not calculated. */
+export function chooseElectricalClearance(p: InfrastructureProject, country: string, clearance: ElectricalClearance | null): InfrastructureProject {
+  return withPantographData(p, { country, electrical_clearance: clearance });
+}
+
+export function changeInsulatedHorns(p: InfrastructureProject, insulated: boolean): InfrastructureProject {
+  if (typeof insulated !== 'boolean') throw new InfrastructureEditError('invalid_value');
+  return withPantographData(p, { insulated_horns: insulated });
 }
 
 /** Chooses how T_osc is given: as cant deficiency or as an angle. */
@@ -191,9 +247,9 @@ export function freeSectionName(p: InfrastructureProject, base: string): string 
   return `${base} ${n}`;
 }
 
-/** Adds a section with the starting values at the end. */
-export function addSection(p: InfrastructureProject, name: string): InfrastructureProject {
-  return { ...p, sections: [...p.sections, blankSection(freeSectionName(p, name))] };
+/** Adds a section with the starting values at the end, with the contact wire at the given height. */
+export function addSection(p: InfrastructureProject, name: string, wireHeight: number | null = null): InfrastructureProject {
+  return { ...p, sections: [...p.sections, blankSection(freeSectionName(p, name), wireHeight)] };
 }
 
 /** Adds, right after section `i`, a copy of it with another name. */
@@ -238,4 +294,16 @@ export function writeRadius(p: InfrastructureProject, i: number, field: RadiusFi
   if (!RADIUS_FIELDS.includes(field)) throw new InfrastructureEditError('unknown_field', field);
   if (value !== null && !Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
   return withSection(p, i, (s) => ({ ...s, [field]: value === 0 ? null : value }));
+}
+
+/** Writes the height of the contact wire above the running plane (m), a positive number; null leaves it unwritten. */
+export function writeContactWireHeight(p: InfrastructureProject, i: number, value: number | null): InfrastructureProject {
+  if (value !== null && !Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
+  if (value !== null && value <= 0) throw new InfrastructureEditError('non_positive_value');
+  return withSection(p, i, (s) => ({ ...s, contact_wire_height: value }));
+}
+
+export function changeOverheadPosition(p: InfrastructureProject, i: number, position: OverheadPosition): InfrastructureProject {
+  if (!OVERHEAD_POSITIONS.includes(position)) throw new InfrastructureEditError('unknown_position', position);
+  return withSection(p, i, (s) => ({ ...s, overhead_position: position }));
 }

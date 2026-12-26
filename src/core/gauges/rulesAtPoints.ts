@@ -53,13 +53,9 @@ function upperPartsExposure(points: readonly GaugePoint[]): Exposure[] {
 /** Lower parts: the contour faces downwards, and all its points are considered exposed downwards and none upwards. */
 const lowerPartsExposure = (points: readonly GaugePoint[]): Exposure[] => points.map(() => ({ up: false, down: true }));
 
-/** The pantograph has no vertical projections, for the moment: no point is exposed. */
-const pantographExposure = (points: readonly GaugePoint[]): Exposure[] => points.map(() => ({ up: false, down: false }));
-
 const EXPOSURE: Readonly<Record<GaugeType, (points: readonly GaugePoint[]) => Exposure[]>> = {
   upper_parts: upperPartsExposure,
   lower_parts: lowerPartsExposure,
-  pantograph: pantographExposure,
 };
 
 /**

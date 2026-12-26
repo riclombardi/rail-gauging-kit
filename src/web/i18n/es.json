@@ -7,7 +7,8 @@
     "trackParameters": "Parámetros de vía",
     "settings": "Configuración",
     "gauges": "Gálibos",
-    "infrastructure": "Gálibo de infraestructura"
+    "infrastructure": "Gálibo de infraestructura",
+    "overhead": "Catenaria"
   },
   "settings": {
     "language": "Idioma",
@@ -25,7 +26,8 @@
     "newProject": {
       "title": "Configuración de nuevos proyectos por defecto",
       "help": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos. Los parámetros de vía son siempre los de la colección por defecto.",
-      "methodHelp": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación."
+      "methodHelp": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación.",
+      "pantographHelp": "La catenaria, el sistema y la altura del hilo de contacto de partida son los marcados por defecto en el primer país de la sección Catenaria, y la mesilla, la más ancha."
     },
     "updates": {
       "title": "Actualizaciones",
@@ -59,7 +61,8 @@
     "files": {
       "infrastructure": "proyectos de infraestructura",
       "gauges": "colecciones de gálibos",
-      "track_parameters": "colecciones de parámetros de vía"
+      "track_parameters": "colecciones de parámetros de vía",
+      "overhead": "colecciones de catenarias"
     }
   },
   "bar": {
@@ -102,7 +105,9 @@
       "number": "un número",
       "boolean": "verdadero o falso",
       "list": "una lista",
-      "value_or_branches": "un valor, unas ramas o unos tramos"
+      "value_or_branches": "un valor, unas ramas o unos tramos",
+      "country": "un código de país ISO 3166-1 de dos letras",
+      "country_once": "un país que no esté ya en el fichero"
     },
     "newCollectionTitle": "Crear una colección de parámetros de vía",
     "suggestedCollection": "parámetros",
@@ -335,7 +340,6 @@
     "bracket_missing": "Esa horquilla no existe.",
     "kh_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "kh_minimum_limits": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limit_out_of_range": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {range}.",
     "projection_limit_out_of_range": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
     "projection_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
@@ -345,7 +349,9 @@
     "verticals_not_own": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
     "vertical_projection_not_applicable": "Este tipo de gálibo no tiene ese saliente vertical.",
     "projections_bracket_invalid": "Esa tabla de salientes no tiene esa horquilla de altura.",
-    "projections_without_heights": "Los salientes no tienen horquillas de altura: actívalas primero."
+    "projections_without_heights": "Los salientes no tienen horquillas de altura: actívalas primero.",
+    "pantograph_missing": "No hay ningún gálibo del pantógrafo llamado «{detail}».",
+    "pantograph_not_applicable": "Solo los gálibos de partes altas tienen un gálibo del pantógrafo asociado."
   },
   "gaugesProblems": {
     "no_gauges": "La colección no tiene ningún gálibo.",
@@ -367,7 +373,6 @@
     "kh_limit_invalid": "Hay un límite de la tabla de k_h que no es un número.",
     "kh_limit_not_increasing": "Un límite de la tabla de k_h no es mayor que el anterior.",
     "kh_value_invalid": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
-    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limit_out_of_range": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {range}.",
     "reference_not_own": "El gálibo «{detail}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
     "kh_unused": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
@@ -381,7 +386,6 @@
     "projections_reference_missing": "El gálibo «{detail}», del que toma los salientes, no existe.",
     "projections_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
     "verticals_missing": "Faltan las fórmulas de los salientes verticales de este gálibo.",
-    "verticals_not_applicable": "Este tipo de gálibo no tiene salientes verticales.",
     "verticals_reference_missing": "El gálibo «{detail}», del que toma las fórmulas de los salientes verticales, no existe.",
     "verticals_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
     "vertical_projection_invalid": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
@@ -391,7 +395,12 @@
     "projections_heights_number_of_tables": "Los salientes necesitan una tabla de radios más que límites de altura ({detail}).",
     "projections_height_limit_invalid": "Hay un límite de altura de los salientes que no es un número.",
     "projections_height_limit_not_increasing": "Un límite de altura de los salientes no es mayor que el anterior.",
-    "projections_height_limit_out_of_range": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {range}."
+    "projections_height_limit_out_of_range": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {range}.",
+    "pantograph_missing": "El gálibo del pantógrafo «{detail}», que tiene asociado, no existe.",
+    "pantograph_not_applicable": "Solo los gálibos de partes altas tienen un gálibo del pantógrafo asociado.",
+    "pantograph_heights_order": "La altura h′o debe ser mayor que h′u.",
+    "pantograph_projection_invalid": "El saliente no es un número ni una fórmula en R.",
+    "pantograph_projection_unwritten": "Falta escribir la fórmula del saliente."
   },
   "rules": {
     "title": "Reglas asociadas",
@@ -455,6 +464,120 @@
       "invalidReference": "«{gauge}» (no existe o no tiene fórmulas propias)"
     }
   },
+  "pantograph": {
+    "title": "Gálibo del pantógrafo",
+    "notAdmitted": "No admitido",
+    "unassigned": "Sin asignar",
+    "missing": "«{gauge}» (no existe)",
+    "fresh": "Pantógrafo",
+    "removeQuestion": "¿Quitar el gálibo del pantógrafo «{gauge}» con todos sus datos?",
+    "data": "Datos básicos",
+    "projection": "Saliente por la curva"
+  },
+  "overhead": {
+    "table": "Tipos de catenaria",
+    "country": "País",
+    "name": "Nombre",
+    "fresh": "Catenaria",
+    "add": "Añadir una catenaria",
+    "addBelow": "Añadir una catenaria debajo",
+    "duplicate": "Duplicar esta catenaria",
+    "remove": "Quitar esta catenaria",
+    "positions": {
+      "midspan": "Centro de vano",
+      "support": "Apoyo"
+    },
+    "positionHelp": {
+      "midspan": "En el punto medio entre dos ménsulas o postes consecutivos",
+      "support": "En la ménsula o el poste"
+    },
+    "speedHelp": {
+      "vmax": "a la velocidad máxima, para el cálculo con la insuficiencia de peralte",
+      "v0": "con el vehículo parado, para el cálculo con el peralte"
+    },
+    "fwsFwaHelp": "Rebase de la mesilla del pantógrafo por el punto de contacto descentrado y el desgaste de los frotadores",
+    "file": {
+      "filter": "Colección de catenarias",
+      "openTitle": "Abrir una colección de catenarias",
+      "saveTitle": "Guardar la colección de catenarias",
+      "suggested": "catenarias"
+    },
+    "title": "Catenaria",
+    "uplift": {
+      "midspan": "en centro de vano",
+      "support": "en apoyo"
+    },
+    "with": "con",
+    "empty": "La colección no tiene países. Añade uno para empezar.",
+    "problemsElsewhere": "Hay valores sin escribir o no válidos en otros países: {countries}.",
+    "addCountry": {
+      "open": "Añadir un país…",
+      "title": "Añadir un país",
+      "add": "Añadir",
+      "cancel": "Cancelar"
+    },
+    "notes": {
+      "fs": "fs es la elevación del hilo de contacto por el empuje del pantógrafo.",
+      "speeds": "El valor a Vmax se usa en el cálculo con la insuficiencia de peralte I, y el de V = 0, con el vehículo parado, en el cálculo con el peralte D.",
+      "fwsFwa": "fws + fwa no debe superar 0,060 m según la EN 50367:2020.",
+      "interoperable": "Según las ETI, las anchuras interoperables son 1,600 m y 1,950 m.",
+      "halfWidth": "bw es la mitad de la anchura.",
+      "clearance": "Melec es la distancia de aislamiento eléctrico calculada según la EN 50119:2020, con el vehículo parado (V = 0) y en movimiento (V ≠ 0).",
+      "systems": "Los sistemas de electrificación son los de la ETI de energía, Reglamento (UE) 1301/2014.",
+      "horns": "cw es la anchura de los trocadores aislados, si los tiene: reduce el gálibo eléctrico.",
+      "default": "La catenaria marcada es la de los proyectos nuevos."
+    },
+    "removeCountry": "Quitar este país",
+    "removeCountryQuestion": "¿Quitar {country} con todos sus datos?",
+    "widths": "Mesillas de pantógrafo admisibles",
+    "addWidth": "Añadir una mesilla",
+    "removeWidth": "Quitar esta mesilla",
+    "clearances": "Gálibo eléctrico",
+    "system": "Sistema de electrificación",
+    "addSystem": "Añadir un sistema de electrificación",
+    "removeSystem": "Quitar este sistema de electrificación",
+    "systems": {
+      "ac_25kv_50hz": "25 kV 50 Hz",
+      "ac_15kv_16_7hz": "15 kV 16,7 Hz",
+      "dc_3kv": "3 kV CC",
+      "dc_1_5kv": "1,5 kV CC"
+    },
+    "clearanceHelp": {
+      "v0": "con el vehículo parado",
+      "running": "con el vehículo en movimiento"
+    },
+    "headWidth": "Anchura",
+    "hornHelp": "Anchura de los trocadores aislados. En blanco si no los tiene o no se conoce",
+    "default": "Por defecto",
+    "defaultHelp": "Es con la que empiezan los proyectos nuevos",
+    "wireHeight": "Altura del hilo de contacto por defecto",
+    "wireHeightHelp": "Es la altura con la que empiezan las secciones nuevas"
+  },
+  "overheadEdit": {
+    "line_missing": "Esa catenaria no existe.",
+    "line_without_name": "La catenaria necesita un nombre.",
+    "line_repeated": "Ya hay una catenaria llamada «{detail}» en este país.",
+    "unknown_country": "El país «{detail}» no existe.",
+    "invalid_value": "El valor debe ser un número.",
+    "negative_value": "El valor no puede ser negativo.",
+    "country_missing": "Ese país no está en la colección.",
+    "country_repeated": "Ese país ya está en la colección.",
+    "width_repeated": "Esa anchura ya está en la lista.",
+    "clearance_missing": "Ese sistema de electrificación no existe.",
+    "system_repeated": "Ese sistema de electrificación ya está en la tabla.",
+    "no_more_systems": "Ya están todos los sistemas de electrificación.",
+    "non_positive_value": "El valor debe ser un número positivo.",
+    "head_missing": "Esa mesilla no existe."
+  },
+  "overheadProblems": {
+    "line_without_name": "Falta el nombre.",
+    "line_repeated": "Hay otra catenaria con este nombre en el mismo país.",
+    "value_unwritten": "Falta escribir el valor.",
+    "negative_value": "El valor es negativo.",
+    "width_repeated": "Esta anchura está repetida.",
+    "system_repeated": "Este sistema de electrificación está repetido.",
+    "non_positive_value": "El valor no es positivo."
+  },
   "formulas": {
     "unexpected_end": "La fórmula está incompleta.",
     "unclosed_parenthesis": "Falta cerrar un paréntesis.",
@@ -487,7 +610,6 @@
     "cant": "Peralte",
     "cantDeficiency": "Insuficiencia de peralte",
     "verticalRadius": "Radio vertical",
-    "radiiHelp": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
     "drawing": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
     "inside": "Interior",
     "outside": "Exterior",
@@ -502,7 +624,9 @@
       "pantograph": "el gálibo del pantógrafo",
       "track_displacement": "el desplazamiento lateral de la vía (T_voie)",
       "attached_obstacles": "Obstáculos de partes bajas solidarios a la vía",
-      "track_gauge_widening": "el sobreancho de vía"
+      "track_gauge_widening": "el sobreancho de vía",
+      "contact_wire_height": "la altura del hilo de contacto",
+      "overhead_position": "el punto de análisis"
     },
     "trackGaugeWidening": "Sobreancho de vía",
     "vertex": "Vértice",
@@ -522,10 +646,6 @@
     "collapseProject": "Plegar las opciones del proyecto",
     "expandProject": "Desplegar las opciones del proyecto",
     "pantograph": "Gálibo del pantógrafo",
-    "yesNo": {
-      "yes": "Sí",
-      "no": "No"
-    },
     "oscillationsExpression": "Expresión de T_osc",
     "expressions": {
       "cant": "Insuficiencia de peralte",
@@ -620,7 +740,70 @@
       "update": "Actualizar con los de la colección",
       "close": "Cerrar el aviso",
       "added": "Añadidos a tu colección de parámetros de vía, que tiene cambios sin guardar."
-    }
+    },
+    "pantographData": {
+      "country": "País",
+      "headWidth": "Anchura de la mesilla",
+      "line": "Catenaria",
+      "system": "Sistema",
+      "noSystem": "Ninguno",
+      "choose": "Elegir…",
+      "horns": "Trocadores aislados",
+      "hornsHelp": "Con los trocadores aislados, el gálibo eléctrico se reduce en su anchura c_w, que se toma de la mesilla elegida",
+      "wireHeight": "Altura del hilo",
+      "position": "Punto de análisis"
+    },
+    "positions": {
+      "midspan": "Centro de vano",
+      "support": "Apoyo",
+      "worst_case": "Más desfavorable"
+    },
+    "pantographKinds": {
+      "mechanical": "Pantógrafo mecánico",
+      "electrical": "Pantógrafo eléctrico"
+    },
+    "pantographDetail": {
+      "width": "Semianchura",
+      "height": "Altura",
+      "safety": "Coeficiente de seguridad k′ del gálibo del pantógrafo, que multiplica la suma cuadrática",
+      "sides": {
+        "inside": "interior",
+        "outside": "exterior"
+      },
+      "situations": {
+        "v0": "vehículo parado",
+        "vmax": "en marcha"
+      },
+      "addends": {
+        "bw": "Semianchura de la mesilla del pantógrafo",
+        "horns": "Anchura de los trocadores aislados",
+        "clearance": "Distancia de aislamiento eléctrico",
+        "ep": "Desplazamiento del pantógrafo por las características del vehículo",
+        "projection": "Saliente por la curva",
+        "trackGaugeWidening": "Saliente por el sobreancho de vía",
+        "quasiStatic": "Efecto cuasiestático"
+      },
+      "heights": {
+        "hf": "Altura del hilo de contacto sobre el plano de rodadura",
+        "fs": "Elevación del hilo de contacto",
+        "fwsFwa": "Rebase de la mesilla por el punto de contacto descentrado y el desgaste de los frotadores"
+      },
+      "head": "Mesilla del pantógrafo",
+      "interpolation": "Los fenómenos aleatorios se calculan a h′_u y h′_o, y se interpolan a la altura h.",
+      "data": {
+        "hu": "Altura inferior de verificación",
+        "ho": "Altura superior de verificación",
+        "s0": "Flexibilidad s′₀ del gálibo del pantógrafo",
+        "L": "L, ancho de referencia, del gálibo de partes altas",
+        "hc0": "Altura del centro de balanceo",
+        "D0": "Valor de referencia del exceso de peralte",
+        "I0": "Valor de referencia de la insuficiencia de peralte",
+        "D": "Exceso de peralte: solo cuenta con el vehículo parado",
+        "I": "Insuficiencia de peralte: solo cuenta con el vehículo en marcha"
+      },
+      "suspension": "Disimetría por el reglaje de las suspensiones: es cero, porque ya está incluida en e_po y e_pu"
+    },
+    "signsHelp": "R > 0: curva a derechas. R < 0: curva a izquierdas.\nCon D > 0, el carril exterior está elevado."
   },
   "infrastructureEdit": {
     "unknown_method": "Ese método de cálculo no existe.",
@@ -636,7 +819,9 @@
     "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
     "unknown_combination": "Esa combinación de efectos no existe.",
     "unknown_expression": "Esa expresión de T_osc no existe.",
-    "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo."
+    "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo.",
+    "unknown_position": "Ese punto de análisis no existe.",
+    "non_positive_value": "El valor debe ser un número positivo."
   },
   "infrastructureProblems": {
     "unknown_method": "El método de cálculo «{detail}» no existe.",
@@ -655,7 +840,8 @@
     "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
     "unknown_combination": "La combinación de efectos «{detail}» no existe.",
     "unknown_expression": "La expresión de T_osc «{detail}» no existe.",
-    "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula."
+    "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula.",
+    "non_positive_value": "{field} debe ser un número positivo."
   },
   "mode": {
     "readOnlyNotice": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
@@ -669,5 +855,22 @@
     "missing": "El fichero no existe.",
     "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones.",
     "optionsMissing": "Faltan opciones o no son válidas: {options}."
+  },
+  "pantographMissing": {
+    "not_admitted": "El gálibo de partes altas no admite pantógrafo.",
+    "unassigned": "El gálibo de partes altas no tiene asignado un gálibo del pantógrafo.",
+    "pantograph_missing": "El gálibo del pantógrafo del gálibo de partes altas no existe en la colección.",
+    "pantograph_invalid": "El gálibo del pantógrafo del gálibo de partes altas tiene datos sin escribir o no válidos.",
+    "head_width": "Falta elegir la anchura de la mesilla.",
+    "overhead_line": "Falta elegir la catenaria.",
+    "overhead_line_incomplete": "La catenaria elegida tiene valores sin escribir.",
+    "contact_wire_height": "Falta la altura del hilo de contacto de la sección.",
+    "electrical_clearance": "Sin sistema de electrificación, no se calcula el gálibo eléctrico.",
+    "electrical_clearance_incomplete": "El sistema de electrificación elegido tiene valores sin escribir: no se calcula el gálibo eléctrico.",
+    "insulated_horn_width": "La mesilla elegida no tiene escrita la anchura c_w de sus trocadores aislados: no se calcula el gálibo eléctrico."
+  },
+  "pantographWarnings": {
+    "above_upper_height": "El gálibo supera la altura h′_o de su perfil de referencia: a partir de ella, la anchura se extrapola.",
+    "wire_below_gauge": "El hilo de contacto no queda por encima del gálibo de partes altas."
   }
 }

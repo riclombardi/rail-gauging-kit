@@ -49,13 +49,6 @@ describe('resolved gauge', () => {
     expect(gei3.kh).toBe(c.gauges[index(c, 'lower_parts', 'GEI3')]!.rules.kh); // the k_h table is always that of the gauge itself
   });
 
-  it('the pantograph has no vertical projections, and the lower parts only the lower one', () => {
-    const base = { ...collection() };
-    const withPantograph: GaugeCollection = { ...base, gauges: [...base.gauges, { ...base.gauges[0]!, name: 'P', type: 'pantograph', rules: { data: base.gauges[0]!.rules.data, projections: base.gauges[0]!.rules.projections } }] };
-    expect(resolveGauge(withPantograph, withPantograph.gauges.length - 1)!.vertical_projections).toBeUndefined();
-    expect(Object.keys(resolved(collection(), 'lower_parts', 'GI1').vertical_projections!)).toEqual(['lower']);
-  });
-
   it('a gauge that does not exist, or with a reference that does not resolve, gives null and is left out of the list', () => {
     const c = collection();
     expect(resolveGauge(c, 99)).toBeNull();

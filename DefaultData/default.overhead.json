@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "countries": [
+    {
+      "country": "ES",
+      "overhead_lines": [
+        {
+          "name": "CA-160",
+          "fs": {
+            "midspan": {
+              "vmax": 0.195,
+              "v0": 0.078
+            },
+            "support": {
+              "vmax": 0.096,
+              "v0": 0.039
+            }
+          },
+          "fws_fwa": 0.07
+        },
+        {
+          "name": "CAU-220",
+          "fs": {
+            "midspan": {
+              "vmax": 0.152,
+              "v0": 0.046
+            },
+            "support": {
+              "vmax": 0.076,
+              "v0": 0.023
+            }
+          },
+          "fws_fwa": 0.07
+        },
+        {
+          "name": "CA-220",
+          "fs": {
+            "midspan": {
+              "vmax": 0.148,
+              "v0": 0.045
+            },
+            "support": {
+              "vmax": 0.1,
+              "v0": 0.03
+            }
+          },
+          "fws_fwa": 0.07
+        },
+        {
+          "name": "SICAT 1.0",
+          "fs": {
+            "midspan": {
+              "vmax": 0.154,
+              "v0": 0.04
+            },
+            "support": {
+              "vmax": 0.14,
+              "v0": 0.036
+            }
+          },
+          "fws_fwa": 0.07
+        },
+        {
+          "name": "C-350",
+          "fs": {
+            "midspan": {
+              "vmax": 0.162,
+              "v0": 0.041
+            },
+            "support": {
+              "vmax": 0.133,
+              "v0": 0.035
+            }
+          },
+          "fws_fwa": 0.07
+        },
+        {
+          "name": "Rígida",
+          "fs": {
+            "midspan": {
+              "vmax": 0.015,
+              "v0": 0.015
+            },
+            "support": {
+              "vmax": 0.015,
+              "v0": 0.015
+            }
+          },
+          "fws_fwa": 0.07
+        }
+      ],
+      "pantograph_heads": [
+        {
+          "width": 1.6,
+          "insulated_horn_width": 0.2
+        },
+        {
+          "width": 1.7,
+          "insulated_horn_width": 0.2
+        },
+        {
+          "width": 1.95,
+          "insulated_horn_width": 0.2
+        }
+      ],
+      "electrical_clearances": [
+        {
+          "system": "dc_1_5kv",
+          "v0": 0.1,
+          "running": 0.05
+        },
+        {
+          "system": "dc_3kv",
+          "v0": 0.15,
+          "running": 0.05
+        },
+        {
+          "system": "ac_25kv_50hz",
+          "v0": 0.27,
+          "running": 0.15
+        }
+      ],
+      "default_overhead_line": "C-350",
+      "default_system": "ac_25kv_50hz",
+      "default_contact_wire_height": 5
+    }
+  ]
+}

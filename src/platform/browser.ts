@@ -3,6 +3,7 @@
 // where the preview is published the browser dialog boxes do not work. The search for updates is simulated: it always finds a later version, whose
 // download advances and installs nothing.
 import gauges from '../../DefaultData/default.gauge.json';
+import overhead from '../../DefaultData/default.overhead.json';
 import startingSettings from '../../DefaultData/default.settings.json';
 import trackParameters from '../../DefaultData/default.track.json';
 import { version as packageVersion } from '../../package.json';
@@ -82,6 +83,7 @@ const PROGRAM_FILES: Record<ProgramFile, () => string | null> = {
   default_settings: () => JSON.stringify(startingSettings),
   default_gauges: () => JSON.stringify(gauges),
   default_track: () => JSON.stringify(trackParameters),
+  default_overhead: () => JSON.stringify(overhead),
 };
 
 export function browserPlatform(buttons: () => BrowserTexts): Platform {

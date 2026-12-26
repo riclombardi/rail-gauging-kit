@@ -7,7 +7,8 @@
     "method": "limit",
     "effects_combination": "no_combination",
     "oscillations_expression": "cant",
-    "attached_obstacles": false
+    "attached_obstacles": false,
+    "pantograph": true
   },
   "updates": {
     "automatic": true

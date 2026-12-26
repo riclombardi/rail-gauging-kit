@@ -21,8 +21,8 @@ export interface GaugePoint {
 export const COORDINATES = ['b', 'h'] as const;
 export type Coordinate = (typeof COORDINATES)[number];
 
-/** Gauge types, fixed: the upper parts, the lower parts and the pantograph gauge. */
-export const GAUGE_TYPES = ['upper_parts', 'lower_parts', 'pantograph'] as const;
+/** Gauge types, fixed: the upper parts and the lower parts. The pantograph gauges are not one more type: they have no contour (`PantographGauge`). */
+export const GAUGE_TYPES = ['upper_parts', 'lower_parts'] as const;
 export type GaugeType = (typeof GAUGE_TYPES)[number];
 
 // Rules associated with a gauge: the tables of values used by the kinematic calculation (EN 15273, «values to be considered for kinematic gauge
@@ -104,7 +104,7 @@ export type VerticalProjection = (typeof VERTICAL_PROJECTIONS)[number];
 /**
  * The formulas of the vertical projections of a gauge, each a number or a formula (in canonical form) whose only possible variables are `Rv` (the
  * vertical radius) and `hCR` (the height of the point). Which projections each type of gauge has is given by `verticalProjectionsOf`: the upper
- * parts, both; the lower parts, only the lower one, and the pantograph, none.
+ * parts, both; the lower parts, only the lower one.
  */
 export type VerticalProjectionTable = { [S in VerticalProjection]?: Value };
 
@@ -119,7 +119,7 @@ export interface GaugeRules {
   kh?: KhTable;
   /** The lateral projections table: own (with or without height brackets), or a reference to that of another gauge. */
   projections: OwnProjections | ProjectionReference;
-  /** The formulas of the vertical projections, own or a reference: they only exist in the types that have them. */
+  /** The formulas of the vertical projections, own or a reference. A gauge without them is flagged by the validation. */
   vertical_projections?: VerticalProjectionTable | VerticalReference;
 }
 
@@ -127,12 +127,31 @@ export interface GaugeRules {
 export interface Gauge {
   name: string;
   type: GaugeType;
+  /** The name of its pantograph gauge, only in the upper parts; null if the gauge does not admit a pantograph, and missing if none is assigned yet. */
+  pantograph?: string | null;
   points: GaugePoint[];
   rules: GaugeRules;
 }
 
-/** The file: one or several gauges, each with a different name. */
+// Pantograph gauges (EN 15273-4, clause 8). Their reference profile is given by the data themselves (the offsets e_po and e_pu from the half width b_w
+// of the pantograph head, at the heights h'_o and h'_u), so they have no points. b_w belongs to the pantograph and not to the gauge.
+
+/** The data of a pantograph gauge, fixed and in the order of the standard: their identifier is also their key in the JSON. */
+export const PANTOGRAPH_DATA_IDS = ['Abto', 'Abtu', 'epo', 'epu', 's0', 'hc0', 'Rmin', 'D0', 'I0', 'Dmax', 'Imax', 'ho', 'hu'] as const;
+export type PantographDatumId = (typeof PANTOGRAPH_DATA_IDS)[number];
+export type PantographData = Record<PantographDatumId, number>;
+
+/** A pantograph gauge: its name, which identifies it among those of the collection, its data and its lateral projection. */
+export interface PantographGauge {
+  name: string;
+  data: PantographData;
+  /** The lateral projection by the curve S'_R, the same on both sides: a number or a formula (in canonical form) whose only possible variable is `R`. */
+  projection: Value;
+}
+
+/** The file: one or several gauges, each with a different name, and the pantograph gauges that the upper-parts ones refer to. */
 export interface GaugeCollection {
   schema_version: number;
   gauges: Gauge[];
+  pantographs: PantographGauge[];
 }

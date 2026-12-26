@@ -21,6 +21,7 @@ export type InfrastructureProblemCode =
   | 'invalid_value'
   | 'negative_value'
   | 'zero_radius'
+  | 'non_positive_value'
   | 'track_gauge_widening_out_of_range';
 
 export interface InfrastructureLocation {
@@ -81,6 +82,7 @@ function sectionProblems(p: InfrastructureProject): InfrastructureProblem[] {
       if (!Number.isFinite(value)) problems.push({ code: 'invalid_value', where: { section, field } });
       else if (value === 0) problems.push({ code: 'zero_radius', where: { section, field } });
     }
+    if (s.contact_wire_height !== null && s.contact_wire_height <= 0) problems.push({ code: 'non_positive_value', where: { section, field: 'contact_wire_height' } });
     return problems;
   });
 }

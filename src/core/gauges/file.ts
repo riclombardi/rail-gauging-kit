@@ -3,7 +3,7 @@
 // collection can be opened.
 import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import { BASIC_DATA_CATALOG, isOptionalDatum } from './basicData';
-import { CURVES, DATA_IDS, VERTICAL_PROJECTIONS, GAUGE_TYPES, SCHEMA_VERSION, type GaugeCollection, type BasicData, type Gauge, type GaugePoint, type ProjectionRow, type VerticalReference, type GaugeRules, type ProjectionTable, type VerticalProjectionTable, type KhTable, type GaugeType } from './model';
+import { CURVES, DATA_IDS, PANTOGRAPH_DATA_IDS, VERTICAL_PROJECTIONS, GAUGE_TYPES, SCHEMA_VERSION, type GaugeCollection, type BasicData, type Gauge, type GaugePoint, type PantographData, type PantographGauge, type ProjectionRow, type VerticalReference, type GaugeRules, type ProjectionTable, type VerticalProjectionTable, type KhTable, type GaugeType } from './model';
 import type { Value } from '../formula';
 
 export type GaugeCollectionReading = { ok: true; collection: GaugeCollection } | { ok: false; errors: FileError[] };
@@ -100,23 +100,41 @@ function readRules(l: Reader, x: unknown, jsonPath: string, type: GaugeType): Ga
 }
 
 function readGauge(l: Reader, x: unknown, jsonPath: string): Gauge | null {
-  const o = l.object(x, jsonPath, ['name', 'type', 'points', 'rules']);
+  const o = l.object(x, jsonPath, ['name', 'type', 'pantograph', 'points', 'rules']);
   if (!o) return null;
   const name = l.text(o.name, `${jsonPath}.name`);
   const type = GAUGE_TYPES.find((t): t is GaugeType => t === o.type);
   if (!type) l.shape(`${jsonPath}.type`, GAUGE_TYPES.map((t) => `"${t}"`).join(', '));
+  const pantograph = o.pantograph === undefined || o.pantograph === null ? o.pantograph : l.text(o.pantograph, `${jsonPath}.pantograph`);
   const points = l.list(o.points, `${jsonPath}.points`, (e, r) => readPoint(l, e, r));
   const rules = readRules(l, o.rules, `${jsonPath}.rules`, type ?? 'upper_parts');
-  return name !== null && type && points && rules ? { name, type, points, rules } : null;
+  return name !== null && type && points && rules ? { name, type, ...(pantograph === undefined ? {} : { pantograph }), points, rules } : null;
+}
+
+function readPantographData(l: Reader, x: unknown, jsonPath: string): PantographData | null {
+  const o = l.object(x, jsonPath, PANTOGRAPH_DATA_IDS);
+  if (!o) return null;
+  const parsedItems = PANTOGRAPH_DATA_IDS.map((id) => [id, l.num(o[id], `${jsonPath}.${id}`)] as const);
+  return parsedItems.every(([, v]) => v !== null) ? (Object.fromEntries(parsedItems) as PantographData) : null;
+}
+
+function readPantograph(l: Reader, x: unknown, jsonPath: string): PantographGauge | null {
+  const o = l.object(x, jsonPath, ['name', 'data', 'projection']);
+  if (!o) return null;
+  const name = l.text(o.name, `${jsonPath}.name`);
+  const data = readPantographData(l, o.data, `${jsonPath}.data`);
+  const projection = readFormulaValue(l, o.projection, `${jsonPath}.projection`);
+  return name !== null && data && projection !== null ? { name, data, projection } : null;
 }
 
 export function readGaugeCollection(text: string): GaugeCollectionReading {
   const file = openFormat(text, SCHEMA_VERSION, 'gauges');
   if (!file.ok) return file;
   const l = new Reader();
-  const o = l.object(file.contents, '$', ['schema_version', 'gauges']);
+  const o = l.object(file.contents, '$', ['schema_version', 'gauges', 'pantographs']);
   const gauges = o && l.list(o.gauges, '$.gauges', (e, r) => readGauge(l, e, r));
-  return gauges && l.errors.length === 0 ? { ok: true, collection: { schema_version: SCHEMA_VERSION, gauges } } : { ok: false, errors: l.errors };
+  const pantographs = o && l.list(o.pantographs, '$.pantographs', (e, r) => readPantograph(l, e, r));
+  return gauges && pantographs && l.errors.length === 0 ? { ok: true, collection: { schema_version: SCHEMA_VERSION, gauges, pantographs } } : { ok: false, errors: l.errors };
 }
 
 /** The file of a collection: readable JSON, with two-space indentation. */

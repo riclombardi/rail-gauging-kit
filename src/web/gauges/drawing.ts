@@ -6,8 +6,9 @@
 // the points) is not sized in metres: lines carry `vector-effect`, and everything else is given in screen pixels in the stylesheet, multiplying by
 // `--u` (metres per pixel), which the editor updates when the view changes (`metresPerPixel`). The offsets of the labels with respect to their point
 // are also in pixels (`transform`), so that they do not move away from the point when zooming in.
-import { markedHeight, fullContour, marks, type DrawingRange } from '../../core/gauges/geometry';
+import { fullContour, marks, type DrawingRange } from '../../core/gauges/geometry';
 import type { GaugePoint, GaugeType } from '../../core/gauges/model';
+import { PARTS_SEPARATION_HEIGHT } from '../../core/gauges/ranges';
 import { pointNames, fullPoints } from '../../core/gauges/rules';
 import { viewBoxOf, type View } from '../../core/gauges/view';
 
@@ -38,11 +39,11 @@ export const list = (points: readonly { x: number; h: number }[]) => points.map(
 const mark = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
 
 /**
- * The canvas of a gauge drawing, without any contour: the grid every 0,5 m with its numbers, the track axis, the axis titles and, if given, a marked
- * height (h = 0,4 m, the one that separates the lower parts from the upper ones). `range` is what the drawing covers and `view` the part that is
+ * The canvas of a gauge drawing, without any contour: the grid every 0,5 m with its numbers, the track axis, the axis titles and the
+ * marked height (h = 0,4 m, the one that separates the lower parts from the upper ones). `range` is what the drawing covers and `view` the part that is
  * seen (the zoom). It is shared by the gauge drawing and the infrastructure one, which add their contours to it.
  */
-export function canvasWithGrid(view: View, range: DrawingRange, marked: number | null, labels: DrawingLabels): SVGSVGElement {
+export function canvasWithGrid(view: View, range: DrawingRange, labels: DrawingLabels): SVGSVGElement {
   const { halfWidth, totalHeight } = range;
   const svg = node('svg', { viewBox: viewBoxOf(view), class: 'gauge-drawing', role: 'img', 'aria-label': labels.title });
 
@@ -61,21 +62,20 @@ export function canvasWithGrid(view: View, range: DrawingRange, marked: number |
   svg.append(nums);
 
   // The horizontal axis (h = 0) is one more grid line. The track axis is dashed, and the height that separates the lower parts from the upper ones,
-  // marked and labelled, if given.
+  // marked and labelled.
   svg.append(line(0, 0, 0, -totalHeight, 'track-axis'));
-  if (marked !== null) {
-    svg.append(line(-halfWidth, -marked, halfWidth, -marked, 'marked-height'), node('text', { x: halfWidth, y: -marked, class: 'height-title' }, mark(marked)));
-  }
+  const marked = PARTS_SEPARATION_HEIGHT;
+  svg.append(line(-halfWidth, -marked, halfWidth, -marked, 'marked-height'), node('text', { x: halfWidth, y: -marked, class: 'height-title' }, mark(marked)));
   return svg;
 }
 
 /**
  * The complete gauge (the stored half and its mirror image, joined following the points in table order) over a grid every 0,5 m, with the track axis,
- * the marked height (h = 0,4, in the upper and lower parts) and the points numbered as in the table. `selected` is the point of the table the
+ * the marked height (h = 0,4) and the points numbered as in the table. `selected` is the point of the table the
  * person is on; the named points (P, PT, given by the rules of `rules.ts`) are labelled.
  */
 export function drawGauge(points: readonly GaugePoint[], type: GaugeType, selected: number | null, view: View, range: DrawingRange, labels: DrawingLabels): SVGSVGElement {
-  const svg = canvasWithGrid(view, range, markedHeight(type), labels);
+  const svg = canvasWithGrid(view, range, labels);
 
   if (points.length > 0) {
     const contour = fullContour(points, type);

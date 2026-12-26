@@ -57,6 +57,11 @@ export function primeSides(result: SideCombination): Side[] {
 
 const sideCombination = (terms: readonly MaxTerm[], quasiStatic: number): SideCombination => ({ terms, quasiStatic, sigma: Math.max(...terms.map((t) => t.value)) - quasiStatic });
 
+/** The same result without Σ″₂ in the Max, which the pantograph gauge does not take into account (5.8.2.1.6). */
+export function withoutSecondSigma(c: SideCombination): SideCombination {
+  return sideCombination(c.terms.filter((t) => t.kind !== 'second'), c.quasiStatic);
+}
+
 /** Σ₂,i, formula (22): Max[Σ′₂,i + K · (D − D₀); Σ″₂; Σ′₂,a − K · I₀] − qs_i. D − D₀ keeps its sign. `excess` is D − D₀. */
 export function insideCombination(c: CombinationTerms, excess: number, I0: number): SideCombination {
   return sideCombination([

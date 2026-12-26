@@ -1,5 +1,6 @@
 {
-  "infrastructure": 3,
-  "gauges": 2,
+  "infrastructure": 4,
+  "gauges": 3,
+  "overhead": 1,
   "track_parameters": 5
 }

@@ -5,7 +5,7 @@ import { resolveGauge, type ResolvedGauge } from '../core/gauges/resolved';
 import { browserPlatform } from '../platform/browser';
 import { inTauri, tauriPlatform } from '../platform/tauri';
 import { Application } from './application';
-import { DEFAULT_GAUGES, DEFAULT_TRACK, paintStartupFailure, readDefaultCollections, readDefaultSettings, type DefaultCollections } from './defaults';
+import { DEFAULT_GAUGES, DEFAULT_OVERHEAD, DEFAULT_TRACK, paintStartupFailure, readDefaultCollections, readDefaultSettings, type DefaultCollections } from './defaults';
 import { WorkingFolder } from './folders';
 import { SettingsSection } from './settings/settings';
 import { SettingsStore, type Settings } from './settings/store';
@@ -13,10 +13,11 @@ import './styles.css';
 import { setLanguage, t, type Language } from './i18n/i18n';
 import { GaugeEditor, initialGaugeState } from './gauges/editor';
 import { InfrastructureEditor, initialInfrastructureState, type InfrastructureSources } from './infrastructure/editor';
+import { OverheadEditor, initialOverheadState } from './overhead/editor';
 import { showNotice } from './notice';
 import { addToCollection } from './trackParameters/addGroup';
 import { TrackParameterEditor, initialEditorState } from './trackParameters/editor';
-import { settingsIcon, gaugesIcon, infrastructureIcon, trackParametersIcon } from './sections/icons';
+import { settingsIcon, gaugesIcon, infrastructureIcon, overheadIcon, trackParametersIcon } from './sections/icons';
 import type { Mode } from './mode';
 import { announceUpdate } from './updates/dialog';
 import { Updates } from './updates/updates';
@@ -40,6 +41,7 @@ function showTheme(theme: Theme): void {
 function start(settings: SettingsStore, defaults: DefaultCollections): void {
   const editorState = initialEditorState(defaults.trackParameters, DEFAULT_TRACK);
   const gaugeState = initialGaugeState(defaults.gauges, DEFAULT_GAUGES);
+  const overheadState = initialOverheadState(defaults.overhead, DEFAULT_OVERHEAD);
   const mode = () => settings.value.mode;
   const changeMode = (fresh: Mode) => settings.change({ mode: fresh });
 
@@ -53,6 +55,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
       return resolvedGauges.resolved;
     },
     trackParameters: () => editorState.history.value,
+    overhead: () => overheadState.history.value,
     // what is added can only be edited and saved in the experimental mode
     async addTrackParameters(group) {
       const added = await addToCollection(editorState, platform, group);
@@ -62,7 +65,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
     mode,
   };
   const newProjectOptions = () => settings.value.new_project;
-  const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), defaults.trackParameters.groups[0]!, newProjectOptions());
+  const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), defaults.trackParameters.groups[0]!, newProjectOptions(), defaults.overhead);
 
   const workingFolder = new WorkingFolder(platform, () => settings.value.last_folder, (folder) => settings.change({ last_folder: folder }));
 
@@ -78,6 +81,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
     { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources, newProjectOptions, workingFolder) },
     { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, mode) },
     { id: 'gauges', text: 'sections.gauges', icon: gaugesIcon, create: (c) => new GaugeEditor(c, platform, gaugeState, mode) },
+    { id: 'overhead', text: 'sections.overhead', icon: overheadIcon, create: (c) => new OverheadEditor(c, platform, overheadState) },
     { id: 'settings', text: 'sections.settings', icon: settingsIcon, create: (c) => new SettingsSection(c, {
       onLanguageChange: (i) => application.changeLanguage(i),
       theme: () => settings.value.theme,

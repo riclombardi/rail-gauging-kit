@@ -146,10 +146,7 @@ describe('edits of the projections', () => {
     expect(rulesOf(writeDatum(withoutKhInProjections, iGA, 's0', 0.4), 'GA').kh).toBeUndefined();
   });
 
-  it('the pantograph has no k_h table, so its projections cannot carry kh; in the lower parts they can, and create the table', () => {
-    const p = addGauge({ ...collection(), gauges: [] }, 'X', 'pantograph');
-    expect(codeOf(() => writeProjection(p, 0, 0, 'inside', '1/R+kh'))).toBe('kh_not_applicable');
-    expect(codeOf(() => writeProjection(p, 0, 0, 'inside', '1/R'))).toBe('no_error');
+  it('the projections of the lower parts can carry kh, and create the k_h table', () => {
     const lower = addGauge({ ...collection(), gauges: [] }, 'X', 'lower_parts');
     expect(writeProjection(lower, 0, 0, 'inside', '1/R+kh').gauges[0]!.rules.kh).toEqual({ limits: [0], values: [0, 0] });
   });
