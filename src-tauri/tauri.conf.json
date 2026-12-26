@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Rail Gauging Kit",
         "width": 1280,
         "height": 820,
@@ -33,6 +34,10 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../data/default.gauge.json": "data/default.gauge.json",
+      "../data/default.track.json": "data/default.track.json"
+    },
     "copyright": "AGPL-3.0",
     "windows": {
       "nsis": {

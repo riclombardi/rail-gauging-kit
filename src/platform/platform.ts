@@ -23,6 +23,9 @@ export interface AvailableUpdate {
   install(onProgress: (fraction: number | null) => void): Promise<void>;
 }
 
+/** The files the application keeps in its folder: the options and the default collections. */
+export type ProgramFile = 'settings' | 'default_gauges' | 'default_track';
+
 export interface Platform {
   /** Windows dialog to open; null if cancelled. */
   chooseToOpen(title: string, filters: FileFilter[]): Promise<string | null>;
@@ -32,6 +35,12 @@ export interface Platform {
   exists(filePath: string): Promise<boolean>;
   /** Atomic write: if it fails, the previous file stays intact. */
   write(filePath: string, content: string): Promise<void>;
+  /** A file of the application folder; null if it does not exist. */
+  readProgramFile(file: ProgramFile): Promise<string | null>;
+  /** Atomic write of the options. */
+  writeSettings(content: string): Promise<void>;
+  /** Shows the application folder in the file explorer. */
+  openProgramFolder(): Promise<void>;
   ask(text: string, title: string): Promise<boolean>;
   /** Theme of the window title bar; null, that of Windows. */
   setWindowTheme(theme: 'light' | 'dark' | null): void;

@@ -4,7 +4,7 @@ import { STANDARD } from './defaultGroup';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge } from '../src/core/gauges/resolved';
 import { changeMethodWithTrackGaugeWidening, newProject, defaultTrackGaugeWidening } from '../src/core/infrastructure/edit';
-import { NEW_PROJECT_OPTIONS, readNewProjectOptions, serializeNewProjectOptions, type NewProjectOptions } from '../src/core/infrastructure/newProjectOptions';
+import { NEW_PROJECT_OPTIONS, readNewProjectOptions, type NewProjectOptions } from '../src/core/infrastructure/newProjectOptions';
 import { projectProblems } from '../src/core/infrastructure/validation';
 
 const l = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
@@ -48,25 +48,24 @@ describe('a new project with the settings options', () => {
   });
 });
 
-describe('reading and writing of the stored options', () => {
+describe('reading of the stored options', () => {
   it('what is stored is read the same', () => {
     const o: NewProjectOptions = { method: 'verification', effects_combination: 'en_15273_3_2014', oscillations_expression: 'angle', attached_obstacles: true };
-    expect(readNewProjectOptions(serializeNewProjectOptions(o))).toEqual(o);
-    expect(readNewProjectOptions(serializeNewProjectOptions(NEW_PROJECT_OPTIONS))).toEqual(NEW_PROJECT_OPTIONS);
+    expect(readNewProjectOptions(JSON.parse(JSON.stringify(o)))).toEqual(o);
   });
 
-  it('with nothing stored, or with a text that is not JSON, the starting ones apply', () => {
+  it('with nothing stored, or with something that is not an object, the starting ones apply', () => {
     expect(readNewProjectOptions(null)).toEqual(NEW_PROJECT_OPTIONS);
-    expect(readNewProjectOptions('this is not JSON')).toEqual(NEW_PROJECT_OPTIONS);
-    expect(readNewProjectOptions('[1, 2]')).toEqual(NEW_PROJECT_OPTIONS);
+    expect(readNewProjectOptions('a text')).toEqual(NEW_PROJECT_OPTIONS);
+    expect(readNewProjectOptions([1, 2])).toEqual(NEW_PROJECT_OPTIONS);
   });
 
   it('an invalid value keeps the starting one and does not spoil the others', () => {
-    const parsed = readNewProjectOptions(JSON.stringify({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes' }));
+    const parsed = readNewProjectOptions({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes' });
     expect(parsed).toEqual({ method: 'limit', effects_combination: 'no_combination', oscillations_expression: 'angle', attached_obstacles: false });
   });
 
   it('the old keys, the group and the track gauge widening, are ignored', () => {
-    expect(readNewProjectOptions(JSON.stringify({ track_parameter_group: 'other', track_gauge_widening: 0, method: 'nominal' }))).toEqual({ ...NEW_PROJECT_OPTIONS, method: 'nominal' });
+    expect(readNewProjectOptions({ track_parameter_group: 'other', track_gauge_widening: 0, method: 'nominal' })).toEqual({ ...NEW_PROJECT_OPTIONS, method: 'nominal' });
   });
 });

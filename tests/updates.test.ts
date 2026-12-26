@@ -46,7 +46,7 @@ describe('when to look for updates', () => {
   });
 
   it('a reminder beyond a week, from a wrong system clock, does not silence the search', () => {
-    expect(isCheckDue({ ...INITIAL_PREFERENCES, remindOn: '2050-01-01' }, at(2026, 3, 9))).toBe(true);
+    expect(isCheckDue({ ...INITIAL_PREFERENCES, remind_on: '2050-01-01' }, at(2026, 3, 9))).toBe(true);
   });
 });
 
@@ -68,14 +68,14 @@ describe('which versions are announced', () => {
 
 describe('stored preferences', () => {
   it('are read as they were written', () => {
-    const p: UpdatePreferences = { automatic: false, lastCheck: '2026-03-09', remindOn: '2026-03-10', skippedVersion: '0.2.12' };
-    expect(readPreferences(JSON.stringify(p))).toEqual(p);
+    const p: UpdatePreferences = { automatic: false, last_check: '2026-03-09', remind_on: '2026-03-10', skipped_version: '0.2.12' };
+    expect(readPreferences(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
   it('whatever is missing or not valid takes its starting value', () => {
-    for (const text of [null, '', 'x', 'null', '[]', '3']) expect(readPreferences(text)).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences('{"automatic":"no","lastCheck":5,"remindOn":"soon","skippedVersion":"latest"}')).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences('{"automatic":false}')).toEqual({ ...INITIAL_PREFERENCES, automatic: false });
+    for (const data of [undefined, null, 'x', [], 3]) expect(readPreferences(data)).toEqual(INITIAL_PREFERENCES);
+    expect(readPreferences({ automatic: 'no', last_check: 5, remind_on: 'soon', skipped_version: 'latest' })).toEqual(INITIAL_PREFERENCES);
+    expect(readPreferences({ automatic: false })).toEqual({ ...INITIAL_PREFERENCES, automatic: false });
   });
 });
 
@@ -85,7 +85,7 @@ function setUp(stored: Partial<UpdatePreferences> = {}) {
     published: '0.2.12' as string | null | Error,
     now: at(2026, 3, 9),
     reply: 'tomorrow' as Reminder | null,
-    stored: JSON.stringify({ ...INITIAL_PREFERENCES, ...stored }),
+    stored: { ...INITIAL_PREFERENCES, ...stored } as UpdatePreferences,
     checks: 0,
     announced: [] as { version: string; withReminders: boolean }[],
     whileChecking: () => {},
@@ -99,8 +99,8 @@ function setUp(stored: Partial<UpdatePreferences> = {}) {
         return world.published === null ? null : { installedVersion: '0.2.11', version: world.published, install: async () => {} };
       },
     },
-    readStored: () => world.stored,
-    store: (text) => { world.stored = text; },
+    preferences: () => world.stored,
+    store: (preferences) => { world.stored = preferences; },
     now: () => world.now,
     announce: async (update, withReminders) => {
       world.announced.push({ version: update.version, withReminders });
@@ -149,7 +149,7 @@ describe('search for updates', () => {
     const first = setUp();
     first.world.reply = 'skip';
     await first.updates.review();
-    const { world, updates } = setUp(JSON.parse(first.world.stored));
+    const { world, updates } = setUp(first.world.stored);
     world.now = at(2026, 3, 10);
     await updates.review();
     expect(world.announced).toEqual([]);
@@ -167,11 +167,11 @@ describe('search for updates', () => {
     world.whileChecking = () => updates.setAutomatic(false);
     await updates.review();
     expect(world.announced).toEqual([]);
-    expect(readPreferences(world.stored).automatic).toBe(false);
+    expect(world.stored.automatic).toBe(false);
   });
 
   it('the one asked for ignores reminders and skipped versions, and does not offer reminders if the automatic one is off', async () => {
-    const { world, updates } = setUp({ automatic: false, skippedVersion: '0.2.12', remindOn: '2026-03-12', lastCheck: '2026-03-09' });
+    const { world, updates } = setUp({ automatic: false, skipped_version: '0.2.12', remind_on: '2026-03-12', last_check: '2026-03-09' });
     world.reply = null;
     expect(await updates.searchNow()).toBe('announced');
     expect(world.announced).toEqual([{ version: '0.2.12', withReminders: false }]);

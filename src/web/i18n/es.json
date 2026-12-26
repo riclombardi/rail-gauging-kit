@@ -36,7 +36,13 @@
       "failed": "No se pudo consultar si hay una versión nueva.",
       "automatic": "Comprobar si hay nuevas versiones en línea",
       "automaticHelp": "Activado, la aplicación lo comprueba una vez al día y avisa si hay una versión nueva. Desactivado, no se conecta a internet por su cuenta."
-    }
+    },
+    "folder": "Archivos de la aplicación",
+    "openFolder": "Abrir la carpeta",
+    "folderHelp": "Contiene las opciones (settings.json) y las colecciones por defecto (carpeta data), que cada actualización reemplaza. Guarda tus colecciones y proyectos en otra carpeta.",
+    "folderNotOpened": "No se pudo abrir la carpeta de la aplicación.",
+    "not_readable": "El fichero de opciones, settings.json, no se puede leer. Se usan las opciones iniciales y los cambios no se guardarán hasta que lo corrijas o lo borres.",
+    "not_written": "No se pudieron guardar las opciones: {detail}"
   },
   "updates": {
     "title": "Hay una nueva versión de Rail Gauging Kit",
@@ -147,7 +153,8 @@
     "yes": "Sí",
     "no": "No",
     "removeGroup": "¿Quitar el grupo «{group}» con todos sus valores?",
-    "loseLevel": "Al reducir los valores del parámetro {parameter}, las celdas que se unen conservarán el valor de la primera. ¿Continuar?"
+    "loseLevel": "Al reducir los valores del parámetro {parameter}, las celdas que se unen conservarán el valor de la primera. ¿Continuar?",
+    "accept": "Aceptar"
   },
   "values": {
     "notANumber": "Escribe un número, con coma o punto decimal.",
@@ -650,5 +657,11 @@
   },
   "infrastructureWarnings": {
     "straight_without_equilibrium": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero."
+  },
+  "startup": {
+    "title": "No se puede iniciar la aplicación",
+    "file": "Hay un problema con una de las colecciones por defecto, data\\{file}.",
+    "missing": "El fichero no existe.",
+    "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones."
   }
 }

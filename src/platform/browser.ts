@@ -2,8 +2,10 @@
 // preview. It does not open or save files, nor can it prevent the tab from closing. Questions are asked with a window of the page itself, because
 // where the preview is published the browser dialog boxes do not work. The search for updates is simulated: it always finds a later version, whose
 // download advances and installs nothing.
+import gauges from '../../data/default.gauge.json';
+import trackParameters from '../../data/default.track.json';
 import { version as packageVersion } from '../../package.json';
-import type { AvailableUpdate, Platform } from './platform';
+import type { AvailableUpdate, Platform, ProgramFile } from './platform';
 
 /**
  * Texts of the question buttons; they are supplied by the interface, which has the translations. They are requested in each question, because the
@@ -56,6 +58,29 @@ function simulatedUpdate(): AvailableUpdate {
   };
 }
 
+/** In place of the options file, the window storage; if it is not available, the options last until closing. */
+const SETTINGS_KEY = 'rail-gauging-kit.settings';
+function storedSettings(): string | null {
+  try {
+    return localStorage.getItem(SETTINGS_KEY);
+  } catch {
+    return null;
+  }
+}
+function storeSettings(content: string): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, content);
+  } catch {
+    /* no storage */
+  }
+}
+
+const PROGRAM_FILES: Record<ProgramFile, () => string | null> = {
+  settings: storedSettings,
+  default_gauges: () => JSON.stringify(gauges),
+  default_track: () => JSON.stringify(trackParameters),
+};
+
 export function browserPlatform(buttons: () => BrowserTexts): Platform {
   const withoutFiles = () => Promise.reject({ code: 'no_files', detail: '' });
   return {
@@ -64,6 +89,9 @@ export function browserPlatform(buttons: () => BrowserTexts): Platform {
     read: () => withoutFiles(),
     exists: () => withoutFiles(),
     write: () => withoutFiles(),
+    readProgramFile: async (file) => PROGRAM_FILES[file](),
+    writeSettings: async (content) => storeSettings(content),
+    openProgramFolder: () => withoutFiles(),
     ask: (text) => askInPage(text, buttons()),
     setWindowTheme() {},
     onClose() {},

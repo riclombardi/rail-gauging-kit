@@ -36,7 +36,13 @@
       "failed": "It was not possible to check for a new version.",
       "automatic": "Check online for new versions",
       "automaticHelp": "On, the application checks once a day and tells you if there is a new version. Off, it does not connect to the internet on its own."
-    }
+    },
+    "folder": "Application files",
+    "openFolder": "Open the folder",
+    "folderHelp": "It contains the settings (settings.json) and the default collections (data folder), which each update replaces. Save your collections and projects in another folder.",
+    "folderNotOpened": "The application folder could not be opened.",
+    "not_readable": "The settings file, settings.json, cannot be read. The initial settings are used, and changes will not be saved until you correct or delete it.",
+    "not_written": "The settings could not be saved: {detail}"
   },
   "updates": {
     "title": "There is a new version of Rail Gauging Kit",
@@ -147,7 +153,8 @@
     "yes": "Yes",
     "no": "No",
     "removeGroup": "Remove the group “{group}” with all its values?",
-    "loseLevel": "When the values of parameter {parameter} are reduced, the cells that merge keep the value of the first one. Continue?"
+    "loseLevel": "When the values of parameter {parameter} are reduced, the cells that merge keep the value of the first one. Continue?",
+    "accept": "OK"
   },
   "values": {
     "notANumber": "Enter a number, with a decimal point or comma.",
@@ -650,5 +657,11 @@
   },
   "infrastructureWarnings": {
     "straight_without_equilibrium": "On a straight track, the cant deficiency and the cant normally add up to zero."
+  },
+  "startup": {
+    "title": "The application cannot start",
+    "file": "There is a problem with one of the default collections, data\\{file}.",
+    "missing": "The file does not exist.",
+    "reinstall": "Install the application again over the current one to recover it. Your settings are kept."
   }
 }

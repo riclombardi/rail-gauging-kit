@@ -1,8 +1,9 @@
 ; WINDOWS INSTALLER TEMPLATE (SPEC.md, section 10). It is the NSIS template of Tauri (tauri-bundler, the one from version
-; 2.12.4 of the CLI) with a single change, marked with «Rail Gauging Kit» in the comments: the page shown when a previous
+; 2.12.4 of the CLI) with two changes, marked with «Rail Gauging Kit» in the comments. One is that the options and the
+; internal files of the window are in the program folder, and are deleted from there. The other, that the page shown when a previous
 ; installation is found offers, as the preferred option, «Update» (install over it, keeping the settings) and, as the second,
 ; «Clean install» (uninstall and also delete the settings). When the version of the Tauri CLI changes, the work must start again
-; from its template and the change must be repeated.
+; from its template and the changes must be repeated.
 Unicode true
 ManifestDPIAware true
 ; Add in `dpiAwareness` `PerMonitorV2` to manifest for Windows 10 1607+ (note this should not affect lower versions since they should be able to ignore this and pick up `dpiAware` `true` set by `ManifestDPIAware true`)
@@ -415,11 +416,15 @@ Function PageLeaveReinstall
     ; https://nsis.sourceforge.io/Docs/Chapter3.html#:~:text=path%20contains%20spaces.-,3.2.3%20Examples,-installer.exe%20/NCRC
     ${If} $WixMode = 0
     ${AndIf} $4 != ""
+      ; Rail Gauging Kit: the clean install also deletes the options, which are in the program folder
+      ${If} $CleanInstall = 1
+        Delete "$4\settings.json"
+      ${EndIf}
       Delete "$4\uninstall.exe"
       RMDir "$4"
     ${EndIf}
 
-    ; Rail Gauging Kit: the clean install also deletes the program settings
+    ; Rail Gauging Kit: and the folder where the versions up to 0.2.12 kept them
     ${If} $CleanInstall = 1
       SetShellVarContext current
       RmDir /r "$APPDATA\${BUNDLEID}"
@@ -876,6 +881,15 @@ Section Uninstall
 
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"
+
+  ; Rail Gauging Kit: the internal files of the window are always deleted and the options, only if asked for. Nothing else
+  ; the person may have saved in the folder is touched.
+  ${If} $UpdateMode <> 1
+    RmDir /r "$INSTDIR\webview"
+    ${If} $DeleteAppDataCheckboxState = 1
+      Delete "$INSTDIR\settings.json"
+    ${EndIf}
+  ${EndIf}
 
   {{#each resources_ancestors}}
   RMDir /REBOOTOK "$INSTDIR\\{{this}}"

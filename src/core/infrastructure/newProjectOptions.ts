@@ -20,14 +20,8 @@ export const NEW_PROJECT_OPTIONS: NewProjectOptions = {
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-/** Reads the options stored as JSON text (or null if there are none): each one, if valid; otherwise, the starting one. */
-export function readNewProjectOptions(text: string | null): NewProjectOptions {
-  let raw: unknown = null;
-  try {
-    raw = text === null ? null : JSON.parse(text);
-  } catch {
-    raw = null;
-  }
+/** The options from what the settings file has: each one, if valid; otherwise, the starting one. */
+export function readNewProjectOptions(raw: unknown): NewProjectOptions {
   const o = isObject(raw) ? raw : {};
   const by = NEW_PROJECT_OPTIONS;
   return {
@@ -36,8 +30,4 @@ export function readNewProjectOptions(text: string | null): NewProjectOptions {
     oscillations_expression: OSCILLATION_EXPRESSIONS.find((x): x is OscillationExpression => x === o.oscillations_expression) ?? by.oscillations_expression,
     attached_obstacles: typeof o.attached_obstacles === 'boolean' ? o.attached_obstacles : by.attached_obstacles,
   };
-}
-
-export function serializeNewProjectOptions(o: NewProjectOptions): string {
-  return JSON.stringify(o);
 }

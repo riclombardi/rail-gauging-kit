@@ -13,7 +13,7 @@ The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). T
 ## Deployment constraints
 
 - It must work on a computer without administrator rights.
-- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer, which asks nothing. Work files are saved wherever the user wants, including OneDrive.
+- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer, which asks nothing. The installation folder is the only one the application uses: it also holds the options (`settings.json`), the default collections (`data/`) and the files of the window (`webview/`); see `SPEC.md`, section 10. Work files are saved wherever the user wants, including OneDrive.
 - Own window with WebView2, the Edge engine that comes with Windows. No browser or local server.
 - No calls to the internet except the update check. No dependency is loaded from a CDN.
 - Any third-party executable that is distributed is built from its source code at a pinned version, or downloaded from its official origin verifying its checksum. No binary is stored in the repository; icons are generated from an SVG.
@@ -27,7 +27,7 @@ src/export/       DXF, clipboard text and report: pure functions
 src/web/          interface: sections, forms, SVG drawing, translations
 src/platform/     access of the interface to the desktop side (Tauri commands)
 src-tauri/        desktop side in Rust: dialogs, files, settings, single instance, updates
-data/             collections the application opens (track parameters "default" and gauges); the gauge tests use their fixed copy in tests/data/
+data/             default collections (gauges and track parameters), installed as files next to the program, not embedded in it; the gauge tests use their fixed copy in tests/data/
 tests/
 ```
 
