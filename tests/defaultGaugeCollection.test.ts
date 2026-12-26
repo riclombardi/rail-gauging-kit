@@ -4,10 +4,10 @@ import { resolveData, resolveProjections, khValue, projectionValue } from '../sr
 import { readGaugeCollection, serializeGaugeCollection } from '../src/core/gauges/file';
 import { collectionProblems } from '../src/core/gauges/validation';
 
-// The collection the application opens (`defaultdata/default.gauge.json`). The concrete values are edited by the person who maintains the library, so here
+// The collection the application opens (`DefaultData/default.gauge.json`). The concrete values are edited by the person who maintains the library, so here
 // we only check that it is a valid collection and that it resolves. The tests of the calculations and the edits use their own fixed copy, in
 // `tests/data/`.
-const TEXT = readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8');
+const TEXT = readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8');
 
 function collection() {
   const reading = readGaugeCollection(TEXT);

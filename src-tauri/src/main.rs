@@ -66,14 +66,14 @@ fn write_file(file_path: String, content: String) -> Result<(), FileError> {
     write_atomic(&PathBuf::from(file_path), &content)
 }
 
-/// The folder of the application, the only one it uses: the program, the default files (`defaultdata`), what belongs to the person
+/// The folder of the application, the only one it uses: the program, the default files (`DefaultData`), what belongs to the person
 /// (`UserData`: the options and their collections) and the internal files of the window (`EBWebView`).
 fn program_folder() -> io::Result<PathBuf> {
     let program = std::env::current_exe()?;
     program.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::NotFound.into())
 }
 
-/// Folder of what belongs to the person. The installer and the updates do not touch the collections saved in it.
+/// Folder of what belongs to the person, all of it and nothing else. Updates do not touch it.
 fn user_data() -> io::Result<PathBuf> {
     Ok(program_folder()?.join("UserData"))
 }
@@ -93,9 +93,9 @@ impl ProgramFile {
         let folder = program_folder()?;
         Ok(match self {
             Self::Settings => user_data()?.join("settings.json"),
-            Self::DefaultSettings => folder.join("defaultdata").join("default.settings.json"),
-            Self::DefaultGauges => folder.join("defaultdata").join("default.gauge.json"),
-            Self::DefaultTrack => folder.join("defaultdata").join("default.track.json"),
+            Self::DefaultSettings => folder.join("DefaultData").join("default.settings.json"),
+            Self::DefaultGauges => folder.join("DefaultData").join("default.gauge.json"),
+            Self::DefaultTrack => folder.join("DefaultData").join("default.track.json"),
         })
     }
 }

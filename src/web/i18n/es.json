@@ -656,7 +656,7 @@
   },
   "startup": {
     "title": "No se puede iniciar la aplicación",
-    "file": "Hay un problema con uno de los ficheros por defecto, defaultdata\\{file}.",
+    "file": "Hay un problema con uno de los ficheros por defecto, DefaultData\\{file}.",
     "missing": "El fichero no existe.",
     "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones.",
     "optionsMissing": "Faltan opciones o no son válidas: {options}."

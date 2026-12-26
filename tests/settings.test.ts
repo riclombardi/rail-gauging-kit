@@ -92,7 +92,7 @@ describe('options chosen by the person', () => {
 });
 
 describe('default files', () => {
-  const text = (name: string) => readFileSync(new URL(`../defaultdata/${name}`, import.meta.url), 'utf8');
+  const text = (name: string) => readFileSync(new URL(`../DefaultData/${name}`, import.meta.url), 'utf8');
   const having = (change: Partial<Record<ProgramFile, string | null>>) => {
     const files: Record<ProgramFile, string | null> = { settings: null, default_settings: text(DEFAULT_SETTINGS), default_gauges: text(DEFAULT_GAUGES), default_track: text(DEFAULT_TRACK), ...change };
     return { readProgramFile: async (file: ProgramFile) => files[file] };
@@ -116,10 +116,10 @@ describe('default files', () => {
     expect(readStartingSettings('{')).toBeNull();
   });
 
-  it('the installer carries all of them, and nothing else, in the folder defaultdata', () => {
+  it('the installer carries all of them, and nothing else, in the folder DefaultData', () => {
     const { bundle } = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')) as { bundle: { resources: Record<string, string> } };
-    const names = readdirSync(new URL('../defaultdata', import.meta.url)).sort();
+    const names = readdirSync(new URL('../DefaultData', import.meta.url)).sort();
     expect(names).toEqual([DEFAULT_GAUGES, DEFAULT_SETTINGS, DEFAULT_TRACK]);
-    expect(bundle.resources).toEqual(Object.fromEntries(names.map((name) => [`../defaultdata/${name}`, `defaultdata/${name}`])));
+    expect(bundle.resources).toEqual(Object.fromEntries(names.map((name) => [`../DefaultData/${name}`, `DefaultData/${name}`])));
   });
 });

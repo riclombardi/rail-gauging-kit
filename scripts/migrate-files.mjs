@@ -1,6 +1,6 @@
 // Converts files saved by earlier versions of Rail Gauging Kit (keys and values in Spanish) to the current format (English): gauge collections
 // (`.gauge.json`, schema 1 to 2), track parameter collections (`.track.json`, schema 4 to 5) and infrastructure projects (`.infra.json`, schema 1 or 2 to 3:
-// they used to carry only the name of their track parameters, which are taken from `defaultdata/default.track.json`).
+// they used to carry only the name of their track parameters, which are taken from `DefaultData/default.track.json`).
 // The original is not touched: the result goes next to it, with `.migrated` before the extension.
 //
 //   node scripts/migrate-files.mjs my-gauges.gauge.json my-parameters.track.json my-project.infra.json
@@ -110,9 +110,9 @@ function convert(node, key) {
 
 /** An infrastructure project with the copy of its track parameters in place of their name. It throws if the default collection does not have them. */
 function withTrackParameters({ track_parameter_group: name, ...project }) {
-  const collection = JSON.parse(readFileSync(new URL('../defaultdata/default.track.json', import.meta.url), 'utf8'));
+  const collection = JSON.parse(readFileSync(new URL('../DefaultData/default.track.json', import.meta.url), 'utf8'));
   const track_parameters = collection.groups.find((g) => g.name === name);
-  if (!track_parameters) throw new Error(`the track parameters "${name}" are not in defaultdata/default.track.json`);
+  if (!track_parameters) throw new Error(`the track parameters "${name}" are not in DefaultData/default.track.json`);
   return { ...project, schema_version: KINDS.infrastructure.to, track_parameters };
 }
 

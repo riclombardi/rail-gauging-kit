@@ -30,7 +30,7 @@ import { projectProblems } from '../src/core/infrastructure/validation';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
 
-const TEXT = readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8');
+const TEXT = readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8');
 /** The gauges of the default collection, resolved. */
 function gauges(): ResolvedGauge[] {
   const l = readGaugeCollection(TEXT);

@@ -1,4 +1,4 @@
-// The default files, which the application reads at startup: the starting options and the collections it opens. They are in the folder `defaultdata` of
+// The default files, which the application reads at startup: the starting options and the collections it opens. They are in the folder `DefaultData` of
 // the application, installed with it and replaced by each update.
 import { readGaugeCollection } from '../core/gauges/file';
 import type { GaugeCollection } from '../core/gauges/model';

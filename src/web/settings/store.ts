@@ -1,4 +1,4 @@
-// The options of the application. There are two files in its folder: `defaultdata/default.settings.json`, installed with it, has the starting value of
+// The options of the application. There are two files in its folder: `DefaultData/default.settings.json`, installed with it, has the starting value of
 // every option, and `UserData/settings.json` only what the person has chosen, which prevails. So a starting value that changes in a later version reaches
 // whoever has not chosen another. Both are readable JSON; the second one can be edited by hand, so reading it is tolerant: what is not valid is as if
 // it were not there. In a browser, the window storage takes the place of `settings.json`.

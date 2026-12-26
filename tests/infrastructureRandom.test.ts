@@ -22,8 +22,8 @@ import { installationContour } from '../src/core/infrastructure/installation';
 import { projectProblems } from '../src/core/infrastructure/validation';
 import { readCollection } from '../src/core/trackParameters/file';
 
-const g = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
-const v = readCollection(readFileSync(new URL('../defaultdata/default.track.json', import.meta.url), 'utf8'));
+const g = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
+const v = readCollection(readFileSync(new URL('../DefaultData/default.track.json', import.meta.url), 'utf8'));
 if (!g.ok || !v.ok) throw new Error('invalid example libraries');
 const gauges = g.collection.gauges.flatMap((_, i) => resolveGauge(g.collection, i) ?? []);
 const gauge = (type: 'upper_parts' | 'lower_parts', name: string): ResolvedGauge => gauges.find((x) => x.type === type && x.name === name)!;

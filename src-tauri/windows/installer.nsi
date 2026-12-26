@@ -1,8 +1,8 @@
 ; WINDOWS INSTALLER TEMPLATE (SPEC.md, section 10). It is the NSIS template of Tauri (tauri-bundler, the one from version
-; 2.12.4 of the CLI) with two changes, marked with «Rail Gauging Kit» in the comments. One is that the options and the
-; internal files of the window are in the program folder, and are deleted from there. The other, that the page shown when a previous
+; 2.12.4 of the CLI) with two changes, marked with «Rail Gauging Kit» in the comments. One is that the user data
+; (UserData) and the internal files of the window are in the program folder, and are deleted from there. The other, that the page shown when a previous
 ; installation is found offers, as the preferred option, «Update» (install over it, keeping the settings) and, as the second,
-; «Clean install» (uninstall and also delete the settings). When the version of the Tauri CLI changes, the work must start again
+; «Clean install» (uninstall and also delete the user data). When the version of the Tauri CLI changes, the work must start again
 ; from its template and the changes must be repeated.
 Unicode true
 ManifestDPIAware true
@@ -81,6 +81,8 @@ Var PassiveMode
 Var UpdateMode
 ; Rail Gauging Kit: 1 if the person chose the clean install on the reinstall page.
 Var CleanInstall
+; Rail Gauging Kit: what is said before deleting UserData
+!define USERDATAWARNING "Your user data will be deleted: the options and also your personal collections of gauges and track parameters saved in the UserData folder.$\n$\nThis cannot be undone. Continue?"
 Var NoShortcutMode
 Var WixMode
 Var OldMainBinaryName
@@ -259,17 +261,17 @@ Function PageReinstall
 
   ; Reinstalling the same version
   ${If} $R0 = 0
-    ; Rail Gauging Kit: las mismas dos opciones que al actualizar.
+    ; Rail Gauging Kit: the same two options as when updating
     StrCpy $R1 "$(alreadyInstalledLong)"
-    StrCpy $R2 "Reinstall over the existing installation (keeps your settings)"
-    StrCpy $R3 "Clean install (removes the existing installation and its settings)"
+    StrCpy $R2 "Reinstall over the existing installation (keeps your user data)"
+    StrCpy $R3 "Clean install (removes the existing installation and your user data)"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$(chooseMaintenanceOption)"
   ; Upgrading
   ${ElseIf} $R0 = 1
-    ; Rail Gauging Kit: la preferente es actualizar encima; la limpia, la segunda.
+    ; Rail Gauging Kit: the preferred one is updating over it; the clean one is the second
     StrCpy $R1 "A different version of ${PRODUCTNAME} is installed. Choose how to install this one."
-    StrCpy $R2 "Update over the existing installation (keeps your settings)"
-    StrCpy $R3 "Clean install (removes the existing installation and its settings)"
+    StrCpy $R2 "Update over the existing installation (keeps your user data)"
+    StrCpy $R3 "Clean install (removes the existing installation and your user data)"
     !insertmacro MUI_HEADER_TEXT "$(alreadyInstalled)" "$R5"
   ; Downgrading
   ${ElseIf} $R0 = -1
@@ -352,11 +354,16 @@ Function PageLeaveReinstall
   ;   1 => first choice was selected
   ;   0 => second choice was selected
   ; Rail Gauging Kit: same version or a newer one. The first option installs over it and the second is the clean install.
+  ; Without the page (passive mode) nobody has chosen, and nothing is deleted.
   ${If} $R0 = 0
   ${OrIf} $R0 = 1
     ${If} $R1 = 1              ; Update over the existing installation
+    ${OrIf} $PassiveMode = 1
       Goto reinst_done
     ${Else}                    ; Clean install
+      ${If} ${Cmd} `MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "${USERDATAWARNING}" IDCANCEL`
+        Abort
+      ${EndIf}
       StrCpy $CleanInstall 1
       Goto reinst_uninstall
     ${EndIf}
@@ -416,10 +423,9 @@ Function PageLeaveReinstall
     ; https://nsis.sourceforge.io/Docs/Chapter3.html#:~:text=path%20contains%20spaces.-,3.2.3%20Examples,-installer.exe%20/NCRC
     ${If} $WixMode = 0
     ${AndIf} $4 != ""
-      ; Rail Gauging Kit: the clean install also deletes the options, but not the collections of the person
+      ; Rail Gauging Kit: the clean install also deletes the user data
       ${If} $CleanInstall = 1
-        Delete "$4\UserData\settings.json"
-        RMDir "$4\UserData"
+        RmDir /r "$4\UserData"
       ${EndIf}
       Delete "$4\uninstall.exe"
       RMDir "$4"
@@ -493,7 +499,7 @@ Function un.ConfirmShow ; Add add a `Delete app data` check box
   IntOp $5 $5 / 96
   IntOp $6 $6 / 96
   IntOp $7 $7 / 96
-  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "$(deleteAppData)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
+  System::Call 'user32::CreateWindowEx(i r3, w "${__NSD_CheckBox_CLASS}", w "Delete my user data (options and personal collections)", i ${__NSD_CheckBox_STYLE}, i r4, i r5, i r6, i r7, p r1, i0, i0, i0) i .s'
   Pop $DeleteAppDataCheckbox
   SendMessage $HWNDPARENT ${WM_GETFONT} 0 0 $1
   SendMessage $DeleteAppDataCheckbox ${WM_SETFONT} $1 1
@@ -501,6 +507,11 @@ FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.ConfirmLeave
 Function un.ConfirmLeave
   SendMessage $DeleteAppDataCheckbox ${BM_GETCHECK} 0 0 $DeleteAppDataCheckboxState
+  ; Rail Gauging Kit: the user must know what is deleted
+  ${If} $DeleteAppDataCheckboxState = 1
+  ${AndIf} ${Cmd} `MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "${USERDATAWARNING}" IDCANCEL`
+    Abort
+  ${EndIf}
 FunctionEnd
 !define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -876,14 +887,12 @@ Section Uninstall
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"
 
-  ; Rail Gauging Kit: the internal files of the window are always deleted and the options, only if asked for. The collections
-  ; of the person, in UserData, are never deleted.
+  ; Rail Gauging Kit: the internal files of the window are always deleted and the user data, only if asked for.
   ${If} $UpdateMode <> 1
     RmDir /r "$INSTDIR\EBWebView"
     ${If} $DeleteAppDataCheckboxState = 1
-      Delete "$INSTDIR\UserData\settings.json"
+      RmDir /r "$INSTDIR\UserData"
     ${EndIf}
-    RMDir "$INSTDIR\UserData"
   ${EndIf}
 
   {{#each resources_ancestors}}

@@ -656,7 +656,7 @@
   },
   "startup": {
     "title": "The application cannot start",
-    "file": "There is a problem with one of the default files, defaultdata\\{file}.",
+    "file": "There is a problem with one of the default files, DefaultData\\{file}.",
     "missing": "The file does not exist.",
     "reinstall": "Install the application again over the current one to recover it. Your settings are kept.",
     "optionsMissing": "Some options are missing or not valid: {options}."

@@ -7,7 +7,7 @@ import { changeMethodWithTrackGaugeWidening, newProject, defaultTrackGaugeWideni
 import { newProjectChoices, type NewProjectOptions } from '../src/core/infrastructure/newProjectOptions';
 import { projectProblems } from '../src/core/infrastructure/validation';
 
-const l = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 const having = (change: Partial<NewProjectOptions>) => newProject(gauges, STANDARD, 'S', { ...NEW_PROJECT_OPTIONS, ...change });

@@ -4,7 +4,7 @@ import { readGaugeCollection } from '../src/core/gauges/file';
 import { rulesAtPoints } from '../src/core/gauges/rulesAtPoints';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
 
-const l = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const collection = l.collection;
 const gauge = (type: 'upper_parts' | 'lower_parts', name: string): ResolvedGauge => resolveGauge(collection, collection.gauges.findIndex((g) => g.type === type && g.name === name))!;

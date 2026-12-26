@@ -14,13 +14,13 @@ const json = (path: string) => JSON.parse(read(path)) as Record<string, unknown>
 describe('migration of files from earlier versions', () => {
   it('the old default gauge collection becomes exactly the current one, and the application reads it', () => {
     const migrated = migrate(json('./data/legacy/default.gauge.json'), 'gauge');
-    expect(migrated).toEqual(json('../defaultdata/default.gauge.json'));
+    expect(migrated).toEqual(json('../DefaultData/default.gauge.json'));
     expect(readGaugeCollection(JSON.stringify(migrated)).ok).toBe(true);
   });
 
   it('the old default track parameter collection becomes exactly the current one, and the application reads it', () => {
     const migrated = migrate(json('./data/legacy/default.track.json'), 'track');
-    expect(migrated).toEqual(json('../defaultdata/default.track.json'));
+    expect(migrated).toEqual(json('../DefaultData/default.track.json'));
     expect(readCollection(JSON.stringify(migrated)).ok).toBe(true);
   });
 

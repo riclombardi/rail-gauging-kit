@@ -11,7 +11,7 @@ import { installationContour, maxTrackGaugeWidening } from '../src/core/infrastr
 import { projectProblems } from '../src/core/infrastructure/validation';
 import type { InfrastructureSection } from '../src/core/infrastructure/model';
 
-const l = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const collection = l.collection;
 const gauge = (type: 'upper_parts' | 'lower_parts', name: string): ResolvedGauge => resolveGauge(collection, collection.gauges.findIndex((g) => g.type === type && g.name === name))!;

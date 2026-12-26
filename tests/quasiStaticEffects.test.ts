@@ -85,7 +85,7 @@ describe('which side the body tilts towards', () => {
   });
 });
 
-const l = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 const G1: ResolvedGauge = gauges.find((g) => g.type === 'upper_parts' && g.name === 'G1')!;
