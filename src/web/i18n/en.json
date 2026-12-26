@@ -565,9 +565,8 @@
       },
       "combination": {
         "nominal": "Nominal combination: arithmetic sum of the terms.",
-        "limit": "Limit combination: quadratic sum multiplied by K = {K}.",
-        "combined": "Σ₂ of the combination with the quasi-static effects, with the quadratic sums multiplied by k = {K}; qs is added separately.",
-        "verification": "Verification combination: quadratic sum times K = {K}, without the track displacements."
+        "limit": "Limit combination: quadratic sum multiplied by k = {K}.",
+        "verification": "Verification combination: quadratic sum times k = {K}, without the track displacements."
       },
       "phenomena": {
         "T_osc": "Vehicle oscillations due to track irregularities",
@@ -579,6 +578,7 @@
         "T_Nu": "Vertical track displacement, downward"
       },
       "switch-track": "Click for details",
+      "maximum": "The largest term of each Max is in bold.",
       "budget": "Breakdown",
       "projection": {
         "geometric": "Geometric",

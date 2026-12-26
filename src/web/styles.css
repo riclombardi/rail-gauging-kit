@@ -423,6 +423,10 @@ select[hidden] { display: none; }
 .detail-basics .term-value { font-family: var(--mono); }
 /* the breakdown as a budget: the components indented in the first column of values, the subtotals in the second and the total in the third */
 .detail-budget { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 50px); gap: 1px 8px; }
+.detail-budget.paired { grid-template-columns: minmax(0, 1fr) repeat(4, 51px); gap: 1px 5px; }
+.detail-budget .p-span-2 { grid-column: span 2; }
+.detail-budget .p-span-3 { grid-column: span 3; }
+.detail-budget .p-span-4 { grid-column: span 4; }
 .detail-budget .p-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail-budget .p-level-0 { font-weight: 700; color: var(--text); }
 .detail-budget .p-label.p-level-0 { margin-top: 8px; }
@@ -433,6 +437,10 @@ select[hidden] { display: none; }
 .detail-budget .p-value.p-level-1 { color: var(--text); }
 .detail-budget .p-value.p-level-2 { color: var(--muted); }
 .detail-budget .p-note { grid-column: 1 / -1; padding-left: 26px; font-size: 11px; color: var(--muted); }
+.detail-budget .p-label.p-heading { overflow: visible; }
+.detail-budget .p-value.p-heading { font-family: inherit; font-size: 11px; color: var(--muted); align-self: end; }
+.detail-budget .intermediate.p-level-1 { color: var(--muted); }
+.detail-budget .governs.p-level-1 { font-weight: 700; color: var(--text); }
 .detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
 .vertex-reading .reading-combination { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); justify-content: start; grid-template-columns: auto auto; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }

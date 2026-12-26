@@ -48,6 +48,7 @@ export interface VertexData {
 
 export interface VertexRandomDetail {
   readonly method: RandomDetail['method'];
+  readonly side: RandomDetail['side'];
   readonly K: RandomDetail['K'];
   readonly lateral: readonly CountedTerm[];
   /** The vertical terms of the direction in which this vertex moves (upwards or downwards); empty if it does not move vertically. */
@@ -116,7 +117,7 @@ function pointVertices(rules: RulesAtPoint, h: number, signo: 1 | -1, lateral: {
       lateral: lateralBreakdown,
       vertical,
       data,
-      randomPhenomena: detail ? { method: detail.method, K: detail.K, lateral: detail.lateral, vertical: sense === null ? [] : detail[sense], sense, combination: detail.combination ?? null } : null,
+      randomPhenomena: detail ? { method: detail.method, side: detail.side, K: detail.K, lateral: detail.lateral, vertical: sense === null ? [] : detail[sense], sense, combination: detail.combination ?? null } : null,
     },
   }));
 }

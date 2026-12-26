@@ -1,17 +1,18 @@
 // Combination of quasi-static and random effects in the installation gauge (SPEC.md, section 6): the wrapper of the formulas of
 // `quasiStaticEffects/combination`. It only exists in the limit method and only changes the lateral random increment, which becomes Σ₂,i or Σ₂,a
 // (formulas 22 and 23); the quasi-static effect is added apart, as always, and the vertical increments do not change. Pure functions.
-import { insideSigma, outsideSigma, secondSigma, tiltFactor, type CombinationEdition, type CombinationTerms } from '../quasiStaticEffects/combination';
+import { insideCombination, outsideCombination, secondSigma, tiltFactor, type CombinationEdition, type CombinationTerms, type SideCombination } from '../quasiStaticEffects/combination';
 import type { Side } from '../randomPhenomena/model';
 import type { CalculationInput } from './input';
 import type { Combination, InfrastructureProject } from './model';
-import { lateralTrackValues, randomCalculation, type RandomCalculation, type RandomConfiguration } from './randomPhenomena';
+import { lateralTrackValues, randomCalculation, type CountedTerm, type RandomCalculation, type RandomConfiguration } from './randomPhenomena';
 
 /** The calculated terms of the combination at a point, in metres. Of Σ₂,i and Σ₂,a, the one that does not apply on its side of the curve is null; on a straight both apply. */
 export interface CombinationDetail extends CombinationTerms {
-  readonly edition: CombinationEdition;
-  readonly inside: number | null;
-  readonly outside: number | null;
+  readonly inside: SideCombination | null;
+  readonly outside: SideCombination | null;
+  /** The random phenomena Σ′₂,i and Σ′₂,a come from, in the same order. */
+  readonly phenomena: { readonly inside: readonly CountedTerm[]; readonly outside: readonly CountedTerm[] };
 }
 
 /** Whether the method admits combining the quasi-static and random effects: only the limit one. */
@@ -46,19 +47,20 @@ export function combinedCalculation(c: RandomConfiguration, input: CalculationIn
     const { L, hc0, D0, I0 } = gauge.data;
     const carbody = { L, s0: point.s0, hc0 };
     const { Tvoie, TD } = lateralTrackValues(c, side);
-    const prime = (s: Side) => random(point, gauge, s).lateral; // formula (21), with the values of that side of the curve
+    const ofSide = (s: Side) => random(point, gauge, s); // its lateral increment is formula (21), with the values of that side of the curve
+    const [fromInside, fromOutside] = [ofSide('inside'), ofSide('outside')];
     const terms: CombinationTerms = {
-      primeInside: prime('inside'),
-      primeOutside: prime('outside'),
+      primeInside: fromInside.lateral,
+      primeOutside: fromOutside.lateral,
       second: secondSigma(point.elevation, carbody, k, Tvoie, TD),
       K: tiltFactor(point.elevation, carbody),
     };
-    const inside = side === 'outside' ? null : insideSigma(terms, { D: excessOutside ? 0 : D, D0 }, I0);
-    const outside = side === 'inside' ? null : outsideSigma(terms, excessOutside ? Math.max(I - I0, D - D0) : I - I0, edition);
+    const inside = side === 'outside' ? null : insideCombination(terms, (excessOutside ? 0 : D) - D0, I0);
+    const outside = side === 'inside' ? null : outsideCombination(terms, I - I0, excessOutside ? D - D0 : null, edition);
     return {
       ...own,
-      lateral: Math.max(...[inside, outside].filter((x) => x !== null)),
-      detail: { ...own.detail, combination: { ...terms, edition, inside, outside } },
+      lateral: Math.max(...[inside, outside].flatMap((x) => x?.sigma ?? [])),
+      detail: { ...own.detail, combination: { ...terms, inside, outside, phenomena: { inside: fromInside.detail!.lateral, outside: fromOutside.detail!.lateral } } },
     };
   };
 }

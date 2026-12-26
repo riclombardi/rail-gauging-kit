@@ -95,6 +95,8 @@ export interface CountedTerm extends Term {
 /** What the random increment of a point comes from: the method, K in each direction (null in the nominal one, which does not use it) and the terms of each direction. */
 export interface RandomDetail {
   readonly method: Method;
+  /** The side of the curve whose values were used; null on a straight, which uses those of the outside. */
+  readonly side: Side | null;
   readonly K: { readonly lateral: number | null; readonly vertical: number | null };
   readonly lateral: readonly CountedTerm[];
   readonly up: readonly CountedTerm[];
@@ -156,7 +158,7 @@ export function randomCalculation(c: RandomConfiguration): RandomCalculation {
       lateral: combine('lateral', lateralTerms),
       up: combine('vertical', up),
       down: combine('vertical', down),
-      detail: { method: c.method, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: lateralTerms, up, down },
+      detail: { method: c.method, side, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: lateralTerms, up, down },
     };
   };
 }

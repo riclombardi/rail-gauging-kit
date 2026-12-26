@@ -25,19 +25,46 @@ export function secondSigma(h: number, carbody: CarbodyData, k: number, Tvoie: n
   return k * Math.hypot(Tvoie, geometricCantLateral(h, carbody, TD));
 }
 
-/** Σ₂,i, formula (22): Max[Σ′₂,i + K · (D − D₀); Σ″₂; Σ′₂,a − K · I₀] − qs_i. D − D₀ keeps its sign. */
-export function insideSigma(c: CombinationTerms, excess: { readonly D: number; readonly D0: number }, I0: number): number {
-  const overReference = excess.D - excess.D0;
-  return Math.max(c.primeInside + c.K * overReference, c.second, c.primeOutside - c.K * I0) - c.K * upperPart(overReference);
+/** The terms inside the Max of formulas (22) and (23). `outside_excess` only exists with negative cant (see `outsideCombination`). */
+export type MaxTermKind = 'inside_excess' | 'second' | 'outside_reference' | 'outside_deficiency' | 'outside_excess' | 'inside';
+
+export interface MaxTerm {
+  readonly kind: MaxTermKind;
+  readonly value: number;
+}
+
+/** The result on one side of the curve: the terms of the Max, the quasi-static effect that is subtracted from it and Σ₂ = Max[terms] − qs. */
+export interface SideCombination {
+  readonly terms: readonly MaxTerm[];
+  readonly quasiStatic: number;
+  readonly sigma: number;
+}
+
+const sideCombination = (terms: readonly MaxTerm[], quasiStatic: number): SideCombination => ({ terms, quasiStatic, sigma: Math.max(...terms.map((t) => t.value)) - quasiStatic });
+
+/** Σ₂,i, formula (22): Max[Σ′₂,i + K · (D − D₀); Σ″₂; Σ′₂,a − K · I₀] − qs_i. D − D₀ keeps its sign. `excess` is D − D₀. */
+export function insideCombination(c: CombinationTerms, excess: number, I0: number): SideCombination {
+  return sideCombination([
+    { kind: 'inside_excess', value: c.primeInside + c.K * excess },
+    { kind: 'second', value: c.second },
+    { kind: 'outside_reference', value: c.primeOutside - c.K * I0 },
+  ], c.K * upperPart(excess));
 }
 
 /** The second term of formula (23): Σ′₂,i in the 2025 edition and Σ″₂ in that of 2014. */
-const OUTSIDE_SECOND_TERM: Readonly<Record<CombinationEdition, (c: CombinationTerms) => number>> = {
-  en_15273_3_2025: (c) => c.primeInside,
-  en_15273_3_2014: (c) => c.second,
+const OUTSIDE_SECOND_TERM: Readonly<Record<CombinationEdition, (c: CombinationTerms) => MaxTerm>> = {
+  en_15273_3_2025: (c) => ({ kind: 'inside', value: c.primeInside }),
+  en_15273_3_2014: (c) => ({ kind: 'second', value: c.second }),
 };
 
-/** Σ₂,a, formula (23): Max[Σ′₂,a + K · (I − I₀); second term of the edition] − qs_a. `overReference` is I − I₀, with its sign. */
-export function outsideSigma(c: CombinationTerms, overReference: number, edition: CombinationEdition): number {
-  return Math.max(c.primeOutside + c.K * overReference, OUTSIDE_SECOND_TERM[edition](c)) - c.K * upperPart(overReference);
+/**
+ * Σ₂,a, formula (23): Max[Σ′₂,a + K · (I − I₀); second term of the edition] − qs_a. `deficiency` is I − I₀, with its sign. With negative cant the excess
+ * also acts on the outside: `excess` is then D − D₀, which adds the term Σ′₂,a + K · (D − D₀), and null otherwise.
+ */
+export function outsideCombination(c: CombinationTerms, deficiency: number, excess: number | null, edition: CombinationEdition): SideCombination {
+  return sideCombination([
+    { kind: 'outside_deficiency', value: c.primeOutside + c.K * deficiency },
+    ...(excess === null ? [] : [{ kind: 'outside_excess', value: c.primeOutside + c.K * excess } as const]),
+    OUTSIDE_SECOND_TERM[edition](c),
+  ], c.K * upperPart(Math.max(deficiency, excess ?? deficiency)));
 }

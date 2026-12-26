@@ -565,9 +565,8 @@
       },
       "combination": {
         "nominal": "Combinación nominal: suma aritmética de los términos.",
-        "limit": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
-        "combined": "Σ₂ de la combinación con los efectos cuasiestáticos, con las sumas cuadráticas multiplicadas por k = {K}; qs se suma aparte.",
-        "verification": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
+        "limit": "Combinación límite: suma cuadrática multiplicada por k = {K}.",
+        "verification": "Combinación de verificación: suma cuadrática por k = {K}, sin los desplazamientos de la vía."
       },
       "phenomena": {
         "T_osc": "Oscilaciones por irregularidades de la vía",
@@ -579,6 +578,7 @@
         "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
       },
       "switch-track": "Clic para ver el detalle",
+      "maximum": "El término mayor de cada Max va en negrita.",
       "budget": "Desglose",
       "projection": {
         "geometric": "Geométrico",

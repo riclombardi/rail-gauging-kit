@@ -229,7 +229,7 @@ describe('breakdown of the displacement of each vertex', () => {
 
 describe('basic values and detail of the vertices', () => {
   const curveInput = sectionInput({ ...section(200, 500), cant: 100, cant_deficiency: 80 });
-  const fixed: RandomCalculation = () => ({ lateral: 0.01, up: 0.02, down: 0.03, detail: { method: 'nominal', K: { lateral: null, vertical: null }, lateral: [{ phenomenon: 'T_osc', value: 0.01, isTrackDisplacement: false, counts: true }], up: [{ phenomenon: 'T_No', value: 0.02, isTrackDisplacement: true, counts: true }], down: [{ phenomenon: 'T_Nu', value: 0.03, isTrackDisplacement: true, counts: true }] } });
+  const fixed: RandomCalculation = () => ({ lateral: 0.01, up: 0.02, down: 0.03, detail: { method: 'nominal', side: 'inside', K: { lateral: null, vertical: null }, lateral: [{ phenomenon: 'T_osc', value: 0.01, isTrackDisplacement: false, counts: true }], up: [{ phenomenon: 'T_No', value: 0.02, isTrackDisplacement: true, counts: true }], down: [{ phenomenon: 'T_Nu', value: 0.03, isTrackDisplacement: true, counts: true }] } });
   const vertices = installationContour(G1, curveInput, 0.03, fixed);
 
   it('each vertex carries h, b, k_h, s0, L, h_c0, D0 and I0 of the gauge and D (the cant in absolute value) and I (the deficiency) of the section, in metres', () => {
