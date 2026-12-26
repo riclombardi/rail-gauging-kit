@@ -40,7 +40,7 @@ export function initialOverheadState(collection: OverheadCollection, defaultName
   return { history: new History(collection), country: firstCountry(collection), filePath: null, defaultName, saved: serializeOverheadCollection(collection) };
 }
 
-const COLUMN_WIDTHS = [240, 130, 130, 130, 130, 120] as const;
+const COLUMN_WIDTHS = [190, 144, 144, 144, 144, 114] as const;
 
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
@@ -394,7 +394,8 @@ export class OverheadEditor implements Section {
       el('thead', {},
         el('tr', {},
           el('th', { rowspan: 2 }, t('overhead.name')),
-          ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) }, fs(), ` ${t(`overhead.uplift.${position}`)} [mm]`, spanSketch(position))),
+          ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) },
+            el('div', { class: 'with-sketch' }, el('span', {}, fs(), ` ${t(`overhead.uplift.${position}`)} [mm]`), spanSketch(position)))),
           el('th', { rowspan: 2, title: t('overhead.fwsFwaHelp') }, mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa'), el('div', {}, '[mm]'))),
         el('tr', {}, ...POSITIONS.flatMap(() => SPEEDS.map(speed)))),
       el('tbody', {}, ...lines.map((i) => this.lineRow(this.collection.overhead_lines[i]!, i, problems.filter((p) => p.line === i)))));
