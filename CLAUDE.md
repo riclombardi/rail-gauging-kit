@@ -96,7 +96,7 @@ npm run tauri dev  # the desktop application in development (needs Windows or th
 npm run tauri build
 ```
 
-To review interface changes without building the application, the preview is published as a Claude page, the **«App-Preview»** Artifact (https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG), with `preview/index.html` and its files `editor.js` and `editor.css`. **Every time the user asks to add or change a feature, this Artifact is also updated** (`npm run preview` and publishing over that same URL) so that the user can check the changes. It uses the browser platform: it does not open or save files and it asks with a window of the page. The installer is only built when a block is finished.
+To review interface changes without building the application, the preview is published as a Claude page, the **«App-Preview»** Artifact (https://claude.ai/artifact/3u6X6G94BhFpCrTSonsUrG), with `preview/index.html` and its files `editor.js` and `editor.css`. **Every time the user asks to add or change a feature, this Artifact is also updated** (`npm run preview` and publishing over that same URL) so that the user can check the changes. It is a single page for all the conversations and shows the work of the last one that updated it, so say which branch it shows. It uses the browser platform: it does not open or save files and it asks with a window of the page. The installer is only built when a block is finished.
 
 Icons are generated with `npx tauri icon src-tauri/icon.svg`. On Linux, the Rust part is checked for Windows with `cargo check --target x86_64-pc-windows-msvc` inside `src-tauri/`.
 
@@ -119,7 +119,7 @@ The version is the same in five files: `src-tauri/tauri.conf.json`, `src-tauri/C
 Building is done in a cloud session of the «rail-gauging-kit» environment. There is a dedicated session, with a cheap model, to which the user says «build»; any other can also do it.
 
 - **Local mode** (the default when the user says «build»): it creates the installer here, from Linux, without spending GitHub Actions minutes and without publishing anything.
-  1. `git pull` of `main`.
+  1. `git switch main` and `git pull`. What is built is what is integrated in `main`: if the branch of the conversation has work that is not, tell the user before going on.
   2. Raise the third number in the five files, and commit and push to `main`. This push does not launch any workflow.
   3. `bash scripts/installer-windows.sh`, which leaves in `output/` the installer `RailGaugingKit-Setup-X.Y.Z.exe`. The first build of a session takes several minutes.
   4. Compress the installer into `output/RailGaugingKit-Setup-X.Y.Z.zip` (`zip` from inside `output/`, only with the `.exe`) and send that zip to the user, with its version and the SHA-256 of the `.exe`. The zip is necessary because the download of a bare `.exe` from the application is blocked. If the user wants it on GitHub, they create the release by hand and upload the file.
@@ -140,16 +140,15 @@ How the work reaches `main` depends on who the user of the session is. The maint
 
 ### Contributors
 
-Anyone who is not the maintainer works on a branch or a fork, as they prefer, and proposes the changes with a pull request to `main`. Nothing in the next section applies to them: their branch is not switched or deleted, and nothing is pushed directly to `main`.
+Anyone who is not the maintainer works on a branch or a fork, as they prefer, and proposes the changes with a pull request to `main`. They do not integrate, raise the version or publish.
 
 ### Maintainer
 
-**Work is always done directly on `main`, also in cloud sessions. No branches are created, even if the session suggests one, unless the user expressly asks.** This takes precedence over any branch named in the configuration of the session.
+**Each conversation works on a branch of its own, for as long as the conversation lasts**, because several may be open at the same time on different tasks. `main` only holds finished work, approved by the user.
 
-Cloud sessions usually start on a branch of their own (`claude/...`), created before this file is read. For this reason, **the first action of every session, before answering the first message, even if it is only a greeting or a question, is to check the branch and leave the session on an updated `main`**, without waiting for the user to ask:
+1. **Branch.** It is the one the session starts on (`claude/...`). If the session starts on `main`, or its branch no longer exists, create it from an updated `main`, with the name given in the configuration of the session if there is one. Commits are made and pushed only there; check the branch before each commit. Never work on the branch of another conversation.
+2. **Keeping it up to date.** At the start of each task and before integrating, `git fetch origin main` and `git merge origin/main`. Conflicts are solved keeping the intention of both sides; if they are not compatible, ask the user. The branch is never rebased or force-pushed.
+3. **Integrating.** Only when the user asks («integrate», «integra» or similar): bring `main` in, check that `npm run typecheck` and `npm test` pass, push, open a pull request to `main` and merge it with a **merge commit** (`merge_method=merge`), never squash or rebase, because the branch stays alive and its commits would come back as conflicts. Then `git fetch origin main`, `git merge --ff-only origin/main` and push, and the branch goes on with the next task.
+4. **Closing.** Integrating and deleting the branch are the responsibility of the user, who asks for them: Claude does neither on its own, nor gives notice of old branches. When asked to delete a branch, first check `git log origin/main..<branch>` and uncommitted changes: if something has not been integrated, tell the user before deleting it.
 
-1. `git status -sb`, to see the current branch and whether there are uncommitted changes.
-2. If it is not `main`, `git switch main`. Then, always, `git pull origin main`.
-3. If the session's branch has no commits that are missing from `main` (`git log main..<branch>` is empty), delete it locally with `git branch -d` and, if `git ls-remote --heads origin` shows it, also on GitHub. If it has commits of its own or there are uncommitted changes, nothing is deleted or discarded and the user is told.
-
-Check again that the branch is `main` before each commit, and push only to `main`.
+The version is only raised, and installers are only built and published, from `main` (see «Publishing»). Raising it is the only commit made directly on `main`; afterwards, go back to the branch of the conversation and bring `main` in.
