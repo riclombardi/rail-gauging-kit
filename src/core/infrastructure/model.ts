@@ -66,7 +66,7 @@ export interface InfrastructureProject {
   manual_track_displacement: number | null;
   /** Whether the lower-parts obstacles are attached to the track (T_N,u(a)) or not (T_N,u(na)). The upper parts have none. */
   attached_obstacles: boolean;
-  /** How the quasi-static and random effects are combined. */
+  /** How the quasi-static and random effects are combined. Only used in the limit method; the others keep it without using it. */
   effects_combination: Combination;
   sections: InfrastructureSection[];
 }
