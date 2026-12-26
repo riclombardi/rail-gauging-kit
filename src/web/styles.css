@@ -448,7 +448,6 @@ select[hidden] { display: none; }
 #infra-combination:disabled { font-style: italic; color: var(--muted); opacity: 1; cursor: default; }
 #infra-combination:disabled:hover { border-color: var(--border); border-bottom-color: var(--muted); }
 #infra-osc-expression { width: 235px; }
-#infra-attached { width: 72px; }
 #infra-track-displacement { width: 80px; }
 .infra-project .infra-row.wide-label { grid-template-columns: 330px auto auto; }
 .infra-project .infra-row.wide-label:has(.infra-unit:empty) { grid-template-columns: 330px auto; }

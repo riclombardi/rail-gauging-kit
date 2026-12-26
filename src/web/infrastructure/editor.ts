@@ -157,7 +157,7 @@ export class InfrastructureEditor implements Section {
   private readonly trackDisplacementValue = this.field('infra-track-displacement', t('infrastructure.trackDisplacementValue'));
   /** T_voie of the track parameters for the chosen section, in mm; null if unknown. */
   private parametersTvoie: number | null = null;
-  private readonly attachedObstacles = this.selector('infra-attached', t('infrastructure.attachedObstacles'));
+  private readonly attachedObstacles = el('input', { type: 'checkbox', role: 'switch', id: 'infra-attached' });
   /** Whether the pantograph gauge is calculated: a toggle, which shows its box. */
   private readonly pantograph = el('input', { type: 'checkbox', role: 'switch', id: 'infra-pantograph' });
   private readonly pantographControls = new PantographControls({
@@ -242,7 +242,7 @@ export class InfrastructureEditor implements Section {
       rowOf(wide(this.row('infra-track-gauge-widening', t('infrastructure.trackGaugeWidening'), this.trackGaugeWidening, 'mm')), this.trackGaugeWideningNotice),
       rowOf(wide(this.row('infra-combination', t('infrastructure.combination'), this.combination))),
       rowOf(wide(this.row('infra-osc-expression', t('infrastructure.oscillationsExpression'), this.oscillationsExpression))),
-      rowOf(wide(this.row('infra-attached', t('infrastructure.attachedObstacles'), this.attachedObstacles))),
+      rowOf(wide(this.row('infra-attached', t('infrastructure.attachedObstacles'), el('label', { class: 'toggle', for: 'infra-attached' }, this.attachedObstacles, el('span', { class: 'switch-track' }))))),
     );
     this.collapseButton.append(el('span', { class: 'project-title' }, t('infrastructure.project')));
     const project = el('section', { class: 'infra-project', 'aria-label': t('infrastructure.project') },
@@ -332,8 +332,6 @@ export class InfrastructureEditor implements Section {
   private fillFixed(): void {
     clear(this.method);
     for (const m of METHODS) this.method.append(el('option', { value: m }, t(`infrastructure.methods.${m}`)));
-    clear(this.attachedObstacles);
-    for (const v of ['no', 'yes']) this.attachedObstacles.append(el('option', { value: v }, t(`infrastructure.yesNo.${v}`)));
     clear(this.oscillationsExpression);
     for (const x of OSCILLATION_EXPRESSIONS) this.oscillationsExpression.append(el('option', { value: x }, t(`infrastructure.expressions.${x}`)));
     clear(this.trackType);
@@ -354,7 +352,7 @@ export class InfrastructureEditor implements Section {
     // written is discarded
     this.trackDisplacementMark.addEventListener('change', () => this.apply((p) => changeTrackDisplacement(p, this.trackDisplacementMark.checked ? (this.parametersTvoie ?? 0) : null)), { signal });
     onChange(this.trackDisplacementValue, () => this.onWriteTrackDisplacement());
-    onChange(this.attachedObstacles, () => this.apply((p) => changeAttachedObstacles(p, this.attachedObstacles.value === 'yes')));
+    onChange(this.attachedObstacles, () => this.apply((p) => changeAttachedObstacles(p, this.attachedObstacles.checked)));
     onChange(this.combination, () => this.apply((p) => changeCombination(p, this.combination.value as Combination)));
     for (const button of [this.collapseButton, this.collapseHandle]) {
       button.addEventListener('click', () => {
@@ -888,7 +886,7 @@ export class InfrastructureEditor implements Section {
     this.pantograph.parentElement!.title = this.admitsPantograph ? '' : t('pantographMissing.not_admitted');
     this.pantographControls.paint(project, this.pantographShown);
     this.oscillationsExpression.value = project.oscillations_expression;
-    this.attachedObstacles.value = project.attached_obstacles ? 'yes' : 'no';
+    this.attachedObstacles.checked = project.attached_obstacles;
     this.paintCollapsed();
     this.fill(this.upperPartsGauge, upperPartsGauges(gauges), project.upper_parts_gauge);
     this.fill(this.lowerPartsGauge, compatibleLowerPartsGauges(gauges, project.upper_parts_gauge), project.lower_parts_gauge);

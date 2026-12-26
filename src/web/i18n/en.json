@@ -646,10 +646,6 @@
     "collapseProject": "Collapse the project options",
     "expandProject": "Expand the project options",
     "pantograph": "Pantograph gauge",
-    "yesNo": {
-      "yes": "Yes",
-      "no": "No"
-    },
     "oscillationsExpression": "T_osc expression",
     "expressions": {
       "cant": "Cant deficiency",

@@ -646,10 +646,6 @@
     "collapseProject": "Plegar las opciones del proyecto",
     "expandProject": "Desplegar las opciones del proyecto",
     "pantograph": "Gálibo del pantógrafo",
-    "yesNo": {
-      "yes": "Sí",
-      "no": "No"
-    },
     "oscillationsExpression": "Expresión de T_osc",
     "expressions": {
       "cant": "Insuficiencia de peralte",
