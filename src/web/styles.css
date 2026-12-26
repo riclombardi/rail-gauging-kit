@@ -441,7 +441,7 @@ select[hidden] { display: none; }
 .detail-budget .p-value.p-level-2 { color: var(--muted); }
 .detail-budget .p-note { grid-column: 1 / -1; padding-left: 36px; font-size: 11px; color: var(--muted); }
 .detail-budget .p-value.p-heading { font-family: inherit; color: var(--muted); }
-.detail-budget .governs { font-weight: 700; color: var(--text); }
+.detail-budget .p-label.governs, .detail-budget .p-value.governs.p-level-2 { font-weight: 700; color: var(--text); }
 .detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
 .vertex-reading .reading-combination { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); justify-content: start; grid-template-columns: auto auto; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
