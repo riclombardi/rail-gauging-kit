@@ -10,9 +10,9 @@ const MINE: Choices = {
   updates: { automatic: false, last_check: '2026-03-09', remind_on: null, skipped_version: '0.2.12' },
 };
 
-/** The application folder, with the file of the options chosen, and the window storage of earlier versions. */
-function setUp(file: string | null | Error, old: Record<string, string> = {}, starting = STARTING_SETTINGS) {
-  const world = { file, old: new Map(Object.entries(old)), failures: [] as SettingsFailure[], writeError: null as object | null };
+/** The application folder, with the file of the options chosen. */
+function setUp(file: string | null | Error, starting = STARTING_SETTINGS) {
+  const world = { file, failures: [] as SettingsFailure[], writeError: null as object | null };
   const platform = {
     readProgramFile: async () => {
       if (world.file instanceof Error) throw world.file;
@@ -23,8 +23,7 @@ function setUp(file: string | null | Error, old: Record<string, string> = {}, st
       world.file = content;
     },
   };
-  const storage = { getItem: (key: string) => world.old.get(key) ?? null, removeItem: (key: string) => void world.old.delete(key) };
-  return { world, load: () => SettingsStore.load(platform, starting, storage, (failure) => world.failures.push(failure)) };
+  return { world, load: () => SettingsStore.load(platform, starting, (failure) => world.failures.push(failure)) };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -57,7 +56,7 @@ describe('options chosen by the person', () => {
     await settle();
     expect(readChoices(world.file as unknown as string)).toEqual({ new_project: { method: 'nominal' }, updates: { last_check: '2026-03-09' } });
     const later = { ...STARTING_SETTINGS, theme: 'dark' as const, new_project: { ...STARTING_SETTINGS.new_project, method: 'verification' as const, attached_obstacles: true } };
-    expect((await setUp(world.file, {}, later).load()).value).toMatchObject({ theme: 'dark', new_project: { method: 'nominal', attached_obstacles: true } });
+    expect((await setUp(world.file, later).load()).value).toMatchObject({ theme: 'dark', new_project: { method: 'nominal', attached_obstacles: true } });
   });
 
   it('an option can go back to its starting value', async () => {
@@ -89,29 +88,6 @@ describe('options chosen by the person', () => {
     store.change({ theme: 'dark' });
     await settle();
     expect(world.failures).toEqual(['not_written']);
-  });
-});
-
-describe('options of the versions up to 0.2.12, in the window storage', () => {
-  const OLD = {
-    'rail-gauging-kit.language': 'en', 'rail-gauging-kit.theme': 'dark', 'rail-gauging-kit.mode': 'experimental',
-    'rail-gauging-kit.newProject': '{"method":"nominal"}',
-    'rail-gauging-kit.updates': '{"automatic":false,"lastCheck":"2026-03-09","remindOn":null,"skippedVersion":"0.2.12"}',
-  };
-
-  it('move to the file', async () => {
-    const { world, load } = setUp(null, OLD);
-    await load();
-    expect(world.file).toBe(serializeChoices(MINE));
-    expect(world.old.size).toBe(0);
-  });
-
-  it('are kept if the file could not be written, and do not replace one that exists', async () => {
-    const failing = setUp(null, OLD);
-    failing.world.writeError = { code: 'write', detail: '' };
-    expect((await failing.load()).value.theme).toBe('dark');
-    expect(failing.world.old.size).toBe(5);
-    expect((await setUp('{}', OLD).load()).value).toEqual(STARTING_SETTINGS);
   });
 });
 

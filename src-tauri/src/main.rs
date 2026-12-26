@@ -118,39 +118,13 @@ fn open_program_folder() -> Result<(), FileError> {
     Command::new(explorer).arg(folder).spawn().map(|_| ()).map_err(|e| error("read", &e))
 }
 
-/// Folder WebView2 creates for its files inside the one it is given. The name is its own and cannot be chosen.
-const WEBVIEW_FILES: &str = "EBWebView";
-
-/// Moves the files of the window from the folder where an earlier version had them, if they are there and `fresh` has none. After an update, the
-/// processes of the previous window may take a moment to release them.
-fn move_old_webview(old: &Path, fresh: &Path) -> io::Result<()> {
-    let (from, to) = (old.join(WEBVIEW_FILES), fresh.join(WEBVIEW_FILES));
-    let mut attempt = 0;
-    while from.is_dir() && !to.exists() {
-        match fs::rename(&from, &to) {
-            Err(e) if is_lock(&e) && attempt < 12 => {
-                attempt += 1;
-                thread::sleep(Duration::from_millis(250));
-            }
-            result => result?,
-        }
-    }
-    // only if nothing else is left in it
-    let _ = fs::remove_dir(old);
-    Ok(())
-}
-
-/// The folder that is given to the window for its files: that of the application. None, the one Tauri would use, if it cannot be written in or while
-/// the files of an earlier version cannot be moved: it is tried again at the next startup. They were in `webview` (0.2.13) or, up to 0.2.12, in a
-/// folder named after the identifier of the application, with the options in them.
-fn webview_folder(identifier_folder: Option<PathBuf>) -> Option<PathBuf> {
+/// The folder that is given to the window, where WebView2 creates `EBWebView` for its files: that of the application. None, the one Tauri would use,
+/// if it cannot be written in.
+fn webview_folder() -> Option<PathBuf> {
     let folder = program_folder().ok()?;
     let probe = folder.join(".probe");
     fs::write(&probe, "").ok()?;
     let _ = fs::remove_file(&probe);
-    for old in [Some(folder.join("webview")), identifier_folder].into_iter().flatten() {
-        move_old_webview(&old, &folder).ok()?;
-    }
     Some(folder)
 }
 
@@ -179,7 +153,7 @@ fn main() {
         .setup(|app| {
             let config = app.config().app.windows.first().cloned().ok_or("the configuration has no window")?;
             let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-            if let Some(folder) = webview_folder(app.path().app_local_data_dir().ok()) {
+            if let Some(folder) = webview_folder() {
                 window = window.data_directory(folder);
             }
             window.build()?;

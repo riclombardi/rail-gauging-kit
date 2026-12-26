@@ -77,29 +77,6 @@ const merge = (starting: Settings, c: Choices): Settings => ({
 const changed = <T extends object>(current: T, fresh: T): Partial<T> =>
   Object.fromEntries(Object.entries(fresh).filter(([key, value]) => current[key as keyof T] !== value)) as Partial<T>;
 
-/** The window storage, where the versions up to 0.2.12 kept each option under its own key. */
-export type OldStorage = Pick<Storage, 'getItem' | 'removeItem'>;
-const OLD_KEYS = { language: 'rail-gauging-kit.language', theme: 'rail-gauging-kit.theme', mode: 'rail-gauging-kit.mode', new_project: 'rail-gauging-kit.newProject', updates: 'rail-gauging-kit.updates' } as const;
-
-function parsed(text: string | null): unknown {
-  try {
-    return JSON.parse(text ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
-/** The options kept by those versions, or null if there are none. */
-function oldChoices(storage: OldStorage): Choices | null {
-  const text = (key: keyof typeof OLD_KEYS) => storage.getItem(OLD_KEYS[key]);
-  if (Object.values(OLD_KEYS).every((key) => storage.getItem(key) === null)) return null;
-  const updates = (parsed(text('updates')) ?? {}) as Record<string, unknown>;
-  return choicesFrom({
-    language: text('language'), theme: text('theme'), mode: text('mode'), new_project: parsed(text('new_project')),
-    updates: { automatic: updates.automatic, last_check: updates.lastCheck, remind_on: updates.remindOn, skipped_version: updates.skippedVersion },
-  });
-}
-
 export type SettingsFailure = 'not_readable' | 'not_written';
 
 export class SettingsStore {
@@ -115,27 +92,15 @@ export class SettingsStore {
     private readonly onFailure: (failure: SettingsFailure, detail: string) => void,
   ) {}
 
-  /** Reads what the person has chosen or, if there is no file, takes it from where earlier versions kept it. */
-  static async load(platform: Pick<Platform, 'readProgramFile' | 'writeSettings'>, starting: Settings, storage: OldStorage | null, onFailure: (failure: SettingsFailure, detail: string) => void): Promise<SettingsStore> {
-    let text: string | null;
+  /** Reads what the person has chosen; without a file, nothing yet. */
+  static async load(platform: Pick<Platform, 'readProgramFile' | 'writeSettings'>, starting: Settings, onFailure: (failure: SettingsFailure, detail: string) => void): Promise<SettingsStore> {
     try {
-      text = await platform.readProgramFile('settings');
+      const text = await platform.readProgramFile('settings');
+      const choices = text === null ? {} : readChoices(text);
+      return new SettingsStore(platform, starting, choices ?? {}, choices !== null, onFailure);
     } catch {
       return new SettingsStore(platform, starting, {}, false, onFailure);
     }
-    if (text !== null) {
-      const choices = readChoices(text);
-      return new SettingsStore(platform, starting, choices ?? {}, choices !== null, onFailure);
-    }
-    const old = storage && oldChoices(storage);
-    const store = new SettingsStore(platform, starting, old ?? {}, true, onFailure);
-    if (old && storage) {
-      store.write();
-      await store.pending;
-      // the old ones are only removed once they are safe in the file
-      if (!store.failed) for (const key of Object.values(OLD_KEYS)) storage.removeItem(key);
-    }
-    return store;
   }
 
   get value(): Settings {

@@ -31,15 +31,6 @@ const root = element('app');
 const desktop = __DESKTOP__ || inTauri();
 const platform = desktop ? tauriPlatform() : browserPlatform(() => ({ yes: t('questions.yes'), no: t('questions.no') }));
 
-/** The window storage, which may not be available. */
-function windowStorage(): Storage | null {
-  try {
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
-
 function showTheme(theme: Theme): void {
   applyTheme(theme);
   platform.setWindowTheme(windowTheme(theme));
@@ -112,7 +103,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
 }
 
 async function startWith(starting: Settings): Promise<void> {
-  const settings = await SettingsStore.load(platform, starting, windowStorage(), (failure, detail) => showNotice(t(`settings.${failure}`, { detail })));
+  const settings = await SettingsStore.load(platform, starting, (failure, detail) => showNotice(t(`settings.${failure}`, { detail })));
   setLanguage(settings.value.language);
   showTheme(settings.value.theme);
   const defaults = await readDefaultCollections(platform);

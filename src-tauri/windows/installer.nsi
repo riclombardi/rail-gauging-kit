@@ -423,13 +423,6 @@ Function PageLeaveReinstall
       Delete "$4\uninstall.exe"
       RMDir "$4"
     ${EndIf}
-
-    ; Rail Gauging Kit: and the folder where the versions up to 0.2.12 kept them
-    ${If} $CleanInstall = 1
-      SetShellVarContext current
-      RmDir /r "$APPDATA\${BUNDLEID}"
-      RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
-    ${EndIf}
   reinst_done:
 FunctionEnd
 
@@ -723,11 +716,6 @@ Section Install
     File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
   {{/each}}
 
-  ; Rail Gauging Kit: version 0.2.13 had the default files in another folder
-  Delete "$INSTDIR\data\default.gauge.json"
-  Delete "$INSTDIR\data\default.track.json"
-  RMDir "$INSTDIR\data"
-
   ; Copy external binaries
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
@@ -891,8 +879,6 @@ Section Uninstall
   ; the person may have saved in the folder is touched.
   ${If} $UpdateMode <> 1
     RmDir /r "$INSTDIR\EBWebView"
-    ; (where version 0.2.13 had them)
-    RmDir /r "$INSTDIR\webview"
     ${If} $DeleteAppDataCheckboxState = 1
       Delete "$INSTDIR\settings.json"
     ${EndIf}
