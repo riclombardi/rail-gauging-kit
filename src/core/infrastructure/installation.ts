@@ -10,7 +10,7 @@ import { rulesAtPoints, type RulesAtPoint } from '../gauges/rulesAtPoints';
 import type { Side } from '../randomPhenomena/model';
 import type { CalculationInput, InsideSide } from './input';
 import type { CombinationDetail } from './effectsCombination';
-import { NO_INCREMENTS, type RandomCalculation, type RandomDetail, type RandomIncrements, type CountedTerm, type DirectionTerms } from './randomPhenomena';
+import { NO_INCREMENTS, type RandomCalculation, type RandomDetail, type RandomIncrements, type CountedTerm } from './randomPhenomena';
 import { NO_QUASI_STATIC, type QuasiStaticCalculation, type QuasiStaticIncrements } from './quasiStaticEffects';
 
 /**
@@ -54,8 +54,6 @@ export interface VertexRandomDetail {
   /** The vertical terms of the direction in which this vertex moves (upwards or downwards); empty if it does not move vertically. */
   readonly vertical: readonly CountedTerm[];
   readonly sense: 'up' | 'down' | null;
-  /** The same terms on each side of the curve. */
-  readonly sides: Readonly<Record<Side, { readonly lateral: readonly CountedTerm[]; readonly vertical: readonly CountedTerm[] }>>;
   /** The terms of the combination of quasi-static and random effects; null if they are not combined. */
   readonly combination: CombinationDetail | null;
 }
@@ -112,7 +110,6 @@ function pointVertices(rules: RulesAtPoint, h: number, signo: 1 | -1, lateral: {
     D: Math.abs(input.cant) / 1000, I: input.cantDeficiency / 1000,
   };
   const detail = randomPhenomena.detail;
-  const inDirection = (terms: DirectionTerms, sense: 'up' | 'down' | null) => ({ lateral: terms.lateral, vertical: sense === null ? [] : terms[sense] });
   return copies.map(({ vertical, sense }) => ({
     reference,
     installation: { x: reference.x + lateralDisplacement, h: h + vertical.projection + vertical.quasiStatic + vertical.random },
@@ -120,7 +117,7 @@ function pointVertices(rules: RulesAtPoint, h: number, signo: 1 | -1, lateral: {
       lateral: lateralBreakdown,
       vertical,
       data,
-      randomPhenomena: detail ? { method: detail.method, side: detail.side, K: detail.K, ...inDirection(detail, sense), sense, sides: { inside: inDirection(detail.sides.inside, sense), outside: inDirection(detail.sides.outside, sense) }, combination: detail.combination ?? null } : null,
+      randomPhenomena: detail ? { method: detail.method, side: detail.side, K: detail.K, lateral: detail.lateral, vertical: sense === null ? [] : detail[sense], sense, combination: detail.combination ?? null } : null,
     },
   }));
 }

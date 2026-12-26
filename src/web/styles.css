@@ -418,7 +418,7 @@ select[hidden] { display: none; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
-.detail-basics .basic { display: flex; justify-content: space-between; gap: 8px; }
+.detail-basics .basic { display: grid; grid-template-columns: 34px auto; justify-content: start; gap: 6px; } /* the value next to its symbol */
 .detail-basics .term { color: var(--muted); }
 .detail-basics .term-value { font-family: var(--mono); }
 /* the breakdown as a budget: the components indented in the first column of values, the subtotals in the second and the total in the third */

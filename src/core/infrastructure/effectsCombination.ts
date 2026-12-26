@@ -5,12 +5,14 @@ import { insideCombination, outsideCombination, secondSigma, tiltFactor, type Co
 import type { Side } from '../randomPhenomena/model';
 import type { CalculationInput } from './input';
 import type { Combination, InfrastructureProject } from './model';
-import { lateralTrackValues, randomCalculation, type RandomCalculation, type RandomConfiguration } from './randomPhenomena';
+import { lateralTrackValues, randomCalculation, type CountedTerm, type RandomCalculation, type RandomConfiguration } from './randomPhenomena';
 
 /** The calculated terms of the combination at a point, in metres, and its result with the formula of its side of the curve; on a straight, that of the side with the larger Σ₂. */
 export interface CombinationDetail extends CombinationTerms {
   readonly side: Side;
   readonly result: SideCombination;
+  /** The random phenomena Σ′₂,i and Σ′₂,a come from, in the same order. */
+  readonly phenomena: Readonly<Record<Side, readonly CountedTerm[]>>;
 }
 
 /** Whether the method admits combining the quasi-static and random effects: only the limit one. */
@@ -45,10 +47,12 @@ export function combinedCalculation(c: RandomConfiguration, input: CalculationIn
     const { L, hc0, D0, I0 } = gauge.data;
     const carbody = { L, s0: point.s0, hc0 };
     const { Tvoie, TD } = lateralTrackValues(c, side);
-    const prime = (s: Side) => random(point, gauge, s).lateral; // formula (21), with the values of that side of the curve
+    // the lateral increment is formula (21), with the values of that side of the curve
+    const fromInside = random(point, gauge, 'inside');
+    const fromOutside = random(point, gauge, 'outside');
     const terms: CombinationTerms = {
-      primeInside: prime('inside'),
-      primeOutside: prime('outside'),
+      primeInside: fromInside.lateral,
+      primeOutside: fromOutside.lateral,
       second: secondSigma(point.elevation, carbody, k, Tvoie, TD),
       K: tiltFactor(point.elevation, carbody),
     };
@@ -58,6 +62,6 @@ export function combinedCalculation(c: RandomConfiguration, input: CalculationIn
     };
     const applied: Side = side ?? (results.inside.sigma > results.outside.sigma ? 'inside' : 'outside');
     const result = results[applied];
-    return { ...own, lateral: result.sigma, detail: { ...own.detail, combination: { ...terms, side: applied, result } } };
+    return { ...own, lateral: result.sigma, detail: { ...own.detail, combination: { ...terms, side: applied, result, phenomena: { inside: fromInside.detail!.lateral, outside: fromOutside.detail!.lateral } } } };
   };
 }

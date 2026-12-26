@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
-import { insideCombination, outsideCombination, secondSigma, tiltFactor } from '../src/core/quasiStaticEffects/combination';
+import { insideCombination, outsideCombination, primeSides, secondSigma, tiltFactor } from '../src/core/quasiStaticEffects/combination';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { rulesAtPoints } from '../src/core/gauges/rulesAtPoints';
 import { resolveGauge } from '../src/core/gauges/resolved';
@@ -43,6 +43,16 @@ describe('formulas (22) to (25), with cases solved by hand', () => {
     // I = I₀ − 0,1: 0,1 − 0,05 = 0,05 does not govern
     expect(outsideCombination(terms, -0.1, null, 'en_15273_3_2025').sigma).toBeCloseTo(0.08, 12);
     expect(outsideCombination(terms, -0.1, null, 'en_15273_3_2014').sigma).toBeCloseTo(0.06, 12);
+  });
+});
+
+describe('sides that take part in the calculation', () => {
+  const terms = { primeInside: 0.08, primeOutside: 0.1, second: 0.06, K: 0.5 };
+
+  it('both Σ′₂, except on the outside in the 2014 edition, which only uses Σ′₂,a', () => {
+    expect(primeSides(insideCombination(terms, 0, 0.05))).toEqual(['inside', 'outside']);
+    expect(primeSides(outsideCombination(terms, 0, null, 'en_15273_3_2025'))).toEqual(['inside', 'outside']);
+    expect(primeSides(outsideCombination(terms, 0, 0.1, 'en_15273_3_2014'))).toEqual(['outside']);
   });
 });
 
@@ -106,12 +116,11 @@ describe('combination in a project', () => {
   });
 
   it('it gives the terms of the Max of its side and the random phenomena of both sides', () => {
-    const detail = calculation(project('en_15273_3_2025', 100, 80))(P4, G1, 'inside').detail!;
-    const inside = detail.combination!;
+    const inside = calculation(project('en_15273_3_2025', 100, 80))(P4, G1, 'inside').detail!.combination!;
     expect(inside.result.terms.map((x) => x.kind)).toEqual(['inside_excess', 'second', 'outside_reference']);
     expect(inside.result.quasiStatic).toBeCloseTo(K * 0.05, 12);
     for (const side of ['inside', 'outside'] as const) {
-      expect(1.2 * Math.hypot(...detail.sides[side].lateral.map((x) => x.value))).toBeCloseTo(prime(side), 12);
+      expect(1.2 * Math.hypot(...inside.phenomena[side].map((x) => x.value))).toBeCloseTo(prime(side), 12);
     }
     const kinds = (combination: Combination, cant: number) => calculation(project(combination, cant, 80))(P4, G1, 'outside').detail!.combination!.result.terms.map((x) => x.kind);
     expect(kinds('en_15273_3_2025', 100)).toEqual(['outside_deficiency', 'inside']);

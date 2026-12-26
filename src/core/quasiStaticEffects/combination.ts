@@ -2,7 +2,7 @@
 // lateral allowance Σ₂ of each side of the curve, formulas (22) to (25). It is what remains to be added to the quasi-static effect, which the formulas
 // subtract at the end. This module only has the formulas, over numbers in metres, and knows nothing about gauges, sections or methods. Pure functions.
 import { geometricCantLateral } from '../randomPhenomena/horizontals';
-import { upperPart, type CarbodyData } from '../randomPhenomena/model';
+import { upperPart, type CarbodyData, type Side } from '../randomPhenomena/model';
 
 /** The editions of EN 15273-3 with a combination: they only differ in the second term of formula (23). */
 export type CombinationEdition = 'en_15273_3_2025' | 'en_15273_3_2014';
@@ -28,6 +28,16 @@ export function secondSigma(h: number, carbody: CarbodyData, k: number, Tvoie: n
 /** The terms inside the Max of formulas (22) and (23). `outside_excess` only exists with negative cant (see `outsideCombination`). */
 export type MaxTermKind = 'inside_excess' | 'second' | 'outside_reference' | 'outside_deficiency' | 'outside_excess' | 'inside';
 
+/** The side of the curve whose Σ′₂ each term uses; null for Σ″₂. */
+const PRIME_OF_TERM: Readonly<Record<MaxTermKind, Side | null>> = {
+  inside_excess: 'inside',
+  second: null,
+  outside_reference: 'outside',
+  outside_deficiency: 'outside',
+  outside_excess: 'outside',
+  inside: 'inside',
+};
+
 export interface MaxTerm {
   readonly kind: MaxTermKind;
   readonly value: number;
@@ -38,6 +48,11 @@ export interface SideCombination {
   readonly terms: readonly MaxTerm[];
   readonly quasiStatic: number;
   readonly sigma: number;
+}
+
+/** The sides of the curve whose Σ′₂ takes part in a result: both, except on the outside in the 2014 edition, which only uses Σ′₂,a. */
+export function primeSides(result: SideCombination): Side[] {
+  return (['inside', 'outside'] as const).filter((side) => result.terms.some((t) => PRIME_OF_TERM[t.kind] === side));
 }
 
 const sideCombination = (terms: readonly MaxTerm[], quasiStatic: number): SideCombination => ({ terms, quasiStatic, sigma: Math.max(...terms.map((t) => t.value)) - quasiStatic });
