@@ -37,10 +37,6 @@
       "automatic": "Check online for new versions",
       "automaticHelp": "On, the application checks once a day and tells you if there is a new version. Off, it does not connect to the internet on its own."
     },
-    "folder": "Application files",
-    "openFolder": "Open the folder",
-    "folderHelp": "It contains your settings (settings.json) and the default files (defaultdata folder), which each update replaces. Save your collections and projects in another folder.",
-    "folderNotOpened": "The application folder could not be opened.",
     "not_readable": "The settings file, settings.json, cannot be read. The initial settings are used, and changes will not be saved until you correct or delete it.",
     "not_written": "The settings could not be saved: {detail}"
   },

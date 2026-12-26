@@ -35,8 +35,6 @@ function showTheme(theme: Theme): void {
   applyTheme(theme);
   platform.setWindowTheme(windowTheme(theme));
 }
-const openFolder = () => void platform.openProgramFolder().catch(() => showNotice(t(desktop ? 'settings.folderNotOpened' : 'file.withoutFiles')));
-
 function start(settings: SettingsStore, defaults: DefaultCollections): void {
   const editorState = initialEditorState(defaults.trackParameters, DEFAULT_TRACK);
   const gaugeState = initialGaugeState(defaults.gauges, DEFAULT_GAUGES);
@@ -94,7 +92,6 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
         if (desktop) void updates.review();
       },
       searchUpdates: () => updates.searchNow(),
-      openFolder,
     }) },
   ], (language: Language) => settings.change({ language }));
   application.mount();
@@ -108,10 +105,10 @@ async function startWith(starting: Settings): Promise<void> {
   showTheme(settings.value.theme);
   const defaults = await readDefaultCollections(platform);
   if (defaults.ok) start(settings, defaults);
-  else paintStartupFailure(root, defaults, openFolder);
+  else paintStartupFailure(root, defaults);
   settings.reportUnreadable();
 }
 
 const starting = await readDefaultSettings(platform);
 if (starting.ok) await startWith(starting.content);
-else paintStartupFailure(root, starting, openFolder);
+else paintStartupFailure(root, starting);

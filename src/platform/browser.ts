@@ -93,7 +93,6 @@ export function browserPlatform(buttons: () => BrowserTexts): Platform {
     write: () => withoutFiles(),
     readProgramFile: async (file) => PROGRAM_FILES[file](),
     writeSettings: async (content) => storeSettings(content),
-    openProgramFolder: () => withoutFiles(),
     ask: (text) => askInPage(text, buttons()),
     setWindowTheme() {},
     onClose() {},

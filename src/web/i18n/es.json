@@ -37,10 +37,6 @@
       "automatic": "Comprobar si hay nuevas versiones en línea",
       "automaticHelp": "Activado, la aplicación lo comprueba una vez al día y avisa si hay una versión nueva. Desactivado, no se conecta a internet por su cuenta."
     },
-    "folder": "Archivos de la aplicación",
-    "openFolder": "Abrir la carpeta",
-    "folderHelp": "Contiene tus opciones (settings.json) y los ficheros por defecto (carpeta defaultdata), que cada actualización reemplaza. Guarda tus colecciones y proyectos en otra carpeta.",
-    "folderNotOpened": "No se pudo abrir la carpeta de la aplicación.",
     "not_readable": "El fichero de opciones, settings.json, no se puede leer. Se usan las opciones iniciales y los cambios no se guardarán hasta que lo corrijas o lo borres.",
     "not_written": "No se pudieron guardar las opciones: {detail}"
   },

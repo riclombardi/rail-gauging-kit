@@ -45,7 +45,6 @@ export function tauriPlatform(): Platform {
     write: (filePath, content) => invoke<void>('write_file', { filePath, content }),
     readProgramFile: (file) => invoke<string | null>('read_program_file', { file }),
     writeSettings: (content) => invoke<void>('write_settings', { content }),
-    openProgramFolder: () => invoke<void>('open_program_folder'),
     ask: (text, title) => ask(text, { title: title, kind: 'warning' }),
     setWindowTheme(theme) {
       void getCurrentWindow().setTheme(theme);

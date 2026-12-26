@@ -39,8 +39,6 @@ export interface Platform {
   readProgramFile(file: ProgramFile): Promise<string | null>;
   /** Atomic write of the options. */
   writeSettings(content: string): Promise<void>;
-  /** Shows the application folder in the file explorer. */
-  openProgramFolder(): Promise<void>;
   ask(text: string, title: string): Promise<boolean>;
   /** Theme of the window title bar; null, that of Windows. */
   setWindowTheme(theme: 'light' | 'dark' | null): void;

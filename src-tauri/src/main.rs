@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    process::Command,
     thread,
     time::Duration,
 };
@@ -111,13 +110,6 @@ fn write_settings(content: String) -> Result<(), FileError> {
     write_atomic(&path, &content)
 }
 
-#[tauri::command]
-fn open_program_folder() -> Result<(), FileError> {
-    let explorer = if cfg!(windows) { "explorer.exe" } else { "xdg-open" };
-    let folder = program_folder().map_err(|e| error("read", &e))?;
-    Command::new(explorer).arg(folder).spawn().map(|_| ()).map_err(|e| error("read", &e))
-}
-
 /// The folder that is given to the window, where WebView2 creates `EBWebView` for its files: that of the application. None, the one Tauri would use,
 /// if it cannot be written in.
 fn webview_folder() -> Option<PathBuf> {
@@ -146,8 +138,7 @@ fn main() {
             file_exists,
             write_file,
             read_program_file,
-            write_settings,
-            open_program_folder
+            write_settings
         ])
         // The window is created here, and not by the configuration, to choose where its files go.
         .setup(|app| {

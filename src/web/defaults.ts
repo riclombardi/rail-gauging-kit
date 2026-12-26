@@ -58,13 +58,10 @@ export async function readDefaultCollections(platform: Reading): Promise<Default
 }
 
 /** What is seen in place of the application if it cannot start without one of its files. */
-export function paintStartupFailure(root: HTMLElement, failure: DefaultFailure, openFolder: () => void): void {
-  const button = el('button', { type: 'button' }, t('settings.openFolder'));
-  button.addEventListener('click', openFolder);
+export function paintStartupFailure(root: HTMLElement, failure: DefaultFailure): void {
   root.append(el('main', { class: 'content startup-failure', role: 'alert' },
     el('h1', {}, t('startup.title')),
     el('p', {}, t('startup.file', { file: failure.file })),
     el('p', {}, failure.reason),
-    el('p', {}, t('startup.reinstall')),
-    button));
+    el('p', {}, t('startup.reinstall'))));
 }
