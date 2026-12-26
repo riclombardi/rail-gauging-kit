@@ -27,6 +27,13 @@ export function mathSymbol(base: string, subscript: string, label: string): HTML
   return el('span', { class: 'parameter-symbol' }, math);
 }
 
+/** The same with a prime (`s′₀`), with which the standard tells the values of the pantograph gauge. */
+export function primedSymbol(base: string, subscript: string, label: string): HTMLElement {
+  const math = mathml('math', undefined, mathml('msubsup', undefined, mathml('mi', base), italic(subscript), mathml('mo', '′')));
+  math.setAttribute('aria-label', `${label}'`);
+  return el('span', { class: 'parameter-symbol' }, math);
+}
+
 /** The symbol of the parameter; if it is not in the catalogue, its identifier as it is. */
 export function symbolOf(id: string): HTMLElement {
   const definition = definitionOf(id);
@@ -48,14 +55,15 @@ export function pantographKSymbol(): HTMLElement {
   return el('span', { class: 'parameter-symbol' }, math);
 }
 
-/** S_l = [l − l_nom]₍>0₎ / 2: the lateral projection due to track gauge widening, which has the same formula in all gauges. */
-export function trackGaugeWideningFormula(): HTMLElement {
+/** S_l = [l − l_nom]₍>0₎ / 2: the lateral projection due to track gauge widening, which has the same formula in all gauges; primed (S'_l), that of the pantograph. */
+export function trackGaugeWideningFormula(primed = false): HTMLElement {
   const subscript = (base: string, index: string) => mathml('msub', undefined, mathml('mi', base), italic(index));
+  const projection = primed ? mathml('msubsup', undefined, mathml('mi', 'S'), italic('l'), mathml('mo', '′')) : subscript('S', 'l');
   const difference = mathml('mrow', undefined, mathml('mo', '['), mathml('mi', 'l'), mathml('mo', '−'), subscript('l', 'nom'), mathml('mo', ']'));
   const positive = mathml('msub', undefined, difference, mathml('mrow', undefined, mathml('mo', '>'), mathml('mn', '0')));
   const quotient = mathml('mfrac', undefined, positive, mathml('mn', '2'));
-  const math = mathml('math', undefined, mathml('mrow', undefined, subscript('S', 'l'), mathml('mo', '='), quotient));
+  const math = mathml('math', undefined, mathml('mrow', undefined, projection, mathml('mo', '='), quotient));
   math.setAttribute('displaystyle', 'true');
-  math.setAttribute('aria-label', 'S_l = [l − l_nom]>0 / 2');
+  math.setAttribute('aria-label', `S_l${primed ? "'" : ''} = [l − l_nom]>0 / 2`);
   return el('span', { class: 'parameter-symbol' }, math);
 }

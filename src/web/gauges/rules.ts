@@ -3,8 +3,8 @@
 // some value carries kh, and the lateral projections table with its radius brackets and the note about the projection due to track gauge widening. It
 // knows nothing about files or history: each gesture calls a core edit through `RulesActions`, and the editor repaints the panel with the new
 // collection.
-import { type FormulaError, readValue, formulaText } from '../../core/formula';
-import { readNumber, fullNumber } from '../../core/format';
+import { formulaText } from '../../core/formula';
+import { fullNumber } from '../../core/format';
 import { projectionHeightDomain, khDomain, resolveData, resolveProjections, resolveVerticals } from '../../core/gauges/kinematics';
 import { BASIC_DATA_CATALOG, isOptionalDatum, isReference, HEIGHT_VARIABLE, VARIABLE_KH } from '../../core/gauges/basicData';
 import { PARTS_SEPARATION_HEIGHT } from '../../core/gauges/ranges';
@@ -34,13 +34,15 @@ import {
 } from '../../core/gauges/rulesEdit';
 import { CURVES, type GaugeCollection, type Curve, type DatumId, type Gauge, type VerticalProjection, type OwnProjections, type ProjectionTable, type VerticalProjectionTable } from '../../core/gauges/model';
 import { isProjectionReference, radiusTables, hasHeightBrackets, RADIUS_VARIABLE, PROJECTION_VARIABLES } from '../../core/gauges/projections';
-import { isVerticalReference, verticalProjectionsOf, hasVerticalProjections, VERTICAL_VARIABLES } from '../../core/gauges/verticalProjections';
+import { isVerticalReference, verticalProjectionsOf, VERTICAL_VARIABLES } from '../../core/gauges/verticalProjections';
 import { writeVerticalProjection, gaugesWithReferableVerticals, useVerticalsOf, useOwnVerticals } from '../../core/gauges/verticalsEdit';
+import { choosePantograph } from '../../core/gauges/pantographEdit';
 import type { Problem } from '../../core/gauges/validation';
 import { ContextMenu } from '../components/contextMenu';
 import { el, clear } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
 import { trackGaugeWideningFormula, mathSymbol } from '../trackParameters/symbol';
+import { readNumberOf, readValueOf } from './fields';
 
 type Change = (c: GaugeCollection, i: number) => GaugeCollection;
 
@@ -61,18 +63,11 @@ const num = (value: number) => fullNumber(value, decimalSeparator());
 /** The height bracket of a field of the projections table, if the table has them. */
 const heightBracketOf = (field: HTMLElement): number | undefined => (field.dataset.heightBracket === undefined ? undefined : Number(field.dataset.heightBracket));
 
-/** The message of a formula that cannot be read, in the current language. */
-function formulaErrorText(e: FormulaError): string {
-  const parameters: Record<string, string> = {};
-  if ('detail' in e) parameters.detail = e.detail;
-  if ('allowed' in e) parameters.allowed = e.allowed.join(', ');
-  if ('candidates' in e) parameters.candidates = e.candidates.join(', ');
-  if ('expectedValues' in e) parameters.expectedValues = e.expectedValues;
-  return t(`formulas.${e.code}`, parameters);
-}
-
 export class RulesPanel {
   readonly element = el('section', { class: 'rules', 'aria-label': t('rules.title') });
+  /** The pantograph gauge of the upper-parts gauge, among those of the collection, or none. */
+  private readonly pantograph = el('select', { id: 'gauge-pantograph', class: 'origin-selector' });
+  private readonly pantographRow = el('div', { class: 'bar-row' }, el('label', { for: 'gauge-pantograph' }, t('pantograph.title')), this.pantograph);
   private readonly origin = el('select', { id: 'data-origin', class: 'origin-selector', 'aria-label': t('rules.origin') });
   /** The gauge it refers to, if the data are a reference. */
   private readonly referred = el('select', { id: 'referred-gauge', class: 'origin-selector', 'aria-label': t('rules.referredGauge') });
@@ -93,6 +88,7 @@ export class RulesPanel {
   constructor(private readonly actions: RulesActions) {
     this.element.append(
       el('h2', {}, t('rules.title')),
+      this.pantographRow,
       el('div', { class: 'bar-row' }, el('label', { for: 'data-origin' }, t('rules.origin')), this.origin, this.referred),
       this.body,
     );
@@ -109,12 +105,29 @@ export class RulesPanel {
     this.collection = c;
     this.index = i;
     this.problems = problems.filter((p) => p.where.gauge === i);
+    this.paintPantograph();
     this.paintOrigin();
     this.paintProjectionOrigin();
     this.paintVerticalOrigin();
     clear(this.body);
     const kh = this.khContent();
     this.body.append(...this.dataContent(), ...(kh ? [kh] : []), ...this.projectionsContent(), ...this.verticalsContent());
+  }
+
+  // --- Pantograph gauge ---
+
+  /** The pantograph gauges of the collection and «None»; the one it has, if it no longer exists, is kept in the list and marked. Only in the upper parts. */
+  private paintPantograph(): void {
+    this.pantographRow.hidden = this.gauge.type !== 'upper_parts';
+    const current = this.gauge.pantograph;
+    const names = this.collection.pantographs.map((p) => p.name);
+    const broken = current !== undefined && !names.includes(current);
+    clear(this.pantograph);
+    this.pantograph.append(
+      el('option', { value: '' }, t('pantograph.none')),
+      ...names.map((name) => el('option', { value: name }, name)),
+      ...(broken ? [el('option', { value: current }, t('pantograph.missing', { gauge: current }))] : []));
+    this.pantograph.value = current ?? '';
   }
 
   // --- Origin of the data ---
@@ -141,7 +154,7 @@ export class RulesPanel {
     });
   }
 
-  /** The same for the formulas of the vertical projections, if the gauge type has them. */
+  /** The same for the formulas of the vertical projections. */
   private paintVerticalOrigin(): void {
     const verticals = this.gauge.rules.vertical_projections;
     this.paintSelectors({
@@ -363,11 +376,10 @@ export class RulesPanel {
   // --- Vertical projections ---
 
   /**
-   * The block of the vertical projections, only in the types that have them: its title with the origin of the formulas (own or reference) and a table
+   * The block of the vertical projections: its title with the origin of the formulas (own or reference) and a table
    * with one column per projection of the type (downwards, S_v,u, and upwards, S_v,o) and a row with its formula.
    */
   private verticalsContent(): HTMLElement[] {
-    if (!hasVerticalProjections(this.gauge.type)) return [];
     const header = el('div', { class: 'bar-row' }, el('label', { for: 'verticals-origin' }, t('rules.verticals.title')), this.verticalOrigin, this.referredVerticals);
     const resolved = resolveVerticals(this.collection, this.index);
     if (!resolved.ok) return [header, el('p', { class: 'help help-error' }, t('rules.verticals.brokenReference', { gauge: resolved.gauge }))];
@@ -402,6 +414,11 @@ export class RulesPanel {
   // --- Events ---
 
   private onChange(target: HTMLElement): void {
+    if (target === this.pantograph) {
+      const name = this.pantograph.value === '' ? null : this.pantograph.value;
+      this.actions.apply((c, i) => choosePantograph(c, i, name));
+      return;
+    }
     if (target === this.origin) return this.onChooseOrigin(this.origin.value);
     if (target === this.verticalOrigin) return this.onChooseVerticalOrigin(this.verticalOrigin.value);
     if (target === this.referredVerticals) {
@@ -463,72 +480,48 @@ export class RulesPanel {
     }
   }
 
-  /** What was written in a field that is not valid: it notifies and repaints the panel, with what there was. */
-  private invalidValue(text: string): void {
+  /** What was written in a field is not valid: it notifies and repaints the panel, with what there was. */
+  private readonly invalidValue = (text: string): void => {
     this.actions.notify(text);
     this.actions.repaint();
-  }
-
-  /** A number written in a field, or `null` if it is not one (and it has already been notified). */
-  private readNumberOf(field: HTMLInputElement): number | null {
-    const parsed = readNumber(field.value);
-    if (parsed === null || parsed === 'invalid') {
-      this.invalidValue(t(parsed === null ? 'values.empty' : 'values.notANumber'));
-      return null;
-    }
-    return parsed;
-  }
-
-  /** A number or a formula in the given variables, written in a field, or `null` if it is not valid (and it has already been notified). */
-  private readValueOf(field: HTMLInputElement, variables: readonly string[]): number | string | null {
-    const parsed = readValue(field.value, variables);
-    if (!parsed.ok) {
-      this.invalidValue(formulaErrorText(parsed.error));
-      return null;
-    }
-    if (parsed.value === null) {
-      this.invalidValue(t('values.empty'));
-      return null;
-    }
-    return parsed.value;
-  }
+  };
 
   private onWriteDatum(field: HTMLInputElement, id: DatumId): void {
     if (field.value.trim() === '' && isOptionalDatum(this.gauge.type, id)) {
       this.actions.apply((c, i) => writeDatum(c, i, id, null)); // an optional datum is removed by leaving it blank
       return;
     }
-    const value = id === 's0' ? this.readValueOf(field, [VARIABLE_KH]) : this.readNumberOf(field);
+    const value = id === 's0' ? readValueOf(field, [VARIABLE_KH], this.invalidValue) : readNumberOf(field, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeDatum(c, i, id, value));
   }
 
   private onWriteLimit(field: HTMLInputElement, k: number): void {
-    const value = this.readNumberOf(field);
+    const value = readNumberOf(field, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeKhLimit(c, i, k, value));
   }
 
   private onWriteKhValue(field: HTMLInputElement, k: number): void {
-    const value = this.readValueOf(field, [HEIGHT_VARIABLE]);
+    const value = readValueOf(field, [HEIGHT_VARIABLE], this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeKhValue(c, i, k, value));
   }
 
   private onWriteProjectionLimit(field: HTMLInputElement, k: number, heightBracket: number | undefined): void {
-    const value = this.readNumberOf(field);
+    const value = readNumberOf(field, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeProjectionLimit(c, i, k, value, heightBracket));
   }
 
   private onWriteHeightLimit(field: HTMLInputElement, k: number): void {
-    const value = this.readNumberOf(field);
+    const value = readNumberOf(field, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeHeightLimit(c, i, k, value));
   }
 
   private onWriteVertical(field: HTMLInputElement, which: VerticalProjection): void {
-    const value = this.readValueOf(field, VERTICAL_VARIABLES);
+    const value = readValueOf(field, VERTICAL_VARIABLES, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeVerticalProjection(c, i, which, value));
   }
 
   private onWriteProjection(field: HTMLInputElement, row: number, curve: Curve, heightBracket: number | undefined): void {
-    const value = this.readValueOf(field, PROJECTION_VARIABLES);
+    const value = readValueOf(field, PROJECTION_VARIABLES, this.invalidValue);
     if (value !== null) this.actions.apply((c, i) => writeProjection(c, i, row, curve, value, heightBracket));
   }
 

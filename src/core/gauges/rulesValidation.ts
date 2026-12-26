@@ -3,9 +3,9 @@
 // on it, and the rest go in the problems list.
 import { compileFormula } from '../formula';
 import { projectionHeightDomain, khDomain, resolveData, resolveProjections, resolveVerticals, type KhDomain } from './kinematics';
-import { BASIC_DATA_CATALOG, isOptionalDatum, isReference, hasKh, usesKh, HEIGHT_VARIABLE, VARIABLE_KH } from './basicData';
+import { BASIC_DATA_CATALOG, isOptionalDatum, isReference, usesKh, HEIGHT_VARIABLE, VARIABLE_KH } from './basicData';
 import { CURVES, type GaugeCollection, type OwnProjections, type KhTable, type ProjectionTable } from './model';
-import { isVerticalReference, verticalProjectionsOf, hasVerticalProjections, VERTICAL_VARIABLES } from './verticalProjections';
+import { isVerticalReference, verticalProjectionsOf, VERTICAL_VARIABLES } from './verticalProjections';
 import { isProjectionReference, hasHeightBrackets, usesKhInProjection, usesKhInProjections, radiusTables, PROJECTION_VARIABLES } from './projections';
 import type { Problem } from './validation';
 
@@ -40,7 +40,6 @@ export function rulesProblems(c: GaugeCollection, i: number): Problem[] {
     if (!usesS0 && !(effective.ok && usesKhInProjections(effective.table)) && kh) problems.push({ code: 'kh_unused', where: { gauge: i } });
   }
 
-  if (kh && !hasKh(g.type)) problems.push({ code: 'kh_not_applicable', where: { gauge: i } });
   if (kh) problems.push(...khProblems(i, kh, khDomain(g)));
   problems.push(...projectionProblems(c, i, !!kh, resolved.ok ? resolved.data.Rmin : null));
   problems.push(...verticalProblems(c, i));
@@ -128,13 +127,12 @@ function tableProblems(i: number, table: ProjectionTable, minimumRadius: number 
 }
 
 /**
- * The problems of the vertical projections of gauge `i`: that it has them if its type has them (and not if it does not), that a reference resolves,
+ * The problems of the vertical projections of gauge `i`: that it has them, that a reference resolves,
  * and in own formulas that each projection of the type is written and can be read with `Rv` and `hCR` as the only variables.
  */
 function verticalProblems(c: GaugeCollection, i: number): Problem[] {
   const g = c.gauges[i]!;
   const verticals = g.rules.vertical_projections;
-  if (!hasVerticalProjections(g.type)) return verticals ? [{ code: 'verticals_not_applicable', where: { gauge: i } }] : [];
   if (!verticals) return [{ code: 'verticals_missing', where: { gauge: i } }];
   if (isVerticalReference(verticals)) {
     const resolved = resolveVerticals(c, i);

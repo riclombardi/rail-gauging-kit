@@ -35,7 +35,7 @@ export function positionPT(points: readonly GaugePoint[]): number | null {
   return bestPoint(points, 'h', 'b');
 }
 
-/** Does the gauge type have P and PT points? Only the upper parts: in the lower parts and the pantograph they do not exist. */
+/** Does the gauge type have P and PT points? Only the upper parts: in the lower parts they do not exist. */
 export function hasPAndPTPoints(type: GaugeType): boolean {
   return type === 'upper_parts';
 }
@@ -49,7 +49,7 @@ export function pointNames(points: readonly GaugePoint[], type: GaugeType): Poin
 
 /**
  * The track axis point, which closes the contour: at b = 0 and at the height of the PT point, the maximum of the gauge. Nobody writes it and it is
- * not stored: it is deduced from the other points. null if there is no valid one or if the type has no PT (lower parts and pantograph), in which case
+ * not stored: it is deduced from the other points. null if there is no valid one or if the type has no PT (lower parts), in which case
  * the last point is joined to its mirror image.
  */
 export function axisPoint(points: readonly GaugePoint[], type: GaugeType): GaugePoint | null {

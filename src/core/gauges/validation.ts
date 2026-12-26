@@ -3,7 +3,8 @@
 import { MIN_POINTS } from './edit';
 import { breaksOrder } from './order';
 import { inRange, rangeOf } from './ranges';
-import { COORDINATES, type GaugeCollection, type Coordinate, type Curve, type Gauge, type DatumId, type VerticalProjection } from './model';
+import { COORDINATES, type GaugeCollection, type Coordinate, type Curve, type Gauge, type DatumId, type PantographDatumId, type VerticalProjection } from './model';
+import { pantographProblems } from './pantographValidation';
 import { rulesProblems } from './rulesValidation';
 
 export type ProblemCode =
@@ -28,7 +29,6 @@ export type ProblemCode =
   | 'kh_limit_invalid'
   | 'kh_limit_not_increasing'
   | 'kh_value_invalid'
-  | 'kh_not_applicable'
   | 'kh_limit_out_of_range'
   | 'projections_heights_without_limits'
   | 'projections_heights_number_of_tables'
@@ -45,16 +45,24 @@ export type ProblemCode =
   | 'projections_reference_missing'
   | 'projections_reference_not_own'
   | 'verticals_missing'
-  | 'verticals_not_applicable'
   | 'verticals_reference_missing'
   | 'verticals_reference_not_own'
   | 'vertical_projection_invalid'
   | 'vertical_projection_unwritten'
-  | 'vertical_projection_not_applicable';
+  | 'vertical_projection_not_applicable'
+  | 'pantograph_missing'
+  | 'pantograph_not_applicable'
+  | 'pantograph_heights_order'
+  | 'pantograph_projection_invalid'
+  | 'pantograph_projection_unwritten';
 
 export interface Location {
-  /** Position of the gauge in the collection; missing if the problem is of the whole collection. */
+  /** Position of the gauge in the collection; missing if the problem is of the whole collection or of a pantograph gauge. */
   gauge?: number;
+  /** Position of the pantograph gauge in the collection, if the problem is of one. */
+  pantograph?: number;
+  /** The datum of the pantograph gauge, if the problem is of one. */
+  pantographDatum?: PantographDatumId;
   /** Position of the point in the gauge. */
   point?: number;
   coordinate?: Coordinate;
@@ -101,7 +109,7 @@ function pointProblems(g: Gauge, i: number): Problem[] {
   return problems;
 }
 
-/** Problems of the rules that the editor flags on the cell of the data, k_h or projections table itself. */
+/** Problems of the rules that the editor flags on the cell of the data, k_h or projections table itself, or of those of a pantograph gauge. */
 export const RULES_PROBLEMS: ReadonlySet<ProblemCode> = new Set<ProblemCode>([
   'invalid_datum',
   'non_positive_datum',
@@ -121,6 +129,9 @@ export const RULES_PROBLEMS: ReadonlySet<ProblemCode> = new Set<ProblemCode>([
   'projection_without_kh',
   'vertical_projection_invalid',
   'vertical_projection_unwritten',
+  'pantograph_heights_order',
+  'pantograph_projection_invalid',
+  'pantograph_projection_unwritten',
 ]);
 
 /** Problems of a gauge, which is at position `i` of its collection. */
@@ -129,7 +140,7 @@ export function gaugeProblems(g: Gauge, i: number): Problem[] {
   return [...few, ...pointProblems(g, i)];
 }
 
-/** Problems of the collection itself (no gauges, empty or repeated names) and those of each gauge. */
+/** Problems of the collection itself (no gauges, empty or repeated names) those of each gauge and those of the pantograph gauges. */
 export function collectionProblems(c: GaugeCollection): Problem[] {
   if (c.gauges.length === 0) return [{ code: 'no_gauges', where: {} }];
   const names = c.gauges.map((g) => g.name.trim());
@@ -141,5 +152,6 @@ export function collectionProblems(c: GaugeCollection): Problem[] {
     ...repeated.map((n): Problem => ({ code: 'gauge_repeated', where: {}, detail: n })),
     ...c.gauges.flatMap(gaugeProblems),
     ...c.gauges.flatMap((_, i) => rulesProblems(c, i)),
+    ...pantographProblems(c),
   ];
 }

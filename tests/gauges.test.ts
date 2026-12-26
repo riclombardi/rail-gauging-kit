@@ -13,13 +13,13 @@ import {
   renameGauge,
 } from '../src/core/gauges/edit';
 import { withGaugeExtension, readGaugeCollection, serializeGaugeCollection } from '../src/core/gauges/file';
-import { markedHeight, fullContour, marks, drawingRange } from '../src/core/gauges/geometry';
+import { DRAWING_RANGE, fullContour, marks } from '../src/core/gauges/geometry';
 import type { GaugeCollection } from '../src/core/gauges/model';
 import { ORDER_CONDITIONS, respectsOrder, breaksOrder } from '../src/core/gauges/order';
 import { initialProjections } from '../src/core/gauges/projections';
 import { initialVerticals } from '../src/core/gauges/verticalProjections';
 import { pointNames, positionP, positionPT, axisPoint, fullPoints, hasPAndPTPoints } from '../src/core/gauges/rules';
-import { PARTS_SEPARATION_HEIGHT, inRange, rangeOf, B_RANGE, H_RANGES } from '../src/core/gauges/ranges';
+import { inRange, rangeOf, B_RANGE, H_RANGES } from '../src/core/gauges/ranges';
 import { zoomOf, MAX_ZOOM, zoomIn, centerOf, pan, metresPerPixel, ZOOM_STEP, viewBoxOf, fullView } from '../src/core/gauges/view';
 import { zeroData } from '../src/core/gauges/basicData';
 import { POINT_PROBLEMS, collectionProblems } from '../src/core/gauges/validation';
@@ -129,15 +129,15 @@ describe('gauge file', () => {
 
   it('rejects badly written JSON and an unknown schema version', () => {
     expect(readGaugeCollection('{')).toEqual({ ok: false, errors: [{ code: 'invalid_json' }] });
-    expect(readGaugeCollection(changed((j) => (j.schema_version = 3)))).toEqual({ ok: false, errors: [{ code: 'newer_format', savedWith: null }] });
+    expect(readGaugeCollection(changed((j) => (j.schema_version = 4)))).toEqual({ ok: false, errors: [{ code: 'newer_format', savedWith: null }] });
   });
 
-  it('the type of each gauge is one of the three fixed ones', () => {
+  it('the type of each gauge is one of the two fixed ones', () => {
     expect(collection().gauges.every((g) => g.type === 'upper_parts')).toBe(true);
-    expect(readGaugeCollection(changed((j) => (j.gauges[0].type = 'pantograph')))).toMatchObject({ ok: true });
+    expect(readGaugeCollection(changed((j) => (j.gauges[0].type = 'lower_parts')))).toMatchObject({ ok: true });
     expect(readGaugeCollection(changed((j) => (j.gauges[0].type = 'other')))).toEqual({
       ok: false,
-      errors: [{ code: 'invalid_shape', jsonPath: '$.gauges[0].type', expected: '"upper_parts", "lower_parts", "pantograph"' }],
+      errors: [{ code: 'invalid_shape', jsonPath: '$.gauges[0].type', expected: '"upper_parts", "lower_parts"' }],
     });
     expect(readGaugeCollection(changed((j) => delete j.gauges[0].type))).toMatchObject({ ok: false });
   });
@@ -195,12 +195,10 @@ describe('point edits', () => {
 
 describe('coordinate ranges by type', () => {
   it('widths go from 0 to 2 m in all types and heights depend on the type', () => {
-    expect(B_RANGE).toEqual({ min: 0, max: 2, minIncluded: true, maxIncluded: true });
-    expect(H_RANGES.upper_parts).toEqual({ min: 0.1, max: 5, minIncluded: true, maxIncluded: true });
-    expect(H_RANGES.lower_parts).toEqual({ min: 0, max: 0.4, minIncluded: true, maxIncluded: true });
-    expect(H_RANGES.pantograph).toEqual({ min: 4, max: 6.5, minIncluded: false, maxIncluded: false });
-    for (const type of ['upper_parts', 'lower_parts', 'pantograph'] as const) expect(rangeOf(type, 'b')).toBe(B_RANGE);
-    expect(rangeOf('pantograph', 'h')).toBe(H_RANGES.pantograph);
+    expect(B_RANGE).toEqual({ min: 0, max: 2 });
+    expect(H_RANGES.upper_parts).toEqual({ min: 0.1, max: 5 });
+    expect(H_RANGES.lower_parts).toEqual({ min: 0, max: 0.4 });
+    for (const type of ['upper_parts', 'lower_parts'] as const) expect(rangeOf(type, 'b')).toBe(B_RANGE);
   });
 
   it('in the upper parts h goes from 0,1 to 5, ends included', () => {
@@ -213,12 +211,6 @@ describe('coordinate ranges by type', () => {
     const r = rangeOf('lower_parts', 'h');
     expect([0, 0.2, 0.4].every((v) => inRange(v, r))).toBe(true);
     expect([-0.0001, 0.4001, 1].some((v) => inRange(v, r))).toBe(false);
-  });
-
-  it('in the pantograph h is greater than 4 and smaller than 6,5, ends excluded', () => {
-    const r = rangeOf('pantograph', 'h');
-    expect([4.0001, 5, 6.4999].every((v) => inRange(v, r))).toBe(true);
-    expect([4, 6.5, 3.9, 7].some((v) => inRange(v, r))).toBe(false);
   });
 
   it('b goes from 0 to 2, ends included, and a value that is not a number is in no range', () => {
@@ -245,16 +237,12 @@ describe('coordinate ranges by type', () => {
     const lower = addGauge({ ...c, gauges: [] }, 'lower', 'lower_parts');
     expect(codeOf(() => writeCoordinate(lower, 0, 0, 'h', 0.5))).toBe('out_of_range');
     expect(writeCoordinate(lower, 0, 0, 'h', 0.1).gauges[0]!.points[0]!.h).toBe(0.1);
-    const pantograph = addGauge({ ...c, gauges: [] }, 'pantograph', 'pantograph');
-    expect(codeOf(() => writeCoordinate(pantograph, 0, 0, 'h', 4))).toBe('out_of_range');
-    expect(writeCoordinate(pantograph, 0, 0, 'h', 6.4).gauges[0]!.points[0]!.h).toBe(6.4);
   });
 
   it('a new gauge of each type starts with two points at 0, which are flagged if they do not fit its type', () => {
     const empty = { ...collection(), gauges: [] };
     expect(problems(addGauge(empty, 'X', 'lower_parts')).map((p) => p.code)).toEqual(['point_repeated']); // 0 is in the range of the lower parts
     expect(problems(addGauge(empty, 'X', 'upper_parts')).map((p) => p.code)).toEqual(['out_of_range', 'out_of_range', 'point_repeated']); // h = 0 < 0,4
-    expect(problems(addGauge(empty, 'X', 'pantograph')).map((p) => p.code)).toEqual(['out_of_range', 'out_of_range', 'point_repeated']);
   });
 
 });
@@ -265,31 +253,25 @@ describe('P and PT only exist in the upper parts', () => {
   it('only the upper parts have P and PT points', () => {
     expect(hasPAndPTPoints('upper_parts')).toBe(true);
     expect(hasPAndPTPoints('lower_parts')).toBe(false);
-    expect(hasPAndPTPoints('pantograph')).toBe(false);
   });
 
-  it('in the lower parts and the pantograph no point has a name', () => {
-    for (const type of ['lower_parts', 'pantograph'] as const) {
-      expect(pointNames(points, type).every((n) => n.length === 0), type).toBe(true);
-    }
+  it('in the lower parts no point has a name', () => {
+    expect(pointNames(points, 'lower_parts').every((n) => n.length === 0)).toBe(true);
     expect(pointNames(points, 'upper_parts').some((n) => n.length > 0)).toBe(true);
   });
 
-  it('without PT there is no axis point: in the lower parts and the pantograph the last point is joined to its mirror image', () => {
-    for (const type of ['lower_parts', 'pantograph'] as const) {
-      expect(axisPoint(points, type), type).toBeNull();
-      expect(fullPoints(points, type), type).toHaveLength(points.length);
-    }
+  it('without PT there is no axis point: in the lower parts the last point is joined to its mirror image', () => {
+    expect(axisPoint(points, 'lower_parts')).toBeNull();
+    expect(fullPoints(points, 'lower_parts')).toHaveLength(points.length);
     const c = fullContour([{ b: 1, h: 1 }, { b: 0.5, h: 2 }], 'lower_parts');
     expect(c.map((p) => [p.x, p.h])).toEqual([[-1, 1], [-0.5, 2], [0.5, 2], [1, 1]]);
   });
 });
 
 describe('order conditions of the points by type', () => {
-  it('upper parts: h does not decrease; lower parts: b does not increase; pantograph: no conditions', () => {
+  it('upper parts: h does not decrease; lower parts: b does not increase', () => {
     expect(ORDER_CONDITIONS.upper_parts).toEqual({ hDoesNotDecrease: true, bDoesNotGrow: false });
     expect(ORDER_CONDITIONS.lower_parts).toEqual({ hDoesNotDecrease: false, bDoesNotGrow: true });
-    expect(ORDER_CONDITIONS.pantograph).toEqual({ hDoesNotDecrease: false, bDoesNotGrow: false });
   });
 
   it('breaksOrder compares a point with the previous one in the coordinate that corresponds to the type', () => {
@@ -300,8 +282,6 @@ describe('order conditions of the points by type', () => {
     expect(breaksOrder('lower_parts', 'b', 1, 1.1)).toBe(true);
     expect(breaksOrder('lower_parts', 'b', 1, 1)).toBe(false);
     expect(breaksOrder('lower_parts', 'h', 0.3, 0.1)).toBe(false);
-    expect(breaksOrder('pantograph', 'h', 6, 4)).toBe(false);
-    expect(breaksOrder('pantograph', 'b', 0, 2)).toBe(false);
   });
 
   it('a value respects the order if it satisfies it with the previous point and with the next one', () => {
@@ -332,13 +312,6 @@ describe('order conditions of the points by type', () => {
     expect(writeCoordinate(lower, 0, 1, 'h', 0.05).gauges[0]!.points[1]!.h).toBe(0.05); // the h of the lower parts has no conditions
   });
 
-  it('in the pantograph there are no order conditions', () => {
-    const p = { ...collection(), gauges: [{ name: 'P', type: 'pantograph' as const, points: [{ b: 0.5, h: 6 }, { b: 1.5, h: 4.5 }, { b: 0.2, h: 5 }], rules: collection().gauges[0]!.rules }] };
-    expect(problems(p)).toEqual([]);
-    expect(writeCoordinate(p, 0, 1, 'h', 6.4).gauges[0]!.points[1]!.h).toBe(6.4);
-    expect(writeCoordinate(p, 0, 2, 'b', 2).gauges[0]!.points[2]!.b).toBe(2);
-  });
-
   it('the validation flags the point that breaks the order with respect to the previous one, and the example ones meet it', () => {
     const c = collection();
     expect(problems(c)).toEqual([]);
@@ -353,7 +326,7 @@ describe('order conditions of the points by type', () => {
 describe('gauge type', () => {
   it('the type is fixed when the gauge is created: each new gauge is of the type it is given, and the example ones, upper parts', () => {
     const empty = { ...collection(), gauges: [] };
-    for (const type of ['upper_parts', 'lower_parts', 'pantograph'] as const) {
+    for (const type of ['upper_parts', 'lower_parts'] as const) {
       expect(addGauge(empty, 'X', type).gauges[0]).toEqual({ name: 'X', type, points: [{ b: 0, h: 0 }, { b: 0, h: 0 }], rules: { data: zeroData(type), projections: initialProjections(), ...initialVerticals(type) } });
       expect(makeGauge('X', type).type).toBe(type);
     }
@@ -446,14 +419,11 @@ describe('problems of the gauges', () => {
 });
 
 describe('drawing geometry', () => {
-  it('the drawing range is 2 m on each side and from 0 to 5 m, except the pantograph, which reaches 6,5 m, and it covers the gauges', () => {
-    expect(drawingRange('upper_parts')).toEqual({ halfWidth: 2, totalHeight: 5 });
-    expect(drawingRange('lower_parts')).toEqual({ halfWidth: 2, totalHeight: 5 });
-    expect(drawingRange('pantograph')).toEqual({ halfWidth: 2, totalHeight: 6.5 });
+  it('the drawing range is 2 m on each side and from 0 to 5 m, and it covers the gauges', () => {
+    expect(DRAWING_RANGE).toEqual({ halfWidth: 2, totalHeight: 5 });
     for (const g of collection().gauges) {
-      const r = drawingRange(g.type);
-      expect(Math.max(...g.points.map((p) => p.b))).toBeLessThanOrEqual(r.halfWidth);
-      expect(Math.max(...g.points.map((p) => p.h))).toBeLessThanOrEqual(r.totalHeight);
+      expect(Math.max(...g.points.map((p) => p.b))).toBeLessThanOrEqual(DRAWING_RANGE.halfWidth);
+      expect(Math.max(...g.points.map((p) => p.h))).toBeLessThanOrEqual(DRAWING_RANGE.totalHeight);
     }
   });
 
@@ -474,15 +444,6 @@ describe('drawing geometry', () => {
     expect(changed.map((p) => [p.x, p.h])).toEqual([[-0.5, 2], [-1, 1], [0, 2], [1, 1], [0.5, 2]]);
   });
 
-  it('the marked height is the one that separates the lower parts from the upper ones, h = 0,4, and the pantograph does not have it', () => {
-    expect(PARTS_SEPARATION_HEIGHT).toBe(0.4);
-    expect(H_RANGES.lower_parts.max).toBe(PARTS_SEPARATION_HEIGHT);
-    expect(H_RANGES.lower_parts.max).toBe(PARTS_SEPARATION_HEIGHT);
-    expect(markedHeight('upper_parts')).toBe(0.4);
-    expect(markedHeight('lower_parts')).toBe(0.4);
-    expect(markedHeight('pantograph')).toBeNull();
-  });
-
   it('the grid marks go from 0 to where it reaches, every step', () => {
     expect(marks(2, 0.5)).toEqual([0, 0.5, 1, 1.5, 2]);
     expect(marks(1.9, 0.5)).toEqual([0, 0.5, 1, 1.5]);
@@ -490,17 +451,12 @@ describe('drawing geometry', () => {
 });
 
 describe('drawing zoom', () => {
-  const range = drawingRange('upper_parts');
-  const integer = fullView(range);
+  const integer = fullView(DRAWING_RANGE);
 
   it('the full view covers the range with a margin and its magnification is 1', () => {
     expect(integer).toEqual({ x: -2.4, y: -5.25, width: 4.8, totalHeight: 5.65 });
     expect(zoomOf(integer, integer)).toBe(1);
     expect(viewBoxOf(integer)).toBe('-2.4 -5.25 4.8 5.65');
-  });
-
-  it('the full view of the pantograph is taller, because its range reaches 6,5 m', () => {
-    expect(fullView(drawingRange('pantograph'))).toEqual({ x: -2.4, y: -6.75, width: 4.8, totalHeight: 7.15 });
   });
 
   it('zooming in keeps fixed the point of the drawing under the mouse and keeps the proportions', () => {

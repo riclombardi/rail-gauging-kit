@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveVerticals, verticalProjectionValue } from '../src/core/gauges/kinematics';
-import { addGauge, GaugeEditError, makeGauge, removeGauge, renameGauge } from '../src/core/gauges/edit';
+import { addGauge, GaugeEditError, removeGauge, renameGauge } from '../src/core/gauges/edit';
 import { writeVerticalProjection, gaugesWithReferableVerticals, useVerticalsOf, useOwnVerticals } from '../src/core/gauges/verticalsEdit';
 import { readGaugeCollection, serializeGaugeCollection } from '../src/core/gauges/file';
 import type { GaugeCollection, VerticalProjectionTable } from '../src/core/gauges/model';
-import { isVerticalReference, verticalProjectionsOf, hasVerticalProjections, VERTICAL_VARIABLES, initialVerticals } from '../src/core/gauges/verticalProjections';
+import { isVerticalReference, verticalProjectionsOf, VERTICAL_VARIABLES, initialVerticals } from '../src/core/gauges/verticalProjections';
 import { RULES_PROBLEMS, collectionProblems } from '../src/core/gauges/validation';
 
 const TEXT = readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8');
@@ -34,18 +34,15 @@ const codeOf = (f: () => unknown) => {
 const problemsOf = (c: GaugeCollection, i: number) => collectionProblems(c).filter((p) => p.where.gauge === i && (p.code.startsWith('verticals_') || p.code.startsWith('vertical_projection')));
 
 describe('which vertical projections each type has', () => {
-  it('the upper parts, both; the lower ones, only the lower one (they have no upward faces); the pantograph, none', () => {
+  it('the upper parts, both; the lower ones, only the lower one (they have no upward faces)', () => {
     expect([...verticalProjectionsOf('upper_parts')]).toEqual(['lower', 'upper']);
     expect([...verticalProjectionsOf('lower_parts')]).toEqual(['lower']);
-    expect(hasVerticalProjections('pantograph')).toBe(false);
     expect([...VERTICAL_VARIABLES]).toEqual(['Rv', 'hCR']);
   });
 
-  it('a new gauge starts with the formulas of its type at 0 and the pantograph with none', () => {
+  it('a new gauge starts with the formulas of its type at 0', () => {
     expect(initialVerticals('upper_parts')).toEqual({ vertical_projections: { lower: 0, upper: 0 } });
     expect(initialVerticals('lower_parts')).toEqual({ vertical_projections: { lower: 0 } });
-    expect(initialVerticals('pantograph')).toEqual({});
-    expect('vertical_projections' in makeGauge('X', 'pantograph').rules).toBe(false);
   });
 });
 
@@ -111,13 +108,11 @@ describe('edits of the vertical projections', () => {
     expect(codeOf(() => writeVerticalProjection(c, i, 'lower', Number.NaN))).toBe('invalid_value');
   });
 
-  it('the lower parts do not have the upper projection, and the pantograph has none', () => {
+  it('the lower parts do not have the upper projection', () => {
     const c = collection();
     const gi1 = index(c, 'lower_parts', 'GI1');
     expect(codeOf(() => writeVerticalProjection(c, gi1, 'upper', '50/Rv'))).toBe('vertical_projection_not_applicable');
     expect(codeOf(() => writeVerticalProjection(c, gi1, 'lower', '40/Rv'))).toBe('no_error');
-    const p = addGauge({ ...c, gauges: [] }, 'P', 'pantograph');
-    expect(codeOf(() => writeVerticalProjection(p, 0, 'lower', '50/Rv'))).toBe('vertical_projection_not_applicable');
   });
 
   it('with a reference the formulas are not edited; using own ones copies those of the gauge it pointed to', () => {
@@ -155,13 +150,12 @@ describe('edits of the vertical projections', () => {
 });
 
 describe('validation of the vertical projections', () => {
-  it('a new gauge flags its unwritten formulas, one per projection its type has, and the pantograph none', () => {
+  it('a new gauge flags its unwritten formulas, one per projection its type has', () => {
     const base = { ...collection(), gauges: [] };
     const totalHeight = addGauge(base, 'X', 'upper_parts');
     expect(problemsOf(totalHeight, 0).map((p) => [p.code, p.where.vertical])).toEqual([['vertical_projection_unwritten', 'lower'], ['vertical_projection_unwritten', 'upper']]);
     const low = addGauge(base, 'X', 'lower_parts');
     expect(problemsOf(low, 0).map((p) => [p.code, p.where.vertical])).toEqual([['vertical_projection_unwritten', 'lower']]);
-    expect(problemsOf(addGauge(base, 'X', 'pantograph'), 0)).toEqual([]);
   });
 
   it('flags formulas that are missing, superfluous or cannot be read, on their cell', () => {
@@ -176,13 +170,10 @@ describe('validation of the vertical projections', () => {
     expect(problemsOf(withUpper, gi1).map((p) => [p.code, p.where.vertical])).toEqual([['vertical_projection_not_applicable', 'upper']]);
   });
 
-  it('a gauge without the key, if its type needs it, or with it, if it does not need it, is flagged', () => {
+  it('a gauge without the key is flagged', () => {
     const c = collection();
     const sin = { ...c, gauges: c.gauges.map((g) => (g.name === 'G1' ? { ...g, rules: { data: g.rules.data, projections: g.rules.projections } } : g)) };
     expect(problemsOf(sin, index(sin, 'upper_parts', 'G1')).map((p) => p.code)).toEqual(['verticals_missing']);
-    const p = addGauge({ ...c, gauges: [] }, 'P', 'pantograph');
-    const having = { ...p, gauges: p.gauges.map((g) => ({ ...g, rules: { ...g.rules, vertical_projections: { lower: '50/Rv' } } })) };
-    expect(problemsOf(having, 0).map((x) => x.code)).toEqual(['verticals_not_applicable']);
   });
 
   it('a reference to one that is not own either is flagged', () => {
@@ -193,7 +184,7 @@ describe('validation of the vertical projections', () => {
 
   it('the problems of a cell are flagged on it, and the others go to the list', () => {
     for (const code of ['vertical_projection_invalid', 'vertical_projection_unwritten'] as const) expect(RULES_PROBLEMS.has(code), code).toBe(true);
-    for (const code of ['verticals_missing', 'verticals_not_applicable', 'verticals_reference_missing', 'verticals_reference_not_own', 'vertical_projection_not_applicable'] as const) expect(RULES_PROBLEMS.has(code), code).toBe(false);
+    for (const code of ['verticals_missing', 'verticals_reference_missing', 'verticals_reference_not_own', 'vertical_projection_not_applicable'] as const) expect(RULES_PROBLEMS.has(code), code).toBe(false);
   });
 });
 

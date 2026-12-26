@@ -335,7 +335,6 @@
     "bracket_missing": "That bracket does not exist.",
     "kh_limit_out_of_order": "A limit must be greater than the previous one and less than the next one.",
     "kh_minimum_limits": "The table needs at least two brackets, with a limit between them.",
-    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limit_out_of_range": "A limit must lie between the ends of the table, which cannot be changed: {range}.",
     "projection_limit_out_of_range": "A limit must be greater than R_min, the minimum radius of the basic data.",
     "projection_limit_out_of_order": "A limit must be greater than the previous one and less than the next.",
@@ -345,7 +344,9 @@
     "verticals_not_own": "The formulas are those of another gauge: choose “Own values” to change them.",
     "vertical_projection_not_applicable": "This type of gauge does not have that vertical projection.",
     "projections_bracket_invalid": "That projections table does not have that height bracket.",
-    "projections_without_heights": "The projections have no height brackets: turn them on first."
+    "projections_without_heights": "The projections have no height brackets: turn them on first.",
+    "pantograph_missing": "There is no pantograph gauge called “{detail}”.",
+    "pantograph_not_applicable": "Only upper parts gauges have an associated pantograph gauge."
   },
   "gaugesProblems": {
     "no_gauges": "The collection has no gauges.",
@@ -367,7 +368,6 @@
     "kh_limit_invalid": "A limit of the k_h table is not a number.",
     "kh_limit_not_increasing": "A limit of the k_h table is not greater than the previous one.",
     "kh_value_invalid": "A value of the k_h table is neither a number nor a formula in hCR.",
-    "kh_not_applicable": "Only upper and lower parts gauges have a k_h table.",
     "kh_limit_out_of_range": "A limit of the k_h table lies outside the ends of the table: {range}.",
     "reference_not_own": "The gauge “{detail}”, which it refers to, has no own data: it must have them.",
     "kh_unused": "There is a k_h table but neither s0 nor the projections use kh.",
@@ -381,7 +381,6 @@
     "projections_reference_missing": "The gauge “{detail}”, whose projections are used, does not exist.",
     "projections_reference_not_own": "The gauge “{detail}”, referred to for the projections, has no own projections: it must have them.",
     "verticals_missing": "The vertical projection formulas of this gauge are missing.",
-    "verticals_not_applicable": "This type of gauge has no vertical projections.",
     "verticals_reference_missing": "The gauge “{detail}”, whose vertical projection formulas are used, does not exist.",
     "verticals_reference_not_own": "The gauge “{detail}”, referred to for the vertical projections, has no own formulas: it must have them.",
     "vertical_projection_invalid": "A vertical projection is neither a number nor a formula in Rv and hCR.",
@@ -391,7 +390,12 @@
     "projections_heights_number_of_tables": "The projections need one more radius table than height limits ({detail}).",
     "projections_height_limit_invalid": "A height limit of the projections is not a number.",
     "projections_height_limit_not_increasing": "A height limit of the projections is not greater than the previous one.",
-    "projections_height_limit_out_of_range": "A height limit of the projections is outside the ends of the table: {range}."
+    "projections_height_limit_out_of_range": "A height limit of the projections is outside the ends of the table: {range}.",
+    "pantograph_missing": "Its associated pantograph gauge, “{detail}”, does not exist.",
+    "pantograph_not_applicable": "Only upper parts gauges have an associated pantograph gauge.",
+    "pantograph_heights_order": "The height h′o must be greater than h′u.",
+    "pantograph_projection_invalid": "The projection is neither a number nor a formula in R.",
+    "pantograph_projection_unwritten": "The formula of the projection has not been written."
   },
   "rules": {
     "title": "Associated rules",
@@ -454,6 +458,15 @@
       "withoutReferable": "There is no other gauge of this type with its own formulas to refer to, or another gauge refers to this one.",
       "invalidReference": "“{gauge}” (does not exist or has no own formulas)"
     }
+  },
+  "pantograph": {
+    "title": "Pantograph gauge",
+    "none": "None",
+    "missing": "“{gauge}” (does not exist)",
+    "fresh": "Pantograph",
+    "removeQuestion": "Remove the pantograph gauge “{gauge}” with all its data?",
+    "data": "Basic data",
+    "projection": "Projection by the curve"
   },
   "formulas": {
     "unexpected_end": "The formula is incomplete.",

@@ -310,8 +310,8 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .points-table td.point-name.with-name { color: var(--accent); font-weight: 700; }
 .points-table tr.axis-point td { color: var(--muted); }
 .points-table td.derived { text-align: center; font-family: var(--mono); font-style: italic; padding: 5px 4px; }
-/* The gauges dropdown only carries short names (G1, GEA16): a box much narrower than that of the groups. */
-.combo-short { width: 100px; }
+/* The gauges dropdown only carries short names (G1, GEA16, standard): a box much narrower than that of the groups. */
+.combo-short { width: 124px; }
 .type-selector { min-width: 140px; }
 
 /* Rules associated with a gauge: the origin of the data, the basic data table (a row of thirteen values, as in the
@@ -350,7 +350,7 @@ select[hidden] { display: none; }
 .empty-gauges { display: grid; justify-items: start; gap: 8px; width: 856px; max-width: 100%; padding: 24px 4px; color: var(--muted); }
 .empty-gauges[hidden] { display: none; }
 .empty-gauges p { margin: 0; }
-.gauges-body[hidden], .rules[hidden] { display: none; }
+.gauges-body[hidden], .rules[hidden], .rules .bar-row[hidden], .contours-title[hidden] { display: none; }
 
 /* Infrastructure gauge: on the left the box with the input data and, on the right, the drawing, larger than that of the library. */
 .section.wide-section { width: 100%; max-width: none; margin: 0; }

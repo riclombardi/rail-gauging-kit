@@ -17,8 +17,9 @@ import {
 } from '../../core/gauges/edit';
 import { withGaugeExtension, GAUGE_EXTENSION, readGaugeCollection, serializeGaugeCollection } from '../../core/gauges/file';
 import { COORDINATES, GAUGE_TYPES, SCHEMA_VERSION, type GaugeCollection, type Coordinate, type Gauge, type GaugeType } from '../../core/gauges/model';
+import { addPantograph, duplicatePantograph, removePantograph, renamePantograph } from '../../core/gauges/pantographEdit';
 import { projectionHeightDomain } from '../../core/gauges/kinematics';
-import { drawingRange } from '../../core/gauges/geometry';
+import { DRAWING_RANGE } from '../../core/gauges/geometry';
 import { inRange, rangeOf, type Range } from '../../core/gauges/ranges';
 import { pointNames, axisPoint, fullPoints } from '../../core/gauges/rules';
 import { POINT_PROBLEMS, RULES_PROBLEMS, collectionProblems, type Problem } from '../../core/gauges/validation';
@@ -34,14 +35,56 @@ import { el, clear } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { drawGauge } from './drawing';
-import { RulesPanel } from './rules';
+import { PantographPanel } from './pantograph';
+import { RulesPanel, type RulesActions } from './rules';
 
 type CollectionChange = (c: GaugeCollection) => GaugeCollection;
 
-/** The range as it is read: `0,4 ≤ h ≤ 5 m` or `4 < h < 6,5 m`, with the decimal separator of the language. */
+/** The groups of the type dropdown: the types of gauge and the pantograph gauges, which are a list of their own in the collection. */
+const GROUPS = [...GAUGE_TYPES, 'pantograph'] as const;
+type Group = (typeof GROUPS)[number];
+
+/** What is done with an element of a group, by its position in the list of the collection it belongs to. */
+interface GroupEdits {
+  /** The names of the elements of the group with their positions. */
+  elements(c: GaugeCollection): { name: string; position: number }[];
+  add(c: GaugeCollection): GaugeCollection;
+  rename(c: GaugeCollection, i: number, name: string): GaugeCollection;
+  duplicate(c: GaugeCollection, i: number): GaugeCollection;
+  remove(c: GaugeCollection, i: number): GaugeCollection;
+  canRemove(c: GaugeCollection): boolean;
+  /** Key of the question asked before removing one. */
+  removeQuestion: string;
+}
+
+const gaugeEdits = (type: GaugeType): GroupEdits => ({
+  elements: (c) => c.gauges.flatMap((g, position) => (g.type === type ? [{ name: g.name, position }] : [])),
+  add: (c) => addGauge(c, t('gauges.fresh'), type),
+  rename: renameGauge,
+  duplicate: duplicateGauge,
+  remove: removeGauge,
+  canRemove: (c) => c.gauges.length > 1,
+  removeQuestion: 'gauges.removeQuestion',
+});
+
+const EDITS: Record<Group, GroupEdits> = {
+  upper_parts: gaugeEdits('upper_parts'),
+  lower_parts: gaugeEdits('lower_parts'),
+  pantograph: {
+    elements: (c) => c.pantographs.map(({ name }, position) => ({ name, position })),
+    add: (c) => addPantograph(c, t('pantograph.fresh')),
+    rename: renamePantograph,
+    duplicate: duplicatePantograph,
+    remove: removePantograph,
+    canRemove: () => true,
+    removeQuestion: 'pantograph.removeQuestion',
+  },
+};
+
+/** The range as it is read: `0,1 ≤ h ≤ 5 m`, with the decimal separator of the language. */
 function rangeText(range: Range, coordinate: Coordinate): string {
   const n = (value: number) => fullNumber(value, decimalSeparator());
-  return `${n(range.min)} ${range.minIncluded ? '≤' : '<'} ${coordinate} ${range.maxIncluded ? '≤' : '<'} ${n(range.max)} m`;
+  return `${n(range.min)} ≤ ${coordinate} ≤ ${n(range.max)} m`;
 }
 
 /** Minimum decimals of the coordinates, in metres: 1,62 is seen as «1,620», and 1,6205 keeps all its own. */
@@ -57,9 +100,9 @@ const filters = (): FileFilter[] => [{ name: t('gauges.file.filter'), extensions
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface GaugeEditorState {
   history: History<GaugeCollection>;
-  /** The chosen gauge type: a group of gauges, of which the gauge dropdown only shows those of that type. It belongs to the interface, not to the file. */
-  type: GaugeType;
-  /** Position, in the collection, of the gauge in view. It belongs to the interface, not to the file. */
+  /** The chosen group (a gauge type or the pantographs), the only one whose gauges the gauge dropdown shows. It belongs to the interface, not to the file. */
+  type: Group;
+  /** Position, in its list of the collection (gauges or pantograph gauges), of the gauge in view. It belongs to the interface, not to the file. */
   gauge: number;
   filePath: string | null;
   /** The name of the default collection the application starts with, which is shown while there is no file; null as soon as another one is created or opened. */
@@ -85,20 +128,20 @@ export class GaugeEditor implements Section {
   private readonly openFile = el('span', { class: 'open-file' });
   private readonly selector = new GroupSelector({
     choose: (i) => this.chooseGauge(i),
-    rename: (name) => this.applyCollection((c) => renameGauge(c, this.index, name)),
+    rename: (name) => this.applyCollection((c) => this.edits.rename(c, this.index, name)),
     add: () => this.newGauge(),
     duplicate: () => this.duplicateGauge(),
     remove: () => void this.removeGauge(),
   }, 'gauge', { name: t('gauges.name'), list: t('gauges.list'), add: t('gauges.add'), duplicate: t('gauges.duplicate'), remove: t('gauges.remove') }, 'combo-short');
   private readonly type = el('select', { id: 'gauge-type', class: 'type-selector' },
-    ...GAUGE_TYPES.map((type) => el('option', { value: type }, t(`gauges.types.${type}`))));
+    ...GROUPS.map((type) => el('option', { value: type }, t(`gauges.types.${type}`))));
   private readonly state = el('span', { class: 'file-state', role: 'status' });
   private readonly undoButton = el('button', { type: 'button', 'data-action': 'undo', title: t('bar.undoShortcut') }, t('bar.undo'));
   private readonly redoButton = el('button', { type: 'button', 'data-action': 'redo', title: t('bar.redoShortcut') }, t('bar.redo'));
   private readonly warning = el('p', { class: 'warning', role: 'alert' });
   private readonly readOnlyNotice = el('p', { class: 'help' }, t('mode.readOnlyNotice'));
   /** The drawing of the gauge, with its zoom: it is kept when changing gauge, to compare them. */
-  private readonly drawing = new ZoomableDrawing({ zoomIn: t('gauges.zoom.zoomIn'), zoomOut: t('gauges.zoom.zoomOut') }, drawingRange('upper_parts'), this.listeners.signal);
+  private readonly drawing = new ZoomableDrawing({ zoomIn: t('gauges.zoom.zoomIn'), zoomOut: t('gauges.zoom.zoomOut') }, DRAWING_RANGE, this.listeners.signal);
   private readonly table = el('div', { class: 'table-frame points-frame' });
   private readonly body = el('div', { class: 'gauges-body' }, this.drawing.element, this.table);
   /** What is seen if there is no gauge of the chosen type, with the button to create the first one. */
@@ -106,11 +149,14 @@ export class GaugeEditor implements Section {
     el('p', {}, t('gauges.withoutGauges')),
     el('button', { type: 'button', 'data-action': 'new-gauge' }, t('gauges.add')));
   private readonly problems = el('section', { class: 'problems', 'aria-label': t('problems.title') });
-  private readonly rules = new RulesPanel({
+  private readonly actions: RulesActions = {
     apply: (change) => this.applyCollection((c) => change(c, this.index)),
     notify: (text) => this.notify(text),
     repaint: () => this.schedulePaint(),
-  });
+  };
+  private readonly rules = new RulesPanel(this.actions);
+  private readonly pantograph = new PantographPanel(this.actions);
+  private readonly contourTitle = el('h2', { class: 'contours-title' }, t('gauges.contour'));
 
   constructor(
     private readonly root: HTMLElement,
@@ -156,9 +202,13 @@ export class GaugeEditor implements Section {
     return this.e.history.value;
   }
 
-  /** Positions, in the collection, of the gauges of the chosen type. */
+  private get edits(): GroupEdits {
+    return EDITS[this.e.type];
+  }
+
+  /** Positions, in their list of the collection, of the gauges of the chosen group. */
   private get ofType(): number[] {
-    return this.collection.gauges.flatMap((g, i) => (g.type === this.e.type ? [i] : []));
+    return this.edits.elements(this.collection).map((x) => x.position);
   }
 
   /**
@@ -166,10 +216,10 @@ export class GaugeEditor implements Section {
    * of that type. -1 if there is none of that type.
    */
   private get index(): number {
-    return this.collection.gauges[this.e.gauge]?.type === this.e.type ? this.e.gauge : (this.ofType[0] ?? -1);
+    return this.ofType.includes(this.e.gauge) ? this.e.gauge : (this.ofType[0] ?? -1);
   }
 
-  /** The chosen gauge. It is only used if there is one (`index` is not -1): otherwise, the section shows nothing that needs it. */
+  /** The chosen upper or lower parts gauge. It is only used if there is one (`index` is not -1) and the group is not that of the pantographs. */
   private get gauge(): Gauge {
     return this.collection.gauges[this.index]!;
   }
@@ -207,14 +257,15 @@ export class GaugeEditor implements Section {
       bar,
       this.readOnlyNotice,
       this.warning,
-      el('h2', { class: 'contours-title' }, t('gauges.contour')),
+      this.contourTitle,
       this.body,
       this.empty,
       this.rules.element,
+      this.pantograph.element,
       this.problems,
     );
     bar.addEventListener('click', (ev) => this.onBarPress(ev.target as HTMLElement));
-    this.type.addEventListener('change', () => this.chooseType(this.type.value as GaugeType));
+    this.type.addEventListener('change', () => this.chooseType(this.type.value as Group));
     this.empty.addEventListener('click', (ev) => (ev.target as HTMLElement).closest('button[data-action="new-gauge"]') && this.newGauge());
     this.table.addEventListener('change', (ev) => this.onFieldChange(ev.target as HTMLElement));
     this.table.addEventListener('contextmenu', (ev) => this.onTableContextMenu(ev));
@@ -246,7 +297,7 @@ export class GaugeEditor implements Section {
    * Chooses a gauge type, which is just choosing the group that is seen: it moves to the first gauge of that type and does not change or delete any.
    * If there is none, the section says so and offers to create the first one.
    */
-  private chooseType(type: GaugeType): void {
+  private chooseType(type: Group): void {
     this.selector.field.blur(); // if a name was being typed, it is confirmed before changing gauge
     this.e.type = type;
     this.e.gauge = this.ofType[0] ?? -1;
@@ -276,8 +327,8 @@ export class GaugeEditor implements Section {
 
   /** Adds a new gauge of the chosen type, switches to it and leaves its name ready to be changed. */
   private newGauge(): void {
-    if (!this.applyCollection((c) => addGauge(c, t('gauges.fresh'), this.e.type))) return;
-    this.e.gauge = this.collection.gauges.length - 1;
+    if (!this.applyCollection((c) => this.edits.add(c))) return;
+    this.e.gauge = this.ofType.at(-1)!;
     this.selected = null;
     this.paint();
     this.selector.editName();
@@ -286,16 +337,21 @@ export class GaugeEditor implements Section {
   /** Duplicates the chosen gauge, switches to the copy and leaves its name ready to be changed. */
   private duplicateGauge(): void {
     const i = this.index;
-    if (!this.applyCollection((c) => duplicateGauge(c, i))) return;
+    if (!this.applyCollection((c) => this.edits.duplicate(c, i))) return;
     this.e.gauge = i + 1;
     this.paint();
     this.selector.editName();
   }
 
+  /** The name of the gauge of the chosen group at position `i`. */
+  private nameOf(i: number): string {
+    return this.edits.elements(this.collection).find((x) => x.position === i)?.name ?? '';
+  }
+
   private async removeGauge(): Promise<void> {
     const i = this.index;
-    if (!(await this.platform.ask(t('gauges.removeQuestion', { gauge: this.gauge.name }), t('questions.title')))) return;
-    if (this.applyCollection((c) => removeGauge(c, i))) this.e.gauge = Math.max(0, i - 1);
+    if (!(await this.platform.ask(t(this.edits.removeQuestion, { gauge: this.nameOf(i) }), t('questions.title')))) return;
+    if (this.applyCollection((c) => this.edits.remove(c, i))) this.e.gauge = Math.max(0, i - 1);
   }
 
   /** The repaint waits for the focus to reach its destination (when moving from one field to another with Tab or the mouse). */
@@ -338,7 +394,7 @@ export class GaugeEditor implements Section {
 
   private async newCollection(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
-    this.reset(addGauge({ schema_version: SCHEMA_VERSION, gauges: [] }, t('gauges.initial'), 'upper_parts'), null, '');
+    this.reset(addGauge({ schema_version: SCHEMA_VERSION, gauges: [], pantographs: [] }, t('gauges.initial'), 'upper_parts'), null, '');
   }
 
   private async open(): Promise<void> {
@@ -462,7 +518,7 @@ export class GaugeEditor implements Section {
     const problems = collectionProblems(this.collection);
     const ofType = this.ofType;
     this.selector.block(this.readOnly);
-    this.selector.paint(ofType.map((i) => this.collection.gauges[i]!.name), ofType.indexOf(this.index), this.collection.gauges.length > 1);
+    this.selector.paint(ofType.map((i) => this.nameOf(i)), ofType.indexOf(this.index), this.edits.canRemove(this.collection));
     this.openFile.textContent = this.fileName;
     this.state.textContent = this.modified ? t('bar.unsavedChanges') : '';
     this.state.classList.toggle('with-changes', this.modified);
@@ -471,17 +527,22 @@ export class GaugeEditor implements Section {
     if (this.visible) document.title = `${this.windowTitle()} · ${t('app.name')}`;
     this.type.value = this.e.type;
     const has = this.index >= 0;
-    this.body.hidden = !has;
-    this.rules.element.hidden = !has;
+    const isPantograph = this.e.type === 'pantograph';
+    const hasContour = has && !isPantograph;
+    this.contourTitle.hidden = isPantograph; // the pantograph gauges have no contour: their data give the reference profile
+    this.body.hidden = !hasContour;
+    this.rules.element.hidden = !hasContour;
+    this.pantograph.element.hidden = !has || !isPantograph;
     this.empty.hidden = has;
-    if (has) {
+    if (has && isPantograph) this.pantograph.paint(this.collection, this.index, problems);
+    if (hasContour) {
       if (this.selected !== null && this.selected >= fullPoints(this.gauge.points, this.gauge.type).length) this.selected = null; // the last one may be the deduced axis point
       this.paintDrawing();
       clear(this.table);
       this.table.append(this.pointsTable(problems));
       this.rules.paint(this.collection, this.index, problems);
     }
-    this.paintProblems(problems.filter((p) => !((POINT_PROBLEMS.has(p.code) || RULES_PROBLEMS.has(p.code)) && p.where.gauge === this.index)));
+    this.paintProblems(problems.filter((p) => !((POINT_PROBLEMS.has(p.code) || RULES_PROBLEMS.has(p.code)) && (isPantograph ? p.where.pantograph : p.where.gauge) === this.index)));
     this.applyMode();
     if (focus) this.root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
   }
@@ -494,13 +555,11 @@ export class GaugeEditor implements Section {
       if (reading && b.dataset.action !== 'open') b.disabled = true;
       else if (!reading && ['newCollection', 'save', 'saveAs'].includes(b.dataset.action ?? '')) b.disabled = false;
     }
-    for (const zone of [this.table, this.rules.element, this.empty]) blockEditing(zone, reading);
+    for (const zone of [this.table, this.rules.element, this.pantograph.element, this.empty]) blockEditing(zone, reading);
   }
 
   private paintDrawing(): void {
-    const range = drawingRange(this.gauge.type);
-    this.drawing.clampRange(range);
-    this.drawing.paint((view) => drawGauge(this.gauge.points, this.gauge.type, this.selected, view, range, { title: t('gauges.drawing', { gauge: this.gauge.name }), axisB: t('gauges.table.axisB'), axisH: t('gauges.table.axisH') }));
+    this.drawing.paint((view) => drawGauge(this.gauge.points, this.gauge.type, this.selected, view, DRAWING_RANGE, { title: t('gauges.drawing', { gauge: this.gauge.name }), axisB: t('gauges.table.axisB'), axisH: t('gauges.table.axisH') }));
   }
 
   /** The points table of the gauge, with the cells and rows that have problems marked. */
@@ -563,6 +622,7 @@ export class GaugeEditor implements Section {
 
   /** Where a problem is, in words: the gauge and, if there is one, the point. */
   private location(p: Problem): string {
+    if (p.where.pantograph !== undefined) return `${t('pantograph.title')} ${this.collection.pantographs[p.where.pantograph]?.name.trim() || p.where.pantograph + 1}`;
     if (p.where.gauge === undefined) return t('problems.inCollection');
     const name = this.collection.gauges[p.where.gauge]?.name.trim() || String(p.where.gauge + 1);
     return p.where.point === undefined ? name : `${name} › ${t('gauges.table.point', { n: p.where.point + 1 })}`;

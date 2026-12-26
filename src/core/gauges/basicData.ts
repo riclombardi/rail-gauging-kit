@@ -30,18 +30,12 @@ export const BASIC_DATA_CATALOG: readonly DatumDefinition[] = [
   { id: 'Rvmin', symbol: { base: 'R', subscript: 'v min' }, unit: 'm' },
 ];
 
-/** The data that a type of gauge may not have: in the lower parts, `Ic` (the standard gives it for GEI1 and not for GI1). In the other types all are mandatory. */
-const OPTIONAL_DATA: Record<GaugeType, readonly DatumId[]> = { upper_parts: [], lower_parts: ['Ic'], pantograph: [] };
+/** The data that a type of gauge may not have: in the lower parts, `Ic` (the standard gives it for GEI1 and not for GI1). In the upper parts all are mandatory. */
+const OPTIONAL_DATA: Record<GaugeType, readonly DatumId[]> = { upper_parts: [], lower_parts: ['Ic'] };
 
 /** May the datum be missing in a gauge of this type? */
 export function isOptionalDatum(type: GaugeType, id: DatumId): boolean {
   return OPTIONAL_DATA[type].includes(id);
-}
-
-/** Does this type of gauge have a k_h table? The upper and lower parts, not the pantograph. */
-const TYPES_WITH_KH: Record<GaugeType, boolean> = { upper_parts: true, lower_parts: true, pantograph: false };
-export function hasKh(type: GaugeType): boolean {
-  return TYPES_WITH_KH[type];
 }
 
 /** The variable that the formula of `s0` may carry: k_h, written `kh`. */

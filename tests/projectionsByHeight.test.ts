@@ -225,15 +225,6 @@ describe('editing of the height brackets', () => {
     expect(deactivateHeightBrackets(having, i).gauges[i]!.rules.kh).toBeDefined();
   });
 
-  it('the pantograph accepts height brackets within its range, without a k_h table', () => {
-    const c = test();
-    const i = c.gauges.findIndex((g) => g.type === 'pantograph');
-    if (i < 0) return;
-    const having = activateHeightBrackets(c, i);
-    expect(own(having, c.gauges[i]!.name).hcr_limits).toEqual([4]);
-    expect(codeOf(() => writeHeightLimit(having, i, 0, 5))).toBe('no_error');
-    expect(codeOf(() => writeHeightLimit(having, i, 0, 4))).toBe('kh_limit_out_of_range');
-  });
 });
 
 describe('file with height brackets', () => {

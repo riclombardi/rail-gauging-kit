@@ -5,9 +5,9 @@ import { compileFormula, type Value } from '../formula';
 import { resolveVerticals } from './kinematics';
 import { changeGauge, GaugeEditError } from './edit';
 import type { GaugeCollection, Gauge, VerticalProjection, VerticalProjectionTable } from './model';
-import { isVerticalReference, verticalProjectionsOf, hasVerticalProjections, initialVerticals, VERTICAL_VARIABLES } from './verticalProjections';
+import { isVerticalReference, verticalProjectionsOf, initialVerticals, VERTICAL_VARIABLES } from './verticalProjections';
 
-/** Changes the own formulas of gauge `i`: fails if the type has no vertical projections or if they are a reference. */
+/** Changes the own formulas of gauge `i`: fails if it has none or if they are a reference. */
 function withVerticals(c: GaugeCollection, i: number, change: (table: VerticalProjectionTable, g: Gauge) => VerticalProjectionTable): GaugeCollection {
   return changeGauge(c, i, (g) => {
     const verticals = g.rules.vertical_projections;
@@ -40,14 +40,14 @@ export function useOwnVerticals(c: GaugeCollection, i: number): GaugeCollection 
   const verticals = gauge?.rules.vertical_projections;
   if (!gauge || !verticals || !isVerticalReference(verticals)) return c;
   const resolved = resolveVerticals(c, i);
-  const table = resolved.ok ? structuredClone(resolved.table) : (initialVerticals(gauge.type).vertical_projections as VerticalProjectionTable);
+  const table = resolved.ok ? structuredClone(resolved.table) : initialVerticals(gauge.type).vertical_projections;
   return changeGauge(c, i, (g) => ({ ...g, rules: { ...g.rules, vertical_projections: table } }));
 }
 
 /** The gauges whose formulas gauge `i` can refer to: the others of its type with their own formulas, and none if another one refers to it. */
 export function gaugesWithReferableVerticals(c: GaugeCollection, i: number): string[] {
   const origin = c.gauges[i];
-  if (!origin || !hasVerticalProjections(origin.type)) return [];
+  if (!origin) return [];
   const referencedBy = c.gauges.some((g) => g.type === origin.type && g.rules.vertical_projections && isVerticalReference(g.rules.vertical_projections) && g.rules.vertical_projections.same_vertical_projections_as === origin.name);
   if (referencedBy) return [];
   return c.gauges.filter((g, k) => k !== i && g.type === origin.type && g.rules.vertical_projections && !isVerticalReference(g.rules.vertical_projections)).map((g) => g.name);

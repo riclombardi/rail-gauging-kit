@@ -8,7 +8,7 @@ License: AGPL-3.0. The repository is public, with its whole history.
 
 ## Status
 
-The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). Test version of the application: a sections menu on the left, with the editor of track parameter collections (on top of the core in `src/core/trackParameters/`), the editor of gauge collections with their drawing and their associated rules (`src/core/gauges/`: basic data, k_h tables, lateral projections and vertical projections), the skeleton of the infrastructure environment, the installation gauge (`src/core/infrastructure/`: projects with sections, reference gauges and drawing, and the first calculations, the horizontal and vertical projections with the track gauge widening, the random phenomena of `src/core/randomPhenomena/` and the quasi-static effects of `src/core/quasiStaticEffects/`) and the settings, which for the moment have the language, the colour theme, the mode, the updates (`src/web/updates/`) and the default options of new projects. Still missing are the rest of the installation gauge formulas, the rolling stock environment and the rest of the options.
+The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). Test version of the application: a sections menu on the left, with the editor of track parameter collections (on top of the core in `src/core/trackParameters/`), the editor of gauge collections with their drawing and their associated rules (`src/core/gauges/`: basic data, k_h tables, lateral projections and vertical projections; and the pantograph gauges, without points, that the upper parts refer to), the skeleton of the infrastructure environment, the installation gauge (`src/core/infrastructure/`: projects with sections, reference gauges and drawing, and the first calculations, the horizontal and vertical projections with the track gauge widening, the random phenomena of `src/core/randomPhenomena/` and the quasi-static effects of `src/core/quasiStaticEffects/`) and the settings, which for the moment have the language, the colour theme, the mode, the updates (`src/web/updates/`) and the default options of new projects. Still missing are the rest of the installation gauge formulas, the rolling stock environment and the rest of the options.
 
 ## Deployment constraints
 
@@ -59,8 +59,9 @@ The same English word is used for the same concept in the code, the tests, the f
 
 | Concept | Name |
 | --- | --- |
-| gauge (reference contour), upper parts, lower parts, pantograph | `gauge`, `upper_parts`, `lower_parts`, `pantograph` |
+| gauge (reference contour), upper parts, lower parts | `gauge`, `upper_parts`, `lower_parts` |
 | basic data, k_h table, bracket (range of a table), limit | `data`, `kh`, `bracket`, `limit` |
+| pantograph gauges of a collection, that of an upper-parts gauge | `pantographs`, `pantograph` |
 | lateral / vertical projection (saliente) | `projections`, `vertical_projections` |
 | track gauge widening (sobreancho de vía), not to be confused with a widening of the gauge | `track_gauge_widening` |
 | cant, cant deficiency, cant excess | `cant`, `cant_deficiency`, `cant_excess` |

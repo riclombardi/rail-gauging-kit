@@ -3,7 +3,7 @@
 import { evaluateValue } from '../formula';
 import { isReference, HEIGHT_VARIABLE, VARIABLE_KH } from './basicData';
 import type { GaugeCollection, Curve, BasicData, Gauge, VerticalProjection, OwnProjections, KhTable, ProjectionTable, VerticalProjectionTable } from './model';
-import { PARTS_SEPARATION_HEIGHT, H_RANGES } from './ranges';
+import { PARTS_SEPARATION_HEIGHT } from './ranges';
 import { axisPoint } from './rules';
 import { isProjectionReference, radiusTableAt, RADIUS_VARIABLE } from './projections';
 import { isVerticalReference, VERTICAL_RADIUS_VARIABLE } from './verticalProjections';
@@ -42,7 +42,7 @@ export type ResolvedVerticals = { ok: true; table: VerticalProjectionTable } | {
 
 /**
  * The formulas of the vertical projections of gauge `i`: its own or, if it is a reference, those of the gauge of its type it refers to, which must
- * exist and have its own. Fails as `missing` if the type has no vertical projections.
+ * exist and have its own. Fails as `missing` if it has none.
  */
 export function resolveVerticals(c: GaugeCollection, i: number): ResolvedVerticals {
   const origin = c.gauges[i];
@@ -63,30 +63,27 @@ export interface KhDomain {
 
 /**
  * The domain of the k_h table of a gauge, fixed and not changed by the user: in the upper parts, from 0,4 m (the height that separates the lower
- * parts from the upper ones) to the PT height, the maximum height of the gauge; in the lower parts, from 0 to 0,4 m. null if the type has no k_h
- * table (the pantograph) or the upper-parts gauge has no PT.
+ * parts from the upper ones) to the PT height, the maximum height of the gauge; in the lower parts, from 0 to 0,4 m. null if the
+ * upper-parts gauge has no PT.
  */
 export function khDomain(g: Gauge): KhDomain | null {
   return KH_DOMAINS[g.type](g);
 }
 
-/** The domain by type: the upper parts, from 0,4 m to the PT height; the lower ones, from 0 to 0,4 m; the pantograph has no table. */
+/** The domain by type: the upper parts, from 0,4 m to the PT height; the lower ones, from 0 to 0,4 m. */
 const KH_DOMAINS: Record<Gauge['type'], (g: Gauge) => KhDomain | null> = {
   upper_parts: (g) => {
     const axis = axisPoint(g.points, g.type);
     return axis ? { min: PARTS_SEPARATION_HEIGHT, max: axis.h } : null;
   },
   lower_parts: () => ({ min: 0, max: PARTS_SEPARATION_HEIGHT }),
-  pantograph: () => null,
 };
 
 /**
- * The ends between which the limits of the height brackets of the lateral projections must fall: the domain of the k_h table (upper and lower parts)
- * or, for the pantograph, which has none, the range of its heights. In the upper parts, the bottom end goes down to the lowest point of the gauge if
- * it is below 0,4 m (BE1 reaches 0,1 m). null if it is not known (upper parts without PT).
+ * The ends between which the limits of the height brackets of the lateral projections must fall: the domain of the k_h table. In the
+ * upper parts, the bottom end goes down to the lowest point of the gauge if it is below 0,4 m (BE1 reaches 0,1 m). null if it is not known (upper parts without PT).
  */
 export function projectionHeightDomain(g: Gauge): KhDomain | null {
-  if (g.type === 'pantograph') return { min: H_RANGES.pantograph.min, max: H_RANGES.pantograph.max };
   const domain = khDomain(g);
   if (!domain || g.type !== 'upper_parts') return domain;
   return { min: Math.min(domain.min, ...g.points.map((p) => p.h).filter(Number.isFinite)), max: domain.max };

@@ -335,7 +335,6 @@
     "bracket_missing": "Esa horquilla no existe.",
     "kh_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
     "kh_minimum_limits": "La tabla necesita al menos dos horquillas, con un límite entre ellas.",
-    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limit_out_of_range": "Un límite debe quedar entre los extremos de la tabla, que no se cambian: {range}.",
     "projection_limit_out_of_range": "Un límite debe ser mayor que R_min, el radio mínimo de los datos básicos.",
     "projection_limit_out_of_order": "Un límite debe ser mayor que el anterior y menor que el siguiente.",
@@ -345,7 +344,9 @@
     "verticals_not_own": "Las fórmulas son las de otro gálibo: elige «Valores propios» para cambiarlas.",
     "vertical_projection_not_applicable": "Este tipo de gálibo no tiene ese saliente vertical.",
     "projections_bracket_invalid": "Esa tabla de salientes no tiene esa horquilla de altura.",
-    "projections_without_heights": "Los salientes no tienen horquillas de altura: actívalas primero."
+    "projections_without_heights": "Los salientes no tienen horquillas de altura: actívalas primero.",
+    "pantograph_missing": "No hay ningún gálibo del pantógrafo llamado «{detail}».",
+    "pantograph_not_applicable": "Solo los gálibos de partes altas tienen un gálibo del pantógrafo asociado."
   },
   "gaugesProblems": {
     "no_gauges": "La colección no tiene ningún gálibo.",
@@ -367,7 +368,6 @@
     "kh_limit_invalid": "Hay un límite de la tabla de k_h que no es un número.",
     "kh_limit_not_increasing": "Un límite de la tabla de k_h no es mayor que el anterior.",
     "kh_value_invalid": "Un valor de la tabla de k_h no es un número ni una fórmula en hCR.",
-    "kh_not_applicable": "Solo los gálibos de partes altas y bajas tienen tabla de k_h.",
     "kh_limit_out_of_range": "Un límite de la tabla de k_h queda fuera de los extremos de la tabla: {range}.",
     "reference_not_own": "El gálibo «{detail}», al que hace referencia, no tiene datos propios: tiene que tenerlos.",
     "kh_unused": "Hay una tabla de k_h pero ni el s0 ni los salientes llevan kh.",
@@ -381,7 +381,6 @@
     "projections_reference_missing": "El gálibo «{detail}», del que toma los salientes, no existe.",
     "projections_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes, no tiene salientes propios: tiene que tenerlos.",
     "verticals_missing": "Faltan las fórmulas de los salientes verticales de este gálibo.",
-    "verticals_not_applicable": "Este tipo de gálibo no tiene salientes verticales.",
     "verticals_reference_missing": "El gálibo «{detail}», del que toma las fórmulas de los salientes verticales, no existe.",
     "verticals_reference_not_own": "El gálibo «{detail}», al que hace referencia en los salientes verticales, no tiene fórmulas propias: tiene que tenerlas.",
     "vertical_projection_invalid": "Un saliente vertical no es un número ni una fórmula en Rv y hCR.",
@@ -391,7 +390,12 @@
     "projections_heights_number_of_tables": "Los salientes necesitan una tabla de radios más que límites de altura ({detail}).",
     "projections_height_limit_invalid": "Hay un límite de altura de los salientes que no es un número.",
     "projections_height_limit_not_increasing": "Un límite de altura de los salientes no es mayor que el anterior.",
-    "projections_height_limit_out_of_range": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {range}."
+    "projections_height_limit_out_of_range": "Un límite de altura de los salientes queda fuera de los extremos de la tabla: {range}.",
+    "pantograph_missing": "El gálibo del pantógrafo «{detail}», que tiene asociado, no existe.",
+    "pantograph_not_applicable": "Solo los gálibos de partes altas tienen un gálibo del pantógrafo asociado.",
+    "pantograph_heights_order": "La altura h′o debe ser mayor que h′u.",
+    "pantograph_projection_invalid": "El saliente no es un número ni una fórmula en R.",
+    "pantograph_projection_unwritten": "Falta escribir la fórmula del saliente."
   },
   "rules": {
     "title": "Reglas asociadas",
@@ -454,6 +458,15 @@
       "withoutReferable": "No hay otro gálibo de este tipo con fórmulas propias al que hacer referencia, o algún gálibo hace referencia a este.",
       "invalidReference": "«{gauge}» (no existe o no tiene fórmulas propias)"
     }
+  },
+  "pantograph": {
+    "title": "Gálibo del pantógrafo",
+    "none": "Ninguno",
+    "missing": "«{gauge}» (no existe)",
+    "fresh": "Pantógrafo",
+    "removeQuestion": "¿Quitar el gálibo del pantógrafo «{gauge}» con todos sus datos?",
+    "data": "Datos básicos",
+    "projection": "Saliente por la curva"
   },
   "formulas": {
     "unexpected_end": "La fórmula está incompleta.",

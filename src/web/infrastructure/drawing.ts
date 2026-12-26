@@ -3,7 +3,6 @@
 // installation contours that come out of the calculation. It is not edited: it is redrawn whole on every change. The SVG coordinates are metres, with
 // the vertical axis inverted (y = -h).
 import type { DrawingRange } from '../../core/gauges/geometry';
-import { PARTS_SEPARATION_HEIGHT } from '../../core/gauges/ranges';
 import type { View } from '../../core/gauges/view';
 import type { InsideSide } from '../../core/infrastructure/input';
 import type { InstallationVertex } from '../../core/infrastructure/installation';
@@ -72,7 +71,7 @@ function backgroundRails(inside: InsideSide | null): SVGGElement {
 }
 
 export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, labels: InfrastructureLabels): SVGSVGElement {
-  const svg = canvasWithGrid(view, INFRASTRUCTURE_RANGE, PARTS_SEPARATION_HEIGHT, labels);
+  const svg = canvasWithGrid(view, INFRASTRUCTURE_RANGE, labels);
   svg.append(backgroundRails(inside));
   for (const { points, styleClass } of contours) {
     if (points.length === 0) continue;

@@ -342,12 +342,6 @@ describe('the k_h table exists if and only if s0 carries kh', () => {
     expect(khOf(own, 'GB')).toEqual({ limits: [0.4], values: [0, 0] });
   });
 
-  it('the pantograph has no k_h table, so its s0 cannot carry kh', () => {
-    const c = addGauge({ ...collection(), gauges: [] }, 'X', 'pantograph');
-    expect(codeOf(() => writeDatum(c, 0, 's0', '0.4-0.1*kh'))).toBe('kh_not_applicable');
-    expect(dataOf(writeDatum(c, 0, 's0', 0.4), 'X').s0).toBe(0.4);
-  });
-
   it('the lower parts do have a k_h table: it appears when writing kh in s0, with its first limit at the bottom end (0)', () => {
     const c = addGauge({ ...collection(), gauges: [] }, 'X', 'lower_parts');
     expect(c.gauges[0]!.rules.kh).toBeUndefined();
@@ -448,7 +442,7 @@ describe('problems of the rules', () => {
     for (const code of ['non_positive_datum', 'invalid_datum', 'invalid_formula', 's0_without_kh', 'kh_limit_not_increasing', 'kh_limit_invalid', 'kh_limit_out_of_range', 'kh_value_invalid'] as const) {
       expect(RULES_PROBLEMS.has(code), code).toBe(true);
     }
-    for (const code of ['reference_missing', 'reference_not_own', 'kh_unused', 'kh_without_limits', 'kh_number_of_values', 'kh_not_applicable'] as const) {
+    for (const code of ['reference_missing', 'reference_not_own', 'kh_unused', 'kh_without_limits', 'kh_number_of_values'] as const) {
       expect(RULES_PROBLEMS.has(code), code).toBe(false);
     }
   });
@@ -469,10 +463,9 @@ describe('domain of the k_h table', () => {
     expect(khDomain(raised.gauges[iGA]!)).toEqual({ min: 0.4, max: 4.5 });
   });
 
-  it('the domain is from 0,4 m to the PT in the upper parts and from 0 to 0,4 m in the lower ones; the pantograph has none, nor do upper parts without valid points', () => {
+  it('the domain is from 0,4 m to the PT in the upper parts and from 0 to 0,4 m in the lower ones; upper parts without valid points have none', () => {
     const ga = c.gauges[iGA]!;
     expect(khDomain({ ...ga, type: 'lower_parts' })).toEqual({ min: 0, max: 0.4 });
-    expect(khDomain({ ...ga, type: 'pantograph' })).toBeNull();
     expect(khDomain({ ...ga, points: [] })).toBeNull();
   });
 
@@ -495,13 +488,6 @@ describe('domain of the k_h table', () => {
     expect(problems(poor).map((p) => [p.code, p.where.limit])).toEqual([['kh_limit_out_of_range', 0], ['kh_limit_out_of_range', 1]]);
   });
 
-  it('the pantograph has no k_h table: a table in that type is flagged', () => {
-    const lower = addGauge(c, 'low', 'pantograph');
-    const i = lower.gauges.length - 1;
-    const withKh = { ...lower, gauges: lower.gauges.map((g, k) => (k === i ? { ...g, rules: { ...g.rules, data: dataOf(c, 'G1'), kh: { limits: [5], values: [0, 1] } } } : g)) };
-    expect(problems(withKh).map((p) => p.code)).toContain('kh_not_applicable');
-    expect(codeOf(() => writeKhLimit(withKh, i, 0, 0.3))).toBe('kh_not_applicable');
-  });
 });
 
 describe('gauges with the same name in different types', () => {
@@ -536,25 +522,22 @@ describe('gauges with the same name in different types', () => {
 });
 
 describe('Ic is optional only in the lower parts', () => {
-  const fresh = (type: 'upper_parts' | 'lower_parts' | 'pantograph') => addGauge({ ...collection(), gauges: [] }, 'X', type);
+  const fresh = (type: 'upper_parts' | 'lower_parts') => addGauge({ ...collection(), gauges: [] }, 'X', type);
 
   it('only Ic, and only in the lower parts, can be missing', () => {
     expect(isOptionalDatum('lower_parts', 'Ic')).toBe(true);
     expect(isOptionalDatum('upper_parts', 'Ic')).toBe(false);
-    expect(isOptionalDatum('pantograph', 'Ic')).toBe(false);
     for (const id of BASIC_DATA_CATALOG.map((d) => d.id).filter((id) => id !== 'Ic')) expect(isOptionalDatum('lower_parts', id), id).toBe(false);
   });
 
-  it('a new lower-parts gauge starts without Ic and that is not flagged; in the other types it starts at 0 and is flagged', () => {
+  it('a new lower-parts gauge starts without Ic and that is not flagged; in the upper parts it starts at 0 and is flagged', () => {
     expect('Ic' in zeroData('lower_parts')).toBe(false);
     expect(problems(fresh('lower_parts')).filter((p) => p.where.datum === 'Ic')).toEqual([]);
-    for (const type of ['upper_parts', 'pantograph'] as const) {
-      expect(zeroData(type).Ic, type).toBe(0);
-      expect(problems(fresh(type)).filter((p) => p.where.datum === 'Ic').map((p) => p.code), type).toEqual(['non_positive_datum']);
-    }
+    expect(zeroData('upper_parts').Ic).toBe(0);
+    expect(problems(fresh('upper_parts')).filter((p) => p.where.datum === 'Ic').map((p) => p.code)).toEqual(['non_positive_datum']);
   });
 
-  it('it is written like any datum (positive); in the lower parts it is removed with null, and in the other types and for the other data it is not', () => {
+  it('it is written like any datum (positive); in the lower parts it is removed with null, and in the upper parts and for the other data it is not', () => {
     const lower = fresh('lower_parts');
     const having = writeDatum(lower, 0, 'Ic', 0.175);
     expect(dataOf(having, 'X').Ic).toBe(0.175);

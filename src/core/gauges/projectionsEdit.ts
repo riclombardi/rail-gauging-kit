@@ -7,8 +7,7 @@ import { projectionHeightDomain, resolveData, resolveProjections } from './kinem
 import { changeGauge, GaugeEditError } from './edit';
 import { normalizeKh } from './rulesEdit';
 import { type GaugeCollection, type Curve, type Gauge, type OwnProjections, type ProjectionTable } from './model';
-import { hasKh } from './basicData';
-import { isProjectionReference, initialProjections, hasHeightBrackets, usesKhInProjection, PROJECTION_VARIABLES } from './projections';
+import { isProjectionReference, initialProjections, hasHeightBrackets, PROJECTION_VARIABLES } from './projections';
 
 /** Changes the own table of gauge `i`; if it is a reference, it is not touched (`projections_not_own`). */
 function withProjections(c: GaugeCollection, i: number, change: (table: OwnProjections, g: Gauge) => OwnProjections): GaugeCollection {
@@ -60,7 +59,7 @@ export function useProjectionsOf(c: GaugeCollection, i: number, gauge: string): 
 
 /**
  * Writes the formula of the projection by curve `curve` in radius bracket `row` (0 is the smallest radius): a number or a formula in R and kh, which
- * is stored in canonical form. The pantograph has no k_h table, so it cannot carry kh.
+ * is stored in canonical form.
  */
 export function writeProjection(c: GaugeCollection, i: number, row: number, curve: Curve, value: Value, heightBracket?: number): GaugeCollection {
   let saved: Value = value;
@@ -69,9 +68,8 @@ export function writeProjection(c: GaugeCollection, i: number, row: number, curv
     if (!compiled.ok) throw new GaugeEditError('invalid_formula', compiled.error.code);
     saved = compiled.canonical;
   } else if (!Number.isFinite(value)) throw new GaugeEditError('invalid_value');
-  return withRadii(c, i, heightBracket, (table, g) => {
+  return withRadii(c, i, heightBracket, (table) => {
     if (!table.rows[row]) throw new GaugeEditError('bracket_missing', String(row));
-    if (usesKhInProjection(saved) && !hasKh(g.type)) throw new GaugeEditError('kh_not_applicable');
     return { ...table, rows: table.rows.map((f, j) => (j === row ? { ...f, [curve]: saved } : f)) };
   });
 }

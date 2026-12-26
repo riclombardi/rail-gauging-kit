@@ -17,7 +17,7 @@ export interface ResolvedGauge {
   readonly kh?: KhTable;
   /** The lateral projections, own or those of the gauge it referred to. */
   readonly projections: OwnProjections;
-  /** The vertical projections, own or those of the gauge it referred to; missing in the types that do not have them (the pantograph). */
+  /** The vertical projections, own or those of the gauge it referred to. */
   readonly vertical_projections?: VerticalProjectionTable;
 }
 
