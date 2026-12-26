@@ -5,6 +5,7 @@
 // only paints them and calls its edits, and takes the libraries (gauges and track parameters) as they are in memory in their editors, with the
 // changes even if they have not been saved.
 import { formatNumber, readNumber, fullNumber } from '../../core/format';
+import { axisPoint } from '../../core/gauges/rules';
 import { fullContour } from '../../core/gauges/geometry';
 import type { ResolvedGauge } from '../../core/gauges/resolved';
 import { sectionInput } from '../../core/infrastructure/input';
@@ -31,8 +32,9 @@ import {
   replacedGauges,
 } from '../../core/infrastructure/edit';
 import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
-import { admitsCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
+import { admitsCombination, appliedCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
 import { randomConfiguration, type CountedTerm, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
+import { pantographContours, pantographWarnings, preparePantograph, type PantographMissing, type PantographWarning } from '../../core/infrastructure/pantograph';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import type { Side } from '../../core/randomPhenomena/model';
 import { primeSides, type MaxTermKind } from '../../core/quasiStaticEffects/combination';
@@ -43,6 +45,7 @@ import { freeName } from '../../core/trackParameters/groups';
 import type { TrackParameterCollection, TrackParameterGroup } from '../../core/trackParameters/model';
 import { findGauge, correctGauges, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, TRACK_TYPES, type NumericField, type RadiusField, type Combination, type OscillationExpression, type Method, type InfrastructureProject } from '../../core/infrastructure/model';
+import type { OverheadCollection } from '../../core/overhead/model';
 import { projectWarnings, projectProblems } from '../../core/infrastructure/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ZoomableDrawing } from '../components/zoomableDrawing';
@@ -55,7 +58,9 @@ import { readOnly, type Mode } from '../mode';
 import type { Section } from '../sections/section';
 import type { AddResult } from '../trackParameters/addGroup';
 import { askConflict, type ConflictChoice } from './conflictDialog';
-import { drawInfrastructure, INFRASTRUCTURE_RANGE, type DrawnContour } from './drawing';
+import { drawInfrastructure, INFRASTRUCTURE_RANGE, rangeUpTo, type DrawnContour } from './drawing';
+import { PantographControls } from './pantographControls';
+import { pantographDetail, type PantographDetailData } from './pantographDetail';
 
 /** How each term of the Max of the combination of effects is written. They are symbols of the standard, the same in all the languages. */
 const MAX_TERM_SYMBOLS: Readonly<Record<MaxTermKind, string>> = {
@@ -87,6 +92,8 @@ export interface InfrastructureSources {
   gauges(): readonly ResolvedGauge[];
   /** The collection the track parameters of a project are taken from. The project does not calculate with it, but with its own copy. */
   trackParameters(): TrackParameterCollection;
+  /** The collection the data of the pantograph gauge are taken from. Like the track parameters, the project calculates with its own copy. */
+  overhead(): OverheadCollection;
   /** Adds a group to that collection, or to a new one if it is the default one, and switches on the experimental mode. */
   addTrackParameters(group: TrackParameterGroup): Promise<AddResult>;
   mode(): Mode;
@@ -134,6 +141,8 @@ export class InfrastructureEditor implements Section {
   private readonly detail = el('section', { class: 'vertex-detail', hidden: true, 'aria-live': 'polite' });
   /** The installation vertices of the drawing, by their identifier (`data-vertex`), with the name of their gauge. */
   private vertices = new Map<string, { vertex: InstallationVertex; gauge: string }>();
+  /** Those of the pantograph gauge, with what their detail needs. */
+  private pantographVertices = new Map<string, PantographDetailData>();
   /** The pinned vertex, if there is one. */
   private pinned: string | null = null;
   /** Where and over which vertex the mouse press started, to tell a click from a drag. */
@@ -148,6 +157,14 @@ export class InfrastructureEditor implements Section {
   private readonly attachedObstacles = this.selector('infra-attached', t('infrastructure.attachedObstacles'));
   /** The pantograph gauge is a checkbox, at the right of its label and larger than that of T_voie. */
   private readonly pantograph = el('input', { type: 'checkbox', id: 'infra-pantograph', class: 'large-checkbox' });
+  private readonly pantographControls = new PantographControls({
+    apply: (change) => this.apply(change),
+    notify: (text) => this.notify(text),
+    overhead: () => this.sources.overhead(),
+    section: () => this.e.section,
+  });
+  /** What the pantograph gauge lacks to be calculated, or what is unusual in it. */
+  private readonly pantographNotice = el('div', { class: 'warnings', hidden: true });
   /** The whole header of the project box is the button that collapses and expands it. */
   private readonly collapseButton = el('button', { type: 'button', class: 'project-header', 'aria-controls': 'infra-project-options' });
   /** The tab with a V in the centre of the bottom edge of the box, which indicates that it expands downwards; it also collapses and expands. */
@@ -235,6 +252,7 @@ export class InfrastructureEditor implements Section {
           this.row('infra-upper-gauge', t('infrastructure.upperPartsGauge'), this.upperPartsGauge),
           this.row('infra-lower-gauge', t('infrastructure.lowerPartsGauge'), this.lowerPartsGauge),
           this.row('infra-pantograph', t('infrastructure.pantograph'), this.pantograph)),
+        this.pantographControls.projectRow,
         this.projectOptions),
       this.collapseHandle,
     );
@@ -247,10 +265,12 @@ export class InfrastructureEditor implements Section {
       this.row('infra-cant', t('infrastructure.cant'), this.fields.cant, 'mm'),
       this.row('infra-deficiency', t('infrastructure.cantDeficiency'), this.fields.cant_deficiency, 'mm'),
       this.row('infra-vertical-radius', t('infrastructure.verticalRadius'), this.fields.vertical_radius, 'm'),
+      ...this.pantographControls.sectionRows,
       el('p', { class: 'help' }, t('infrastructure.radiiHelp')),
       this.warning,
       this.problems,
       this.warnings,
+      this.pantographNotice,
     );
     panel.addEventListener('keydown', (ev) => this.onNavigate(ev), { signal: this.listeners.signal });
     const button = (action: string, text: string, title?: string) => el('button', { type: 'button', 'data-action': action, title }, text);
@@ -387,14 +407,22 @@ export class InfrastructureEditor implements Section {
     const id = this.pinned;
     const element = id === null ? null : this.drawing.element.querySelector(`[data-vertex="${id}"]`);
     const data = id === null ? undefined : this.vertices.get(id);
-    if (!element || !data) {
+    const ofPantograph = id === null ? undefined : this.pantographVertices.get(id);
+    if (!element || (!data && !ofPantograph)) {
       this.pinned = null;
       this.detail.hidden = true;
       clear(this.detail);
       return;
     }
     element.classList.add('pinned');
-    this.paintDetail(data.vertex, data.gauge);
+    if (data) this.paintDetail(data.vertex, data.gauge);
+    else if (ofPantograph) this.paintPantographDetail(ofPantograph);
+  }
+
+  private paintPantographDetail(data: PantographDetailData): void {
+    clear(this.detail);
+    this.detail.append(...pantographDetail(data, () => this.pin(null)));
+    this.detail.hidden = false;
   }
 
   /**
@@ -754,7 +782,17 @@ export class InfrastructureEditor implements Section {
   /** The data of the section, in the order in which they are seen, to move through them with the arrows. */
   private get sectionData(): HTMLElement[] {
     const c = this.fields;
-    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius];
+    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius, ...(this.pantographShown ? [this.pantographControls.wireHeight] : [])];
+  }
+
+  /** Whether the pantograph gauge is calculated: the project asks for it and its upper-parts gauge admits one. */
+  private get pantographShown(): boolean {
+    return this.e.project.pantograph && this.admitsPantograph;
+  }
+
+  private get admitsPantograph(): boolean {
+    const pantograph = findGauge(this.sources.gauges(), 'upper_parts', this.e.project.upper_parts_gauge)?.pantograph;
+    return !(pantograph && !pantograph.ok && pantograph.reason === 'not_admitted');
   }
 
   /**
@@ -861,7 +899,11 @@ export class InfrastructureEditor implements Section {
 
     this.method.value = project.method;
     this.paintCombination(project);
-    this.pantograph.checked = project.pantograph;
+    // like the combination of effects, a project whose gauge does not admit a pantograph keeps the option without using it
+    this.pantograph.checked = this.pantographShown;
+    this.pantograph.disabled = !this.admitsPantograph;
+    this.pantograph.title = this.admitsPantograph ? '' : t('pantographMissing.not_admitted');
+    this.pantographControls.paint(project, this.pantographShown);
     this.oscillationsExpression.value = project.oscillations_expression;
     this.attachedObstacles.value = project.attached_obstacles ? 'yes' : 'no';
     this.paintCollapsed();
@@ -1015,12 +1057,37 @@ export class InfrastructureEditor implements Section {
     this.problems.append(el('h2', {}, t('problems.title')), el('ul', {}, ...[...lines, ...extra].map((l) => el('li', {}, l))));
   }
 
+  private paintPantographNotice(missing: readonly PantographMissing[], warnings: readonly PantographWarning[]): void {
+    clear(this.pantographNotice);
+    const lines = [...missing.map((x) => t(`pantographMissing.${x}`)), ...warnings.map((x) => t(`pantographWarnings.${x}`))];
+    this.pantographNotice.hidden = lines.length === 0;
+    if (lines.length > 0) this.pantographNotice.append(el('h2', {}, t('infrastructure.pantograph')), el('ul', {}, ...lines.map((l) => el('li', {}, l))));
+  }
+
+  /** The contours of the pantograph gauge, if the project asks for it and has its data; what is missing or unusual is notified. */
+  private pantographContoursOf(gauges: readonly ResolvedGauge[], project: InfrastructureProject, section: InfrastructureProject['sections'][number], random: RandomConfiguration): { contour: DrawnContour; vertices: PantographDetailData[] }[] {
+    const upper = findGauge(gauges, 'upper_parts', project.upper_parts_gauge)!;
+    const prepared = preparePantograph(project, section, upper, appliedCombination(project), random, sectionInput(section));
+    const bottom = axisPoint(upper.points, upper.type)?.h ?? 0;
+    this.paintPantographNotice(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
+    if (!prepared.ok) return [];
+    const { input } = prepared;
+    return pantographContours(input, bottom).map(({ kind, vertices }) => ({
+      contour: {
+        points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
+        gauge: input.gauge.name, label: t(`infrastructure.pantographKinds.${kind}`),
+      },
+      vertices: vertices.map((vertex) => ({ vertex, gauge: input.gauge.name, k: input.k, method: project.method, insulated: project.pantograph_data.insulated_horns })),
+    }));
+  }
+
   /**
    * The reference contours of the two chosen gauges, the installation ones that come from them (the horizontal projection and the track gauge
-   * widening; only if the project has no problems) and the sides of the curve.
+   * widening; only if the project has no problems), the pantograph gauge and the sides of the curve.
    */
   private paintDrawing(gauges: readonly ResolvedGauge[], project: InfrastructureProject, section: InfrastructureProject['sections'][number] | undefined, calculable: boolean, randomPhenomena: RandomConfiguration | null): void {
     const input = section ? sectionInput(section) : null;
+    const installation = new Map<DrawnContour, readonly InstallationVertex[]>();
     const contour = (type: 'upper_parts' | 'lower_parts', name: string, styleClass: 'gauge' | 'lower'): DrawnContour[] => {
       const g = findGauge(gauges, type, name);
       // a half-written gauge (points that are not numbers) is not drawn
@@ -1028,14 +1095,22 @@ export class InfrastructureEditor implements Section {
       const reference: DrawnContour = { points: fullContour(g.points, type), styleClass };
       if (!calculable || !input) return [reference];
       const vertices = installationContour(g, input, project.track_gauge_widening / 1000, randomPhenomena ? projectRandomCalculation(project, randomPhenomena, input) : undefined, quasiStaticCalculation(input));
-      return [reference, { points: vertices.map((v) => v.installation), styleClass: `installation-${styleClass}`, vertices, gauge: g.name }];
+      const calculated: DrawnContour = { points: vertices.map((v) => v.installation), styleClass: `installation-${styleClass}`, vertices, gauge: g.name };
+      installation.set(calculated, vertices);
+      return [reference, calculated];
     };
-    const contours = [...contour('upper_parts', project.upper_parts_gauge, 'gauge'), ...contour('lower_parts', project.lower_parts_gauge, 'lower')];
+    const ofGauges = [...contour('upper_parts', project.upper_parts_gauge, 'gauge'), ...contour('lower_parts', project.lower_parts_gauge, 'lower')];
+    const ofPantograph = this.pantographShown && calculable && section && randomPhenomena ? this.pantographContoursOf(gauges, project, section, randomPhenomena) : [];
+    if (ofPantograph.length === 0 && !(this.pantographShown && calculable)) this.paintPantographNotice([], []);
+    const contours = [...ofGauges, ...ofPantograph.map((x) => x.contour)];
     const inside = input?.inside ?? null;
     // the vertices by their identifier, the same one each carries in the drawing (`${contour position}-${vertex position}`)
     this.vertices = new Map();
-    contours.forEach((c, i) => c.vertices?.forEach((v, k) => this.vertices.set(`${i}-${k}`, { vertex: v, gauge: c.gauge ?? '' })));
-    this.drawing.paint((view) => drawInfrastructure(contours, inside, view, {
+    contours.forEach((c, i) => installation.get(c)?.forEach((v, k) => this.vertices.set(`${i}-${k}`, { vertex: v, gauge: c.gauge ?? '' })));
+    this.pantographVertices = new Map(ofPantograph.flatMap(({ vertices }, i) => vertices.map((v, k) => [`${ofGauges.length + i}-${k}`, v] as const)));
+    const range = rangeUpTo(Math.max(0, ...ofPantograph.flatMap(({ contour: c }) => c.points.map((p) => p.h))));
+    this.drawing.setRange(range);
+    this.drawing.paint((view) => drawInfrastructure(contours, inside, view, range, {
       title: t('infrastructure.drawing'), axisB: t('gauges.table.axisB'), axisH: t('gauges.table.axisH'),
       inside: t('infrastructure.inside'), outside: t('infrastructure.outside'),
     }));

@@ -92,6 +92,11 @@ export interface CountedTerm extends Term {
   readonly counts: boolean;
 }
 
+export const countedTerms = (terms: readonly Term[], method: Method): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[method](t) }));
+
+/** The increment of the terms that count in a method, with its safety coefficient. */
+export const combineTerms = (terms: readonly CountedTerm[], method: Method, K: number): number => COMBINATION[method](terms.filter((t) => t.counts), K);
+
 /** What the random increment of a point comes from: the method, K in each direction (null in the nominal one, which does not use it) and the terms of each direction. */
 export interface RandomDetail {
   readonly method: Method;
@@ -134,14 +139,14 @@ export function randomCalculation(c: RandomConfiguration): RandomCalculation {
   const oscillationParameter = c.oscillationExpression === 'cant' ? 'T_osc' : 'T_osc_alfa';
   const oscillation = { a: c.via.outside[oscillationParameter]!, i: c.via.inside[oscillationParameter]! };
 
-  const counted = (terms: readonly Term[]): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[c.method](t) }));
+  const counted = (terms: readonly Term[]): CountedTerm[] => countedTerms(terms, c.method);
 
   return (point, gauge, side) => {
     const carbody = { L: gauge.data.L, s0: point.s0, hc0: gauge.data.hc0 };
     const via = c.via[side ?? 'outside'];
     const styleClass = kPointClass(point, carbody.hc0);
     const K = (direction: KDirection) => c.K[direction][styleClass];
-    const combine = (direction: KDirection, terms: readonly CountedTerm[]) => COMBINATION[c.method](terms.filter((t) => t.counts), K(direction));
+    const combine = (direction: KDirection, terms: readonly CountedTerm[]) => combineTerms(terms, c.method, K(direction));
     const lateralTerms = point.b === 0 ? [] : counted(lateralPhenomena({
       h: point.elevation, carbody, side, oscillationExpression: c.oscillationExpression, oscillation,
       ...lateralTrackValues(c, side), Tcharge: via.T_charge!, Tsusp: via.T_susp!,

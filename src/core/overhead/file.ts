@@ -25,7 +25,7 @@ function readUplift(l: Reader, x: unknown, jsonPath: string): Uplift | null {
   return midspan && support ? { midspan, support } : null;
 }
 
-function readLine(l: Reader, x: unknown, jsonPath: string): OverheadLine | null {
+export function readLine(l: Reader, x: unknown, jsonPath: string): OverheadLine | null {
   const o = l.object(x, jsonPath, ['name', 'fs', 'fws_fwa']);
   if (!o) return null;
   const name = l.text(o.name, `${jsonPath}.name`);
@@ -39,7 +39,7 @@ function readWidths(l: Reader, x: unknown, jsonPath: string): Metres[] | null {
   return Array.isArray(x) ? x.map((width, i) => readValue(l, width, `${jsonPath}[${i}]`)) : l.shape(jsonPath, 'list');
 }
 
-function readClearance(l: Reader, x: unknown, jsonPath: string): ElectricalClearance | null {
+export function readClearance(l: Reader, x: unknown, jsonPath: string): ElectricalClearance | null {
   const o = l.object(x, jsonPath, ['system', ...CLEARANCE_SITUATIONS]);
   if (!o) return null;
   const system = ELECTRIFICATION_SYSTEMS.find((s): s is ElectrificationSystem => s === o.system) ?? l.shape(`${jsonPath}.system`, ELECTRIFICATION_SYSTEMS.map((s) => `"${s}"`).join(', '));

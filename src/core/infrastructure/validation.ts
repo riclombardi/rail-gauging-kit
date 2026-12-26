@@ -21,12 +21,13 @@ export type InfrastructureProblemCode =
   | 'invalid_value'
   | 'negative_value'
   | 'zero_radius'
+  | 'non_positive_value'
   | 'track_gauge_widening_out_of_range';
 
 export interface InfrastructureLocation {
   /** Position of the section; missing if the problem is of the project. */
   section?: number;
-  field?: SectionField | 'track_gauge_widening' | 'pantograph' | 'track_displacement' | 'attached_obstacles';
+  field?: SectionField | 'track_gauge_widening' | 'pantograph' | 'head_width' | 'insulated_horn_width' | 'track_displacement' | 'attached_obstacles';
 }
 
 export interface InfrastructureProblem {
@@ -41,6 +42,9 @@ function projectLevelProblems(p: InfrastructureProject, gauges: readonly Resolve
   if (!METHODS.includes(p.method)) problems.push({ code: 'unknown_method', where: {}, detail: p.method });
   if (!COMBINATIONS.includes(p.effects_combination)) problems.push({ code: 'unknown_combination', where: {}, detail: String(p.effects_combination) });
   if (typeof p.pantograph !== 'boolean') problems.push({ code: 'invalid_value', where: { field: 'pantograph' } });
+  const { head_width: width, insulated_horn_width: horn } = p.pantograph_data;
+  if (width !== null && width <= 0) problems.push({ code: 'non_positive_value', where: { field: 'head_width' } });
+  if (horn < 0) problems.push({ code: 'negative_value', where: { field: 'insulated_horn_width' } });
   if (!OSCILLATION_EXPRESSIONS.includes(p.oscillations_expression)) problems.push({ code: 'unknown_expression', where: {}, detail: String(p.oscillations_expression) });
   if (p.manual_track_displacement !== null) {
     if (typeof p.manual_track_displacement !== 'number' || !Number.isFinite(p.manual_track_displacement)) problems.push({ code: 'invalid_value', where: { field: 'track_displacement' } });
@@ -81,6 +85,7 @@ function sectionProblems(p: InfrastructureProject): InfrastructureProblem[] {
       if (!Number.isFinite(value)) problems.push({ code: 'invalid_value', where: { section, field } });
       else if (value === 0) problems.push({ code: 'zero_radius', where: { section, field } });
     }
+    if (s.contact_wire_height !== null && s.contact_wire_height <= 0) problems.push({ code: 'non_positive_value', where: { section, field: 'contact_wire_height' } });
     return problems;
   });
 }

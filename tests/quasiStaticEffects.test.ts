@@ -89,7 +89,7 @@ const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 const G1: ResolvedGauge = gauges.find((g) => g.type === 'upper_parts' && g.name === 'G1')!;
-const section = (extra: Partial<InfrastructureSection>): InfrastructureSection => ({ name: 's', track_type: 'ballast_poor', speed: 100, horizontal_radius: 200, cant: 100, cant_deficiency: 80, vertical_radius: null, ...extra });
+const section = (extra: Partial<InfrastructureSection>): InfrastructureSection => ({ name: 's', track_type: 'ballast_poor', speed: 100, horizontal_radius: 200, cant: 100, cant_deficiency: 80, vertical_radius: null, contact_wire_height: null, overhead_position: 'worst_case', ...extra });
 
 describe('quasi-static effects of a section', () => {
   const points = rulesAtPoints(G1);

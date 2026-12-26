@@ -28,7 +28,7 @@ export function spanSketch(position: Position): SVGSVGElement {
   path([-20, -10, 0, 10, 20].map((d) => `M${MIDDLE + d} ${messengerAt(MIDDLE + d).toFixed(1)}V${CONTACT_WIRE}`).join(''), 'dropper');
   path(`M3 ${CONTACT_WIRE}H${WIDTH - 3}`, 'contact-wire');
   const x = MARKED[position];
-  path(`M${x} ${CONTACT_WIRE}V${CONTACT_WIRE - 13}M${x - 3} ${CONTACT_WIRE - 10}L${x} ${CONTACT_WIRE - 13}L${x + 3} ${CONTACT_WIRE - 10}`, 'uplift');
-  svg.append(node('circle', { cx: x, cy: CONTACT_WIRE, r: 2.5, class: 'marked-point' }));
+  path(`M${x} ${CONTACT_WIRE}V${CONTACT_WIRE - 18}M${x - 5} ${CONTACT_WIRE - 12.5}L${x} ${CONTACT_WIRE - 18}L${x + 5} ${CONTACT_WIRE - 12.5}`, 'uplift');
+  svg.append(node('circle', { cx: x, cy: CONTACT_WIRE, r: 3.4, class: 'marked-point' }));
   return svg;
 }

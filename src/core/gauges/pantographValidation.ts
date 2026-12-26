@@ -22,6 +22,11 @@ function projectionProblems({ projection }: PantographGauge, k: number): Problem
   return projection === 0 ? [{ code: 'pantograph_projection_unwritten', where }] : [];
 }
 
+/** Can it be calculated with: do its data and its projection have no problems? */
+export function isComplete(p: PantographGauge): boolean {
+  return dataProblems(p, 0).length === 0 && projectionProblems(p, 0).length === 0;
+}
+
 /** The problems of the pantograph gauges themselves: empty or repeated names, data and projection. */
 function pantographGaugeProblems(c: GaugeCollection): Problem[] {
   const names = c.pantographs.map((p) => p.name.trim());

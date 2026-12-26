@@ -1,6 +1,7 @@
 // Edits of an infrastructure project (SPEC.md, section 6). Each one returns a new project without touching the old one and fails with a code from
 // `InfrastructureEditError`, which the interface translates. Those that change the gauges leave them consistent (`correctGauges`): the
 // lower-parts one is always compatible with the upper-parts one.
+import type { CountryData, ElectricalClearance, OverheadLine } from '../overhead/model';
 import type { ResolvedGauge } from '../gauges/resolved';
 import type { TrackParameterGroup } from '../trackParameters/model';
 import { findGauge, correctGauges, compatibleLowerPartsGauges, upperPartsGauges } from './gauges';
@@ -11,6 +12,7 @@ import {
   RADIUS_FIELDS,
   COMBINATIONS,
   OSCILLATION_EXPRESSIONS,
+  OVERHEAD_POSITIONS,
   METHODS,
   TRACK_TYPES,
   SCHEMA_VERSION,
@@ -18,6 +20,8 @@ import {
   type RadiusField,
   type Combination,
   type OscillationExpression,
+  type OverheadPosition,
+  type PantographOptions,
   type Method,
   type InfrastructureProject,
   type InfrastructureSection,
@@ -28,6 +32,9 @@ export type InfrastructureEditCode =
   | 'unknown_combination'
   | 'unknown_expression'
   | 'negative_displacement'
+  | 'unknown_position'
+  | 'non_positive_value'
+  | 'negative_value'
   | 'gauge_missing'
   | 'gauge_not_compatible'
   | 'section_missing'
@@ -50,7 +57,7 @@ export class InfrastructureEditError extends Error {
 
 /** A section with everything at its starting value: the first track, with no speed or cant, straight and with an infinite vertical radius. */
 export function blankSection(name: string): InfrastructureSection {
-  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null };
+  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: null, overhead_position: 'worst_case' };
 }
 
 /**
@@ -62,6 +69,7 @@ export function newProject(gauges: readonly ResolvedGauge[], trackParameters: Tr
   const p = correctGauges(
     {
       schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: false,
+      pantograph_data: { country: '', head_width: null, overhead_line: null, electrical_clearance: null, insulated_horns: false, insulated_horn_width: options.insulated_horn_width },
       oscillations_expression: options.oscillations_expression, manual_track_displacement: null, attached_obstacles: options.attached_obstacles,
       effects_combination: options.effects_combination, sections: [blankSection(sectionName)],
     },
@@ -105,6 +113,51 @@ export function changeMethodWithTrackGaugeWidening(p: InfrastructureProject, gau
 export function changePantograph(p: InfrastructureProject, pantograph: boolean): InfrastructureProject {
   if (typeof pantograph !== 'boolean') throw new InfrastructureEditError('invalid_value');
   return { ...p, pantograph };
+}
+
+const withPantographData = (p: InfrastructureProject, change: Partial<PantographOptions>): InfrastructureProject => ({ ...p, pantograph_data: { ...p.pantograph_data, ...change } });
+
+/**
+ * Chooses the country of the pantograph data. What another country does not have is no longer chosen: the type of overhead contact line, always, and the
+ * width of the head and the electrification system, if the new one does not have them; the system takes the clearances of the new country.
+ */
+export function choosePantographCountry(p: InfrastructureProject, data: CountryData): InfrastructureProject {
+  const { head_width: width, electrical_clearance: clearance } = p.pantograph_data;
+  return withPantographData(p, {
+    country: data.country,
+    head_width: data.pantograph_head_widths.includes(width) ? width : null,
+    overhead_line: null,
+    electrical_clearance: data.electrical_clearances.find((x) => x.system === clearance?.system) ?? null,
+  });
+}
+
+/** Chooses the width of the pantograph head (m), from those of a country. */
+export function chooseHeadWidth(p: InfrastructureProject, country: string, width: number): InfrastructureProject {
+  if (!Number.isFinite(width)) throw new InfrastructureEditError('invalid_value');
+  if (width <= 0) throw new InfrastructureEditError('non_positive_value');
+  return withPantographData(p, { country, head_width: width });
+}
+
+/** The project calculates from now on with a copy of this type of overhead contact line. */
+export function chooseOverheadLine(p: InfrastructureProject, country: string, line: OverheadLine): InfrastructureProject {
+  return withPantographData(p, { country, overhead_line: line });
+}
+
+/** The project calculates from now on with a copy of this electrification system and its clearances; null if the electrical gauge is not calculated. */
+export function chooseElectricalClearance(p: InfrastructureProject, country: string, clearance: ElectricalClearance | null): InfrastructureProject {
+  return withPantographData(p, { country, electrical_clearance: clearance });
+}
+
+export function changeInsulatedHorns(p: InfrastructureProject, insulated: boolean): InfrastructureProject {
+  if (typeof insulated !== 'boolean') throw new InfrastructureEditError('invalid_value');
+  return withPantographData(p, { insulated_horns: insulated });
+}
+
+/** Writes c_w (m): zero or positive. */
+export function writeInsulatedHornWidth(p: InfrastructureProject, value: number): InfrastructureProject {
+  if (!Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
+  if (value < 0) throw new InfrastructureEditError('negative_value');
+  return withPantographData(p, { insulated_horn_width: value });
 }
 
 /** Chooses how T_osc is given: as cant deficiency or as an angle. */
@@ -238,4 +291,16 @@ export function writeRadius(p: InfrastructureProject, i: number, field: RadiusFi
   if (!RADIUS_FIELDS.includes(field)) throw new InfrastructureEditError('unknown_field', field);
   if (value !== null && !Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
   return withSection(p, i, (s) => ({ ...s, [field]: value === 0 ? null : value }));
+}
+
+/** Writes the height of the contact wire above the running plane (m), a positive number; null leaves it unwritten. */
+export function writeContactWireHeight(p: InfrastructureProject, i: number, value: number | null): InfrastructureProject {
+  if (value !== null && !Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
+  if (value !== null && value <= 0) throw new InfrastructureEditError('non_positive_value');
+  return withSection(p, i, (s) => ({ ...s, contact_wire_height: value }));
+}
+
+export function changeOverheadPosition(p: InfrastructureProject, i: number, position: OverheadPosition): InfrastructureProject {
+  if (!OVERHEAD_POSITIONS.includes(position)) throw new InfrastructureEditError('unknown_position', position);
+  return withSection(p, i, (s) => ({ ...s, overhead_position: position }));
 }

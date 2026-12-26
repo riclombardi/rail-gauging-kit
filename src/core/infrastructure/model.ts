@@ -2,6 +2,7 @@
 // gauge, a lower-parts one and a track parameter group, common to all its sections, and a list of sections (there can be a hundred), each with its
 // track and dynamics data. User data only: never calculated results.
 import schemaVersions from '../schemaVersions.json';
+import { POSITIONS, type ElectricalClearance, type Metres, type OverheadLine } from '../overhead/model';
 import { OSCILLATION_EXPRESSIONS, type OscillationExpression } from '../randomPhenomena/model';
 import { criterionOf } from '../trackParameters/catalog';
 import type { TrackParameterGroup } from '../trackParameters/model';
@@ -21,6 +22,27 @@ export type Combination = (typeof COMBINATIONS)[number];
 /** The track types, those of the `track_type` criterion of the track parameters. */
 export const TRACK_TYPES: readonly string[] = (criterionOf('track_type') as { values: readonly string[] }).values;
 
+/** The point of the overhead contact line that is studied: the midspan, the support or, in the worst case, the one with the larger uplift f_s. */
+export const OVERHEAD_POSITIONS = [...POSITIONS, 'worst_case'] as const;
+export type OverheadPosition = (typeof OVERHEAD_POSITIONS)[number];
+
+/**
+ * The data of the pantograph gauge common to all the sections. Those of the overhead library are a copy, with which the project always calculates: the
+ * collection is only the catalogue they are taken from. Those not chosen yet are null.
+ */
+export interface PantographOptions {
+  /** The country the data were chosen from, by its code; '' if none was yet. */
+  country: string;
+  /** The width of the pantograph head, in metres: 2 · b_w. */
+  head_width: Metres;
+  overhead_line: OverheadLine | null;
+  /** The electrification system with its M_elec, only for the electrical gauge. */
+  electrical_clearance: ElectricalClearance | null;
+  insulated_horns: boolean;
+  /** c_w, in metres. Only used if the horns are insulated. */
+  insulated_horn_width: number;
+}
+
 /**
  * A section of the project. The radii are signed as given by the person or a geometry import: a positive horizontal radius is a curve to the right
  * (the inside is on the right) and a negative one, to the left; `null` is a straight (infinite radius). The vertical radius is always an absolute
@@ -39,6 +61,9 @@ export interface InfrastructureSection {
   cant_deficiency: number;
   /** m, unsigned; null if it is infinite. */
   vertical_radius: number | null;
+  /** h_f, the height of the contact wire above the running plane, in metres; null if it is not written. Only for the pantograph gauge. */
+  contact_wire_height: Metres;
+  overhead_position: OverheadPosition;
 }
 
 export interface InfrastructureProject {
@@ -55,8 +80,9 @@ export interface InfrastructureProject {
   track_parameters: TrackParameterGroup;
   /** Track gauge widening (mm), common to all sections: from 0 to l_max − l_nom of the gauge. */
   track_gauge_widening: number;
-  /** Whether the pantograph gauge is also calculated. There is only one, and its associated rules depend on the upper-parts gauge. */
+  /** Whether the pantograph gauge is also calculated. Which one is given by the upper-parts gauge. */
   pantograph: boolean;
+  pantograph_data: PantographOptions;
   /** How T_osc is given in the track parameters: as cant deficiency (T_osc) or as the rotation angle of the body (T_osc_alfa). */
   oscillations_expression: OscillationExpression;
   /**
@@ -79,4 +105,4 @@ export type NumericField = (typeof NUMERIC_FIELDS)[number];
 export const RADIUS_FIELDS = ['horizontal_radius', 'vertical_radius'] as const;
 export type RadiusField = (typeof RADIUS_FIELDS)[number];
 
-export type SectionField = 'name' | 'track_type' | NumericField | RadiusField;
+export type SectionField = 'contact_wire_height' | 'overhead_position' | 'name' | 'track_type' | NumericField | RadiusField;

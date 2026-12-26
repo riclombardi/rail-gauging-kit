@@ -55,6 +55,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
       return resolvedGauges.resolved;
     },
     trackParameters: () => editorState.history.value,
+    overhead: () => overheadState.history.value,
     // what is added can only be edited and saved in the experimental mode
     async addTrackParameters(group) {
       const added = await addToCollection(editorState, platform, group);

@@ -617,7 +617,11 @@
       "pantograph": "el gálibo del pantógrafo",
       "track_displacement": "el desplazamiento lateral de la vía (T_voie)",
       "attached_obstacles": "Obstáculos de partes bajas solidarios a la vía",
-      "track_gauge_widening": "el sobreancho de vía"
+      "track_gauge_widening": "el sobreancho de vía",
+      "contact_wire_height": "la altura del hilo de contacto",
+      "overhead_position": "el punto de análisis",
+      "head_width": "la anchura de la mesilla del pantógrafo",
+      "insulated_horn_width": "la anchura de los trocadores aislados"
     },
     "trackGaugeWidening": "Sobreancho de vía",
     "vertex": "Vértice",
@@ -735,6 +739,57 @@
       "update": "Actualizar con los de la colección",
       "close": "Cerrar el aviso",
       "added": "Añadidos a tu colección de parámetros de vía, que tiene cambios sin guardar."
+    },
+    "pantographData": {
+      "country": "País",
+      "headWidth": "Anchura de la mesilla",
+      "line": "Catenaria",
+      "system": "Sistema de electrificación",
+      "noSystem": "Sin gálibo eléctrico",
+      "choose": "Elegir…",
+      "horns": "Trocadores aislados, c_w",
+      "hornsHelp": "Con los trocadores aislados, el gálibo eléctrico se reduce en c_w, la anchura de su parte aislada",
+      "hornWidth": "Anchura de los trocadores aislados, c_w",
+      "wireHeight": "Altura del hilo",
+      "position": "Punto de análisis"
+    },
+    "positions": {
+      "midspan": "Centro de vano",
+      "support": "Apoyo",
+      "worst_case": "Más desfavorable"
+    },
+    "pantographKinds": {
+      "mechanical": "Pantógrafo mecánico",
+      "electrical": "Pantógrafo eléctrico"
+    },
+    "pantographDetail": {
+      "width": "Semianchura",
+      "height": "Altura",
+      "governs": "Caso determinante:",
+      "safety": "Coeficiente de seguridad k′ del gálibo del pantógrafo, que multiplica la suma cuadrática",
+      "sides": {
+        "inside": "interior de la curva",
+        "outside": "exterior de la curva"
+      },
+      "situations": {
+        "v0": "vehículo parado (V = 0)",
+        "vmax": "a la velocidad máxima"
+      },
+      "addends": {
+        "bw": "Semianchura de la mesilla del pantógrafo",
+        "horns": "Anchura de los trocadores aislados",
+        "clearance": "Distancia de aislamiento eléctrico",
+        "ep": "Desplazamiento del pantógrafo por las características del vehículo",
+        "projection": "Saliente por la curva",
+        "trackGaugeWidening": "Saliente por el sobreancho de vía",
+        "quasiStatic": "Efecto cuasiestático",
+        "random": "Fenómenos aleatorios"
+      },
+      "heights": {
+        "hf": "Altura del hilo de contacto sobre el plano de rodadura",
+        "fs": "Elevación del hilo de contacto",
+        "fwsFwa": "Rebase de la mesilla por el punto de contacto descentrado y el desgaste de los frotadores"
+      }
     }
   },
   "infrastructureEdit": {
@@ -751,7 +806,10 @@
     "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
     "unknown_combination": "Esa combinación de efectos no existe.",
     "unknown_expression": "Esa expresión de T_osc no existe.",
-    "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo."
+    "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo.",
+    "unknown_position": "Ese punto de análisis no existe.",
+    "non_positive_value": "El valor debe ser un número positivo.",
+    "negative_value": "El valor no puede ser negativo."
   },
   "infrastructureProblems": {
     "unknown_method": "El método de cálculo «{detail}» no existe.",
@@ -770,7 +828,8 @@
     "track_gauge_widening_out_of_range": "El sobreancho de vía debe estar entre 0 y l_max − l_nom ({detail} mm en el gálibo de partes altas).",
     "unknown_combination": "La combinación de efectos «{detail}» no existe.",
     "unknown_expression": "La expresión de T_osc «{detail}» no existe.",
-    "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula."
+    "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula.",
+    "non_positive_value": "{field} debe ser un número positivo."
   },
   "mode": {
     "readOnlyNotice": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
@@ -784,5 +843,21 @@
     "missing": "El fichero no existe.",
     "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones.",
     "optionsMissing": "Faltan opciones o no son válidas: {options}."
+  },
+  "pantographMissing": {
+    "not_admitted": "El gálibo de partes altas no admite pantógrafo.",
+    "unassigned": "El gálibo de partes altas no tiene asignado un gálibo del pantógrafo.",
+    "pantograph_missing": "El gálibo del pantógrafo del gálibo de partes altas no existe en la colección.",
+    "pantograph_invalid": "El gálibo del pantógrafo del gálibo de partes altas tiene datos sin escribir o no válidos.",
+    "head_width": "Falta elegir la anchura de la mesilla.",
+    "overhead_line": "Falta elegir la catenaria.",
+    "overhead_line_incomplete": "La catenaria elegida tiene valores sin escribir.",
+    "contact_wire_height": "Falta la altura del hilo de contacto de la sección.",
+    "electrical_clearance": "Sin sistema de electrificación, no se calcula el gálibo eléctrico.",
+    "electrical_clearance_incomplete": "El sistema de electrificación elegido tiene valores sin escribir: no se calcula el gálibo eléctrico."
+  },
+  "pantographWarnings": {
+    "above_upper_height": "El gálibo supera la altura h′_o de su perfil de referencia: a partir de ella, la anchura se extrapola.",
+    "wire_below_gauge": "El hilo de contacto no queda por encima del gálibo de partes altas."
   }
 }

@@ -12,7 +12,7 @@
   --subheader: #dbe6f2;
   --accent: #1f6fb8;
   --accent-text: #ffffff;
-  --combined: #eef4fb;
+  --combined: #eef4fb; --pantograph: #7a3fb0; --electrical: #c2410c;
   --danger: #b3261e;
   --error-background: #fde4e1;
   --warning: #8a5300;
@@ -31,14 +31,14 @@
   :root:not([data-theme="light"]) {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
 }
 
@@ -376,7 +376,7 @@ select[hidden] { display: none; }
 .span-sketch .mast { stroke-width: 1.8; }
 .span-sketch .dropper { stroke-width: .7; opacity: .7; }
 .span-sketch .contact-wire { stroke-width: 1.4; }
-.span-sketch .uplift { stroke: #ffc83d; stroke-width: 1.6; }
+.span-sketch .uplift { stroke: #ffc83d; stroke-width: 2.6; }
 .span-sketch .marked-point { fill: #ffc83d; stroke: none; }
 .question.new-country h2 { margin: 0 0 12px; font-size: 16px; }
 .question.new-country .bar-row { margin-bottom: 16px; }
@@ -412,6 +412,14 @@ select[hidden] { display: none; }
 .infra-project select { min-width: 0; padding-left: 10px; padding-right: 8px; }
 #infra-method { width: 118px; }
 #infra-upper-gauge, #infra-lower-gauge { width: 84px; }
+/* The data of the pantograph gauge, only when it is calculated: a row of the project box and two of the section box. */
+.pantograph-row { gap: 8px 24px; padding-top: 8px; border-top: 1px solid var(--border); }
+.pantograph-row[hidden], .infra-row[hidden] { display: none; }
+#panto-country { width: 110px; }
+#panto-headWidth { width: 96px; }
+#panto-line { width: 170px; }
+#panto-system { width: 165px; }
+#panto-hornWidth { width: 72px; }
 /* the pantograph checkbox, larger than that of T_voie */
 .toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; font-size: 13px; }
 .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
@@ -451,6 +459,16 @@ select[hidden] { display: none; }
 .vertex-detail .close-detail { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; }
 .vertex-detail h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 13px; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
+/* The detail of a vertex of the pantograph gauge: a column for each height at which the width is calculated. */
+.pantograph-budget { width: 100%; border-collapse: collapse; }
+.pantograph-budget th { font-weight: 400; text-align: left; padding: 1px 4px 1px 12px; }
+.pantograph-budget thead th { color: var(--muted); font-family: var(--mono); font-size: 11px; text-align: right; }
+.pantograph-budget td { font-family: var(--mono); font-size: 11px; text-align: right; padding: 1px 4px; }
+.pantograph-budget .total th, .pantograph-budget .total td { font-weight: 700; padding-left: 0; }
+.pantograph-budget .step th { padding-left: 28px; color: var(--muted); }
+.pantograph-budget .step td { color: var(--muted); }
+.pantograph-budget .not-counted { text-decoration: line-through; opacity: .6; }
+.vertex-detail .help { margin: 4px 0 0; font-size: 11px; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
 .detail-basics .basic { display: grid; grid-template-columns: 34px auto; justify-content: start; gap: 6px; } /* the value next to its symbol */
@@ -493,6 +511,12 @@ select[hidden] { display: none; }
 .gauge-drawing .contour-installation-gauge { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
 .gauge-drawing .fill-installation-lower { fill: var(--ok); fill-opacity: .2; stroke: none; }
 .gauge-drawing .contour-installation-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .fill-pantograph-mechanical, .gauge-drawing .fill-pantograph-electrical { fill: none; stroke: none; }
+.gauge-drawing .contour-pantograph-mechanical { fill: none; stroke: var(--pantograph); stroke-width: 2.2; stroke-linejoin: round; }
+.gauge-drawing .contour-pantograph-electrical { fill: none; stroke: var(--electrical); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; transform: translate(0, calc(var(--u) * -6px)); }
+.gauge-drawing .label-pantograph-mechanical { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
+.gauge-drawing .label-pantograph-electrical { fill: var(--electrical); }
 .gauge-drawing .vertex-infra { cursor: pointer; }
 .gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; }
 .gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
