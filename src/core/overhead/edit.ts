@@ -62,7 +62,7 @@ export function renameLine(c: OverheadCollection, i: number, name: string): Over
   return changeLine(c, i, (line) => ({ ...line, name: clean }));
 }
 
-/** Writes a value, in millimetres: zero or positive. */
+/** Writes a value, in metres: zero or positive. */
 export function writeValue(c: OverheadCollection, i: number, id: ValueId, value: number): OverheadCollection {
   if (!Number.isFinite(value)) throw new OverheadEditError('invalid_value');
   if (value < 0) throw new OverheadEditError('negative_value');

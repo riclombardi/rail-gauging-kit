@@ -2,12 +2,12 @@
 // unknown keys and gives each error with its path; the content problems are given by `validation.ts`, so that a half-finished collection can be opened.
 import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import { isCountry } from './countries';
-import { POSITIONS, SCHEMA_VERSION, SPEEDS, type Millimetres, type OverheadCollection, type OverheadLine, type Uplift } from './model';
+import { POSITIONS, SCHEMA_VERSION, SPEEDS, type Metres, type OverheadCollection, type OverheadLine, type Uplift } from './model';
 
 export type OverheadReading = { ok: true; collection: OverheadCollection } | { ok: false; errors: FileError[] };
 
 /** A number or null, which is a value not written yet. If it is neither, the error is noted down in the reader. */
-const readValue = (l: Reader, x: unknown, jsonPath: string): Millimetres => (x === null ? null : l.num(x, jsonPath));
+const readValue = (l: Reader, x: unknown, jsonPath: string): Metres => (x === null ? null : l.num(x, jsonPath));
 
 function readAtPosition(l: Reader, x: unknown, jsonPath: string): Uplift['midspan'] | null {
   const o = l.object(x, jsonPath, SPEEDS);

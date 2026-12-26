@@ -6,90 +6,90 @@
       "name": "CA-160",
       "fs": {
         "midspan": {
-          "vmax": 195,
-          "v0": 78
+          "vmax": 0.195,
+          "v0": 0.078
         },
         "support": {
-          "vmax": 96,
-          "v0": 39
+          "vmax": 0.096,
+          "v0": 0.039
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     },
     {
       "country": "ES",
       "name": "CAU-220",
       "fs": {
         "midspan": {
-          "vmax": 152,
-          "v0": 46
+          "vmax": 0.152,
+          "v0": 0.046
         },
         "support": {
-          "vmax": 76,
-          "v0": 23
+          "vmax": 0.076,
+          "v0": 0.023
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     },
     {
       "country": "ES",
       "name": "CA-220",
       "fs": {
         "midspan": {
-          "vmax": 148,
-          "v0": 45
+          "vmax": 0.148,
+          "v0": 0.045
         },
         "support": {
-          "vmax": 100,
-          "v0": 30
+          "vmax": 0.1,
+          "v0": 0.03
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     },
     {
       "country": "ES",
       "name": "SICAT 1.0",
       "fs": {
         "midspan": {
-          "vmax": 154,
-          "v0": 40
+          "vmax": 0.154,
+          "v0": 0.04
         },
         "support": {
-          "vmax": 140,
-          "v0": 36
+          "vmax": 0.14,
+          "v0": 0.036
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     },
     {
       "country": "ES",
       "name": "C-350",
       "fs": {
         "midspan": {
-          "vmax": 162,
-          "v0": 41
+          "vmax": 0.162,
+          "v0": 0.041
         },
         "support": {
-          "vmax": 133,
-          "v0": 35
+          "vmax": 0.133,
+          "v0": 0.035
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     },
     {
       "country": "ES",
       "name": "Rígida",
       "fs": {
         "midspan": {
-          "vmax": 15,
-          "v0": 15
+          "vmax": 0.015,
+          "v0": 0.015
         },
         "support": {
-          "vmax": 15,
-          "v0": 15
+          "vmax": 0.015,
+          "v0": 0.015
         }
       },
-      "fws_fwa": 70
+      "fws_fwa": 0.07
     }
   ]
 }

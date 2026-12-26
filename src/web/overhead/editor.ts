@@ -2,7 +2,7 @@
 // one, with their name, the uplift of the contact wire at the midspan and at the support, and f_ws + f_wa. There are many models on the market, so it is
 // edited in any mode. Each gesture calls an edit of the core and everything is repainted, recovering the
 // focus of the field the person was in.
-import { fullNumber, readNumber } from '../../core/format';
+import { numberWithMinDecimals, readNumber } from '../../core/format';
 import { History } from '../../core/history';
 import { COUNTRIES } from '../../core/overhead/countries';
 import { addLine, duplicateLine, OverheadEditError, removeLine, renameLine, writeValue } from '../../core/overhead/edit';
@@ -40,7 +40,10 @@ export function initialOverheadState(collection: OverheadCollection, defaultName
   return { history: new History(collection), country: firstCountry(collection), filePath: null, defaultName, saved: serializeOverheadCollection(collection) };
 }
 
-const COLUMN_WIDTHS = [190, 144, 144, 144, 144, 114] as const;
+const COLUMN_WIDTHS = [170, 130, 130, 130, 130, 100] as const;
+
+/** Minimum decimals of the values, in metres: 0,07 is seen as «0,070», and 0,0125 keeps all its own. */
+const DECIMALS = 3;
 
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
@@ -395,8 +398,8 @@ export class OverheadEditor implements Section {
         el('tr', {},
           el('th', { rowspan: 2 }, t('overhead.name')),
           ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) },
-            el('div', { class: 'with-sketch' }, el('span', {}, fs(), ` ${t(`overhead.uplift.${position}`)} [mm]`), spanSketch(position)))),
-          el('th', { rowspan: 2, title: t('overhead.fwsFwaHelp') }, mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa'), el('div', {}, '[mm]'))),
+            el('div', { class: 'with-sketch' }, el('span', {}, fs(), ` ${t(`overhead.uplift.${position}`)} [m]`), spanSketch(position)))),
+          el('th', { rowspan: 2, title: t('overhead.fwsFwaHelp') }, mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa'), el('div', {}, '[m]'))),
         el('tr', {}, ...POSITIONS.flatMap(() => SPEEDS.map(speed)))),
       el('tbody', {}, ...lines.map((i) => this.lineRow(this.collection.overhead_lines[i]!, i, problems.filter((p) => p.line === i)))));
   }
@@ -407,7 +410,7 @@ export class OverheadEditor implements Section {
       return el('td', { class: `value ${styleClass}${problem ? ' invalid' : ''}`, title: problem && t(`overheadProblems.${problem.code}`) }, field);
     };
     const value = (id: ValueId) => cell(id, '', el('input', {
-      type: 'text', inputmode: 'decimal', size: 6, value: fullNumber(valueOf(line, id), decimalSeparator()), 'data-value': valueKey(id), 'data-focus': `${i}:${valueKey(id)}`,
+      type: 'text', inputmode: 'decimal', size: 6, value: numberWithMinDecimals(valueOf(line, id), DECIMALS, decimalSeparator()), 'data-value': valueKey(id), 'data-focus': `${i}:${valueKey(id)}`,
       'aria-label': `${line.name}: ${id === 'fws_fwa' ? 'f_ws + f_wa' : `f_s, ${t(`overhead.positions.${id.position}`)}, ${t(`overhead.speedHelp.${id.speed}`)}`}`,
     }));
     return el('tr', { 'data-line': i },

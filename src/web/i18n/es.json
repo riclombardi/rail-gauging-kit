@@ -517,7 +517,7 @@
     "notes": {
       "fs": "{fs} es la elevación del hilo de contacto por el empuje del pantógrafo.",
       "speeds": "El valor a {vmax} se usa en el cálculo con la insuficiencia de peralte {I}, y el de {v0}, con el vehículo parado, en el cálculo con el peralte {D}.",
-      "fwsFwa": "{fwsFwa} no debe superar 60 mm según la EN 50367:2020."
+      "fwsFwa": "{fwsFwa} no debe superar 0,060 m según la EN 50367:2020."
     }
   },
   "overheadEdit": {

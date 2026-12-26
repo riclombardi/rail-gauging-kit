@@ -30,12 +30,12 @@ const names = (c: OverheadCollection) => c.overhead_lines.map((l) => `${l.countr
 describe('default collection of overhead contact lines', () => {
   it('has the six types of Spain, with f_s at midspan and support (V_max, V = 0) and f_ws + f_wa', () => {
     expect(DEFAULT.overhead_lines.map((l) => [l.country, l.name, ...VALUE_IDS.map((id) => valueOf(l, id))])).toEqual([
-      ['ES', 'CA-160', 195, 78, 96, 39, 70],
-      ['ES', 'CAU-220', 152, 46, 76, 23, 70],
-      ['ES', 'CA-220', 148, 45, 100, 30, 70],
-      ['ES', 'SICAT 1.0', 154, 40, 140, 36, 70],
-      ['ES', 'C-350', 162, 41, 133, 35, 70],
-      ['ES', 'Rígida', 15, 15, 15, 15, 70],
+      ['ES', 'CA-160', 0.195, 0.078, 0.096, 0.039, 0.07],
+      ['ES', 'CAU-220', 0.152, 0.046, 0.076, 0.023, 0.07],
+      ['ES', 'CA-220', 0.148, 0.045, 0.1, 0.03, 0.07],
+      ['ES', 'SICAT 1.0', 0.154, 0.04, 0.14, 0.036, 0.07],
+      ['ES', 'C-350', 0.162, 0.041, 0.133, 0.035, 0.07],
+      ['ES', 'Rígida', 0.015, 0.015, 0.015, 0.015, 0.07],
     ]);
   });
 

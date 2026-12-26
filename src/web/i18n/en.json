@@ -517,7 +517,7 @@
     "notes": {
       "fs": "{fs} is the uplift of the contact wire by the pantograph.",
       "speeds": "The value at {vmax} is used in the calculation with the cant deficiency {I}, and that at {v0}, with the vehicle stopped, in the calculation with the cant {D}.",
-      "fwsFwa": "{fwsFwa} should not exceed 60 mm according to EN 50367:2020."
+      "fwsFwa": "{fwsFwa} should not exceed 0.060 m according to EN 50367:2020."
     }
   },
   "overheadEdit": {

@@ -347,13 +347,15 @@ select[hidden] { display: none; }
 .kh-limit.invalid input { background: var(--error-background); color: var(--danger); font-weight: 600; }
 
 /* Overhead contact lines: the name is a text cell, aligned to the left. */
-.overhead-table { width: 880px; }
+.overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.overhead-table { width: 100%; }
+.overhead-table thead th { padding: 4px; }
 .overhead-table td.text-cell input { font-family: var(--font); text-align: left; padding: 5px 8px; }
-.overhead-body { display: grid; gap: 12px; justify-items: start; width: 882px; max-width: 100%; }
+.overhead-body { display: grid; gap: 12px; justify-items: start; width: 792px; max-width: 100%; }
 .overhead-body [hidden], .overhead-body .warning:empty { display: none; }
 .overhead-body ul { padding-left: 18px; line-height: 1.6; }
-.span-sketch { flex: none; width: 84px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
-.with-sketch { display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+.span-sketch { flex: none; width: 72px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.with-sketch { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 .span-sketch .mast { stroke-width: 1.8; }
 .span-sketch .dropper { stroke-width: .7; opacity: .7; }
 .span-sketch .contact-wire { stroke-width: 1.4; }
