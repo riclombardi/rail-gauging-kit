@@ -31,7 +31,8 @@ import {
   replacedGauges,
 } from '../../core/infrastructure/edit';
 import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
-import { randomCalculation, randomConfiguration, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
+import { admitsCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
+import { randomConfiguration, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import { installationContour, type InstallationVertex } from '../../core/infrastructure/installation';
 import type { NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
@@ -303,8 +304,6 @@ export class InfrastructureEditor implements Section {
     for (const v of ['no', 'yes']) this.attachedObstacles.append(el('option', { value: v }, t(`infrastructure.yesNo.${v}`)));
     clear(this.oscillationsExpression);
     for (const x of OSCILLATION_EXPRESSIONS) this.oscillationsExpression.append(el('option', { value: x }, t(`infrastructure.expressions.${x}`)));
-    clear(this.combination);
-    for (const c of COMBINATIONS) this.combination.append(el('option', { value: c }, t(`infrastructure.combinations.${c}`)));
     clear(this.trackType);
     for (const type of TRACK_TYPES) this.trackType.append(el('option', { value: type }, trackTypeName(type)));
   }
@@ -426,10 +425,11 @@ export class InfrastructureEditor implements Section {
       return [
         ...row(1, t('infrastructure.breakdown.randomPhenomena'), 'subtotal', subtotal),
         ...a[direction].flatMap((x) => row(2, `${symbol(x.phenomenon)}${x.counts ? '' : ` ${names('notCounted')}`}`, 'component', sign * x.value, { help: names(`phenomena.${x.phenomenon}`), notCounted: !x.counts })),
-        ...note(names(`combination.${a.method}`).replace('{K}', K === null ? '' : num(K))),
+        ...note(names(`combination.${direction === 'lateral' && a.combination ? 'combined' : a.method}`).replace('{K}', K === null ? '' : num(K))),
       ];
     };
     const lateral = d.lateral;
+    const combination = d.randomPhenomena?.combination;
     const sense = d.randomPhenomena?.sense ?? null;
     const budget = [
       ...row(0, t('infrastructure.breakdown.lateral'), 'total', lateral.trackGaugeWidening + lateral.projection + lateral.quasiStatic + lateral.random),
@@ -456,11 +456,21 @@ export class InfrastructureEditor implements Section {
       el('h3', {}, names('data.title')),
       el('div', { class: 'detail-basics' }, ...basic.map(([sym, value, key]) => el('span', { class: 'basic', title: names(`data.${key}`) },
         el('span', { class: 'term' }, sym), el('span', { class: 'term-value' }, value === null ? '—' : m(value))))),
+      ...(combination ? [
+        el('h3', {}, `${t('infrastructure.combination')} (${t(`infrastructure.combinations.${combination.edition}`)})`),
+        grid([['Σ′₂,i (21)', m(combination.primeInside)], ['Σ′₂,a (21)', m(combination.primeOutside)], ...this.combinationRows(combination)]),
+      ] : []),
       el('h3', {}, names('budget')),
       el('div', { class: 'detail-budget' }, ...budget),
     );
     this.detail.querySelector('.close-detail')?.addEventListener('click', () => this.pin(null));
     this.detail.hidden = false;
+  }
+
+  /** The calculated terms of the combination of effects, each with the number of its formula: Σ₂ of the side of the point (both on a straight), K and Σ″₂. */
+  private combinationRows(c: CombinationDetail): (readonly [string, string])[] {
+    const rows: readonly (readonly [string, number | null])[] = [['Σ₂,i (22)', c.inside], ['Σ₂,a (23)', c.outside], ['K (24)', c.K], ['Σ″₂ (25)', c.second]];
+    return rows.flatMap(([label, value]) => (value === null ? [] : [[label, formatNumber(value, 4, decimalSeparator())] as const]));
   }
 
   private showVertex(v: SVGGElement): void {
@@ -472,6 +482,7 @@ export class InfrastructureEditor implements Section {
     const side = v.dataset.side ? ` (${t(`infrastructure.side.${v.dataset.side}`)})` : '';
     const b = (value: number) => (v.dataset.side === 'left' ? -value : value);
     const row = (label: string, bValue: number, hValue: number) => [el('span', {}, label), el('span', {}, `b = ${m(b(bValue))}`), el('span', {}, `h = ${m(hValue)}`)];
+    const combination = this.vertices.get(v.dataset.vertex ?? '')?.vertex.breakdown.randomPhenomena?.combination;
     clear(this.reading);
     this.reading.append(
       el('strong', {}, `${t('infrastructure.vertex')}${side}`),
@@ -480,6 +491,8 @@ export class InfrastructureEditor implements Section {
         ...row(t('infrastructure.installation'), datum('instB'), datum('instH')),
         el('span', {}, 'Δ'), el('span', {}, `Δb = ${m(b(datum('instB')) - b(datum('refB')))}`), el('span', {}, `Δh = ${m(datum('instH') - datum('refH'))}`),
       ),
+      ...(combination ? [el('div', { class: 'detail-grid reading-combination' },
+        ...this.combinationRows(combination).flatMap(([label, value]) => [el('span', { class: 'term' }, label), el('span', { class: 'term-value' }, value)]))] : []),
       el('p', { class: 'detail-hint' }, t('infrastructure.detail.switch-track')),
     );
     this.reading.hidden = false;
@@ -795,7 +808,7 @@ export class InfrastructureEditor implements Section {
     const section = project.sections[this.e.section];
 
     this.method.value = project.method;
-    this.combination.value = project.effects_combination;
+    this.paintCombination(project);
     this.pantograph.checked = project.pantograph;
     this.oscillationsExpression.value = project.oscillations_expression;
     this.attachedObstacles.value = project.attached_obstacles ? 'yes' : 'no';
@@ -831,6 +844,16 @@ export class InfrastructureEditor implements Section {
     this.paintWarnings();
     this.paintProblems(problems.filter((p) => !ofTrackGaugeWidening.includes(p)), withoutParameter);
     this.paintDrawing(gauges, project, section, problems.length === 0 && withoutParameter.length === 0, via?.ok ? via.settings : null);
+  }
+
+  /** The combination of effects only exists in the limit method: in the others, the dropdown does not open and says so. */
+  private paintCombination(project: InfrastructureProject): void {
+    const admits = admitsCombination(project);
+    clear(this.combination);
+    if (admits) for (const c of COMBINATIONS) this.combination.append(el('option', { value: c }, t(`infrastructure.combinations.${c}`)));
+    else this.combination.append(el('option', { value: '' }, t('infrastructure.onlyLimit')));
+    this.combination.disabled = !admits;
+    this.combination.value = admits ? project.effects_combination : '';
   }
 
   /**
@@ -952,9 +975,7 @@ export class InfrastructureEditor implements Section {
       if (!g || !g.points.every((p) => Number.isFinite(p.b) && Number.isFinite(p.h))) return [];
       const reference: DrawnContour = { points: fullContour(g.points, type), styleClass };
       if (!calculable || !input) return [reference];
-      // the quasi-static effects are added when there is no combination of quasi-static and random effects
-      const quasiStatic = project.effects_combination === 'no_combination' ? quasiStaticCalculation(input) : undefined;
-      const vertices = installationContour(g, input, project.track_gauge_widening / 1000, randomPhenomena ? randomCalculation(randomPhenomena) : undefined, quasiStatic);
+      const vertices = installationContour(g, input, project.track_gauge_widening / 1000, randomPhenomena ? projectRandomCalculation(project, randomPhenomena, input) : undefined, quasiStaticCalculation(input));
       return [reference, { points: vertices.map((v) => v.installation), styleClass: `installation-${styleClass}`, vertices, gauge: g.name }];
     };
     const contours = [...contour('upper_parts', project.upper_parts_gauge, 'gauge'), ...contour('lower_parts', project.lower_parts_gauge, 'lower')];

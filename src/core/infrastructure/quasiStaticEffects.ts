@@ -1,7 +1,7 @@
 // Quasi-static effects in the installation gauge (SPEC.md, section 6): the wrapper of the formulas of `quasiStaticEffects`. It takes the cant and
 // the cant deficiency of the section, in millimetres, and the data D₀ and I₀ of the gauge, and gives, for each point, the lateral and vertical
-// increment (at the PT, upwards) that are added to the rest of the displacements when there is no combination of quasi-static and random effects.
-// Pure functions.
+// increment (at the PT, upwards) that are added to the rest of the displacements, whether or not they are combined with the random ones
+// (`effectsCombination`). Pure functions.
 import { lateralEffect, verticalEffect, tilts, type Tilts, type CarbodySide } from '../quasiStaticEffects/effects';
 import type { RulesAtPoint } from '../gauges/rulesAtPoints';
 import type { ResolvedGauge } from '../gauges/resolved';

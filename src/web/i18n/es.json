@@ -518,6 +518,7 @@
       "en_15273_3_2025": "EN 15273-3:2025",
       "en_15273_3_2014": "EN 15273-3:2014"
     },
+    "onlyLimit": "Solo para gálibo límite",
     "collapseProject": "Plegar las opciones del proyecto",
     "expandProject": "Desplegar las opciones del proyecto",
     "pantograph": "Gálibo del pantógrafo",
@@ -565,6 +566,7 @@
       "combination": {
         "nominal": "Combinación nominal: suma aritmética de los términos.",
         "limit": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
+        "combined": "Σ₂ de la combinación con los efectos cuasiestáticos, con las sumas cuadráticas multiplicadas por k = {K}; qs se suma aparte.",
         "verification": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
       },
       "phenomena": {

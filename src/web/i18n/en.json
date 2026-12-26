@@ -518,6 +518,7 @@
       "en_15273_3_2025": "EN 15273-3:2025",
       "en_15273_3_2014": "EN 15273-3:2014"
     },
+    "onlyLimit": "Only for the limit gauge",
     "collapseProject": "Collapse the project options",
     "expandProject": "Expand the project options",
     "pantograph": "Pantograph gauge",
@@ -565,6 +566,7 @@
       "combination": {
         "nominal": "Nominal combination: arithmetic sum of the terms.",
         "limit": "Limit combination: quadratic sum multiplied by K = {K}.",
+        "combined": "Σ₂ of the combination with the quasi-static effects, with the quadratic sums multiplied by k = {K}; qs is added separately.",
         "verification": "Verification combination: quadratic sum times K = {K}, without the track displacements."
       },
       "phenomena": {
