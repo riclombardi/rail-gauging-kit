@@ -56,7 +56,7 @@ function changeCountry(c: OverheadCollection, country: string, change: (d: Count
 export function addCountry(c: OverheadCollection, country: string): OverheadCollection {
   if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
   if (countryData(c, country)) throw new OverheadEditError('country_repeated', country);
-  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null }] };
+  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null, default_contact_wire_height: null }] };
 }
 
 /** Removes a country with all its data. */
@@ -133,6 +133,15 @@ export function writeValue(c: OverheadCollection, country: string, i: number, id
     const [position, speed] = upliftOf(id);
     return { ...line, fs: { ...line.fs, [position]: { ...line.fs[position], [speed]: value } } };
   });
+}
+
+// --- Contact wire ---
+
+/** Writes the height of the contact wire the sections start with, in metres: positive, or null to leave it unwritten. */
+export function writeDefaultWireHeight(c: OverheadCollection, country: string, value: number | null): OverheadCollection {
+  if (value !== null && !Number.isFinite(value)) throw new OverheadEditError('invalid_value');
+  if (value !== null && value <= 0) throw new OverheadEditError('non_positive_value');
+  return changeCountry(c, country, (d) => ({ ...d, default_contact_wire_height: value }));
 }
 
 // --- Pantograph heads ---

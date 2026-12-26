@@ -6,11 +6,11 @@ import { History } from '../../core/history';
 import { COUNTRIES } from '../../core/overhead/countries';
 import {
   addClearance, addCountry, addHead, addLine, availableSystems, chooseDefaultLine, chooseDefaultSystem, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
-  writeClearance, writeHeadWidth, writeHornWidth, writeValue,
+  writeClearance, writeDefaultWireHeight, writeHeadWidth, writeHornWidth, writeValue,
 } from '../../core/overhead/edit';
 import { OVERHEAD_EXTENSION, readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../../core/overhead/file';
 import { countryData, SCHEMA_VERSION, type ClearanceSituation, type ElectrificationSystem, type OverheadCollection, type ValueId } from '../../core/overhead/model';
-import { clearanceCell, collectionProblems, headCell, lineCell, type Problem } from '../../core/overhead/validation';
+import { clearanceCell, collectionProblems, headCell, lineCell, WIRE_HEIGHT_CELL, type Problem } from '../../core/overhead/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ContextMenu, type ContextOption } from '../components/contextMenu';
 import { clear, el } from '../dom';
@@ -19,7 +19,7 @@ import { collectionsFolder } from '../folders';
 import { currentLanguage, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { askCountry, type CountryOption } from './countryDialog';
-import { clearancesTable, headsTable, linesTable } from './tables';
+import { clearancesTable, headsTable, linesTable, wireHeightField } from './tables';
 
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface OverheadEditorState {
@@ -65,6 +65,7 @@ export class OverheadEditor implements Section {
   private readonly empty = el('p', { class: 'help' }, t('overhead.empty'));
   /** The countries out of view with problems, which are only flagged on their cells. */
   private readonly elsewhere = el('p', { class: 'help help-error' });
+  private readonly wireHeight = el('div', {});
   private readonly lines = el('div', { class: 'overhead-block' });
   private readonly heads = el('div', { class: 'overhead-block' });
   private readonly clearances = el('div', { class: 'overhead-block' });
@@ -73,6 +74,7 @@ export class OverheadEditor implements Section {
   private readonly addClearanceButton = el('button', { type: 'button' }, t('overhead.addSystem'));
   /** The data of the country in view. */
   private readonly data = el('div', { class: 'overhead-data' },
+    this.wireHeight,
     el('section', {}, el('h2', {}, t('overhead.table')), this.lines, this.addLineButton, notes('lines')),
     el('section', {}, el('h2', {}, `${t('overhead.widths')} [m]`), this.heads, notes('heads')),
     el('section', {}, el('h2', {}, t('overhead.clearances')), this.clearances, this.addClearanceButton, notes('clearances')));
@@ -326,10 +328,13 @@ export class OverheadEditor implements Section {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
     const [table, position, which] = (target.dataset.focus ?? '').split(':');
     const i = Number(position);
-    if (which === 'default') this.applyHere((c, country) => (table === 'line' ? chooseDefaultLine : chooseDefaultSystem)(c, country, i));
+    const blank = target.value.trim() === '';
+    if (table === WIRE_HEIGHT_CELL && blank) this.applyHere((c, country) => writeDefaultWireHeight(c, country, null));
+    else if (table === WIRE_HEIGHT_CELL) this.writeNumber(target.value, writeDefaultWireHeight);
+    else if (which === 'default') this.applyHere((c, country) => (table === 'line' ? chooseDefaultLine : chooseDefaultSystem)(c, country, i));
     else if (table === 'line' && which === 'name') this.applyHere((c, country) => renameLine(c, country, i, target.value));
     else if (table === 'line') this.writeNumber(target.value, (c, country, value) => writeValue(c, country, i, which as ValueId, value));
-    else if (table === 'head' && which === 'horn' && target.value.trim() === '') this.applyHere((c, country) => writeHornWidth(c, country, i, null)); // it may not be known
+    else if (table === 'head' && which === 'horn' && blank) this.applyHere((c, country) => writeHornWidth(c, country, i, null)); // it may not be known
     else if (table === 'head') this.writeNumber(target.value, (c, country, value) => (which === 'horn' ? writeHornWidth : writeHeadWidth)(c, country, i, value));
     else if (table === 'clearance' && which === 'system') this.applyHere((c, country) => chooseSystem(c, country, i, target.value as ElectrificationSystem));
     else if (table === 'clearance') this.writeNumber(target.value, (c, country, value) => writeClearance(c, country, i, which as ClearanceSituation, value));
@@ -392,7 +397,8 @@ export class OverheadEditor implements Section {
     if (!data) return;
     const ofCountry = problems.filter((p) => p.country === data.country);
     const scrolled = this.heads.querySelector('.head-columns')?.scrollLeft ?? 0;
-    for (const container of [this.lines, this.heads, this.clearances]) clear(container);
+    for (const container of [this.wireHeight, this.lines, this.heads, this.clearances]) clear(container);
+    this.wireHeight.append(wireHeightField(data, ofCountry));
     this.lines.append(linesTable(data, ofCountry));
     this.heads.append(headsTable(data, ofCountry, this.addHeadButton));
     this.clearances.append(clearancesTable(data, ofCountry));

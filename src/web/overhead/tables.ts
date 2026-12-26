@@ -6,7 +6,7 @@ import {
   CLEARANCE_SITUATIONS, defaultClearance, defaultLine, halfWidth, POSITIONS, SPEEDS, upliftOf, VALUE_IDS, valueOf,
   type ClearanceSituation, type CountryData, type ElectrificationSystem, type Metres, type Speed, type ValueId,
 } from '../../core/overhead/model';
-import { clearanceCell, headCell, lineCell, type Problem } from '../../core/overhead/validation';
+import { clearanceCell, headCell, lineCell, WIRE_HEIGHT_CELL, type Problem } from '../../core/overhead/validation';
 import { el } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
 import { mathSymbol } from '../trackParameters/symbol';
@@ -34,6 +34,14 @@ const numberField = (cell: string, value: Metres, label: string) =>
 /** The radio button that chooses a row as the one new projects start with. */
 const defaultCell = (group: string, cell: string, checked: boolean, label: string) =>
   el('td', { class: 'default-cell' }, el('input', { type: 'radio', name: group, checked, 'data-focus': cell, 'aria-label': `${t('overhead.default')}: ${label}` }));
+
+// --- Contact wire ---
+
+/** The height of the contact wire the sections start with: a field with its label. */
+export function wireHeightField({ default_contact_wire_height: height }: CountryData, problems: readonly Problem[]): HTMLElement {
+  const label = t('overhead.wireHeight');
+  return el('label', cellAttributes(problems, WIRE_HEIGHT_CELL, 'wire-height', t('overhead.wireHeightHelp')), label, numberField(WIRE_HEIGHT_CELL, height, label), 'm');
+}
 
 // --- Types of overhead contact line ---
 

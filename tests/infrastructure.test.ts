@@ -102,7 +102,7 @@ describe('project fresh', () => {
       schema_version: 4, method: 'limit', upper_parts_gauge: 'G1', lower_parts_gauge: 'GI1', track_parameters: STANDARD, track_gauge_widening: 30, pantograph: true,
       pantograph_data: { country: '', pantograph_head: null, overhead_line: null, electrical_clearance: null, insulated_horns: false },
       oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false, effects_combination: 'no_combination',
-      sections: [{ name: 'Section 1', track_type: TRACK_TYPES[0], speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: 5.3, overhead_position: 'worst_case' }],
+      sections: [{ name: 'Section 1', track_type: TRACK_TYPES[0], speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: null, overhead_position: 'worst_case' }],
     });
   });
 

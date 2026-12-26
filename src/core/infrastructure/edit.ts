@@ -54,18 +54,21 @@ export class InfrastructureEditError extends Error {
   }
 }
 
-/** The height of the contact wire a section starts with, in metres. */
-const STARTING_WIRE_HEIGHT = 5.3;
-
-/** A section with everything at its starting value: the first track, with no speed or cant, straight, with an infinite vertical radius and the wire at its usual height. */
-export function blankSection(name: string): InfrastructureSection {
-  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: STARTING_WIRE_HEIGHT, overhead_position: 'worst_case' };
+/** A section with everything at its starting value: the first track, with no speed or cant, straight and with an infinite vertical radius; the height of the contact wire is that of the overhead library, or null. */
+export function blankSection(name: string, wireHeight: number | null = null): InfrastructureSection {
+  return { name, track_type: TRACK_TYPES[0]!, speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: wireHeight, overhead_position: 'worst_case' };
 }
 
 /** The data of the pantograph gauge a project starts with: the defaults of a country, the widest head and no insulated horns. Nothing chosen without a country. */
-export function pantographDefaults(data: CountryData | undefined): PantographOptions {
+function pantographDefaults(data: CountryData | undefined): PantographOptions {
   if (!data) return { country: '', pantograph_head: null, overhead_line: null, electrical_clearance: null, insulated_horns: false };
   return { country: data.country, pantograph_head: widestHead(data), overhead_line: defaultLine(data), electrical_clearance: defaultClearance(data), insulated_horns: false };
+}
+
+/** The project with the starting data of a country for the pantograph gauge: its own ones (`pantographDefaults`) and the height of the contact wire of its sections. */
+export function withOverheadDefaults(p: InfrastructureProject, data: CountryData | undefined): InfrastructureProject {
+  const contact_wire_height = data?.default_contact_wire_height ?? null;
+  return { ...p, pantograph_data: pantographDefaults(data), sections: p.sections.map((section) => ({ ...section, contact_wire_height })) };
 }
 
 /**
@@ -79,7 +82,7 @@ export function newProject(gauges: readonly ResolvedGauge[], trackParameters: Tr
       schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: options.pantograph,
       pantograph_data: pantographDefaults(overhead),
       oscillations_expression: options.oscillations_expression, manual_track_displacement: null, attached_obstacles: options.attached_obstacles,
-      effects_combination: options.effects_combination, sections: [blankSection(sectionName)],
+      effects_combination: options.effects_combination, sections: [blankSection(sectionName, overhead?.default_contact_wire_height)],
     },
     gauges,
   );
@@ -244,9 +247,9 @@ export function freeSectionName(p: InfrastructureProject, base: string): string 
   return `${base} ${n}`;
 }
 
-/** Adds a section with the starting values at the end. */
-export function addSection(p: InfrastructureProject, name: string): InfrastructureProject {
-  return { ...p, sections: [...p.sections, blankSection(freeSectionName(p, name))] };
+/** Adds a section with the starting values at the end, with the contact wire at the given height. */
+export function addSection(p: InfrastructureProject, name: string, wireHeight: number | null = null): InfrastructureProject {
+  return { ...p, sections: [...p.sections, blankSection(freeSectionName(p, name), wireHeight)] };
 }
 
 /** Adds, right after section `i`, a copy of it with another name. */

@@ -27,7 +27,7 @@ import {
   writeRadius,
   writeTrackType,
   newProject,
-  pantographDefaults,
+  withOverheadDefaults,
   removeSection,
   renameSection,
   replacedGauges,
@@ -46,7 +46,7 @@ import { freeName } from '../../core/trackParameters/groups';
 import type { TrackParameterCollection, TrackParameterGroup } from '../../core/trackParameters/model';
 import { findGauge, correctGauges, upperPartsGauges, compatibleLowerPartsGauges } from '../../core/infrastructure/gauges';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, TRACK_TYPES, type NumericField, type RadiusField, type Combination, type OscillationExpression, type Method, type InfrastructureProject } from '../../core/infrastructure/model';
-import type { OverheadCollection } from '../../core/overhead/model';
+import { countryData, type OverheadCollection } from '../../core/overhead/model';
 import { projectWarnings, projectProblems } from '../../core/infrastructure/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ZoomableDrawing } from '../components/zoomableDrawing';
@@ -831,7 +831,8 @@ export class InfrastructureEditor implements Section {
   }
 
   private createSection(): void {
-    this.apply((p) => addSection(p, t('infrastructure.defaultSectionName', { n: String(p.sections.length + 1) })));
+    const wireHeight = countryData(this.sources.overhead(), this.e.project.pantograph_data.country)?.default_contact_wire_height ?? null;
+    this.apply((p) => addSection(p, t('infrastructure.defaultSectionName', { n: String(p.sections.length + 1) }), wireHeight));
     this.e.section = this.e.project.sections.length - 1;
     this.paint();
     this.sectionSelector.editName();
@@ -868,7 +869,7 @@ export class InfrastructureEditor implements Section {
     }
     const untouched = this.e.filePath === null && !this.modified;
     // a new project nobody has written in follows the libraries, also the defaults of the overhead one
-    const current = untouched ? { ...this.e.project, pantograph_data: pantographDefaults(this.sources.overhead().countries[0]) } : this.e.project;
+    const current = untouched ? withOverheadDefaults(this.e.project, this.sources.overhead().countries[0]) : this.e.project;
     const project = correctGauges(current, gauges);
     this.e.project = project;
     // a new project nobody has written in has nothing to save, although the libraries have changed under it

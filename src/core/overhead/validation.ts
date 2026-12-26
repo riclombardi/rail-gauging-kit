@@ -7,6 +7,8 @@ export type ProblemCode = 'line_without_name' | 'line_repeated' | 'width_repeate
 export const lineCell = (i: number, which: 'default' | 'name' | ValueId) => `line:${i}:${which}`;
 export const headCell = (i: number, which: 'width' | 'horn') => `head:${i}:${which}`;
 export const clearanceCell = (i: number, which: 'default' | 'system' | ClearanceSituation) => `clearance:${i}:${which}`;
+/** The cell of the default height of the contact wire, one per country. */
+export const WIRE_HEIGHT_CELL = 'wire_height';
 
 export interface Problem {
   code: ProblemCode;
@@ -54,6 +56,11 @@ function clearanceProblems({ electrical_clearances: clearances }: CountryData): 
   ]);
 }
 
+/** Without a default height, the sections start without it: it is not a problem. */
+function wireHeightProblems({ default_contact_wire_height: height }: CountryData): Found[] {
+  return height !== null && height <= 0 ? [{ code: 'non_positive_value', cell: WIRE_HEIGHT_CELL }] : [];
+}
+
 export function collectionProblems(c: OverheadCollection): Problem[] {
-  return c.countries.flatMap((d) => [...lineProblems(d), ...headProblems(d), ...clearanceProblems(d)].map((p) => ({ ...p, country: d.country })));
+  return c.countries.flatMap((d) => [...lineProblems(d), ...headProblems(d), ...clearanceProblems(d), ...wireHeightProblems(d)].map((p) => ({ ...p, country: d.country })));
 }

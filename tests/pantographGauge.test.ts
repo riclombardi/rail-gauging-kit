@@ -4,7 +4,7 @@ import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge } from '../src/core/gauges/resolved';
 import {
-  changeCombination, changeInsulatedHorns, changeMethod, changeOscillationExpression, changeOverheadPosition, changeTrackGaugeWidening, chooseElectricalClearance, chooseOverheadLine, choosePantographCountry, choosePantographHead,
+  changeCombination, changeInsulatedHorns, changeMethod, changeOscillationExpression, changeOverheadPosition, changeTrackGaugeWidening, addSection, chooseElectricalClearance, chooseOverheadLine, withOverheadDefaults, choosePantographCountry, choosePantographHead,
   chooseUpperPartsGauge, InfrastructureEditError, newProject, writeContactWireHeight, writeNumber, writeRadius, writeTrackType,
 } from '../src/core/infrastructure/edit';
 import { appliedCombination } from '../src/core/infrastructure/effectsCombination';
@@ -240,16 +240,25 @@ describe('contour of the pantograph gauge', () => {
 });
 
 describe('data of the pantograph gauge', () => {
-  it('a new project starts with the defaults of the country: a gauge is already calculated, without insulated horns and with the wire at 5,3 m', () => {
+  it('a new project starts with the defaults of the country: a gauge is already calculated, without insulated horns and with the wire at its height', () => {
     const fresh = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, SPAIN);
     expect(fresh.pantograph).toBe(true);
-    expect(fresh.pantograph_data).toMatchObject({ country: 'ES', pantograph_head: { width: 1.95 }, overhead_line: { name: 'CA-160' }, electrical_clearance: { system: 'ac_25kv_50hz' }, insulated_horns: false });
+    expect(fresh.pantograph_data).toMatchObject({ country: 'ES', pantograph_head: { width: 1.95 }, overhead_line: { name: 'C-350' }, electrical_clearance: { system: 'ac_25kv_50hz' }, insulated_horns: false });
     expect(prepare(fresh)).toMatchObject({ ok: true, missing: [], input: { bw: 0.975, cw: 0, hf: 5.3 } });
+  });
+
+  it('the height of the wire is that of the country, also in a new project that follows the library and in a section that is added', () => {
+    const other = { ...SPAIN, default_contact_wire_height: 5.5 };
+    const heights = (p: InfrastructureProject) => p.sections.map((x) => x.contact_wire_height);
+    const fresh = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, SPAIN);
+    expect(withOverheadDefaults(fresh, other)).toEqual(newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, other));
+    expect(heights(addSection(fresh, 'T', 5.5))).toEqual([5.3, 5.5]);
+    expect(heights(withOverheadDefaults(fresh, undefined))).toEqual([null]);
   });
 
   it('without a country nothing is chosen, and it is said what is missing; without the system, only the mechanical one is calculated', () => {
     const fresh = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS);
-    expect(prepare(fresh)).toEqual({ ok: false, missing: ['head_width', 'overhead_line', 'electrical_clearance'] });
+    expect(prepare(fresh)).toEqual({ ok: false, missing: ['head_width', 'overhead_line', 'contact_wire_height', 'electrical_clearance'] });
     expect(prepare(writeContactWireHeight(example(), 0, null))).toMatchObject({ ok: false, missing: ['contact_wire_height'] });
     const mechanical = prepare(chooseElectricalClearance(example(), 'ES', null));
     expect(mechanical).toMatchObject({ ok: true, missing: ['electrical_clearance'] });
@@ -277,8 +286,8 @@ describe('data of the pantograph gauge', () => {
 
   it('changing the country keeps what the new one also has, with its values, and takes its defaults for the rest', () => {
     const p = choosePantographCountry(example(), { ...SPAIN, country: 'PT', electrical_clearances: [{ system: 'ac_25kv_50hz', v0: 0.3, running: 0.2 }] });
-    expect(p.pantograph_data).toMatchObject({ country: 'PT', pantograph_head: { width: 1.6 }, overhead_line: { name: 'CA-160' }, electrical_clearance: { v0: 0.3 } });
-    expect(choosePantographCountry(example(), { country: 'IT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null }).pantograph_data).toMatchObject({ pantograph_head: null, electrical_clearance: null });
+    expect(p.pantograph_data).toMatchObject({ country: 'PT', pantograph_head: { width: 1.6 }, overhead_line: { name: 'C-350' }, electrical_clearance: { v0: 0.3 } });
+    expect(choosePantographCountry(example(), { country: 'IT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null, default_contact_wire_height: null }).pantograph_data).toMatchObject({ pantograph_head: null, electrical_clearance: null });
   });
 
   it('the edits reject what is not valid, and the validation flags it in a file', () => {

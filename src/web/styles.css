@@ -350,6 +350,9 @@ select[hidden] { display: none; }
 .overhead-data { display: grid; gap: 24px; width: 100%; }
 .overhead-data section { display: grid; gap: 10px; justify-items: start; min-width: 0; }
 .overhead-data h2 { margin: 0; }
+.wire-height { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.wire-height input { width: 80px; font-family: var(--mono); text-align: right; }
+.wire-height.invalid input { color: var(--danger); background: var(--error-background); }
 .overhead-block { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
 .overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
 .overhead-body .clearances-frame { width: 540px; justify-self: start; }

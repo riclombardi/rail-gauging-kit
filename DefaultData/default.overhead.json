@@ -120,8 +120,9 @@
           "running": 0.15
         }
       ],
-      "default_overhead_line": "CA-160",
-      "default_system": "ac_25kv_50hz"
+      "default_overhead_line": "C-350",
+      "default_system": "ac_25kv_50hz",
+      "default_contact_wire_height": 5.3
     }
   ]
 }

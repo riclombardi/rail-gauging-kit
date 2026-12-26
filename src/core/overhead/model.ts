@@ -56,6 +56,8 @@ export interface CountryData {
   default_overhead_line: string | null;
   /** The electrification system a new project starts with; null if none was chosen (`defaultClearance`). */
   default_system: ElectrificationSystem | null;
+  /** The height of the contact wire the sections start with; null if it is not written. */
+  default_contact_wire_height: Metres;
 }
 
 /** The file: the countries, each once. */

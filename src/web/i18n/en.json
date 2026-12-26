@@ -27,7 +27,7 @@
       "title": "Default settings for new projects",
       "help": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
       "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification.",
-      "pantographHelp": "The starting overhead contact line and system are the default ones of the first country of the Overhead section, and the pantograph head, the widest one."
+      "pantographHelp": "The starting overhead contact line, system and contact wire height are the default ones of the first country of the Overhead section, and the pantograph head, the widest one."
     },
     "updates": {
       "title": "Updates",
@@ -549,7 +549,9 @@
     "headWidth": "Width",
     "hornHelp": "Width of the insulated horns. Blank if it has none or it is not known",
     "default": "Default",
-    "defaultHelp": "The one new projects start with"
+    "defaultHelp": "The one new projects start with",
+    "wireHeight": "Default contact wire height",
+    "wireHeightHelp": "The height new sections start with"
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
