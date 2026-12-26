@@ -461,7 +461,8 @@
   },
   "pantograph": {
     "title": "Gálibo del pantógrafo",
-    "none": "Ninguno",
+    "notAdmitted": "No admitido",
+    "unassigned": "Sin asignar",
     "missing": "«{gauge}» (no existe)",
     "fresh": "Pantógrafo",
     "removeQuestion": "¿Quitar el gálibo del pantógrafo «{gauge}» con todos sus datos?",

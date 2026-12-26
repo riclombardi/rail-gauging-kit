@@ -127,8 +127,8 @@ export interface GaugeRules {
 export interface Gauge {
   name: string;
   type: GaugeType;
-  /** The name of its pantograph gauge, only in the upper parts; missing if it has none assigned. */
-  pantograph?: string;
+  /** The name of its pantograph gauge, only in the upper parts; null if the gauge does not admit a pantograph, and missing if none is assigned yet. */
+  pantograph?: string | null;
   points: GaugePoint[];
   rules: GaugeRules;
 }

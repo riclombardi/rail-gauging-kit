@@ -461,7 +461,8 @@
   },
   "pantograph": {
     "title": "Pantograph gauge",
-    "none": "None",
+    "notAdmitted": "Not admitted",
+    "unassigned": "Not assigned",
     "missing": "“{gauge}” (does not exist)",
     "fresh": "Pantograph",
     "removeQuestion": "Remove the pantograph gauge “{gauge}” with all its data?",

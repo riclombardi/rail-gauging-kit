@@ -33,12 +33,12 @@ function pantographGaugeProblems(c: GaugeCollection): Problem[] {
   ];
 }
 
-/** The problems of the reference of each gauge: only the upper parts have it, and it must exist. Not having one is not a problem. */
+/** The problems of the reference of each gauge: only the upper parts have it, and it must exist. Not having one, or not admitting it, is not a problem. */
 function assignmentProblems(c: GaugeCollection): Problem[] {
   return c.gauges.flatMap((g, i): Problem[] => {
     if (g.pantograph === undefined) return [];
     if (g.type !== 'upper_parts') return [{ code: 'pantograph_not_applicable', where: { gauge: i } }];
-    return c.pantographs.some((p) => p.name === g.pantograph) ? [] : [{ code: 'pantograph_missing', where: { gauge: i }, detail: g.pantograph }];
+    return g.pantograph === null || c.pantographs.some((p) => p.name === g.pantograph) ? [] : [{ code: 'pantograph_missing', where: { gauge: i }, detail: g.pantograph }];
   });
 }
 

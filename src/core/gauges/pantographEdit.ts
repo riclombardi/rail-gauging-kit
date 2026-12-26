@@ -65,12 +65,12 @@ export function writePantographProjection(c: GaugeCollection, k: number, value: 
   return changePantographGauge(c, k, (p) => ({ ...p, projection: saved }));
 }
 
-/** Assigns to the upper-parts gauge `i` one of the pantograph gauges of the collection, by name, or none (`null`). */
-export function choosePantograph(c: GaugeCollection, i: number, name: string | null): GaugeCollection {
+/** Assigns to the upper-parts gauge `i` one of the pantograph gauges of the collection, by name, that it does not admit a pantograph (`null`) or none (`undefined`). */
+export function choosePantograph(c: GaugeCollection, i: number, name: string | null | undefined): GaugeCollection {
   return changeGauge(c, i, (g) => {
     if (g.type !== 'upper_parts') throw new GaugeEditError('pantograph_not_applicable');
-    if (name !== null && !c.pantographs.some((p) => p.name === name)) throw new GaugeEditError('pantograph_missing', name);
+    if (typeof name === 'string' && !c.pantographs.some((p) => p.name === name)) throw new GaugeEditError('pantograph_missing', name);
     const { pantograph: _, points, rules, ...identity } = g;
-    return { ...identity, ...(name === null ? {} : { pantograph: name }), points, rules };
+    return { ...identity, ...(name === undefined ? {} : { pantograph: name }), points, rules };
   });
 }

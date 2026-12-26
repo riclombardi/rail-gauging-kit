@@ -577,7 +577,7 @@
     {
       "name": "GED10",
       "type": "upper_parts",
-      "pantograph": "standard",
+      "pantograph": null,
       "points": [
         {
           "b": 1.53,

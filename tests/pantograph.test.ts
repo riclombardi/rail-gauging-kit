@@ -46,9 +46,9 @@ describe('pantograph gauges of the default collection (EN 15273-4, tables 71 to 
     [[0.155, 0.13], [0.23, 0.19], [0.13, 0.082]].forEach((expected, k) => expected.forEach((v, j) => expect(sums[k]![j]).toBeCloseTo(v, 12)));
   });
 
-  it('BE1 uses belgium, GEE10 its own and the rest of the upper parts, standard; the lower parts have none', () => {
+  it('BE1 uses belgium, GEE10 its own, GED10 does not admit one and the rest of the upper parts use standard; the lower parts have none', () => {
     for (const g of DEFAULT.gauges) {
-      const expected = g.type === 'lower_parts' ? undefined : g.name === 'BE1' ? 'belgium' : g.name === 'GEE10' ? 'GEE10' : 'standard';
+      const expected = g.type === 'lower_parts' ? undefined : g.name === 'BE1' ? 'belgium' : g.name === 'GEE10' ? 'GEE10' : g.name === 'GED10' ? null : 'standard';
       expect(g.pantograph, `${g.type} ${g.name}`).toBe(expected);
     }
   });
@@ -57,7 +57,7 @@ describe('pantograph gauges of the default collection (EN 15273-4, tables 71 to 
 describe('pantograph gauge of an upper-parts gauge', () => {
   it('it is chosen among those of the collection, or none', () => {
     expect(choosePantograph(C, 0, 'belgium').gauges[0]!.pantograph).toBe('belgium');
-    const none = choosePantograph(C, 0, null);
+    const none = choosePantograph(C, 0, undefined);
     expect('pantograph' in none.gauges[0]!).toBe(false);
     expect(problems(none)).toEqual([]);
     expect(codeOf(() => choosePantograph(C, 0, 'other'))).toBe('pantograph_missing');
@@ -70,6 +70,15 @@ describe('pantograph gauge of an upper-parts gauge', () => {
     expect(codeOf(() => choosePantograph(c, i, 'standard'))).toBe('pantograph_not_applicable');
     const having = { ...c, gauges: c.gauges.map((g, k) => (k === i ? { ...g, pantograph: 'standard' } : g)) };
     expect(problems(having)).toEqual([{ code: 'pantograph_not_applicable', where: { gauge: i } }]);
+  });
+
+  it('a gauge may not admit a pantograph, which is not the same as not having one assigned', () => {
+    const c = choosePantograph(C, 0, null);
+    expect(c.gauges[0]!.pantograph).toBeNull();
+    expect(problems(c)).toEqual([]);
+    expect(JSON.parse(serializeGaugeCollection(c)).gauges[0].pantograph).toBeNull();
+    expect(readGaugeCollection(serializeGaugeCollection(c))).toEqual({ ok: true, collection: c });
+    expect(renamePantograph(c, 0, 'other').gauges[0]!.pantograph).toBeNull();
   });
 
   it('a new gauge starts without one, and a copy keeps that of the original', () => {
@@ -137,11 +146,11 @@ describe('validation of the pantograph gauges', () => {
 
 describe('file with pantograph gauges', () => {
   it('it is saved and read again the same, with and without an assigned one', () => {
-    for (const c of [C, choosePantograph(C, 0, null), { ...choosePantograph(C, 0, null), pantographs: [] }]) expect(readGaugeCollection(serializeGaugeCollection(c))).toEqual({ ok: true, collection: c });
+    for (const c of [C, choosePantograph(C, 0, undefined), { ...choosePantograph(C, 0, undefined), pantographs: [] }]) expect(readGaugeCollection(serializeGaugeCollection(c))).toEqual({ ok: true, collection: c });
   });
 
   it('choosing one does not change the order of the keys of the file', () => {
-    expect(serializeGaugeCollection(choosePantograph(choosePantograph(C, 0, null), 0, 'standard'))).toBe(serializeGaugeCollection(C));
+    expect(serializeGaugeCollection(choosePantograph(choosePantograph(C, 0, undefined), 0, 'standard'))).toBe(serializeGaugeCollection(C));
   });
 
   it('the list is mandatory, and missing data and unknown keys are rejected with their path', () => {

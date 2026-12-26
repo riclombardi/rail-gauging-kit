@@ -63,9 +63,16 @@ const num = (value: number) => fullNumber(value, decimalSeparator());
 /** The height bracket of a field of the projections table, if the table has them. */
 const heightBracketOf = (field: HTMLElement): number | undefined => (field.dataset.heightBracket === undefined ? undefined : Number(field.dataset.heightBracket));
 
+/** Values of the options of the pantograph dropdown that are not a gauge; those of the gauges carry a prefix, so that no name can be taken for them. */
+const UNASSIGNED = 'unassigned';
+const NOT_ADMITTED = 'not_admitted';
+const NAME_PREFIX = 'name:';
+const pantographOption = (value: string | null | undefined) => (value === undefined ? UNASSIGNED : value === null ? NOT_ADMITTED : NAME_PREFIX + value);
+const chosenPantograph = (option: string) => (option === UNASSIGNED ? undefined : option === NOT_ADMITTED ? null : option.slice(NAME_PREFIX.length));
+
 export class RulesPanel {
   readonly element = el('section', { class: 'rules', 'aria-label': t('rules.title') });
-  /** The pantograph gauge of the upper-parts gauge, among those of the collection, or none. */
+  /** The pantograph gauge of the upper-parts gauge, among those of the collection, «Not admitted» or «Not assigned». */
   private readonly pantograph = el('select', { id: 'gauge-pantograph', class: 'origin-selector' });
   private readonly pantographRow = el('div', { class: 'bar-row' }, el('label', { for: 'gauge-pantograph' }, t('pantograph.title')), this.pantograph);
   private readonly origin = el('select', { id: 'data-origin', class: 'origin-selector', 'aria-label': t('rules.origin') });
@@ -116,18 +123,19 @@ export class RulesPanel {
 
   // --- Pantograph gauge ---
 
-  /** The pantograph gauges of the collection and «None»; the one it has, if it no longer exists, is kept in the list and marked. Only in the upper parts. */
+  /** The pantograph gauges of the collection, «Not admitted» and «Not assigned»; the one it has, if it no longer exists, is kept in the list and marked. Only in the upper parts. */
   private paintPantograph(): void {
     this.pantographRow.hidden = this.gauge.type !== 'upper_parts';
     const current = this.gauge.pantograph;
     const names = this.collection.pantographs.map((p) => p.name);
-    const broken = current !== undefined && !names.includes(current);
+    const broken = typeof current === 'string' && !names.includes(current);
     clear(this.pantograph);
     this.pantograph.append(
-      el('option', { value: '' }, t('pantograph.none')),
-      ...names.map((name) => el('option', { value: name }, name)),
-      ...(broken ? [el('option', { value: current }, t('pantograph.missing', { gauge: current }))] : []));
-    this.pantograph.value = current ?? '';
+      ...names.map((name) => el('option', { value: pantographOption(name) }, name)),
+      ...(broken ? [el('option', { value: pantographOption(current) }, t('pantograph.missing', { gauge: current }))] : []),
+      el('option', { value: NOT_ADMITTED }, t('pantograph.notAdmitted')),
+      el('option', { value: UNASSIGNED }, t('pantograph.unassigned')));
+    this.pantograph.value = pantographOption(current);
   }
 
   // --- Origin of the data ---
@@ -415,7 +423,7 @@ export class RulesPanel {
 
   private onChange(target: HTMLElement): void {
     if (target === this.pantograph) {
-      const name = this.pantograph.value === '' ? null : this.pantograph.value;
+      const name = chosenPantograph(this.pantograph.value);
       this.actions.apply((c, i) => choosePantograph(c, i, name));
       return;
     }

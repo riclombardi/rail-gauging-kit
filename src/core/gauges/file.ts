@@ -105,10 +105,10 @@ function readGauge(l: Reader, x: unknown, jsonPath: string): Gauge | null {
   const name = l.text(o.name, `${jsonPath}.name`);
   const type = GAUGE_TYPES.find((t): t is GaugeType => t === o.type);
   if (!type) l.shape(`${jsonPath}.type`, GAUGE_TYPES.map((t) => `"${t}"`).join(', '));
-  const pantograph = o.pantograph === undefined ? undefined : l.text(o.pantograph, `${jsonPath}.pantograph`);
+  const pantograph = o.pantograph === undefined || o.pantograph === null ? o.pantograph : l.text(o.pantograph, `${jsonPath}.pantograph`);
   const points = l.list(o.points, `${jsonPath}.points`, (e, r) => readPoint(l, e, r));
   const rules = readRules(l, o.rules, `${jsonPath}.rules`, type ?? 'upper_parts');
-  return name !== null && type && pantograph !== null && points && rules ? { name, type, ...(pantograph === undefined ? {} : { pantograph }), points, rules } : null;
+  return name !== null && type && points && rules ? { name, type, ...(pantograph === undefined ? {} : { pantograph }), points, rules } : null;
 }
 
 function readPantographData(l: Reader, x: unknown, jsonPath: string): PantographData | null {
