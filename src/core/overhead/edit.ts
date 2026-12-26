@@ -1,9 +1,26 @@
-// Edits of a collection of overhead contact lines (SPEC.md, section 6). Each one returns a new collection without touching the old one, so the undo
-// history only stores collections. Errors are codes, which the interface translates.
+// Edits of a collection of overhead contact line data (SPEC.md, section 6). Each one returns a new collection without touching the old one, so the undo
+// history only stores collections. Except those of the countries themselves, they act on the data of one country. Errors are codes, which the interface
+// translates.
 import { isCountry } from './countries';
-import type { OverheadCollection, OverheadLine, ValueId } from './model';
+import {
+  countryData, ELECTRIFICATION_SYSTEMS, upliftOf, type ClearanceSituation, type CountryData, type ElectricalClearance, type ElectrificationSystem, type OverheadCollection, type OverheadLine, type ValueId,
+} from './model';
 
-export type EditCode = 'line_missing' | 'line_without_name' | 'line_repeated' | 'unknown_country' | 'invalid_value' | 'negative_value';
+export type EditCode =
+  | 'country_missing'
+  | 'country_repeated'
+  | 'unknown_country'
+  | 'line_missing'
+  | 'line_without_name'
+  | 'line_repeated'
+  | 'width_missing'
+  | 'width_repeated'
+  | 'clearance_missing'
+  | 'system_repeated'
+  | 'no_more_systems'
+  | 'invalid_value'
+  | 'negative_value'
+  | 'non_positive_value';
 
 export class OverheadEditError extends Error {
   constructor(
@@ -14,60 +31,168 @@ export class OverheadEditError extends Error {
   }
 }
 
-function lineAt(c: OverheadCollection, i: number): OverheadLine {
-  const line = c.overhead_lines[i];
-  if (!line) throw new OverheadEditError('line_missing', String(i));
-  return line;
+// --- Lists ---
+
+const insertedAt = <T>(list: readonly T[], i: number, x: T): T[] => [...list.slice(0, i), x, ...list.slice(i)];
+const replacedAt = <T>(list: readonly T[], i: number, x: T): T[] => list.map((old, k) => (k === i ? x : old));
+const without = <T>(list: readonly T[], i: number): T[] => list.filter((_, k) => k !== i);
+
+function elementAt<T>(list: readonly T[], i: number, code: EditCode): T {
+  if (i < 0 || i >= list.length) throw new OverheadEditError(code, String(i));
+  return list[i]!;
 }
 
-function changeLine(c: OverheadCollection, i: number, change: (line: OverheadLine) => OverheadLine): OverheadCollection {
-  const fresh = change(lineAt(c, i));
-  return { ...c, overhead_lines: c.overhead_lines.map((line, k) => (k === i ? fresh : line)) };
+// --- Countries ---
+
+/** Applies a change to the data of a country. */
+function changeCountry(c: OverheadCollection, country: string, change: (d: CountryData) => CountryData): OverheadCollection {
+  const data = countryData(c, country);
+  if (!data) throw new OverheadEditError('country_missing', country);
+  const fresh = change(data);
+  return { ...c, countries: c.countries.map((d) => (d === data ? fresh : d)) };
 }
 
-const insertAt = (c: OverheadCollection, i: number, line: OverheadLine): OverheadCollection => ({ ...c, overhead_lines: [...c.overhead_lines.slice(0, i), line, ...c.overhead_lines.slice(i)] });
+/** Adds a country at the end, without data. */
+export function addCountry(c: OverheadCollection, country: string): OverheadCollection {
+  if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
+  if (countryData(c, country)) throw new OverheadEditError('country_repeated', country);
+  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_head_widths: [], electrical_clearances: [] }] };
+}
 
-/** Is there another line with that name in the same country? The same name can exist in two countries. */
-const busy = (c: OverheadCollection, country: string, name: string, except: number) => c.overhead_lines.some((line, k) => k !== except && line.country === country && line.name.trim() === name);
+/** Removes a country with all its data. */
+export function removeCountry(c: OverheadCollection, country: string): OverheadCollection {
+  if (!countryData(c, country)) throw new OverheadEditError('country_missing', country);
+  return { ...c, countries: c.countries.filter((d) => d.country !== country) };
+}
 
-function freeName(c: OverheadCollection, country: string, base: string): string {
-  if (!busy(c, country, base, -1)) return base;
+// --- Types of overhead contact line ---
+
+const changeLines = (c: OverheadCollection, country: string, change: (lines: OverheadLine[]) => OverheadLine[]) =>
+  changeCountry(c, country, (d) => ({ ...d, overhead_lines: change(d.overhead_lines) }));
+
+const changeLine = (c: OverheadCollection, country: string, i: number, change: (line: OverheadLine) => OverheadLine) =>
+  changeLines(c, country, (lines) => replacedAt(lines, i, change(elementAt(lines, i, 'line_missing'))));
+
+const busy = (lines: readonly OverheadLine[], name: string, except: number) => lines.some((line, k) => k !== except && line.name.trim() === name);
+
+function freeName(lines: readonly OverheadLine[], base: string): string {
+  if (!busy(lines, base, -1)) return base;
   let n = 2;
-  while (busy(c, country, `${base} ${n}`, -1)) n++;
+  while (busy(lines, `${base} ${n}`, -1)) n++;
   return `${base} ${n}`;
 }
 
 /** Inserts at position `i` a new line, without values: the person writes them, and the validation flags them until then. */
-export function addLine(c: OverheadCollection, i: number, country: string, name: string): OverheadCollection {
-  if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
+export function addLine(c: OverheadCollection, country: string, i: number, name: string): OverheadCollection {
   const empty = () => ({ vmax: null, v0: null });
-  return insertAt(c, i, { country, name: freeName(c, country, name), fs: { midspan: empty(), support: empty() }, fws_fwa: null });
+  return changeLines(c, country, (lines) => insertedAt(lines, i, { name: freeName(lines, name), fs: { midspan: empty(), support: empty() }, fws_fwa: null }));
 }
 
 /** Adds, right after line `i`, a copy of it with another name. */
-export function duplicateLine(c: OverheadCollection, i: number): OverheadCollection {
-  const original = lineAt(c, i);
-  return insertAt(c, i + 1, { ...structuredClone(original), name: freeName(c, original.country, original.name.trim()) });
+export function duplicateLine(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeLines(c, country, (lines) => {
+    const original = elementAt(lines, i, 'line_missing');
+    return insertedAt(lines, i + 1, { ...structuredClone(original), name: freeName(lines, original.name.trim()) });
+  });
 }
 
-export function removeLine(c: OverheadCollection, i: number): OverheadCollection {
-  lineAt(c, i);
-  return { ...c, overhead_lines: c.overhead_lines.filter((_, k) => k !== i) };
+export function removeLine(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeLines(c, country, (lines) => {
+    elementAt(lines, i, 'line_missing');
+    return without(lines, i);
+  });
 }
 
-export function renameLine(c: OverheadCollection, i: number, name: string): OverheadCollection {
+export function renameLine(c: OverheadCollection, country: string, i: number, name: string): OverheadCollection {
   const clean = name.trim();
   if (clean === '') throw new OverheadEditError('line_without_name');
-  if (busy(c, lineAt(c, i).country, clean, i)) throw new OverheadEditError('line_repeated', clean);
-  return changeLine(c, i, (line) => ({ ...line, name: clean }));
+  return changeLines(c, country, (lines) => {
+    if (busy(lines, clean, i)) throw new OverheadEditError('line_repeated', clean);
+    return replacedAt(lines, i, { ...elementAt(lines, i, 'line_missing'), name: clean });
+  });
 }
 
-/** Writes a value, in metres: zero or positive. */
-export function writeValue(c: OverheadCollection, i: number, id: ValueId, value: number): OverheadCollection {
+function requireNotNegative(value: number): void {
   if (!Number.isFinite(value)) throw new OverheadEditError('invalid_value');
   if (value < 0) throw new OverheadEditError('negative_value');
-  return changeLine(c, i, (line) => {
+}
+
+/** Writes a value of a line, in metres: zero or positive. */
+export function writeValue(c: OverheadCollection, country: string, i: number, id: ValueId, value: number): OverheadCollection {
+  requireNotNegative(value);
+  return changeLine(c, country, i, (line) => {
     if (id === 'fws_fwa') return { ...line, fws_fwa: value };
-    return { ...line, fs: { ...line.fs, [id.position]: { ...line.fs[id.position], [id.speed]: value } } };
+    const [position, speed] = upliftOf(id);
+    return { ...line, fs: { ...line.fs, [position]: { ...line.fs[position], [speed]: value } } };
   });
+}
+
+// --- Widths of the pantograph head ---
+
+const changeWidths = (c: OverheadCollection, country: string, change: (widths: CountryData['pantograph_head_widths']) => CountryData['pantograph_head_widths']) =>
+  changeCountry(c, country, (d) => ({ ...d, pantograph_head_widths: change(d.pantograph_head_widths) }));
+
+/** Adds at the end a width, which the person writes afterwards. */
+export function addWidth(c: OverheadCollection, country: string): OverheadCollection {
+  return changeWidths(c, country, (widths) => [...widths, null]);
+}
+
+export function removeWidth(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeWidths(c, country, (widths) => {
+    elementAt(widths, i, 'width_missing');
+    return without(widths, i);
+  });
+}
+
+/** Writes a width, in metres: positive and not repeated. */
+export function writeWidth(c: OverheadCollection, country: string, i: number, value: number): OverheadCollection {
+  if (!Number.isFinite(value)) throw new OverheadEditError('invalid_value');
+  if (value <= 0) throw new OverheadEditError('non_positive_value');
+  return changeWidths(c, country, (widths) => {
+    elementAt(widths, i, 'width_missing');
+    if (widths.some((other, k) => k !== i && other === value)) throw new OverheadEditError('width_repeated');
+    return replacedAt(widths, i, value);
+  });
+}
+
+// --- Electrical clearances ---
+
+const changeClearances = (c: OverheadCollection, country: string, change: (clearances: ElectricalClearance[]) => ElectricalClearance[]) =>
+  changeCountry(c, country, (d) => ({ ...d, electrical_clearances: change(d.electrical_clearances) }));
+
+const changeClearance = (c: OverheadCollection, country: string, i: number, change: (x: ElectricalClearance) => ElectricalClearance) =>
+  changeClearances(c, country, (list) => replacedAt(list, i, change(elementAt(list, i, 'clearance_missing'))));
+
+/** The systems that clearance `i` can have: its own and those the country does not have yet. With -1, only the latter. */
+export function availableSystems(clearances: readonly ElectricalClearance[], i: number): ElectrificationSystem[] {
+  return ELECTRIFICATION_SYSTEMS.filter((system) => !clearances.some((x, k) => k !== i && x.system === system));
+}
+
+/** Adds at the end the first system the country does not have, without values. */
+export function addClearance(c: OverheadCollection, country: string): OverheadCollection {
+  return changeClearances(c, country, (list) => {
+    const [system] = availableSystems(list, -1);
+    if (!system) throw new OverheadEditError('no_more_systems');
+    return [...list, { system, v0: null, running: null }];
+  });
+}
+
+export function removeClearance(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeClearances(c, country, (list) => {
+    elementAt(list, i, 'clearance_missing');
+    return without(list, i);
+  });
+}
+
+export function chooseSystem(c: OverheadCollection, country: string, i: number, system: ElectrificationSystem): OverheadCollection {
+  return changeClearances(c, country, (list) => {
+    if (!availableSystems(list, i).includes(system)) throw new OverheadEditError('system_repeated');
+    return replacedAt(list, i, { ...elementAt(list, i, 'clearance_missing'), system });
+  });
+}
+
+/** Writes M_elec with the vehicle stopped or running, in metres: zero or positive. */
+export function writeClearance(c: OverheadCollection, country: string, i: number, situation: ClearanceSituation, value: number): OverheadCollection {
+  requireNotNegative(value);
+  return changeClearance(c, country, i, (x) => ({ ...x, [situation]: value }));
 }

@@ -347,13 +347,30 @@ select[hidden] { display: none; }
 .kh-limit.invalid input { background: var(--error-background); color: var(--danger); font-weight: 600; }
 
 /* Overhead contact lines: the name is a text cell, aligned to the left. */
+.overhead-data { display: grid; gap: 24px; width: 100%; }
+.overhead-data section { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.overhead-data h2 { margin: 0; }
+.overhead-block { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
 .overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
+.overhead-body .clearances-frame { width: 482px; justify-self: start; }
+.lines-table thead tr + tr th { height: 36px; box-sizing: border-box; }
+/* The widths of the pantograph head: cells of the same width in a row, which scrolls if they do not fit, and the button that adds one, always in view. */
+.widths-row { display: flex; align-items: flex-start; gap: 8px; }
+.width-cells { display: flex; min-width: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.width-cell { flex: none; width: 92px; box-sizing: border-box; }
+.width-cell + .width-cell { border-left: 1px solid var(--border); }
+.width-cell input { width: 100%; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 7px 4px; }
+.width-cell input:focus { background: var(--surface); outline: 2px solid var(--focus); outline-offset: -2px; }
+.width-cell.invalid { background: var(--error-background); }
+.width-cell.invalid input { color: var(--danger); font-weight: 600; }
+.add-width { flex: none; width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
 .overhead-table { width: 100%; }
 .overhead-table thead th { padding: 4px; }
+.overhead-table td.value select { width: 100%; border: 0; border-radius: 0; background: transparent; }
 .overhead-table td.text-cell input { font-family: var(--font); text-align: left; padding: 5px 8px; }
 .overhead-body { display: grid; gap: 12px; justify-items: start; width: 792px; max-width: 100%; }
 .overhead-body [hidden], .overhead-body .warning:empty { display: none; }
-.overhead-body ul { padding-left: 18px; line-height: 1.6; }
+.overhead-body ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 .span-sketch { flex: none; width: 72px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
 .with-sketch { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 .span-sketch .mast { stroke-width: 1.8; }

@@ -105,7 +105,8 @@
       "boolean": "verdadero o falso",
       "list": "una lista",
       "value_or_branches": "un valor, unas ramas o unos tramos",
-      "country": "un código de país ISO 3166-1 de dos letras"
+      "country": "un código de país ISO 3166-1 de dos letras",
+      "country_once": "un país que no esté ya en el fichero"
     },
     "newCollectionTitle": "Crear una colección de parámetros de vía",
     "suggestedCollection": "parámetros",
@@ -506,7 +507,7 @@
       "support": "en apoyo"
     },
     "with": "con",
-    "empty": "La colección no tiene catenarias. Añade un país para empezar.",
+    "empty": "La colección no tiene países. Añade uno para empezar.",
     "problemsElsewhere": "Hay valores sin escribir o no válidos en otros países: {countries}.",
     "addCountry": {
       "open": "Añadir un país…",
@@ -517,22 +518,57 @@
     "notes": {
       "fs": "{fs} es la elevación del hilo de contacto por el empuje del pantógrafo.",
       "speeds": "El valor a {vmax} se usa en el cálculo con la insuficiencia de peralte {I}, y el de {v0}, con el vehículo parado, en el cálculo con el peralte {D}.",
-      "fwsFwa": "{fwsFwa} no debe superar 0,060 m según la EN 50367:2020."
+      "fwsFwa": "{fwsFwa} no debe superar 0,060 m según la EN 50367:2020.",
+      "interoperable": "Según las ETI, las anchuras interoperables son 1,600 m y 1,950 m.",
+      "halfWidth": "{bw} es la mitad de la anchura.",
+      "clearance": "{Melec} es la distancia de aislamiento eléctrico calculada según la EN 50119:2020, con el vehículo parado ({v0}) y en movimiento ({notV0}).",
+      "systems": "Los sistemas de electrificación son los de la ETI de energía, Reglamento (UE) 1301/2014."
+    },
+    "removeCountry": "Quitar este país",
+    "removeCountryQuestion": "¿Quitar {country} con todos sus datos?",
+    "widths": "Anchuras admisibles de la mesilla del pantógrafo",
+    "widthLabel": "Anchura {n}",
+    "addWidth": "Añadir una anchura",
+    "removeWidth": "Quitar esta anchura",
+    "clearances": "Gálibo eléctrico",
+    "system": "Sistema de electrificación",
+    "addSystem": "Añadir un sistema de electrificación",
+    "removeSystem": "Quitar este sistema de electrificación",
+    "systems": {
+      "ac_25kv_50hz": "25 kV 50 Hz ca",
+      "ac_15kv_16_7hz": "15 kV 16,7 Hz ca",
+      "dc_3kv": "3 kV cc",
+      "dc_1_5kv": "1,5 kV cc"
+    },
+    "clearanceHelp": {
+      "v0": "con el vehículo parado",
+      "running": "con el vehículo en movimiento"
     }
   },
   "overheadEdit": {
     "line_missing": "Esa catenaria no existe.",
     "line_without_name": "La catenaria necesita un nombre.",
-    "line_repeated": "Ya hay una catenaria llamada «{detail}» en ese país.",
+    "line_repeated": "Ya hay una catenaria llamada «{detail}» en este país.",
     "unknown_country": "El país «{detail}» no existe.",
     "invalid_value": "El valor debe ser un número.",
-    "negative_value": "El valor no puede ser negativo."
+    "negative_value": "El valor no puede ser negativo.",
+    "country_missing": "Ese país no está en la colección.",
+    "country_repeated": "Ese país ya está en la colección.",
+    "width_missing": "Esa anchura no existe.",
+    "width_repeated": "Esa anchura ya está en la lista.",
+    "clearance_missing": "Ese sistema de electrificación no existe.",
+    "system_repeated": "Ese sistema de electrificación ya está en la tabla.",
+    "no_more_systems": "Ya están todos los sistemas de electrificación.",
+    "non_positive_value": "El valor debe ser un número positivo."
   },
   "overheadProblems": {
     "line_without_name": "Falta el nombre.",
     "line_repeated": "Hay otra catenaria con este nombre en el mismo país.",
     "value_unwritten": "Falta escribir el valor.",
-    "negative_value": "El valor es negativo."
+    "negative_value": "El valor es negativo.",
+    "width_repeated": "Esta anchura está repetida.",
+    "system_repeated": "Este sistema de electrificación está repetido.",
+    "non_positive_value": "El valor no es positivo."
   },
   "formulas": {
     "unexpected_end": "La fórmula está incompleta.",

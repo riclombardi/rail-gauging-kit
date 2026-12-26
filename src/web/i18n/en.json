@@ -105,7 +105,8 @@
       "boolean": "true or false",
       "list": "a list",
       "value_or_branches": "a value, some branches or some segments",
-      "country": "a two-letter ISO 3166-1 country code"
+      "country": "a two-letter ISO 3166-1 country code",
+      "country_once": "a country that is not already in the file"
     },
     "newCollectionTitle": "Create a track parameter collection",
     "suggestedCollection": "parameters",
@@ -506,7 +507,7 @@
       "support": "at support"
     },
     "with": "with",
-    "empty": "The collection has no overhead contact lines. Add a country to start.",
+    "empty": "The collection has no countries. Add one to start.",
     "problemsElsewhere": "There are unwritten or invalid values in other countries: {countries}.",
     "addCountry": {
       "open": "Add a country…",
@@ -517,22 +518,57 @@
     "notes": {
       "fs": "{fs} is the uplift of the contact wire by the pantograph.",
       "speeds": "The value at {vmax} is used in the calculation with the cant deficiency {I}, and that at {v0}, with the vehicle stopped, in the calculation with the cant {D}.",
-      "fwsFwa": "{fwsFwa} should not exceed 0.060 m according to EN 50367:2020."
+      "fwsFwa": "{fwsFwa} should not exceed 0.060 m according to EN 50367:2020.",
+      "interoperable": "According to the TSIs, the interoperable widths are 1.600 m and 1.950 m.",
+      "halfWidth": "{bw} is half of the width.",
+      "clearance": "{Melec} is the electrical clearance calculated according to EN 50119:2020, with the vehicle stopped ({v0}) and running ({notV0}).",
+      "systems": "The electrification systems are those of the energy TSI, Regulation (EU) 1301/2014."
+    },
+    "removeCountry": "Remove this country",
+    "removeCountryQuestion": "Remove {country} with all its data?",
+    "widths": "Accepted widths of the pantograph head",
+    "widthLabel": "Width {n}",
+    "addWidth": "Add a width",
+    "removeWidth": "Remove this width",
+    "clearances": "Electrical clearance",
+    "system": "Electrification system",
+    "addSystem": "Add an electrification system",
+    "removeSystem": "Remove this electrification system",
+    "systems": {
+      "ac_25kv_50hz": "25 kV 50 Hz AC",
+      "ac_15kv_16_7hz": "15 kV 16.7 Hz AC",
+      "dc_3kv": "3 kV DC",
+      "dc_1_5kv": "1.5 kV DC"
+    },
+    "clearanceHelp": {
+      "v0": "with the vehicle stopped",
+      "running": "with the vehicle running"
     }
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
     "line_without_name": "The overhead contact line needs a name.",
-    "line_repeated": "There is already an overhead contact line called “{detail}” in that country.",
+    "line_repeated": "There is already an overhead contact line called “{detail}” in this country.",
     "unknown_country": "The country “{detail}” does not exist.",
     "invalid_value": "The value must be a number.",
-    "negative_value": "The value cannot be negative."
+    "negative_value": "The value cannot be negative.",
+    "country_missing": "That country is not in the collection.",
+    "country_repeated": "That country is already in the collection.",
+    "width_missing": "That width does not exist.",
+    "width_repeated": "That width is already in the list.",
+    "clearance_missing": "That electrification system does not exist.",
+    "system_repeated": "That electrification system is already in the table.",
+    "no_more_systems": "All the electrification systems are already there.",
+    "non_positive_value": "The value must be a positive number."
   },
   "overheadProblems": {
     "line_without_name": "The name is missing.",
     "line_repeated": "There is another overhead contact line with this name in the same country.",
     "value_unwritten": "The value has not been written.",
-    "negative_value": "The value is negative."
+    "negative_value": "The value is negative.",
+    "width_repeated": "This width is repeated.",
+    "system_repeated": "This electrification system is repeated.",
+    "non_positive_value": "The value is not positive."
   },
   "formulas": {
     "unexpected_end": "The formula is incomplete.",

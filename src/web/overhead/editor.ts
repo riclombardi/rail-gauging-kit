@@ -1,29 +1,31 @@
-// Editor of a collection of overhead contact lines (SPEC.md, section 6): a dropdown of countries and the table of the lines of the chosen
-// one, with their name, the uplift of the contact wire at the midspan and at the support, and f_ws + f_wa. There are many models on the market, so it is
-// edited in any mode. Each gesture calls an edit of the core and everything is repainted, recovering the
-// focus of the field the person was in.
-import { numberWithMinDecimals, readNumber } from '../../core/format';
+// Editor of a collection of overhead contact line data (SPEC.md, section 6): a dropdown of countries and, of the chosen one, its types of overhead contact
+// line, the widths of the pantograph head and the electrical clearances (`tables.ts`). There are many models on the market, so it is edited in any mode.
+// Each gesture calls an edit of the core and everything is repainted, recovering the focus of the field the person was in.
+import { readNumber } from '../../core/format';
 import { History } from '../../core/history';
 import { COUNTRIES } from '../../core/overhead/countries';
-import { addLine, duplicateLine, OverheadEditError, removeLine, renameLine, writeValue } from '../../core/overhead/edit';
+import {
+  addClearance, addCountry, addLine, addWidth, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeLine, removeWidth, renameLine,
+  writeClearance, writeValue, writeWidth,
+} from '../../core/overhead/edit';
 import { OVERHEAD_EXTENSION, readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../../core/overhead/file';
-import { POSITIONS, SCHEMA_VERSION, SPEEDS, VALUE_IDS, valueOf, type OverheadCollection, type OverheadLine, type ValueId } from '../../core/overhead/model';
-import { collectionProblems, type Problem } from '../../core/overhead/validation';
+import { countryData, SCHEMA_VERSION, type ClearanceSituation, type ElectrificationSystem, type OverheadCollection, type ValueId } from '../../core/overhead/model';
+import { clearanceCell, collectionProblems, lineCell, widthCell, type Problem } from '../../core/overhead/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
-import { ContextMenu } from '../components/contextMenu';
+import { ContextMenu, type ContextOption } from '../components/contextMenu';
 import { clear, el } from '../dom';
 import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import { collectionsFolder } from '../folders';
-import { askCountry, type CountryOption } from './countryDialog';
-import { spanSketch } from './sketch';
-import { currentLanguage, decimalSeparator, t } from '../i18n/i18n';
+import { currentLanguage, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { mathSymbol } from '../trackParameters/symbol';
+import { askCountry, type CountryOption } from './countryDialog';
+import { clearancesTable, linesTable, widthsRow } from './tables';
 
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface OverheadEditorState {
   history: History<OverheadCollection>;
-  /** The country chosen by the person, the only one whose lines are seen; if it no longer has any, the first of the collection is. It belongs to the interface, not to the file. */
+  /** The country chosen by the person, the only one whose data are seen; if it is no longer in the collection, the first one is. It belongs to the interface, not to the file. */
   country: string;
   filePath: string | null;
   /** The name of the default collection the application starts with, which is shown while there is no file; null as soon as another one is created or opened. */
@@ -32,36 +34,31 @@ export interface OverheadEditorState {
   saved: string;
 }
 
-/** The country of the first line; '' if the collection is empty. */
-const firstCountry = (c: OverheadCollection) => c.overhead_lines[0]?.country ?? '';
+/** The first country; '' if the collection is empty. */
+const firstCountry = (c: OverheadCollection) => c.countries[0]?.country ?? '';
 
 /** Starting state: the default collection, without a file and without changes, at its first country. */
 export function initialOverheadState(collection: OverheadCollection, defaultName: string): OverheadEditorState {
   return { history: new History(collection), country: firstCountry(collection), filePath: null, defaultName, saved: serializeOverheadCollection(collection) };
 }
 
-const COLUMN_WIDTHS = [170, 130, 130, 130, 130, 100] as const;
-
-/** Minimum decimals of the values, in metres: 0,07 is seen as «0,070», and 0,0125 keeps all its own. */
-const DECIMALS = 3;
-
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
-/** The identifier of a cell in its field; the values are looked up by their position in `VALUE_IDS`. */
-const valueKey = (id: ValueId) => String(VALUE_IDS.indexOf(id));
-const sameCell = (a: Problem['cell'], b: Problem['cell']) => (typeof a === 'object' && typeof b === 'object' ? a.position === b.position && a.speed === b.speed : a === b);
-
-/** The notes below the table, whose texts carry the symbols between braces. */
-const NOTES = ['fs', 'speeds', 'fwsFwa'] as const;
+/** The notes below each table, whose texts carry the symbols between braces. */
+const NOTES = { lines: ['fs', 'speeds', 'fwsFwa'], widths: ['interoperable', 'halfWidth'], clearances: ['clearance', 'systems'] } as const;
 const SYMBOLS: Readonly<Record<string, () => (Node | string)[]>> = {
   '{fs}': () => [mathSymbol('f', 's', 'f_s')],
   '{vmax}': () => [mathSymbol('V', 'max', 'V_max')],
   '{v0}': () => [mathSymbol('V', '', 'V'), ' = 0'],
+  '{notV0}': () => [mathSymbol('V', '', 'V'), ' ≠ 0'],
+  '{bw}': () => [mathSymbol('b', 'w', 'b_w')],
+  '{Melec}': () => [mathSymbol('M', 'elec', 'M_elec')],
   '{fwsFwa}': () => [mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa')],
   '{I}': () => [mathSymbol('I', '', 'I')],
   '{D}': () => [mathSymbol('D', '', 'D')],
 };
 const withSymbols = (text: string) => text.split(/(\{\w+\})/).flatMap((part) => SYMBOLS[part]?.() ?? [part]);
+const notes = (block: keyof typeof NOTES) => el('ul', { class: 'help' }, ...NOTES[block].map((note) => el('li', {}, ...withSymbols(t(`overhead.notes.${note}`)))));
 
 export class OverheadEditor implements Section {
   readonly id = 'overhead';
@@ -77,11 +74,21 @@ export class OverheadEditor implements Section {
   private readonly warning = el('p', { class: 'warning', role: 'alert' });
   private readonly country = el('select', { id: 'overhead-country', class: 'origin-selector' });
   private readonly addCountryButton = el('button', { type: 'button' }, t('overhead.addCountry.open'));
+  private readonly removeCountryButton = el('button', { type: 'button' }, t('overhead.removeCountry'));
   private readonly empty = el('p', { class: 'help' }, t('overhead.empty'));
   /** The countries out of view with problems, which are only flagged on their cells. */
   private readonly elsewhere = el('p', { class: 'help help-error' });
-  private readonly table = el('div', { class: 'table-frame' });
-  private readonly addButton = el('button', { type: 'button' }, t('overhead.add'));
+  private readonly lines = el('div', { class: 'overhead-block' });
+  private readonly widths = el('div', { class: 'overhead-block' });
+  private readonly clearances = el('div', { class: 'overhead-block' });
+  private readonly addLineButton = el('button', { type: 'button' }, t('overhead.add'));
+  private readonly addWidthButton = el('button', { type: 'button', class: 'add-width', title: t('overhead.addWidth'), 'aria-label': t('overhead.addWidth') }, '+');
+  private readonly addClearanceButton = el('button', { type: 'button' }, t('overhead.addSystem'));
+  /** The data of the country in view. */
+  private readonly data = el('div', { class: 'overhead-data' },
+    el('section', {}, el('h2', {}, t('overhead.table')), this.lines, this.addLineButton, notes('lines')),
+    el('section', {}, el('h2', {}, `${t('overhead.widths')} [m]`), this.widths, notes('widths')),
+    el('section', {}, el('h2', {}, t('overhead.clearances')), this.clearances, this.addClearanceButton, notes('clearances')));
   /** The countries with their names in the current language, in its alphabetical order. */
   private readonly countries: readonly CountryOption[];
 
@@ -137,22 +144,23 @@ export class OverheadEditor implements Section {
       this.state);
     this.root.append(
       el('header', { class: 'section-header' }, el('h1', {}, t('overhead.title')), this.openFile),
-      el('div', { class: 'bar' }, buttons, el('div', { class: 'bar-row' }, el('label', { for: 'overhead-country' }, t('overhead.country')), this.country, this.addCountryButton)),
+      el('div', { class: 'bar' }, buttons, el('div', { class: 'bar-row' }, el('label', { for: 'overhead-country' }, t('overhead.country')), this.country, this.addCountryButton, this.removeCountryButton)),
       // The width of the section is that of this block, which does not depend on what there is in the table.
       el('div', { class: 'overhead-body' },
         this.warning,
-        this.table,
         this.empty,
-        this.addButton,
         this.elsewhere,
-        el('ul', { class: 'help' }, ...NOTES.map((note) => el('li', {}, ...withSymbols(t(`overhead.notes.${note}`)))))),
+        this.data),
     );
     buttons.addEventListener('click', (ev) => this.onBarPress(ev.target as HTMLElement));
-    this.addButton.addEventListener('click', () => this.addAt(this.ofCountry.at(-1)! + 1));
+    this.addLineButton.addEventListener('click', () => this.addLineAt(countryData(this.collection, this.chosen)!.overhead_lines.length));
+    this.addWidthButton.addEventListener('click', () => this.addWidth());
+    this.addClearanceButton.addEventListener('click', () => this.addClearance());
     this.addCountryButton.addEventListener('click', () => void this.addCountry());
+    this.removeCountryButton.addEventListener('click', () => void this.removeCountry());
     this.country.addEventListener('change', () => this.chooseCountry(this.country.value));
-    this.table.addEventListener('change', (ev) => this.onFieldChange(ev.target as HTMLElement));
-    this.table.addEventListener('contextmenu', (ev) => this.onContextMenu(ev));
+    this.data.addEventListener('change', (ev) => this.onFieldChange(ev.target as HTMLElement));
+    this.data.addEventListener('contextmenu', (ev) => this.onContextMenu(ev));
     document.addEventListener('keydown', (ev) => this.onKeyPress(ev), { signal: this.listeners.signal });
     this.paint();
   }
@@ -173,20 +181,15 @@ export class OverheadEditor implements Section {
     return done;
   }
 
-  /** The countries with lines in the collection. */
-  private get used(): Set<string> {
-    return new Set(this.collection.overhead_lines.map((line) => line.country));
-  }
-
-  /** The country in view: the one the person chose or, if it no longer has lines (also by undoing), the first one. '' if there is none. */
+  /** The country in view: the one the person chose or, if it is no longer in the collection (also by undoing), the first one. '' if there is none. */
   private get chosen(): string {
-    return this.used.has(this.e.country) ? this.e.country : firstCountry(this.collection);
+    return countryData(this.collection, this.e.country) ? this.e.country : firstCountry(this.collection);
   }
 
-  /** Positions, in the collection, of the lines of the chosen country. */
-  private get ofCountry(): number[] {
+  /** Applies an edit to the data of the country in view. */
+  private applyHere(change: (c: OverheadCollection, country: string) => OverheadCollection): boolean {
     const { chosen } = this;
-    return this.collection.overhead_lines.flatMap((line, i) => (line.country === chosen ? [i] : []));
+    return this.apply((c) => change(c, chosen));
   }
 
   private chooseCountry(country: string): void {
@@ -194,29 +197,44 @@ export class OverheadEditor implements Section {
     this.paint();
   }
 
-  /** Adds a line at position `i` of the collection, of the country in view, and leaves its name ready to be changed. */
-  private addAt(i: number, country = this.chosen): void {
-    if (!this.apply((c) => addLine(c, i, country, t('overhead.fresh')))) return;
-    this.e.country = country;
-    this.editName(i);
-  }
-
-  /** A country is in the collection if it has lines, so adding one adds its first line. */
-  private async addCountry(): Promise<void> {
-    const { used } = this;
-    const country = await askCountry(this.countries.filter(({ code }) => !used.has(code)));
-    if (country !== null) this.addAt(this.collection.overhead_lines.length, country);
+  /** Adds a line at position `i` and leaves its name ready to be changed. */
+  private addLineAt(i: number): void {
+    if (this.applyHere((c, country) => addLine(c, country, i, t('overhead.fresh')))) this.editCell(lineCell(i, 'name'));
   }
 
   private duplicate(i: number): void {
-    if (this.apply((c) => duplicateLine(c, i))) this.editName(i + 1);
+    if (this.applyHere((c, country) => duplicateLine(c, country, i))) this.editCell(lineCell(i + 1, 'name'));
   }
 
-  private editName(i: number): void {
+  private addWidth(): void {
+    if (this.applyHere(addWidth)) this.editCell(widthCell(countryData(this.collection, this.chosen)!.pantograph_head_widths.length - 1));
+  }
+
+  private addClearance(): void {
+    if (this.applyHere(addClearance)) this.editCell(clearanceCell(countryData(this.collection, this.chosen)!.electrical_clearances.length - 1, 'v0'));
+  }
+
+  private async addCountry(): Promise<void> {
+    const country = await askCountry(this.countries.filter(({ code }) => !countryData(this.collection, code)));
+    if (country !== null && this.apply((c) => addCountry(c, country))) this.e.country = country;
+  }
+
+  private async removeCountry(): Promise<void> {
+    const { chosen } = this;
+    const name = this.countries.find(({ code }) => code === chosen)?.name ?? chosen;
+    if (await this.platform.ask(t('overhead.removeCountryQuestion', { country: name }), t('questions.title'))) this.apply((c) => removeCountry(c, chosen));
+  }
+
+  /** Goes to a cell that has just been created, with its content selected. */
+  private editCell(cell: string): void {
     this.paint();
-    const field = this.table.querySelector<HTMLInputElement>(`[data-focus="${i}:name"]`);
+    const field = this.fieldOf(cell);
     field?.focus();
-    field?.select();
+    if (field instanceof HTMLInputElement) field.select();
+  }
+
+  private fieldOf(cell: string): HTMLElement | null {
+    return this.data.querySelector<HTMLElement>(`[data-focus="${CSS.escape(cell)}"]`);
   }
 
   /** The repaint waits for the focus to reach its destination (when moving from one field to another with Tab or the mouse). */
@@ -251,7 +269,7 @@ export class OverheadEditor implements Section {
   }
 
   private async newCollection(): Promise<void> {
-    if (await this.proceedIfChanges()) this.reset({ schema_version: SCHEMA_VERSION, overhead_lines: [] }, null);
+    if (await this.proceedIfChanges()) this.reset({ schema_version: SCHEMA_VERSION, countries: [] }, null);
   }
 
   private async open(): Promise<void> {
@@ -316,35 +334,45 @@ export class OverheadEditor implements Section {
     }
   }
 
+  /** What was written in a cell, according to the table it belongs to (`lineCell`, `widthCell`, `clearanceCell`). */
   private onFieldChange(target: HTMLElement): void {
-    const row = target.closest<HTMLElement>('tr[data-line]');
-    if (!row) return;
-    const i = Number(row.dataset.line);
-    if (target instanceof HTMLInputElement && target.dataset.value === undefined) this.apply((c) => renameLine(c, i, target.value));
-    else if (target instanceof HTMLInputElement) this.onWriteValue(i, VALUE_IDS[Number(target.dataset.value)]!, target.value);
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    const [table, position, which] = (target.dataset.focus ?? '').split(':');
+    const i = Number(position);
+    if (table === 'line' && which === 'name') this.applyHere((c, country) => renameLine(c, country, i, target.value));
+    else if (table === 'line') this.writeNumber(target.value, (c, country, value) => writeValue(c, country, i, which as ValueId, value));
+    else if (table === 'width') this.writeNumber(target.value, (c, country, value) => writeWidth(c, country, i, value));
+    else if (table === 'clearance' && which === 'system') this.applyHere((c, country) => chooseSystem(c, country, i, target.value as ElectrificationSystem));
+    else if (table === 'clearance') this.writeNumber(target.value, (c, country, value) => writeClearance(c, country, i, which as ClearanceSituation, value));
   }
 
-  private onWriteValue(i: number, id: ValueId, text: string): void {
+  private writeNumber(text: string, write: (c: OverheadCollection, country: string, value: number) => OverheadCollection): void {
     const value = readNumber(text);
     if (value === 'invalid' || value === null) {
       this.notify(t(value === null ? 'values.empty' : 'values.notANumber'));
       this.schedulePaint();
       return;
     }
-    this.apply((c) => writeValue(c, i, id, value));
+    this.applyHere((c, country) => write(c, country, value));
   }
 
-  /** Right click on a row: add a line below it, duplicate it or remove it. */
+  /** Right click on a line, a width or an electrical clearance: what can be done with it. */
   private onContextMenu(ev: MouseEvent): void {
-    const row = (ev.target as HTMLElement).closest<HTMLElement>('tr[data-line]');
-    if (!row) return;
+    const element = (ev.target as HTMLElement).closest<HTMLElement>('[data-line], [data-width], [data-clearance]');
+    if (!element) return;
     ev.preventDefault();
-    const i = Number(row.dataset.line);
-    this.menu.open(ev.clientX, ev.clientY, [
-      { text: t('overhead.addBelow'), action: () => this.addAt(i + 1) },
+    this.menu.open(ev.clientX, ev.clientY, this.optionsOf(element));
+  }
+
+  private optionsOf({ dataset }: HTMLElement): ContextOption[] {
+    if (dataset.width !== undefined) return [{ text: t('overhead.removeWidth'), action: () => this.applyHere((c, country) => removeWidth(c, country, Number(dataset.width))) }];
+    if (dataset.clearance !== undefined) return [{ text: t('overhead.removeSystem'), action: () => this.applyHere((c, country) => removeClearance(c, country, Number(dataset.clearance))) }];
+    const i = Number(dataset.line);
+    return [
+      { text: t('overhead.addBelow'), action: () => this.addLineAt(i + 1) },
       { text: t('overhead.duplicate'), action: () => this.duplicate(i) },
-      { text: t('overhead.remove'), action: () => this.apply((c) => removeLine(c, i)) },
-    ]);
+      { text: t('overhead.remove'), action: () => this.applyHere((c, country) => removeLine(c, country, i)) },
+    ];
   }
 
   // --- Painting ---
@@ -357,64 +385,44 @@ export class OverheadEditor implements Section {
     this.state.textContent = this.modified ? t('bar.unsavedChanges') : '';
     this.state.classList.toggle('with-changes', this.modified);
     if (!this.root.hidden) document.title = `${this.windowTitle()} · ${t('app.name')}`;
-    clear(this.table);
     const problems = collectionProblems(this.collection);
-    const lines = this.ofCountry;
-    this.table.append(this.linesTable(lines, problems));
-    this.table.hidden = lines.length === 0;
-    this.empty.hidden = lines.length > 0;
-    this.addButton.hidden = lines.length === 0;
+    this.paintData(problems);
     this.undoButton.disabled = !this.e.history.canUndo;
     this.redoButton.disabled = !this.e.history.canRedo;
     this.paintCountries();
     this.paintElsewhere(problems);
-    if (focus) this.table.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
+    if (focus) this.fieldOf(focus)?.focus();
+  }
+
+  /** The tables of the country in view, if there is one. */
+  private paintData(problems: readonly Problem[]): void {
+    const data = countryData(this.collection, this.chosen);
+    this.data.hidden = !data;
+    this.empty.hidden = !!data;
+    this.removeCountryButton.disabled = !data;
+    if (!data) return;
+    const ofCountry = problems.filter((p) => p.country === data.country);
+    const scrolled = this.widths.querySelector('.width-cells')?.scrollLeft ?? 0;
+    for (const container of [this.lines, this.widths, this.clearances]) clear(container);
+    this.lines.append(linesTable(data, ofCountry));
+    this.widths.append(widthsRow(data, ofCountry, this.addWidthButton));
+    this.clearances.append(clearancesTable(data, ofCountry));
+    this.widths.querySelector('.width-cells')?.scrollTo({ left: scrolled });
+    this.addClearanceButton.hidden = availableSystems(data.electrical_clearances, -1).length === 0;
   }
 
   /** The dropdown of countries, only with those of the collection. */
   private paintCountries(): void {
-    const { used } = this;
     clear(this.country);
-    this.country.append(...this.countries.filter(({ code }) => used.has(code)).map(({ code, name }) => el('option', { value: code }, name)));
+    this.country.append(...this.countries.filter(({ code }) => countryData(this.collection, code)).map(({ code, name }) => el('option', { value: code }, name)));
     this.country.value = this.chosen;
-    this.country.disabled = used.size === 0;
+    this.country.disabled = this.collection.countries.length === 0;
   }
 
   private paintElsewhere(problems: readonly Problem[]): void {
-    const codes = new Set(problems.map((p) => this.collection.overhead_lines[p.line]!.country));
+    const codes = new Set(problems.map((p) => p.country));
     codes.delete(this.chosen);
     this.elsewhere.hidden = codes.size === 0;
     this.elsewhere.textContent = t('overhead.problemsElsewhere', { countries: this.countries.filter(({ code }) => codes.has(code)).map(({ name }) => name).join(', ') });
-  }
-
-  private linesTable(lines: readonly number[], problems: readonly Problem[]): HTMLTableElement {
-    const fs = () => mathSymbol('f', 's', 'f_s');
-    const speed = (which: (typeof SPEEDS)[number]) => el('th', { title: t(`overhead.speedHelp.${which}`) },
-      ...(which === 'vmax' ? [mathSymbol('V', 'max', 'V_max')] : [mathSymbol('V', '', 'V'), ' = 0']),
-      ` (${t('overhead.with')} `, mathSymbol(which === 'vmax' ? 'I' : 'D', '', which === 'vmax' ? 'I' : 'D'), ')');
-    return el('table', { class: 'parameters-table overhead-table', 'aria-label': t('overhead.table') },
-      el('colgroup', {}, ...COLUMN_WIDTHS.map((width) => el('col', { style: `width: ${width}px` }))),
-      el('thead', {},
-        el('tr', {},
-          el('th', { rowspan: 2 }, t('overhead.name')),
-          ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) },
-            el('div', { class: 'with-sketch' }, el('span', {}, fs(), ` ${t(`overhead.uplift.${position}`)} [m]`), spanSketch(position)))),
-          el('th', { rowspan: 2, title: t('overhead.fwsFwaHelp') }, mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa'), el('div', {}, '[m]'))),
-        el('tr', {}, ...POSITIONS.flatMap(() => SPEEDS.map(speed)))),
-      el('tbody', {}, ...lines.map((i) => this.lineRow(this.collection.overhead_lines[i]!, i, problems.filter((p) => p.line === i)))));
-  }
-
-  private lineRow(line: OverheadLine, i: number, problems: readonly Problem[]): HTMLElement {
-    const cell = (which: Problem['cell'], styleClass: string, field: HTMLElement) => {
-      const problem = problems.find((p) => sameCell(p.cell, which));
-      return el('td', { class: `value ${styleClass}${problem ? ' invalid' : ''}`, title: problem && t(`overheadProblems.${problem.code}`) }, field);
-    };
-    const value = (id: ValueId) => cell(id, '', el('input', {
-      type: 'text', inputmode: 'decimal', size: 6, value: numberWithMinDecimals(valueOf(line, id), DECIMALS, decimalSeparator()), 'data-value': valueKey(id), 'data-focus': `${i}:${valueKey(id)}`,
-      'aria-label': `${line.name}: ${id === 'fws_fwa' ? 'f_ws + f_wa' : `f_s, ${t(`overhead.positions.${id.position}`)}, ${t(`overhead.speedHelp.${id.speed}`)}`}`,
-    }));
-    return el('tr', { 'data-line': i },
-      cell('name', 'text-cell', el('input', { type: 'text', value: line.name, 'data-focus': `${i}:name`, 'aria-label': t('overhead.name') })),
-      ...VALUE_IDS.map(value));
   }
 }
