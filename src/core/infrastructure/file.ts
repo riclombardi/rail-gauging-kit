@@ -2,7 +2,7 @@
 // the shape (types and keys), rejects unknown keys and gives each error with its path; content problems are given separately by `validation.ts`, so
 // that a half-finished project can be opened.
 import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
-import { readClearance, readLine } from '../overhead/file';
+import { readClearance, readHead, readLine } from '../overhead/file';
 import { readGroup } from '../trackParameters/file';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, OVERHEAD_POSITIONS, SCHEMA_VERSION, type Combination, type OscillationExpression, type Method, type InfrastructureProject, type InfrastructureSection, type OverheadPosition, type PantographOptions } from './model';
 
@@ -17,16 +17,15 @@ function readNumberOrNull(l: Reader, x: unknown, jsonPath: string): number | nul
 
 /** The data of the pantograph gauge; what is not chosen is null. */
 function readPantographOptions(l: Reader, x: unknown, jsonPath: string): PantographOptions | null {
-  const o = l.object(x, jsonPath, ['country', 'head_width', 'overhead_line', 'electrical_clearance', 'insulated_horns', 'insulated_horn_width']);
+  const o = l.object(x, jsonPath, ['country', 'pantograph_head', 'overhead_line', 'electrical_clearance', 'insulated_horns']);
   if (!o) return null;
   const country = l.text(o.country, `${jsonPath}.country`);
-  const width = readNumberOrNull(l, o.head_width, `${jsonPath}.head_width`);
+  const head = o.pantograph_head === null ? null : readHead(l, o.pantograph_head, `${jsonPath}.pantograph_head`);
   const line = o.overhead_line === null ? null : readLine(l, o.overhead_line, `${jsonPath}.overhead_line`);
   const clearance = o.electrical_clearance === null ? null : readClearance(l, o.electrical_clearance, `${jsonPath}.electrical_clearance`);
   const insulated = l.logical(o.insulated_horns, `${jsonPath}.insulated_horns`);
-  const horn = l.num(o.insulated_horn_width, `${jsonPath}.insulated_horn_width`);
-  if (country === null || width === undefined || insulated === null || horn === null) return null;
-  return { country, head_width: width, overhead_line: line, electrical_clearance: clearance, insulated_horns: insulated, insulated_horn_width: horn };
+  if (country === null || insulated === null) return null;
+  return { country, pantograph_head: head, overhead_line: line, electrical_clearance: clearance, insulated_horns: insulated };
 }
 
 function readSection(l: Reader, x: unknown, jsonPath: string): InfrastructureSection | null {

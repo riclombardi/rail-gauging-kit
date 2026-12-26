@@ -4,8 +4,8 @@ import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge } from '../src/core/gauges/resolved';
 import {
-  changeCombination, changeInsulatedHorns, changeMethod, changeOscillationExpression, changeOverheadPosition, changeTrackGaugeWidening, chooseElectricalClearance, chooseHeadWidth, chooseOverheadLine, choosePantographCountry,
-  chooseUpperPartsGauge, InfrastructureEditError, newProject, writeContactWireHeight, writeInsulatedHornWidth, writeNumber, writeRadius, writeTrackType,
+  changeCombination, changeInsulatedHorns, changeMethod, changeOscillationExpression, changeOverheadPosition, changeTrackGaugeWidening, chooseElectricalClearance, chooseOverheadLine, choosePantographCountry, choosePantographHead,
+  chooseUpperPartsGauge, InfrastructureEditError, newProject, writeContactWireHeight, writeNumber, writeRadius, writeTrackType,
 } from '../src/core/infrastructure/edit';
 import { appliedCombination } from '../src/core/infrastructure/effectsCombination';
 import { readProject, serializeProject } from '../src/core/infrastructure/file';
@@ -30,6 +30,8 @@ const SPAIN = countryData(o.collection, 'ES')!;
 /** A line with round values: f_s of 0,1 and 0,04 m at midspan, 0,08 and 0,05 at the support, and f_ws + f_wa of 0,06. */
 const LINE: OverheadLine = { name: 'L', fs: { midspan: { vmax: 0.1, v0: 0.04 }, support: { vmax: 0.08, v0: 0.05 } }, fws_fwa: 0.06 };
 
+const HEAD = { width: 1.6, insulated_horn_width: 0.2 };
+
 /**
  * The project of the solved example of CEN/TR 15273-5, 8.2.4: G1, limit gauge, ballasted track of good quality at 70 km/h, straight, without cant, track
  * gauge of 1,445 m, a head of 1,6 m with insulated horns of 0,2 m, and M_elec of 0,27 and 0,15 m.
@@ -38,7 +40,7 @@ function example(): InfrastructureProject {
   let p = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS);
   p = changeTrackGaugeWidening(changeMethod(p, 'limit'), gauges, 10);
   p = writeTrackType(writeNumber(p, 0, 'speed', 70), 0, 'ballast_good');
-  p = chooseOverheadLine(chooseHeadWidth(p, 'ES', 1.6), 'ES', LINE);
+  p = chooseOverheadLine(choosePantographHead(p, 'ES', HEAD), 'ES', LINE);
   p = chooseElectricalClearance(p, 'ES', { system: 'ac_25kv_50hz', v0: 0.27, running: 0.15 });
   return writeContactWireHeight(changeInsulatedHorns(p, true), 0, 5.3);
 }
@@ -185,20 +187,6 @@ describe('steps of the calculation, for its breakdown', () => {
   const inCurve = curve(example(), 500, 150, 100);
   const combinedInCurve = curve(changeCombination(example(), 'en_15273_3_2025'), 500, 150, 100);
 
-  it('all the cases the governing one was chosen from: the two situations and, on a straight, also the two sides', () => {
-    const w = pantographWidth(input(inCurve), 'electrical', 5.6, 'left');
-    expect(w.candidates.map((x) => [x.side, x.situation])).toEqual([['outside', 'v0'], ['outside', 'vmax']]);
-    expect(totalWidth(w.result.addends)).toBe(Math.max(...w.candidates.map((x) => totalWidth(x.addends))));
-    expect(pantographWidth(input(example()), 'mechanical', 5.6, 'left').candidates).toHaveLength(4);
-  });
-
-  it('what causes the quasi-static effect: the excess stopped and the deficiency running, or nothing on the side the body does not tilt towards', () => {
-    const cause = (p: InfrastructureProject, side: 'left' | 'right') => pantographWidth(input(p), 'mechanical', 5, side).candidates.map((x) => x.cause);
-    expect(cause(inCurve, 'right')).toEqual(['excess', null]);
-    expect(cause(inCurve, 'left')).toEqual([null, 'deficiency']);
-    expect(cause(curve(example(), 500, -150, 100), 'left')).toEqual(['excess', 'deficiency']);
-  });
-
   it('without combination, k′ and the phenomena give Σ; there are no steps of Σ₂', () => {
     const { result } = pantographWidth(input(inCurve), 'mechanical', 5, 'left');
     expect(result.combination).toBeNull();
@@ -270,15 +258,18 @@ describe('data of the pantograph gauge', () => {
     expect(input(chooseUpperPartsGauge(example(), gauges, 'BE1')).gauge.name).toBe('belgium');
   });
 
-  it('without insulated horns c_w is 0', () => {
+  it('c_w is that of the chosen head if the horns are insulated, and 0 if not', () => {
+    expect(input(example()).cw).toBe(0.2);
     expect(input(changeInsulatedHorns(example(), false)).cw).toBe(0);
-    expect(input(writeInsulatedHornWidth(example(), 0.25)).cw).toBe(0.25);
+    const unknown = choosePantographHead(example(), 'ES', { width: 1.7, insulated_horn_width: null });
+    expect(prepare(unknown)).toMatchObject({ ok: true, missing: ['insulated_horn_width'], input: { bw: 0.85, clearance: null } });
+    expect(prepare(changeInsulatedHorns(unknown, false))).toMatchObject({ ok: true, missing: [], input: { cw: 0 } });
   });
 
   it('changing the country keeps what the new one also has, with its clearances, and forgets the line', () => {
     const p = choosePantographCountry(example(), { ...SPAIN, country: 'PT', electrical_clearances: [{ system: 'ac_25kv_50hz', v0: 0.3, running: 0.2 }] });
-    expect(p.pantograph_data).toMatchObject({ country: 'PT', head_width: 1.6, overhead_line: null, electrical_clearance: { v0: 0.3 } });
-    expect(choosePantographCountry(example(), { country: 'IT', overhead_lines: [], pantograph_head_widths: [], electrical_clearances: [] }).pantograph_data).toMatchObject({ head_width: null, electrical_clearance: null });
+    expect(p.pantograph_data).toMatchObject({ country: 'PT', pantograph_head: { width: 1.6 }, overhead_line: null, electrical_clearance: { v0: 0.3 } });
+    expect(choosePantographCountry(example(), { country: 'IT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [] }).pantograph_data).toMatchObject({ pantograph_head: null, electrical_clearance: null });
   });
 
   it('the edits reject what is not valid, and the validation flags it in a file', () => {
@@ -293,12 +284,10 @@ describe('data of the pantograph gauge', () => {
     };
     expect(codeOf(() => writeContactWireHeight(example(), 0, 0))).toBe('non_positive_value');
     expect(codeOf(() => writeContactWireHeight(example(), 0, Number.NaN))).toBe('invalid_value');
-    expect(codeOf(() => writeInsulatedHornWidth(example(), -0.1))).toBe('negative_value');
-    expect(codeOf(() => chooseHeadWidth(example(), 'ES', 0))).toBe('non_positive_value');
     expect(codeOf(() => changeOverheadPosition(example(), 0, 'other' as never))).toBe('unknown_position');
     const poor = example();
-    const file = { ...poor, pantograph_data: { ...poor.pantograph_data, head_width: 0, insulated_horn_width: -1 }, sections: [{ ...poor.sections[0]!, contact_wire_height: -5 }] };
-    expect(projectProblems(file, gauges).map((x) => [x.code, x.where.field])).toEqual([['non_positive_value', 'head_width'], ['negative_value', 'insulated_horn_width'], ['non_positive_value', 'contact_wire_height']]);
+    const file = { ...poor, sections: [{ ...poor.sections[0]!, contact_wire_height: -5 }] };
+    expect(projectProblems(file, gauges).map((x) => [x.code, x.where.field])).toEqual([['non_positive_value', 'contact_wire_height']]);
     expect(projectProblems(example(), gauges)).toEqual([]);
   });
 

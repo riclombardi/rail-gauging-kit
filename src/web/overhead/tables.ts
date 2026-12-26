@@ -1,4 +1,4 @@
-// The tables of the data of a country (SPEC.md, section 6): its types of overhead contact line, the widths of the pantograph head and the electrical
+// The tables of the data of a country (SPEC.md, section 6): its types of overhead contact line, the pantograph heads and the electrical
 // clearances. They only paint: each field carries in `data-focus` the identifier of its cell, with which the editor knows what was written.
 import { numberWithMinDecimals } from '../../core/format';
 import { availableSystems } from '../../core/overhead/edit';
@@ -6,7 +6,7 @@ import {
   CLEARANCE_SITUATIONS, halfWidth, POSITIONS, SPEEDS, upliftOf, VALUE_IDS, valueOf,
   type ClearanceSituation, type CountryData, type ElectrificationSystem, type Metres, type Speed, type ValueId,
 } from '../../core/overhead/model';
-import { clearanceCell, lineCell, widthCell, type Problem } from '../../core/overhead/validation';
+import { clearanceCell, headCell, lineCell, type Problem } from '../../core/overhead/validation';
 import { el } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
 import { mathSymbol } from '../trackParameters/symbol';
@@ -61,16 +61,25 @@ export function linesTable({ overhead_lines: lines }: CountryData, problems: rea
       el('tbody', {}, ...rows)));
 }
 
-// --- Widths of the pantograph head ---
+// --- Pantograph heads ---
 
-/** One cell per width, from left to right, and at the right the button that adds one. If they do not fit, they scroll and the button stays in view. */
-export function widthsRow({ pantograph_head_widths: widths }: CountryData, problems: readonly Problem[], addButton: HTMLElement): HTMLElement {
-  const cells = widths.map((width, i) => {
-    const cell = widthCell(i);
-    const half = width === null ? undefined : `b_w = ${metres(halfWidth(width))} m`;
-    return el('div', { ...cellAttributes(problems, cell, 'width-cell', half), role: 'listitem', 'data-width': i }, numberField(cell, width, t('overhead.widthLabel', { n: i + 1 })));
+/**
+ * A column per pantograph head, from left to right, with its width and, below, its c_w. The names of the two rows go at the left and the button that adds
+ * a head at the right: if the columns do not fit, they scroll and both stay in view.
+ */
+export function headsTable({ pantograph_heads: heads }: CountryData, problems: readonly Problem[], addButton: HTMLElement): HTMLElement {
+  const columns = heads.map(({ width, insulated_horn_width: horn }, i) => {
+    const cell = (which: 'width' | 'horn', value: Metres, label: string, help?: string) =>
+      el('div', cellAttributes(problems, headCell(i, which), 'head-cell', help), numberField(headCell(i, which), value, `${label} ${i + 1}`));
+    return el('div', { class: 'head-column', 'data-head': i },
+      cell('width', width, t('overhead.headWidth'), width === null ? undefined : `b_w = ${metres(halfWidth(width))} m`),
+      cell('horn', horn, 'c_w', t('overhead.hornHelp')));
   });
-  return el('div', { class: 'widths-row' }, widths.length > 0 && el('div', { class: 'width-cells', role: 'list', 'aria-label': t('overhead.widths') }, ...cells), addButton);
+  return el('div', { class: 'heads-row' },
+    heads.length > 0 && el('div', { class: 'heads-frame' },
+      el('div', { class: 'head-names' }, el('div', {}, t('overhead.headWidth')), el('div', { title: t('overhead.hornHelp') }, mathSymbol('c', 'w', 'c_w'))),
+      el('div', { class: 'head-columns' }, ...columns)),
+    addButton);
 }
 
 // --- Electrical clearances ---

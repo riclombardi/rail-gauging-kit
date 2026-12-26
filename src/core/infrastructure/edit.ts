@@ -1,7 +1,7 @@
 // Edits of an infrastructure project (SPEC.md, section 6). Each one returns a new project without touching the old one and fails with a code from
 // `InfrastructureEditError`, which the interface translates. Those that change the gauges leave them consistent (`correctGauges`): the
 // lower-parts one is always compatible with the upper-parts one.
-import type { CountryData, ElectricalClearance, OverheadLine } from '../overhead/model';
+import type { CountryData, ElectricalClearance, OverheadLine, PantographHead } from '../overhead/model';
 import type { ResolvedGauge } from '../gauges/resolved';
 import type { TrackParameterGroup } from '../trackParameters/model';
 import { findGauge, correctGauges, compatibleLowerPartsGauges, upperPartsGauges } from './gauges';
@@ -34,7 +34,6 @@ export type InfrastructureEditCode =
   | 'negative_displacement'
   | 'unknown_position'
   | 'non_positive_value'
-  | 'negative_value'
   | 'gauge_missing'
   | 'gauge_not_compatible'
   | 'section_missing'
@@ -69,7 +68,7 @@ export function newProject(gauges: readonly ResolvedGauge[], trackParameters: Tr
   const p = correctGauges(
     {
       schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: false,
-      pantograph_data: { country: '', head_width: null, overhead_line: null, electrical_clearance: null, insulated_horns: false, insulated_horn_width: options.insulated_horn_width },
+      pantograph_data: { country: '', pantograph_head: null, overhead_line: null, electrical_clearance: null, insulated_horns: false },
       oscillations_expression: options.oscillations_expression, manual_track_displacement: null, attached_obstacles: options.attached_obstacles,
       effects_combination: options.effects_combination, sections: [blankSection(sectionName)],
     },
@@ -119,23 +118,21 @@ const withPantographData = (p: InfrastructureProject, change: Partial<Pantograph
 
 /**
  * Chooses the country of the pantograph data. What another country does not have is no longer chosen: the type of overhead contact line, always, and the
- * width of the head and the electrification system, if the new one does not have them; the system takes the clearances of the new country.
+ * pantograph head and the electrification system, if the new one does not have them; both take the values of the new country.
  */
 export function choosePantographCountry(p: InfrastructureProject, data: CountryData): InfrastructureProject {
-  const { head_width: width, electrical_clearance: clearance } = p.pantograph_data;
+  const { pantograph_head: head, electrical_clearance: clearance } = p.pantograph_data;
   return withPantographData(p, {
     country: data.country,
-    head_width: data.pantograph_head_widths.includes(width) ? width : null,
+    pantograph_head: data.pantograph_heads.find((x) => x.width !== null && x.width === head?.width) ?? null,
     overhead_line: null,
     electrical_clearance: data.electrical_clearances.find((x) => x.system === clearance?.system) ?? null,
   });
 }
 
-/** Chooses the width of the pantograph head (m), from those of a country. */
-export function chooseHeadWidth(p: InfrastructureProject, country: string, width: number): InfrastructureProject {
-  if (!Number.isFinite(width)) throw new InfrastructureEditError('invalid_value');
-  if (width <= 0) throw new InfrastructureEditError('non_positive_value');
-  return withPantographData(p, { country, head_width: width });
+/** The project calculates from now on with a copy of this pantograph head. */
+export function choosePantographHead(p: InfrastructureProject, country: string, head: PantographHead): InfrastructureProject {
+  return withPantographData(p, { country, pantograph_head: head });
 }
 
 /** The project calculates from now on with a copy of this type of overhead contact line. */
@@ -151,13 +148,6 @@ export function chooseElectricalClearance(p: InfrastructureProject, country: str
 export function changeInsulatedHorns(p: InfrastructureProject, insulated: boolean): InfrastructureProject {
   if (typeof insulated !== 'boolean') throw new InfrastructureEditError('invalid_value');
   return withPantographData(p, { insulated_horns: insulated });
-}
-
-/** Writes c_w (m): zero or positive. */
-export function writeInsulatedHornWidth(p: InfrastructureProject, value: number): InfrastructureProject {
-  if (!Number.isFinite(value)) throw new InfrastructureEditError('invalid_value');
-  if (value < 0) throw new InfrastructureEditError('negative_value');
-  return withPantographData(p, { insulated_horn_width: value });
 }
 
 /** Chooses how T_osc is given: as cant deficiency or as an angle. */

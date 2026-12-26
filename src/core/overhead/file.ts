@@ -5,7 +5,7 @@ import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import { isCountry } from './countries';
 import {
   CLEARANCE_SITUATIONS, ELECTRIFICATION_SYSTEMS, POSITIONS, SCHEMA_VERSION, SPEEDS,
-  type CountryData, type ElectricalClearance, type ElectrificationSystem, type Metres, type OverheadCollection, type OverheadLine, type Uplift,
+  type CountryData, type ElectricalClearance, type ElectrificationSystem, type Metres, type OverheadCollection, type OverheadLine, type PantographHead, type Uplift,
 } from './model';
 
 export type OverheadReading = { ok: true; collection: OverheadCollection } | { ok: false; errors: FileError[] };
@@ -34,9 +34,9 @@ export function readLine(l: Reader, x: unknown, jsonPath: string): OverheadLine 
   return name !== null && fs ? { name, fs, fws_fwa } : null;
 }
 
-/** The widths are not read with `Reader.list`, for which null is an element that could not be read. */
-function readWidths(l: Reader, x: unknown, jsonPath: string): Metres[] | null {
-  return Array.isArray(x) ? x.map((width, i) => readValue(l, width, `${jsonPath}[${i}]`)) : l.shape(jsonPath, 'list');
+export function readHead(l: Reader, x: unknown, jsonPath: string): PantographHead | null {
+  const o = l.object(x, jsonPath, ['width', 'insulated_horn_width']);
+  return o && { width: readValue(l, o.width, `${jsonPath}.width`), insulated_horn_width: readValue(l, o.insulated_horn_width, `${jsonPath}.insulated_horn_width`) };
 }
 
 export function readClearance(l: Reader, x: unknown, jsonPath: string): ElectricalClearance | null {
@@ -49,13 +49,13 @@ export function readClearance(l: Reader, x: unknown, jsonPath: string): Electric
 }
 
 function readCountry(l: Reader, x: unknown, jsonPath: string): CountryData | null {
-  const o = l.object(x, jsonPath, ['country', 'overhead_lines', 'pantograph_head_widths', 'electrical_clearances']);
+  const o = l.object(x, jsonPath, ['country', 'overhead_lines', 'pantograph_heads', 'electrical_clearances']);
   if (!o) return null;
   const country = typeof o.country === 'string' && isCountry(o.country) ? o.country : l.shape(`${jsonPath}.country`, 'country');
   const lines = l.list(o.overhead_lines, `${jsonPath}.overhead_lines`, (e, r) => readLine(l, e, r));
-  const widths = readWidths(l, o.pantograph_head_widths, `${jsonPath}.pantograph_head_widths`);
+  const heads = l.list(o.pantograph_heads, `${jsonPath}.pantograph_heads`, (e, r) => readHead(l, e, r));
   const clearances = l.list(o.electrical_clearances, `${jsonPath}.electrical_clearances`, (e, r) => readClearance(l, e, r));
-  return country !== null && lines && widths && clearances ? { country, overhead_lines: lines, pantograph_head_widths: widths, electrical_clearances: clearances } : null;
+  return country !== null && lines && heads && clearances ? { country, overhead_lines: lines, pantograph_heads: heads, electrical_clearances: clearances } : null;
 }
 
 /** Each country goes once: the interface only shows one with each code. */

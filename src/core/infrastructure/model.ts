@@ -2,7 +2,7 @@
 // gauge, a lower-parts one and a track parameter group, common to all its sections, and a list of sections (there can be a hundred), each with its
 // track and dynamics data. User data only: never calculated results.
 import schemaVersions from '../schemaVersions.json';
-import { POSITIONS, type ElectricalClearance, type Metres, type OverheadLine } from '../overhead/model';
+import { POSITIONS, type ElectricalClearance, type Metres, type OverheadLine, type PantographHead } from '../overhead/model';
 import { OSCILLATION_EXPRESSIONS, type OscillationExpression } from '../randomPhenomena/model';
 import { criterionOf } from '../trackParameters/catalog';
 import type { TrackParameterGroup } from '../trackParameters/model';
@@ -33,14 +33,13 @@ export type OverheadPosition = (typeof OVERHEAD_POSITIONS)[number];
 export interface PantographOptions {
   /** The country the data were chosen from, by its code; '' if none was yet. */
   country: string;
-  /** The width of the pantograph head, in metres: 2 · b_w. */
-  head_width: Metres;
+  /** Its width is 2 · b_w, and that of its insulated horns, c_w. */
+  pantograph_head: PantographHead | null;
   overhead_line: OverheadLine | null;
   /** The electrification system with its M_elec, only for the electrical gauge. */
   electrical_clearance: ElectricalClearance | null;
+  /** Whether the horns are insulated: then the electrical gauge is reduced by the c_w of the head. */
   insulated_horns: boolean;
-  /** c_w, in metres. Only used if the horns are insulated. */
-  insulated_horn_width: number;
 }
 
 /**

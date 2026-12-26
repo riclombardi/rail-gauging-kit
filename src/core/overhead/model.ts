@@ -36,13 +36,20 @@ export const CLEARANCE_SITUATIONS = ['v0', 'running'] as const;
 export type ClearanceSituation = (typeof CLEARANCE_SITUATIONS)[number];
 export type ElectricalClearance = { system: ElectrificationSystem } & Record<ClearanceSituation, Metres>;
 
+/** A pantograph head accepted in a country. b_w is half of its width (`halfWidth`). */
+export interface PantographHead {
+  width: Metres;
+  /** c_w, the width of its insulated horns; null if it has none or it is not known. */
+  insulated_horn_width: Metres;
+}
+
 /** The data of a country. Any of its lists can be empty. */
 export interface CountryData {
   /** ISO 3166-1 alpha-2 code. */
   country: string;
   overhead_lines: OverheadLine[];
-  /** The accepted widths of the pantograph head, in the order in which they are written. b_w is half of each (`halfWidth`). */
-  pantograph_head_widths: Metres[];
+  /** The accepted pantograph heads, in the order in which they are written. */
+  pantograph_heads: PantographHead[];
   /** One per electrification system. */
   electrical_clearances: ElectricalClearance[];
 }

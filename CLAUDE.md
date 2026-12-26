@@ -66,8 +66,8 @@ The same English word is used for the same concept in the code, the tests, the f
 | track gauge widening (sobreancho de vía), not to be confused with a widening of the gauge | `track_gauge_widening` |
 | cant, cant deficiency, cant excess | `cant`, `cant_deficiency`, `cant_excess` |
 | overhead contact line (catenaria), uplift of the contact wire at midspan (centro de vano) / support (apoyo) | `overhead`, `fs`, `midspan`, `support` |
-| width of the pantograph head (anchura de la mesilla), electrical clearance M_elec (gálibo eléctrico), electrification system | `pantograph_head_widths`, `electrical_clearances`, `system` |
-| height of the contact wire (h_f), point of analysis, insulated horns (trocadores aislados, c_w) | `contact_wire_height`, `overhead_position`, `insulated_horns` |
+| pantograph head (mesilla) with its width, electrical clearance M_elec (gálibo eléctrico), electrification system | `pantograph_heads`, `electrical_clearances`, `system` |
+| height of the contact wire (h_f), point of analysis, insulated horns (trocadores aislados) and their width c_w | `contact_wire_height`, `overhead_position`, `insulated_horns`, `insulated_horn_width` |
 | random phenomena, quasi-static effects | `random_phenomena` (`randomPhenomena`), `quasi_static_effects` |
 | installation gauge (gálibo de implantación) | `installation` |
 | track parameters, group, collection | `track_parameters`, `group`, `collection` |

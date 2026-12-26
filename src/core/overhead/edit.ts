@@ -3,7 +3,7 @@
 // translates.
 import { isCountry } from './countries';
 import {
-  countryData, ELECTRIFICATION_SYSTEMS, upliftOf, type ClearanceSituation, type CountryData, type ElectricalClearance, type ElectrificationSystem, type OverheadCollection, type OverheadLine, type ValueId,
+  countryData, ELECTRIFICATION_SYSTEMS, upliftOf, type ClearanceSituation, type CountryData, type ElectricalClearance, type ElectrificationSystem, type OverheadCollection, type OverheadLine, type PantographHead, type ValueId,
 } from './model';
 
 export type EditCode =
@@ -13,7 +13,7 @@ export type EditCode =
   | 'line_missing'
   | 'line_without_name'
   | 'line_repeated'
-  | 'width_missing'
+  | 'head_missing'
   | 'width_repeated'
   | 'clearance_missing'
   | 'system_repeated'
@@ -56,7 +56,7 @@ function changeCountry(c: OverheadCollection, country: string, change: (d: Count
 export function addCountry(c: OverheadCollection, country: string): OverheadCollection {
   if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
   if (countryData(c, country)) throw new OverheadEditError('country_repeated', country);
-  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_head_widths: [], electrical_clearances: [] }] };
+  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_heads: [], electrical_clearances: [] }] };
 }
 
 /** Removes a country with all its data. */
@@ -127,32 +127,38 @@ export function writeValue(c: OverheadCollection, country: string, i: number, id
   });
 }
 
-// --- Widths of the pantograph head ---
+// --- Pantograph heads ---
 
-const changeWidths = (c: OverheadCollection, country: string, change: (widths: CountryData['pantograph_head_widths']) => CountryData['pantograph_head_widths']) =>
-  changeCountry(c, country, (d) => ({ ...d, pantograph_head_widths: change(d.pantograph_head_widths) }));
+const changeHeads = (c: OverheadCollection, country: string, change: (heads: PantographHead[]) => PantographHead[]) =>
+  changeCountry(c, country, (d) => ({ ...d, pantograph_heads: change(d.pantograph_heads) }));
 
-/** Adds at the end a width, which the person writes afterwards. */
-export function addWidth(c: OverheadCollection, country: string): OverheadCollection {
-  return changeWidths(c, country, (widths) => [...widths, null]);
+/** Adds at the end a pantograph head, whose width the person writes afterwards. */
+export function addHead(c: OverheadCollection, country: string): OverheadCollection {
+  return changeHeads(c, country, (heads) => [...heads, { width: null, insulated_horn_width: null }]);
 }
 
-export function removeWidth(c: OverheadCollection, country: string, i: number): OverheadCollection {
-  return changeWidths(c, country, (widths) => {
-    elementAt(widths, i, 'width_missing');
-    return without(widths, i);
+export function removeHead(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeHeads(c, country, (heads) => {
+    elementAt(heads, i, 'head_missing');
+    return without(heads, i);
   });
 }
 
-/** Writes a width, in metres: positive and not repeated. */
-export function writeWidth(c: OverheadCollection, country: string, i: number, value: number): OverheadCollection {
+/** Writes the width of a head, in metres: positive and not repeated. */
+export function writeHeadWidth(c: OverheadCollection, country: string, i: number, value: number): OverheadCollection {
   if (!Number.isFinite(value)) throw new OverheadEditError('invalid_value');
   if (value <= 0) throw new OverheadEditError('non_positive_value');
-  return changeWidths(c, country, (widths) => {
-    elementAt(widths, i, 'width_missing');
-    if (widths.some((other, k) => k !== i && other === value)) throw new OverheadEditError('width_repeated');
-    return replacedAt(widths, i, value);
+  return changeHeads(c, country, (heads) => {
+    const head = elementAt(heads, i, 'head_missing');
+    if (heads.some((other, k) => k !== i && other.width === value)) throw new OverheadEditError('width_repeated');
+    return replacedAt(heads, i, { ...head, width: value });
   });
+}
+
+/** Writes c_w, the width of the insulated horns of a head, in metres: zero or positive, or null if it is not known. */
+export function writeHornWidth(c: OverheadCollection, country: string, i: number, value: number | null): OverheadCollection {
+  if (value !== null) requireNotNegative(value);
+  return changeHeads(c, country, (heads) => replacedAt(heads, i, { ...elementAt(heads, i, 'head_missing'), insulated_horn_width: value }));
 }
 
 // --- Electrical clearances ---

@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from '../src/core/overhead/countries';
 import {
-  addClearance, addCountry, addLine, addWidth, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeLine, removeWidth, renameLine,
-  writeClearance, writeValue, writeWidth,
+  addClearance, addCountry, addHead, addLine, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
+  writeClearance, writeHeadWidth, writeHornWidth, writeValue,
 } from '../src/core/overhead/edit';
 import { readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../src/core/overhead/file';
 import { countryData, ELECTRIFICATION_SYSTEMS, halfWidth, VALUE_IDS, valueOf, type OverheadCollection, type OverheadLine } from '../src/core/overhead/model';
-import { clearanceCell, collectionProblems, lineCell, widthCell } from '../src/core/overhead/validation';
+import { clearanceCell, collectionProblems, headCell, lineCell } from '../src/core/overhead/validation';
 import { TRANSLATIONS } from '../src/web/i18n/i18n';
 
 const TEXT = readFileSync(new URL('../DefaultData/default.overhead.json', import.meta.url), 'utf8');
@@ -20,8 +20,8 @@ const line = (name: string, base: number): OverheadLine => ({ name, fs: { midspa
 const C: OverheadCollection = {
   schema_version: DEFAULT.schema_version,
   countries: [
-    { country: 'ES', overhead_lines: [line('A', 10), line('B', 20)], pantograph_head_widths: [1.6, 1.95], electrical_clearances: [{ system: 'dc_3kv', v0: 0.15, running: 0.05 }, { system: 'ac_25kv_50hz', v0: 0.27, running: 0.15 }] },
-    { country: 'FR', overhead_lines: [line('A', 30)], pantograph_head_widths: [], electrical_clearances: [] },
+    { country: 'ES', overhead_lines: [line('A', 10), line('B', 20)], pantograph_heads: [{ width: 1.6, insulated_horn_width: 0.2 }, { width: 1.95, insulated_horn_width: null }], electrical_clearances: [{ system: 'dc_3kv', v0: 0.15, running: 0.05 }, { system: 'ac_25kv_50hz', v0: 0.27, running: 0.15 }] },
+    { country: 'FR', overhead_lines: [line('A', 30)], pantograph_heads: [], electrical_clearances: [] },
   ],
 };
 
@@ -36,7 +36,8 @@ const codeOf = (f: () => unknown) => {
 };
 const of = (c: OverheadCollection, country = 'ES') => countryData(c, country)!;
 const names = (c: OverheadCollection, country?: string) => of(c, country).overhead_lines.map((l) => l.name);
-const widths = (c: OverheadCollection) => of(c).pantograph_head_widths;
+const widths = (c: OverheadCollection) => of(c).pantograph_heads.map((head) => head.width);
+const horns = (c: OverheadCollection) => of(c).pantograph_heads.map((head) => head.insulated_horn_width);
 const clearances = (c: OverheadCollection) => of(c).electrical_clearances;
 
 describe('default collection of overhead contact line data', () => {
@@ -52,9 +53,10 @@ describe('default collection of overhead contact line data', () => {
     ]);
   });
 
-  it('has the widths of the pantograph head and M_elec of the three systems of Spain (V = 0, V ≠ 0)', () => {
+  it('has the pantograph heads, without the c_w that is not known, and M_elec of the three systems of Spain (V = 0, V ≠ 0)', () => {
     expect(widths(DEFAULT)).toEqual([1.6, 1.7, 1.95]);
     expect(widths(DEFAULT).map((width) => halfWidth(width!))).toEqual([0.8, 0.85, 0.975]);
+    expect(horns(DEFAULT)).toEqual([0.2, null, 0.2]);
     expect(clearances(DEFAULT).map((x) => [x.system, x.v0, x.running])).toEqual([['dc_1_5kv', 0.1, 0.05], ['dc_3kv', 0.15, 0.05], ['ac_25kv_50hz', 0.27, 0.15]]);
   });
 
@@ -76,7 +78,7 @@ describe('countries', () => {
 
   it('one is added without data, once, and removed with all it has', () => {
     const c = addCountry(C, 'PT');
-    expect(of(c, 'PT')).toEqual({ country: 'PT', overhead_lines: [], pantograph_head_widths: [], electrical_clearances: [] });
+    expect(of(c, 'PT')).toEqual({ country: 'PT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [] });
     expect(collectionProblems(c)).toEqual([]);
     expect(codeOf(() => addCountry(C, 'ES'))).toBe('country_repeated');
     expect(codeOf(() => addCountry(C, 'XX'))).toBe('unknown_country');
@@ -85,9 +87,9 @@ describe('countries', () => {
   });
 
   it('the edits of the data only touch their country', () => {
-    const c = writeWidth(addWidth(addLine(C, 'ES', 0, 'X'), 'ES'), 'ES', 2, 1.8);
+    const c = writeHeadWidth(addHead(addLine(C, 'ES', 0, 'X'), 'ES'), 'ES', 2, 1.8);
     expect(of(c, 'FR')).toBe(of(C, 'FR'));
-    expect(codeOf(() => addWidth(C, 'PT'))).toBe('country_missing');
+    expect(codeOf(() => addHead(C, 'PT'))).toBe('country_missing');
   });
 });
 
@@ -127,22 +129,32 @@ describe('types of overhead contact line', () => {
   });
 });
 
-describe('widths of the pantograph head', () => {
-  it('they are added at the end, unwritten and flagged until then, and removed one by one', () => {
-    const c = addWidth(C, 'ES');
+describe('pantograph heads', () => {
+  it('they are added at the end, with the width unwritten and flagged until then, and removed one by one', () => {
+    const c = addHead(C, 'ES');
     expect(widths(c)).toEqual([1.6, 1.95, null]);
-    expect(collectionProblems(c)).toEqual([{ code: 'value_unwritten', country: 'ES', cell: widthCell(2) }]);
-    expect(widths(removeWidth(c, 'ES', 0))).toEqual([1.95, null]);
-    expect(codeOf(() => removeWidth(C, 'ES', 2))).toBe('width_missing');
+    expect(collectionProblems(c)).toEqual([{ code: 'value_unwritten', country: 'ES', cell: headCell(2, 'width') }]);
+    expect(widths(removeHead(c, 'ES', 0))).toEqual([1.95, null]);
+    expect(codeOf(() => removeHead(C, 'ES', 2))).toBe('head_missing');
   });
 
-  it('a width is positive and not repeated, and stays where it was written', () => {
-    expect(widths(writeWidth(C, 'ES', 0, 2))).toEqual([2, 1.95]);
-    expect(codeOf(() => writeWidth(C, 'ES', 0, 1.6))).toBe('no_error');
-    expect(codeOf(() => writeWidth(C, 'ES', 0, 1.95))).toBe('width_repeated');
-    expect(codeOf(() => writeWidth(C, 'ES', 0, 0))).toBe('non_positive_value');
-    expect(codeOf(() => writeWidth(C, 'ES', 0, Number.POSITIVE_INFINITY))).toBe('invalid_value');
-    expect(codeOf(() => writeWidth(C, 'ES', 2, 1))).toBe('width_missing');
+  it('a width is positive and not repeated, and keeps the c_w of its head', () => {
+    const c = writeHeadWidth(C, 'ES', 0, 2);
+    expect([widths(c), horns(c)]).toEqual([[2, 1.95], [0.2, null]]);
+    expect(codeOf(() => writeHeadWidth(C, 'ES', 0, 1.6))).toBe('no_error');
+    expect(codeOf(() => writeHeadWidth(C, 'ES', 0, 1.95))).toBe('width_repeated');
+    expect(codeOf(() => writeHeadWidth(C, 'ES', 0, 0))).toBe('non_positive_value');
+    expect(codeOf(() => writeHeadWidth(C, 'ES', 0, Number.POSITIVE_INFINITY))).toBe('invalid_value');
+    expect(codeOf(() => writeHeadWidth(C, 'ES', 2, 1))).toBe('head_missing');
+  });
+
+  it('c_w is zero or positive, can be repeated and can be missing, which is not a problem', () => {
+    expect(horns(writeHornWidth(C, 'ES', 1, 0.2))).toEqual([0.2, 0.2]);
+    const without = writeHornWidth(C, 'ES', 0, null);
+    expect(horns(without)).toEqual([null, null]);
+    expect(collectionProblems(without)).toEqual([]);
+    expect(codeOf(() => writeHornWidth(C, 'ES', 0, -0.1))).toBe('negative_value');
+    expect(codeOf(() => writeHornWidth(C, 'ES', 2, 0.1))).toBe('head_missing');
   });
 });
 
@@ -179,15 +191,16 @@ describe('file of overhead contact line data', () => {
   };
 
   it('it is saved and read again the same, also empty or half written', () => {
-    for (const c of [C, addClearance(addWidth(addLine(C, 'FR', 0, 'X'), 'FR'), 'FR'), addCountry(C, 'IT'), { ...C, countries: [] }]) expect(readOverheadCollection(serializeOverheadCollection(c))).toEqual({ ok: true, collection: c });
+    for (const c of [C, addClearance(addHead(addLine(C, 'FR', 0, 'X'), 'FR'), 'FR'), addCountry(C, 'IT'), { ...C, countries: [] }]) expect(readOverheadCollection(serializeOverheadCollection(c))).toEqual({ ok: true, collection: c });
   });
 
   it('missing values, unknown keys and wrong types are rejected with their path', () => {
     const shape = (jsonPath: string) => ({ ok: false, errors: [{ code: 'invalid_shape', jsonPath }] });
     expect(changed((j) => delete j.countries[0].overhead_lines[0].fs.support.v0)).toMatchObject(shape('$.countries[0].overhead_lines[0].fs.support.v0'));
     expect(changed((j) => (j.countries[0].overhead_lines[1].vmax = 160))).toEqual({ ok: false, errors: [{ code: 'unknown_key', jsonPath: '$.countries[0].overhead_lines[1].vmax' }] });
-    expect(changed((j) => (j.countries[0].pantograph_head_widths[1] = '1.6'))).toMatchObject(shape('$.countries[0].pantograph_head_widths[1]'));
-    expect(changed((j) => delete j.countries[1].pantograph_head_widths)).toMatchObject(shape('$.countries[1].pantograph_head_widths'));
+    expect(changed((j) => (j.countries[0].pantograph_heads[1].width = '1.6'))).toMatchObject(shape('$.countries[0].pantograph_heads[1].width'));
+    expect(changed((j) => delete j.countries[1].pantograph_heads)).toMatchObject(shape('$.countries[1].pantograph_heads'));
+    expect(changed((j) => delete j.countries[0].pantograph_heads[0].insulated_horn_width)).toMatchObject(shape('$.countries[0].pantograph_heads[0].insulated_horn_width'));
     expect(changed((j) => (j.countries[0].electrical_clearances[1].system = 'dc_750v'))).toMatchObject(shape('$.countries[0].electrical_clearances[1].system'));
     expect(changed((j) => delete j.countries[0].electrical_clearances[1].running)).toMatchObject(shape('$.countries[0].electrical_clearances[1].running'));
     expect(readOverheadCollection('{"schema_version":3,"gauges":[]}')).toEqual({ ok: false, errors: [{ code: 'not_recognised' }] });
@@ -206,7 +219,9 @@ describe('file of overhead contact line data', () => {
     expect(problems((d) => (d.overhead_lines[1].name = 'A'))).toEqual([['line_repeated', lineCell(0, 'name')], ['line_repeated', lineCell(1, 'name')]]);
     expect(problems((d) => (d.overhead_lines[1].name = ' '))).toEqual([['line_without_name', lineCell(1, 'name')]]);
     expect(problems((d) => (d.overhead_lines[1].fws_fwa = -1))).toEqual([['negative_value', lineCell(1, 'fws_fwa')]]);
-    expect(problems((d) => (d.pantograph_head_widths = [1.6, 0, 1.6]))).toEqual([['width_repeated', widthCell(0)], ['non_positive_value', widthCell(1)], ['width_repeated', widthCell(2)]]);
+    expect(problems((d) => (d.pantograph_heads = [1.6, 0, 1.6].map((width) => ({ width, insulated_horn_width: width - 1 }))))).toEqual([
+      ['width_repeated', headCell(0, 'width')], ['non_positive_value', headCell(1, 'width')], ['negative_value', headCell(1, 'horn')], ['width_repeated', headCell(2, 'width')],
+    ]);
     expect(problems((d) => (d.electrical_clearances[1].system = 'dc_3kv'))).toEqual([['system_repeated', clearanceCell(0, 'system')], ['system_repeated', clearanceCell(1, 'system')]]);
   });
 

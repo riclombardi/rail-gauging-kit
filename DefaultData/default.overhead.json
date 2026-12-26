@@ -89,10 +89,19 @@
           "fws_fwa": 0.07
         }
       ],
-      "pantograph_head_widths": [
-        1.6,
-        1.7,
-        1.95
+      "pantograph_heads": [
+        {
+          "width": 1.6,
+          "insulated_horn_width": 0.2
+        },
+        {
+          "width": 1.7,
+          "insulated_horn_width": null
+        },
+        {
+          "width": 1.95,
+          "insulated_horn_width": 0.2
+        }
       ],
       "electrical_clearances": [
         {

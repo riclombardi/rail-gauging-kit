@@ -354,15 +354,20 @@ select[hidden] { display: none; }
 .overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
 .overhead-body .clearances-frame { width: 482px; justify-self: start; }
 .lines-table thead tr + tr th { height: 36px; box-sizing: border-box; }
-/* The widths of the pantograph head: cells of the same width in a row, which scrolls if they do not fit, and the button that adds one, always in view. */
-.widths-row { display: flex; align-items: flex-start; gap: 8px; }
-.width-cells { display: flex; min-width: 0; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
-.width-cell { flex: none; width: 92px; box-sizing: border-box; }
-.width-cell + .width-cell { border-left: 1px solid var(--border); }
-.width-cell input { width: 100%; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 7px 4px; }
-.width-cell input:focus { background: var(--surface); outline: 2px solid var(--focus); outline-offset: -2px; }
-.width-cell.invalid { background: var(--error-background); }
-.width-cell.invalid input { color: var(--danger); font-weight: 600; }
+/* The pantograph heads: a column each, which scroll if they do not fit, between the names of their two rows and the button that adds one. */
+.heads-row { display: flex; align-items: flex-start; gap: 8px; }
+.heads-frame { display: flex; min-width: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.head-names { flex: none; background: var(--header); color: var(--header-text); font-weight: 500; }
+.head-names > div { display: flex; align-items: center; height: 34px; padding: 0 12px; box-sizing: border-box; }
+.head-names > div + div { border-top: 1px solid var(--header-border); }
+.head-columns { display: flex; min-width: 0; overflow-x: auto; }
+.head-column { flex: none; width: 88px; box-sizing: border-box; border-left: 1px solid var(--border); }
+.head-cell { height: 34px; box-sizing: border-box; }
+.head-cell + .head-cell { border-top: 1px solid var(--border); }
+.head-cell input { width: 100%; height: 100%; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; font-family: var(--mono); text-align: center; padding: 0 4px; }
+.head-cell input:focus { background: var(--surface); outline: 2px solid var(--focus); outline-offset: -2px; }
+.head-cell.invalid { background: var(--error-background); }
+.head-cell.invalid input { color: var(--danger); font-weight: 600; }
 .add-width { flex: none; width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
 .overhead-table { width: 100%; }
 .overhead-table thead th { padding: 4px; }
@@ -412,15 +417,21 @@ select[hidden] { display: none; }
 .infra-project select { min-width: 0; padding-left: 10px; padding-right: 8px; }
 #infra-method { width: 118px; }
 #infra-upper-gauge, #infra-lower-gauge { width: 84px; }
-/* The data of the pantograph gauge, only when it is calculated: a row of the project box and two of the section box. */
-.pantograph-row { gap: 8px 24px; padding-top: 8px; border-top: 1px solid var(--border); }
-.pantograph-row[hidden], .infra-row[hidden] { display: none; }
+/* The box of the pantograph gauge, under that of the project, only when it is calculated. */
+.pantograph-box .box-title { margin: 0; padding: 8px 14px; border-radius: 5px 5px 0 0; background: var(--header); color: var(--header-text); font-size: 14px; font-weight: 600; }
+.pantograph-box .project-row { gap: 8px 24px; }
+.pantograph-box .section-row { padding-top: 8px; border-top: 1px solid var(--border); }
+.pantograph-box .section-name { color: var(--muted); font-size: 13px; }
+.pantograph-box .warnings { margin: 0; }
+.pantograph-box[hidden] { display: none; }
+.pantograph-box .toggle, .infra-project .infra-row .toggle { margin-left: 0; }
+#panto-wireHeight { width: 80px; }
+#panto-position { width: 190px; }
 #panto-country { width: 110px; }
 #panto-headWidth { width: 96px; }
 #panto-line { width: 170px; }
 #panto-system { width: 165px; }
 #panto-hornWidth { width: 72px; }
-/* the pantograph checkbox, larger than that of T_voie */
 .toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; font-size: 13px; }
 .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
 .toggle .switch-track { position: relative; width: 34px; height: 18px; border-radius: 9px; background: var(--border); transition: background 0.15s; flex: none; }
@@ -430,7 +441,6 @@ select[hidden] { display: none; }
 .toggle input:focus-visible + .switch-track { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toggle input:disabled + .switch-track { opacity: 0.5; }
 .toggle:has(input:disabled) { cursor: default; color: var(--muted); }
-.large-checkbox { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--header); }
 #infra-track-group { width: 150px; }
 #infra-track-gauge-widening { width: 80px; }
 #infra-combination { width: 200px; }
@@ -461,14 +471,7 @@ select[hidden] { display: none; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
 /* The steps a value is calculated from do not add up to anything: they are muted at any level. */
 .detail-budget .p-value.p-step { font-weight: 400; color: var(--muted); }
-.detail-basics + .help + .detail-budget { margin-top: 8px; }
-/* The formula of a row of the breakdown, across the whole width. */
-.detail-budget .p-formula { grid-column: 1 / -1; margin-bottom: 2px; font-size: 11px; color: var(--muted); }
-.detail-budget .p-formula-1 { padding-left: 12px; }
-.detail-budget .p-formula-2 { padding-left: 24px; }
-.detail-budget .p-formula-3 { padding-left: 36px; }
 .detail-budget .p-label.governs, .detail-budget .p-value.governs, .detail-budget .p-value.p-level-2.governs, .detail-budget .p-value.p-step.governs { font-weight: 700; color: var(--text); }
-.detail-budget .p-label.candidate, .detail-budget .p-value.candidate { font-weight: 400; color: var(--muted); }
 .vertex-detail .help { margin: 4px 0 0; font-size: 11px; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }

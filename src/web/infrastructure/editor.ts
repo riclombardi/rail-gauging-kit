@@ -34,7 +34,7 @@ import {
 import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
 import { admitsCombination, appliedCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
 import { randomConfiguration, type CountedTerm, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
-import { pantographContours, pantographWarnings, preparePantograph, type PantographMissing, type PantographWarning } from '../../core/infrastructure/pantograph';
+import { pantographContours, pantographWarnings, preparePantograph } from '../../core/infrastructure/pantograph';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import type { Side } from '../../core/randomPhenomena/model';
 import { primeSides, type MaxTermKind } from '../../core/quasiStaticEffects/combination';
@@ -156,16 +156,14 @@ export class InfrastructureEditor implements Section {
   /** T_voie of the track parameters for the chosen section, in mm; null if unknown. */
   private parametersTvoie: number | null = null;
   private readonly attachedObstacles = this.selector('infra-attached', t('infrastructure.attachedObstacles'));
-  /** The pantograph gauge is a checkbox, at the right of its label and larger than that of T_voie. */
-  private readonly pantograph = el('input', { type: 'checkbox', id: 'infra-pantograph', class: 'large-checkbox' });
+  /** Whether the pantograph gauge is calculated: a toggle, which shows its box. */
+  private readonly pantograph = el('input', { type: 'checkbox', role: 'switch', id: 'infra-pantograph' });
   private readonly pantographControls = new PantographControls({
     apply: (change) => this.apply(change),
     notify: (text) => this.notify(text),
     overhead: () => this.sources.overhead(),
     section: () => this.e.section,
   });
-  /** What the pantograph gauge lacks to be calculated, or what is unusual in it. */
-  private readonly pantographNotice = el('div', { class: 'warnings', hidden: true });
   /** The whole header of the project box is the button that collapses and expands it. */
   private readonly collapseButton = el('button', { type: 'button', class: 'project-header', 'aria-controls': 'infra-project-options' });
   /** The tab with a V in the centre of the bottom edge of the box, which indicates that it expands downwards; it also collapses and expands. */
@@ -252,8 +250,7 @@ export class InfrastructureEditor implements Section {
           this.row('infra-method', t('infrastructure.method'), this.method),
           this.row('infra-upper-gauge', t('infrastructure.upperPartsGauge'), this.upperPartsGauge),
           this.row('infra-lower-gauge', t('infrastructure.lowerPartsGauge'), this.lowerPartsGauge),
-          this.row('infra-pantograph', t('infrastructure.pantograph'), this.pantograph)),
-        this.pantographControls.projectRow,
+          el('div', { class: 'infra-row' }, el('label', { class: 'toggle', for: 'infra-pantograph' }, el('span', {}, t('infrastructure.pantograph')), this.pantograph, el('span', { class: 'switch-track' })), el('span', { class: 'infra-unit' }))),
         this.projectOptions),
       this.collapseHandle,
     );
@@ -266,12 +263,10 @@ export class InfrastructureEditor implements Section {
       this.row('infra-cant', t('infrastructure.cant'), this.fields.cant, 'mm'),
       this.row('infra-deficiency', t('infrastructure.cantDeficiency'), this.fields.cant_deficiency, 'mm'),
       this.row('infra-vertical-radius', t('infrastructure.verticalRadius'), this.fields.vertical_radius, 'm'),
-      ...this.pantographControls.sectionRows,
       el('p', { class: 'help' }, t('infrastructure.radiiHelp')),
       this.warning,
       this.problems,
       this.warnings,
-      this.pantographNotice,
     );
     panel.addEventListener('keydown', (ev) => this.onNavigate(ev), { signal: this.listeners.signal });
     const button = (action: string, text: string, title?: string) => el('button', { type: 'button', 'data-action': action, title }, text);
@@ -291,6 +286,7 @@ export class InfrastructureEditor implements Section {
       this.fileNotice,
       this.groupNotice,
       project,
+      this.pantographControls.element,
       el('div', { class: 'infra' }, el('div', { class: 'infra-column' }, panel, this.detail), this.drawing.element),
     );
     this.drawing.element.append(this.reading);
@@ -763,7 +759,7 @@ export class InfrastructureEditor implements Section {
   /** The data of the section, in the order in which they are seen, to move through them with the arrows. */
   private get sectionData(): HTMLElement[] {
     const c = this.fields;
-    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius, ...(this.pantographShown ? [this.pantographControls.wireHeight] : [])];
+    return [this.trackType, c.speed, c.horizontal_radius, c.cant, c.cant_deficiency, c.vertical_radius];
   }
 
   /** Whether the pantograph gauge is calculated: the project asks for it and its upper-parts gauge admits one. */
@@ -883,7 +879,7 @@ export class InfrastructureEditor implements Section {
     // like the combination of effects, a project whose gauge does not admit a pantograph keeps the option without using it
     this.pantograph.checked = this.pantographShown;
     this.pantograph.disabled = !this.admitsPantograph;
-    this.pantograph.title = this.admitsPantograph ? '' : t('pantographMissing.not_admitted');
+    this.pantograph.parentElement!.title = this.admitsPantograph ? '' : t('pantographMissing.not_admitted');
     this.pantographControls.paint(project, this.pantographShown);
     this.oscillationsExpression.value = project.oscillations_expression;
     this.attachedObstacles.value = project.attached_obstacles ? 'yes' : 'no';
@@ -1038,19 +1034,12 @@ export class InfrastructureEditor implements Section {
     this.problems.append(el('h2', {}, t('problems.title')), el('ul', {}, ...[...lines, ...extra].map((l) => el('li', {}, l))));
   }
 
-  private paintPantographNotice(missing: readonly PantographMissing[], warnings: readonly PantographWarning[]): void {
-    clear(this.pantographNotice);
-    const lines = [...missing.map((x) => t(`pantographMissing.${x}`)), ...warnings.map((x) => t(`pantographWarnings.${x}`))];
-    this.pantographNotice.hidden = lines.length === 0;
-    if (lines.length > 0) this.pantographNotice.append(el('h2', {}, t('infrastructure.pantograph')), el('ul', {}, ...lines.map((l) => el('li', {}, l))));
-  }
-
   /** The contours of the pantograph gauge, if the project asks for it and has its data; what is missing or unusual is notified. */
   private pantographContoursOf(gauges: readonly ResolvedGauge[], project: InfrastructureProject, section: InfrastructureProject['sections'][number], random: RandomConfiguration): { contour: DrawnContour; vertices: PantographDetailData[] }[] {
     const upper = findGauge(gauges, 'upper_parts', project.upper_parts_gauge)!;
     const prepared = preparePantograph(project, section, upper, appliedCombination(project), random, sectionInput(section));
     const bottom = axisPoint(upper.points, upper.type)?.h ?? 0;
-    this.paintPantographNotice(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
+    this.pantographControls.notify(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
     if (!prepared.ok) return [];
     const { input } = prepared;
     return pantographContours(input, bottom).map(({ kind, vertices }) => ({
@@ -1082,7 +1071,7 @@ export class InfrastructureEditor implements Section {
     };
     const ofGauges = [...contour('upper_parts', project.upper_parts_gauge, 'gauge'), ...contour('lower_parts', project.lower_parts_gauge, 'lower')];
     const ofPantograph = this.pantographShown && calculable && section && randomPhenomena ? this.pantographContoursOf(gauges, project, section, randomPhenomena) : [];
-    if (ofPantograph.length === 0 && !(this.pantographShown && calculable)) this.paintPantographNotice([], []);
+    if (ofPantograph.length === 0 && !(this.pantographShown && calculable)) this.pantographControls.notify([], []);
     const contours = [...ofGauges, ...ofPantograph.map((x) => x.contour)];
     const inside = input?.inside ?? null;
     // the vertices by their identifier, the same one each carries in the drawing (`${contour position}-${vertex position}`)

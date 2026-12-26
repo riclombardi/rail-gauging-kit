@@ -9,23 +9,20 @@ export interface NewProjectOptions {
   readonly effects_combination: Combination;
   readonly oscillations_expression: OscillationExpression;
   readonly attached_obstacles: boolean;
-  /** c_w (m) of the pantograph gauge. It has no control in the settings: each project shows and changes its own. */
-  readonly insulated_horn_width: number;
 }
 
-export const NEW_PROJECT_KEYS = ['method', 'effects_combination', 'oscillations_expression', 'attached_obstacles', 'insulated_horn_width'] as const satisfies readonly (keyof NewProjectOptions)[];
+export const NEW_PROJECT_KEYS = ['method', 'effects_combination', 'oscillations_expression', 'attached_obstacles'] as const satisfies readonly (keyof NewProjectOptions)[];
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const oneOf = <T extends string>(x: unknown, values: readonly T[]): x is T => (values as readonly unknown[]).includes(x);
 
 /** The valid options of what a settings file has; those that are missing or not valid are left out. */
 export function newProjectChoices(raw: unknown): Partial<NewProjectOptions> {
-  const { method, effects_combination, oscillations_expression, attached_obstacles, insulated_horn_width } = isObject(raw) ? raw : {};
+  const { method, effects_combination, oscillations_expression, attached_obstacles } = isObject(raw) ? raw : {};
   return {
     ...(oneOf<Method>(method, METHODS) ? { method } : {}),
     ...(oneOf<Combination>(effects_combination, COMBINATIONS) ? { effects_combination } : {}),
     ...(oneOf<OscillationExpression>(oscillations_expression, OSCILLATION_EXPRESSIONS) ? { oscillations_expression } : {}),
     ...(typeof attached_obstacles === 'boolean' ? { attached_obstacles } : {}),
-    ...(typeof insulated_horn_width === 'number' && insulated_horn_width >= 0 ? { insulated_horn_width } : {}),
   };
 }

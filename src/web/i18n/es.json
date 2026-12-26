@@ -522,14 +522,14 @@
       "interoperable": "Según las ETI, las anchuras interoperables son 1,600 m y 1,950 m.",
       "halfWidth": "bw es la mitad de la anchura.",
       "clearance": "Melec es la distancia de aislamiento eléctrico calculada según la EN 50119:2020, con el vehículo parado (V = 0) y en movimiento (V ≠ 0).",
-      "systems": "Los sistemas de electrificación son los de la ETI de energía, Reglamento (UE) 1301/2014."
+      "systems": "Los sistemas de electrificación son los de la ETI de energía, Reglamento (UE) 1301/2014.",
+      "horns": "cw es la anchura de los trocadores aislados, si los tiene: reduce el gálibo eléctrico."
     },
     "removeCountry": "Quitar este país",
     "removeCountryQuestion": "¿Quitar {country} con todos sus datos?",
-    "widths": "Anchuras admisibles de la mesilla del pantógrafo",
-    "widthLabel": "Anchura {n}",
-    "addWidth": "Añadir una anchura",
-    "removeWidth": "Quitar esta anchura",
+    "widths": "Mesillas de pantógrafo admisibles",
+    "addWidth": "Añadir una mesilla",
+    "removeWidth": "Quitar esta mesilla",
     "clearances": "Gálibo eléctrico",
     "system": "Sistema de electrificación",
     "addSystem": "Añadir un sistema de electrificación",
@@ -543,7 +543,9 @@
     "clearanceHelp": {
       "v0": "con el vehículo parado",
       "running": "con el vehículo en movimiento"
-    }
+    },
+    "headWidth": "Anchura",
+    "hornHelp": "Anchura de los trocadores aislados. En blanco si no los tiene o no se conoce"
   },
   "overheadEdit": {
     "line_missing": "Esa catenaria no existe.",
@@ -554,12 +556,12 @@
     "negative_value": "El valor no puede ser negativo.",
     "country_missing": "Ese país no está en la colección.",
     "country_repeated": "Ese país ya está en la colección.",
-    "width_missing": "Esa anchura no existe.",
     "width_repeated": "Esa anchura ya está en la lista.",
     "clearance_missing": "Ese sistema de electrificación no existe.",
     "system_repeated": "Ese sistema de electrificación ya está en la tabla.",
     "no_more_systems": "Ya están todos los sistemas de electrificación.",
-    "non_positive_value": "El valor debe ser un número positivo."
+    "non_positive_value": "El valor debe ser un número positivo.",
+    "head_missing": "Esa mesilla no existe."
   },
   "overheadProblems": {
     "line_without_name": "Falta el nombre.",
@@ -619,9 +621,7 @@
       "attached_obstacles": "Obstáculos de partes bajas solidarios a la vía",
       "track_gauge_widening": "el sobreancho de vía",
       "contact_wire_height": "la altura del hilo de contacto",
-      "overhead_position": "el punto de análisis",
-      "head_width": "la anchura de la mesilla del pantógrafo",
-      "insulated_horn_width": "la anchura de los trocadores aislados"
+      "overhead_position": "el punto de análisis"
     },
     "trackGaugeWidening": "Sobreancho de vía",
     "vertex": "Vértice",
@@ -747,11 +747,12 @@
       "system": "Sistema de electrificación",
       "noSystem": "Sin gálibo eléctrico",
       "choose": "Elegir…",
-      "horns": "Trocadores aislados, c_w",
-      "hornsHelp": "Con los trocadores aislados, el gálibo eléctrico se reduce en c_w, la anchura de su parte aislada",
-      "hornWidth": "Anchura de los trocadores aislados, c_w",
+      "horns": "Trocadores aislados (c_w)",
+      "hornsHelp": "Con los trocadores aislados, el gálibo eléctrico se reduce en su anchura c_w, que se toma de la mesilla elegida",
+      "hornWidth": "c_w de la mesilla elegida",
       "wireHeight": "Altura del hilo",
-      "position": "Punto de análisis"
+      "position": "Punto de análisis",
+      "inSection": "En la sección «{section}»:"
     },
     "positions": {
       "midspan": "Centro de vano",
@@ -767,12 +768,12 @@
       "height": "Altura",
       "safety": "Coeficiente de seguridad k′ del gálibo del pantógrafo, que multiplica la suma cuadrática",
       "sides": {
-        "inside": "interior de la curva",
-        "outside": "exterior de la curva"
+        "inside": "interior",
+        "outside": "exterior"
       },
       "situations": {
-        "v0": "vehículo parado (V = 0)",
-        "vmax": "a la velocidad máxima"
+        "v0": "vehículo parado",
+        "vmax": "en marcha"
       },
       "addends": {
         "bw": "Semianchura de la mesilla del pantógrafo",
@@ -781,33 +782,16 @@
         "ep": "Desplazamiento del pantógrafo por las características del vehículo",
         "projection": "Saliente por la curva",
         "trackGaugeWidening": "Saliente por el sobreancho de vía",
-        "quasiStatic": "Efecto cuasiestático",
-        "random": "Fenómenos aleatorios"
+        "quasiStatic": "Efecto cuasiestático"
       },
       "heights": {
         "hf": "Altura del hilo de contacto sobre el plano de rodadura",
         "fs": "Elevación del hilo de contacto",
         "fwsFwa": "Rebase de la mesilla por el punto de contacto descentrado y el desgaste de los frotadores"
       },
-      "cases": "Casos estudiados",
       "head": "Mesilla del pantógrafo",
-      "headWidth": "anchura",
-      "direct": "Por debajo de h′_u se calcula directamente a la altura h, con e_pu.",
-      "interpolation": "Las dos primeras columnas son los valores a h′_u y h′_o, entre los que se interpola a la altura h.",
-      "largestSituation": "h_f + f_s + f_ws + f_wa (+ M_elec), en la situación que da la mayor altura",
-      "largestPosition": "el mayor de los dos puntos",
-      "withoutTrack": "sin T_voie ni T_D",
-      "noTilt": {
-        "inside": "0: con el vehículo en marcha, la caja se inclina hacia el exterior",
-        "outside": "0: con el vehículo parado, la caja se inclina hacia el interior"
-      },
-      "origins": {
-        "hu": "altura inferior de verificación h′_u del perfil de referencia",
-        "ho": "altura superior de verificación h′_o del perfil de referencia",
-        "bottom": "altura del punto PT del gálibo de partes altas, donde empieza el gálibo del pantógrafo"
-      },
+      "interpolation": "Los fenómenos aleatorios se calculan a h′_u y h′_o, y se interpolan a la altura h.",
       "data": {
-        "h": "Altura del vértice",
         "hu": "Altura inferior de verificación",
         "ho": "Altura superior de verificación",
         "s0": "Flexibilidad s′₀ del gálibo del pantógrafo",
@@ -815,17 +799,8 @@
         "hc0": "Altura del centro de balanceo",
         "D0": "Valor de referencia del exceso de peralte",
         "I0": "Valor de referencia de la insuficiencia de peralte",
-        "R": "Radio horizontal, en metros",
         "D": "Exceso de peralte: solo cuenta con el vehículo parado",
         "I": "Insuficiencia de peralte: solo cuenta con el vehículo en marcha"
-      },
-      "causes": {
-        "v0": "Con el vehículo parado actúa el peralte D, y no hay insuficiencia I.",
-        "vmax": "Con el vehículo en marcha actúa la insuficiencia I, y no el peralte D."
-      },
-      "positions": {
-        "midspan": "Vano",
-        "support": "Apoyo"
       }
     }
   },
@@ -845,8 +820,7 @@
     "unknown_expression": "Esa expresión de T_osc no existe.",
     "negative_displacement": "El desplazamiento lateral de la vía no puede ser negativo.",
     "unknown_position": "Ese punto de análisis no existe.",
-    "non_positive_value": "El valor debe ser un número positivo.",
-    "negative_value": "El valor no puede ser negativo."
+    "non_positive_value": "El valor debe ser un número positivo."
   },
   "infrastructureProblems": {
     "unknown_method": "El método de cálculo «{detail}» no existe.",
@@ -891,7 +865,8 @@
     "overhead_line_incomplete": "La catenaria elegida tiene valores sin escribir.",
     "contact_wire_height": "Falta la altura del hilo de contacto de la sección.",
     "electrical_clearance": "Sin sistema de electrificación, no se calcula el gálibo eléctrico.",
-    "electrical_clearance_incomplete": "El sistema de electrificación elegido tiene valores sin escribir: no se calcula el gálibo eléctrico."
+    "electrical_clearance_incomplete": "El sistema de electrificación elegido tiene valores sin escribir: no se calcula el gálibo eléctrico.",
+    "insulated_horn_width": "La mesilla elegida no tiene escrita la anchura c_w de sus trocadores aislados: no se calcula el gálibo eléctrico."
   },
   "pantographWarnings": {
     "above_upper_height": "El gálibo supera la altura h′_o de su perfil de referencia: a partir de ella, la anchura se extrapola.",

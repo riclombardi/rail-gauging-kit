@@ -1,16 +1,16 @@
 // Editor of a collection of overhead contact line data (SPEC.md, section 6): a dropdown of countries and, of the chosen one, its types of overhead contact
-// line, the widths of the pantograph head and the electrical clearances (`tables.ts`). There are many models on the market, so it is edited in any mode.
+// line, the pantograph heads and the electrical clearances (`tables.ts`). There are many models on the market, so it is edited in any mode.
 // Each gesture calls an edit of the core and everything is repainted, recovering the focus of the field the person was in.
 import { readNumber } from '../../core/format';
 import { History } from '../../core/history';
 import { COUNTRIES } from '../../core/overhead/countries';
 import {
-  addClearance, addCountry, addLine, addWidth, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeLine, removeWidth, renameLine,
-  writeClearance, writeValue, writeWidth,
+  addClearance, addCountry, addHead, addLine, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
+  writeClearance, writeHeadWidth, writeHornWidth, writeValue,
 } from '../../core/overhead/edit';
 import { OVERHEAD_EXTENSION, readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../../core/overhead/file';
 import { countryData, SCHEMA_VERSION, type ClearanceSituation, type ElectrificationSystem, type OverheadCollection, type ValueId } from '../../core/overhead/model';
-import { clearanceCell, collectionProblems, lineCell, widthCell, type Problem } from '../../core/overhead/validation';
+import { clearanceCell, collectionProblems, headCell, lineCell, type Problem } from '../../core/overhead/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { ContextMenu, type ContextOption } from '../components/contextMenu';
 import { clear, el } from '../dom';
@@ -19,7 +19,7 @@ import { collectionsFolder } from '../folders';
 import { currentLanguage, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { askCountry, type CountryOption } from './countryDialog';
-import { clearancesTable, linesTable, widthsRow } from './tables';
+import { clearancesTable, headsTable, linesTable } from './tables';
 
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface OverheadEditorState {
@@ -44,7 +44,7 @@ export function initialOverheadState(collection: OverheadCollection, defaultName
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
 /** The notes below each table. Their symbols are plain text: at this size, subscripts are hard to read. */
-const NOTES = { lines: ['fs', 'speeds', 'fwsFwa'], widths: ['interoperable', 'halfWidth'], clearances: ['clearance', 'systems'] } as const;
+const NOTES = { lines: ['fs', 'speeds', 'fwsFwa'], heads: ['interoperable', 'halfWidth', 'horns'], clearances: ['clearance', 'systems'] } as const;
 const notes = (block: keyof typeof NOTES) => el('ul', { class: 'help' }, ...NOTES[block].map((note) => el('li', {}, t(`overhead.notes.${note}`))));
 
 export class OverheadEditor implements Section {
@@ -66,15 +66,15 @@ export class OverheadEditor implements Section {
   /** The countries out of view with problems, which are only flagged on their cells. */
   private readonly elsewhere = el('p', { class: 'help help-error' });
   private readonly lines = el('div', { class: 'overhead-block' });
-  private readonly widths = el('div', { class: 'overhead-block' });
+  private readonly heads = el('div', { class: 'overhead-block' });
   private readonly clearances = el('div', { class: 'overhead-block' });
   private readonly addLineButton = el('button', { type: 'button' }, t('overhead.add'));
-  private readonly addWidthButton = el('button', { type: 'button', class: 'add-width', title: t('overhead.addWidth'), 'aria-label': t('overhead.addWidth') }, '+');
+  private readonly addHeadButton = el('button', { type: 'button', class: 'add-width', title: t('overhead.addWidth'), 'aria-label': t('overhead.addWidth') }, '+');
   private readonly addClearanceButton = el('button', { type: 'button' }, t('overhead.addSystem'));
   /** The data of the country in view. */
   private readonly data = el('div', { class: 'overhead-data' },
     el('section', {}, el('h2', {}, t('overhead.table')), this.lines, this.addLineButton, notes('lines')),
-    el('section', {}, el('h2', {}, `${t('overhead.widths')} [m]`), this.widths, notes('widths')),
+    el('section', {}, el('h2', {}, `${t('overhead.widths')} [m]`), this.heads, notes('heads')),
     el('section', {}, el('h2', {}, t('overhead.clearances')), this.clearances, this.addClearanceButton, notes('clearances')));
   /** The countries with their names in the current language, in its alphabetical order. */
   private readonly countries: readonly CountryOption[];
@@ -141,7 +141,7 @@ export class OverheadEditor implements Section {
     );
     buttons.addEventListener('click', (ev) => this.onBarPress(ev.target as HTMLElement));
     this.addLineButton.addEventListener('click', () => this.addLineAt(countryData(this.collection, this.chosen)!.overhead_lines.length));
-    this.addWidthButton.addEventListener('click', () => this.addWidth());
+    this.addHeadButton.addEventListener('click', () => this.addHead());
     this.addClearanceButton.addEventListener('click', () => this.addClearance());
     this.addCountryButton.addEventListener('click', () => void this.addCountry());
     this.removeCountryButton.addEventListener('click', () => void this.removeCountry());
@@ -193,8 +193,8 @@ export class OverheadEditor implements Section {
     if (this.applyHere((c, country) => duplicateLine(c, country, i))) this.editCell(lineCell(i + 1, 'name'));
   }
 
-  private addWidth(): void {
-    if (this.applyHere(addWidth)) this.editCell(widthCell(countryData(this.collection, this.chosen)!.pantograph_head_widths.length - 1));
+  private addHead(): void {
+    if (this.applyHere(addHead)) this.editCell(headCell(countryData(this.collection, this.chosen)!.pantograph_heads.length - 1, 'width'));
   }
 
   private addClearance(): void {
@@ -321,14 +321,15 @@ export class OverheadEditor implements Section {
     }
   }
 
-  /** What was written in a cell, according to the table it belongs to (`lineCell`, `widthCell`, `clearanceCell`). */
+  /** What was written in a cell, according to the table it belongs to (`lineCell`, `headCell`, `clearanceCell`). */
   private onFieldChange(target: HTMLElement): void {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
     const [table, position, which] = (target.dataset.focus ?? '').split(':');
     const i = Number(position);
     if (table === 'line' && which === 'name') this.applyHere((c, country) => renameLine(c, country, i, target.value));
     else if (table === 'line') this.writeNumber(target.value, (c, country, value) => writeValue(c, country, i, which as ValueId, value));
-    else if (table === 'width') this.writeNumber(target.value, (c, country, value) => writeWidth(c, country, i, value));
+    else if (table === 'head' && which === 'horn' && target.value.trim() === '') this.applyHere((c, country) => writeHornWidth(c, country, i, null)); // it may not be known
+    else if (table === 'head') this.writeNumber(target.value, (c, country, value) => (which === 'horn' ? writeHornWidth : writeHeadWidth)(c, country, i, value));
     else if (table === 'clearance' && which === 'system') this.applyHere((c, country) => chooseSystem(c, country, i, target.value as ElectrificationSystem));
     else if (table === 'clearance') this.writeNumber(target.value, (c, country, value) => writeClearance(c, country, i, which as ClearanceSituation, value));
   }
@@ -343,16 +344,16 @@ export class OverheadEditor implements Section {
     this.applyHere((c, country) => write(c, country, value));
   }
 
-  /** Right click on a line, a width or an electrical clearance: what can be done with it. */
+  /** Right click on a line, a pantograph head or an electrical clearance: what can be done with it. */
   private onContextMenu(ev: MouseEvent): void {
-    const element = (ev.target as HTMLElement).closest<HTMLElement>('[data-line], [data-width], [data-clearance]');
+    const element = (ev.target as HTMLElement).closest<HTMLElement>('[data-line], [data-head], [data-clearance]');
     if (!element) return;
     ev.preventDefault();
     this.menu.open(ev.clientX, ev.clientY, this.optionsOf(element));
   }
 
   private optionsOf({ dataset }: HTMLElement): ContextOption[] {
-    if (dataset.width !== undefined) return [{ text: t('overhead.removeWidth'), action: () => this.applyHere((c, country) => removeWidth(c, country, Number(dataset.width))) }];
+    if (dataset.head !== undefined) return [{ text: t('overhead.removeWidth'), action: () => this.applyHere((c, country) => removeHead(c, country, Number(dataset.head))) }];
     if (dataset.clearance !== undefined) return [{ text: t('overhead.removeSystem'), action: () => this.applyHere((c, country) => removeClearance(c, country, Number(dataset.clearance))) }];
     const i = Number(dataset.line);
     return [
@@ -389,12 +390,12 @@ export class OverheadEditor implements Section {
     this.removeCountryButton.disabled = !data;
     if (!data) return;
     const ofCountry = problems.filter((p) => p.country === data.country);
-    const scrolled = this.widths.querySelector('.width-cells')?.scrollLeft ?? 0;
-    for (const container of [this.lines, this.widths, this.clearances]) clear(container);
+    const scrolled = this.heads.querySelector('.head-columns')?.scrollLeft ?? 0;
+    for (const container of [this.lines, this.heads, this.clearances]) clear(container);
     this.lines.append(linesTable(data, ofCountry));
-    this.widths.append(widthsRow(data, ofCountry, this.addWidthButton));
+    this.heads.append(headsTable(data, ofCountry, this.addHeadButton));
     this.clearances.append(clearancesTable(data, ofCountry));
-    this.widths.querySelector('.width-cells')?.scrollTo({ left: scrolled });
+    this.heads.querySelector('.head-columns')?.scrollTo({ left: scrolled });
     this.addClearanceButton.hidden = availableSystems(data.electrical_clearances, -1).length === 0;
   }
 

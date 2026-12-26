@@ -522,14 +522,14 @@
       "interoperable": "According to the TSIs, the interoperable widths are 1.600 m and 1.950 m.",
       "halfWidth": "bw is half of the width.",
       "clearance": "Melec is the electrical clearance calculated according to EN 50119:2020, with the vehicle stopped (V = 0) and running (V ≠ 0).",
-      "systems": "The electrification systems are those of the energy TSI, Regulation (EU) 1301/2014."
+      "systems": "The electrification systems are those of the energy TSI, Regulation (EU) 1301/2014.",
+      "horns": "cw is the width of the insulated horns, if it has them: it reduces the electrical gauge."
     },
     "removeCountry": "Remove this country",
     "removeCountryQuestion": "Remove {country} with all its data?",
-    "widths": "Accepted widths of the pantograph head",
-    "widthLabel": "Width {n}",
-    "addWidth": "Add a width",
-    "removeWidth": "Remove this width",
+    "widths": "Accepted pantograph heads",
+    "addWidth": "Add a pantograph head",
+    "removeWidth": "Remove this pantograph head",
     "clearances": "Electrical clearance",
     "system": "Electrification system",
     "addSystem": "Add an electrification system",
@@ -543,7 +543,9 @@
     "clearanceHelp": {
       "v0": "with the vehicle stopped",
       "running": "with the vehicle running"
-    }
+    },
+    "headWidth": "Width",
+    "hornHelp": "Width of the insulated horns. Blank if it has none or it is not known"
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
@@ -554,12 +556,12 @@
     "negative_value": "The value cannot be negative.",
     "country_missing": "That country is not in the collection.",
     "country_repeated": "That country is already in the collection.",
-    "width_missing": "That width does not exist.",
     "width_repeated": "That width is already in the list.",
     "clearance_missing": "That electrification system does not exist.",
     "system_repeated": "That electrification system is already in the table.",
     "no_more_systems": "All the electrification systems are already there.",
-    "non_positive_value": "The value must be a positive number."
+    "non_positive_value": "The value must be a positive number.",
+    "head_missing": "That pantograph head does not exist."
   },
   "overheadProblems": {
     "line_without_name": "The name is missing.",
@@ -619,9 +621,7 @@
       "attached_obstacles": "Lower-part obstacles attached to the track",
       "track_gauge_widening": "the track gauge widening",
       "contact_wire_height": "the height of the contact wire",
-      "overhead_position": "the point of analysis",
-      "head_width": "the width of the pantograph head",
-      "insulated_horn_width": "the width of the insulated horns"
+      "overhead_position": "the point of analysis"
     },
     "trackGaugeWidening": "Track gauge widening",
     "vertex": "Vertex",
@@ -747,11 +747,12 @@
       "system": "Electrification system",
       "noSystem": "No electrical gauge",
       "choose": "Choose…",
-      "horns": "Insulated horns, c_w",
-      "hornsHelp": "With insulated horns, the electrical gauge is reduced by c_w, the width of their insulated part",
-      "hornWidth": "Width of the insulated horns, c_w",
+      "horns": "Insulated horns (c_w)",
+      "hornsHelp": "With insulated horns, the electrical gauge is reduced by their width c_w, which is taken from the chosen head",
+      "hornWidth": "c_w of the chosen head",
       "wireHeight": "Wire height",
-      "position": "Point of analysis"
+      "position": "Point of analysis",
+      "inSection": "In the section “{section}”:"
     },
     "positions": {
       "midspan": "Midspan",
@@ -767,12 +768,12 @@
       "height": "Height",
       "safety": "Safety coefficient k′ of the pantograph gauge, which multiplies the quadratic sum",
       "sides": {
-        "inside": "inside of the curve",
-        "outside": "outside of the curve"
+        "inside": "inside",
+        "outside": "outside"
       },
       "situations": {
-        "v0": "vehicle stopped (V = 0)",
-        "vmax": "at the maximum speed"
+        "v0": "vehicle stopped",
+        "vmax": "running"
       },
       "addends": {
         "bw": "Half width of the pantograph head",
@@ -781,33 +782,16 @@
         "ep": "Offset of the pantograph due to the characteristics of the vehicle",
         "projection": "Projection by the curve",
         "trackGaugeWidening": "Projection due to track gauge widening",
-        "quasiStatic": "Quasi-static effect",
-        "random": "Random phenomena"
+        "quasiStatic": "Quasi-static effect"
       },
       "heights": {
         "hf": "Height of the contact wire above the running plane",
         "fs": "Uplift of the contact wire",
         "fwsFwa": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips"
       },
-      "cases": "Cases studied",
       "head": "Pantograph head",
-      "headWidth": "width",
-      "direct": "Below h′_u it is calculated directly at the height h, with e_pu.",
-      "interpolation": "The first two columns are the values at h′_u and h′_o, between which it is interpolated at the height h.",
-      "largestSituation": "h_f + f_s + f_ws + f_wa (+ M_elec), in the situation that gives the larger height",
-      "largestPosition": "the larger of the two points",
-      "withoutTrack": "without T_voie and T_D",
-      "noTilt": {
-        "inside": "0: with the vehicle running, the body tilts towards the outside",
-        "outside": "0: with the vehicle stopped, the body tilts towards the inside"
-      },
-      "origins": {
-        "hu": "lower verification height h′_u of the reference profile",
-        "ho": "upper verification height h′_o of the reference profile",
-        "bottom": "height of the PT point of the upper parts gauge, where the pantograph gauge starts"
-      },
+      "interpolation": "The random phenomena are calculated at h′_u and h′_o, and interpolated at the height h.",
       "data": {
-        "h": "Height of the vertex",
         "hu": "Lower verification height",
         "ho": "Upper verification height",
         "s0": "Flexibility s′₀ of the pantograph gauge",
@@ -815,17 +799,8 @@
         "hc0": "Height of the roll centre",
         "D0": "Reference value of the cant excess",
         "I0": "Reference value of the cant deficiency",
-        "R": "Horizontal radius, in metres",
         "D": "Cant excess: it only counts with the vehicle stopped",
         "I": "Cant deficiency: it only counts with the vehicle running"
-      },
-      "causes": {
-        "v0": "With the vehicle stopped the cant D acts, and there is no deficiency I.",
-        "vmax": "With the vehicle running the deficiency I acts, and not the cant D."
-      },
-      "positions": {
-        "midspan": "Midspan",
-        "support": "Support"
       }
     }
   },
@@ -845,8 +820,7 @@
     "unknown_expression": "That T_osc expression does not exist.",
     "negative_displacement": "The lateral track displacement cannot be negative.",
     "unknown_position": "That point of analysis does not exist.",
-    "non_positive_value": "The value must be a positive number.",
-    "negative_value": "The value cannot be negative."
+    "non_positive_value": "The value must be a positive number."
   },
   "infrastructureProblems": {
     "unknown_method": "The calculation method “{detail}” does not exist.",
@@ -891,7 +865,8 @@
     "overhead_line_incomplete": "The chosen overhead contact line has unwritten values.",
     "contact_wire_height": "The height of the contact wire of the section is missing.",
     "electrical_clearance": "Without an electrification system, the electrical gauge is not calculated.",
-    "electrical_clearance_incomplete": "The chosen electrification system has unwritten values: the electrical gauge is not calculated."
+    "electrical_clearance_incomplete": "The chosen electrification system has unwritten values: the electrical gauge is not calculated.",
+    "insulated_horn_width": "The chosen head has no width c_w of its insulated horns written: the electrical gauge is not calculated."
   },
   "pantographWarnings": {
     "above_upper_height": "The gauge exceeds the height h′_o of its reference profile: above it, the width is extrapolated.",

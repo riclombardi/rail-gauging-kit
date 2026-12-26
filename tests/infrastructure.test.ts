@@ -100,7 +100,7 @@ describe('project fresh', () => {
   it('it starts with the limit method, the first upper-parts gauge, the first compatible lower-parts one and the given track parameters', () => {
     expect(fresh()).toEqual({
       schema_version: 4, method: 'limit', upper_parts_gauge: 'G1', lower_parts_gauge: 'GI1', track_parameters: STANDARD, track_gauge_widening: 30, pantograph: false,
-      pantograph_data: { country: '', head_width: null, overhead_line: null, electrical_clearance: null, insulated_horns: false, insulated_horn_width: 0.2 },
+      pantograph_data: { country: '', pantograph_head: null, overhead_line: null, electrical_clearance: null, insulated_horns: false },
       oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false, effects_combination: 'no_combination',
       sections: [{ name: 'Section 1', track_type: TRACK_TYPES[0], speed: 0, horizontal_radius: null, cant: 0, cant_deficiency: 0, vertical_radius: null, contact_wire_height: null, overhead_position: 'worst_case' }],
     });

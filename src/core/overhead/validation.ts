@@ -3,9 +3,9 @@ import { CLEARANCE_SITUATIONS, VALUE_IDS, valueOf, type ClearanceSituation, type
 
 export type ProblemCode = 'line_without_name' | 'line_repeated' | 'width_repeated' | 'system_repeated' | 'value_unwritten' | 'negative_value' | 'non_positive_value';
 
-/** The identifier of each cell of a country: of a line, of a width or of an electrical clearance, by its position in its list. */
+/** The identifier of each cell of a country: of a line, of a pantograph head or of an electrical clearance, by its position in its list. */
 export const lineCell = (i: number, which: 'name' | ValueId) => `line:${i}:${which}`;
-export const widthCell = (i: number) => `width:${i}`;
+export const headCell = (i: number, which: 'width' | 'horn') => `head:${i}:${which}`;
 export const clearanceCell = (i: number, which: 'system' | ClearanceSituation) => `clearance:${i}:${which}`;
 
 export interface Problem {
@@ -31,12 +31,18 @@ function lineProblems({ overhead_lines: lines }: CountryData): Found[] {
   ]);
 }
 
-function widthProblems({ pantograph_head_widths: widths }: CountryData): Found[] {
-  return widths.flatMap((width, i): Found[] => {
-    const cell = widthCell(i);
-    if (width === null) return [{ code: 'value_unwritten', cell }];
-    if (width <= 0) return [{ code: 'non_positive_value', cell }];
-    return isRepeated(widths, i) ? [{ code: 'width_repeated', cell }] : [];
+/** A horn width that is not written is not a problem: the head may not have insulated horns. */
+function headProblems({ pantograph_heads: heads }: CountryData): Found[] {
+  const widths = heads.map((head) => head.width);
+  const ofWidth = (i: number): ProblemCode | null => {
+    const width = widths[i]!;
+    if (width === null) return 'value_unwritten';
+    if (width <= 0) return 'non_positive_value';
+    return isRepeated(widths, i) ? 'width_repeated' : null;
+  };
+  return heads.flatMap(({ insulated_horn_width: horn }, i): Found[] => {
+    const code = ofWidth(i);
+    return [...(code ? [{ code, cell: headCell(i, 'width') }] : []), ...(horn !== null && horn < 0 ? [{ code: 'negative_value' as const, cell: headCell(i, 'horn') }] : [])];
   });
 }
 
@@ -49,5 +55,5 @@ function clearanceProblems({ electrical_clearances: clearances }: CountryData): 
 }
 
 export function collectionProblems(c: OverheadCollection): Problem[] {
-  return c.countries.flatMap((d) => [...lineProblems(d), ...widthProblems(d), ...clearanceProblems(d)].map((p) => ({ ...p, country: d.country })));
+  return c.countries.flatMap((d) => [...lineProblems(d), ...headProblems(d), ...clearanceProblems(d)].map((p) => ({ ...p, country: d.country })));
 }

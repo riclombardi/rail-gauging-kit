@@ -16,7 +16,7 @@ Free and open-source desktop application to calculate railway gauges with the ki
 - **Pantograph gauge.** Mechanical and electrical, with the data of the overhead contact line.
 - **Gauge library.** Reference profiles and associated rules for the interoperable gauges and others (such as G1, GA, GB, GC). You can view them, edit or even create new ones for your own rail system or investigation.
 - **Track allowances library.** Values for the calculation of the allowances due to random phenomena according to EN 15273-3:2025 Annex A. You can also edit or create new sets.
-- **Overhead contact line library.** By country, the uplift of the contact wire and the encroachment of the pantograph head by type of overhead contact line, the accepted widths of the pantograph head and the electrical clearances for the pantograph gauge. You can also edit or create new sets.
+- **Overhead contact line library.** By country, the uplift of the contact wire and the encroachment of the pantograph head by type of overhead contact line, the accepted pantograph heads and the electrical clearances for the pantograph gauge. You can also edit or create new sets.
 - **Languages.** English and Spanish supported. Open to collaborations for new translations.
 - **Modes.** Gauges and track allowances are read-only until you switch on *Experimental mode* in the settings.
 

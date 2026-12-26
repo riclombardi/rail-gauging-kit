@@ -38,6 +38,3 @@ const COLUMN_OF_LEVEL = ['total', 'subtotal', 'component'] as const satisfies re
 export const row = (level: 0 | 1 | 2, label: string, value: number, options: RowOptions = {}): HTMLElement[] => textRow(level, label, { [COLUMN_OF_LEVEL[level]]: metres(value) }, options);
 
 export const note = (text: string): HTMLElement[] => [el('span', { class: 'p-note' }, text)];
-
-/** The formula of the row above, across the whole width, with the indentation of its level. */
-export const formula = (level: Level, text: string): HTMLElement[] => [el('span', { class: `p-formula p-formula-${level}` }, text)];

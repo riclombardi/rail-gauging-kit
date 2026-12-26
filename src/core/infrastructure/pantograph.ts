@@ -41,8 +41,6 @@ export interface PantographInput {
   readonly hf: number;
   /** f_s in each situation, already at the point of analysis. */
   readonly fs: Readonly<Record<Speed, number>>;
-  /** Where that f_s comes from: the type of overhead contact line and the point of analysis. */
-  readonly uplift: { readonly line: OverheadLine; readonly position: OverheadPosition };
   /** f_ws + f_wa. */
   readonly fwsFwa: number;
   /** M_elec in each situation; null if the electrical gauge is not calculated. */
@@ -59,7 +57,7 @@ export interface PantographInput {
 /** What prevents calculating the pantograph gauge, or its electrical part. */
 export type PantographMissing =
   | 'not_admitted' | 'unassigned' | 'pantograph_missing' | 'pantograph_invalid'
-  | 'head_width' | 'overhead_line' | 'overhead_line_incomplete' | 'contact_wire_height' | 'electrical_clearance' | 'electrical_clearance_incomplete';
+  | 'head_width' | 'overhead_line' | 'overhead_line_incomplete' | 'contact_wire_height' | 'electrical_clearance' | 'electrical_clearance_incomplete' | 'insulated_horn_width';
 
 export type PantographPreparation = { ok: true; input: PantographInput; missing: PantographMissing[] } | { ok: false; missing: PantographMissing[] };
 
@@ -74,17 +72,26 @@ function clearanceOf(c: ElectricalClearance | null): Record<Speed, number> | nul
   return c && c.v0 !== null && c.running !== null ? { v0: c.v0, vmax: c.running } : null;
 }
 
+function missingOfElectrical(electrical: ElectricalClearance | null, withoutHorn: boolean): PantographMissing[] {
+  if (!electrical) return ['electrical_clearance'];
+  if (!clearanceOf(electrical)) return ['electrical_clearance_incomplete'];
+  return withoutHorn ? ['insulated_horn_width'] : [];
+}
+
 /** Gathers the data of a project and one of its sections, or says what is missing. Without the electrical clearance, only the mechanical gauge is calculated. */
 export function preparePantograph(p: InfrastructureProject, s: InfrastructureSection, upper: ResolvedGauge, combination: Combination, random: RandomConfiguration, section: CalculationInput): PantographPreparation {
   const own = upper.pantograph;
   if (!own?.ok) return { ok: false, missing: [own?.reason ?? 'unassigned'] };
-  const { head_width: width, overhead_line: line, electrical_clearance: electrical, insulated_horns, insulated_horn_width } = p.pantograph_data;
+  const { pantograph_head: head, overhead_line: line, electrical_clearance: electrical, insulated_horns } = p.pantograph_data;
+  const width = head?.width ?? null;
+  const horn = insulated_horns ? (head?.insulated_horn_width ?? null) : 0;
   const v0 = line && upliftAt(line, s.overhead_position, 'v0');
   const vmax = line && upliftAt(line, s.overhead_position, 'vmax');
   const fwsFwa = line?.fws_fwa ?? null;
   const hf = s.contact_wire_height;
-  const clearance = clearanceOf(electrical);
-  const ofElectrical: PantographMissing[] = clearance ? [] : [electrical ? 'electrical_clearance_incomplete' : 'electrical_clearance'];
+  // without c_w, a head with insulated horns has no electrical gauge
+  const clearance = horn === null ? null : clearanceOf(electrical);
+  const ofElectrical = missingOfElectrical(electrical, head !== null && horn === null);
   if (width === null || hf === null || v0 === null || vmax === null || fwsFwa === null) {
     const ofLine: PantographMissing[] = !line ? ['overhead_line'] : v0 === null || vmax === null || fwsFwa === null ? ['overhead_line_incomplete'] : [];
     return { ok: false, missing: [...(width === null ? ['head_width' as const] : []), ...ofLine, ...(hf === null ? ['contact_wire_height' as const] : []), ...ofElectrical] };
@@ -93,7 +100,7 @@ export function preparePantograph(p: InfrastructureProject, s: InfrastructureSec
     ok: true,
     missing: ofElectrical,
     input: {
-      gauge: own.gauge, L: upper.data.L, lnom: upper.data.lnom, bw: halfWidth(width), cw: insulated_horns ? insulated_horn_width : 0, hf, fs: { v0, vmax }, uplift: { line: line!, position: s.overhead_position }, fwsFwa, clearance,
+      gauge: own.gauge, L: upper.data.L, lnom: upper.data.lnom, bw: halfWidth(width), cw: horn ?? 0, hf, fs: { v0, vmax }, fwsFwa, clearance,
       trackGaugeWidening: p.track_gauge_widening / 1000, k: p.track_parameters.safety.pantograph_k, combination, random, section,
     },
   };
@@ -133,8 +140,6 @@ export interface WidthAt {
   readonly addends: WidthAddends;
   readonly side: Side;
   readonly situation: Speed;
-  /** What causes the quasi-static effect: the cant excess or the cant deficiency; null if in that situation the body does not tilt towards that side. */
-  readonly cause: 'excess' | 'deficiency' | null;
   readonly phenomena: readonly CountedTerm[];
   readonly combination: PantographCombination | null;
 }
@@ -166,11 +171,6 @@ function causes(e: PantographInput, side: Side, situation: Speed): { excess: num
   return { excess: tiltsOutwards ? D - D0 : null, deficiency: I - I0 };
 }
 
-function causeOf(e: PantographInput, side: Side, situation: Speed): WidthAt['cause'] {
-  if (situation === 'vmax') return side === 'outside' ? 'deficiency' : null;
-  return side === (e.section.cant < 0 ? 'outside' : 'inside') ? 'excess' : null;
-}
-
 /** qs' of a side of the curve in a situation, formulas (90) and (91). */
 function quasiStaticAt(e: PantographInput, h: number, side: Side, situation: Speed): number {
   const { s0, hc0, D0, I0 } = e.gauge.data;
@@ -196,7 +196,7 @@ function directWidth(e: PantographInput, kind: PantographKind, h: number, ep: nu
   const phenomena = phenomenaAt(e, h, side);
   const combination = e.combination === 'no_combination' ? null : combinationAt(e, e.combination, h, side, situation);
   return {
-    h, side, situation, cause: causeOf(e, side, situation), phenomena, combination,
+    h, side, situation, phenomena, combination,
     addends: {
       bw: e.bw,
       horns: electrical ? -e.cw : 0,
@@ -218,17 +218,12 @@ function interpolated(low: WidthAt, high: WidthAt, h: number): WidthAt {
 }
 
 /** The half width at a height with the widths at h'_u and h'_o it is interpolated from (94, 98); below h'_u it is calculated directly, with e_pu, and there are none. */
-interface WidthInSituation {
+export interface PantographWidth {
   readonly result: WidthAt;
   readonly verification: { readonly lower: WidthAt; readonly upper: WidthAt } | null;
 }
 
-/** The governing half width at a height, with all those it was chosen from. */
-export interface PantographWidth extends WidthInSituation {
-  readonly candidates: readonly WidthAt[];
-}
-
-function widthInSituation(e: PantographInput, kind: PantographKind, h: number, side: Side, situation: Speed): WidthInSituation {
+function widthInSituation(e: PantographInput, kind: PantographKind, h: number, side: Side, situation: Speed): PantographWidth {
   const { hu, ho, epu, epo } = e.gauge.data;
   if (h < hu) return { result: directWidth(e, kind, h, epu, side, situation), verification: null };
   const lower = directWidth(e, kind, hu, epu, side, situation);
@@ -236,14 +231,13 @@ function widthInSituation(e: PantographInput, kind: PantographKind, h: number, s
   return { result: interpolated(lower, upper, h), verification: { lower, upper } };
 }
 
-const widest = (widths: readonly WidthInSituation[]): WidthInSituation => widths.reduce((a, b) => (totalWidth(b.result.addends) > totalWidth(a.result.addends) ? b : a));
+const widest = (widths: readonly PantographWidth[]): PantographWidth => widths.reduce((a, b) => (totalWidth(b.result.addends) > totalWidth(a.result.addends) ? b : a));
 
 /** The half width at a height on one side of the track axis: the larger of the two situations and, on a straight, of the inside and the outside of the curve. */
 export function pantographWidth(e: PantographInput, kind: PantographKind, h: number, axisSide: InsideSide): PantographWidth {
   const { inside } = e.section;
   const sides: readonly Side[] = inside === null ? ['inside', 'outside'] : [axisSide === inside ? 'inside' : 'outside'];
-  const widths = sides.flatMap((side) => SITUATIONS.map((situation) => widthInSituation(e, kind, h, side, situation)));
-  return { ...widest(widths), candidates: widths.map((w) => w.result) };
+  return widest(sides.flatMap((side) => SITUATIONS.map((situation) => widthInSituation(e, kind, h, side, situation))));
 }
 
 // --- Height ---
