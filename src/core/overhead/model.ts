@@ -52,6 +52,10 @@ export interface CountryData {
   pantograph_heads: PantographHead[];
   /** One per electrification system. */
   electrical_clearances: ElectricalClearance[];
+  /** The name of the type a new project starts with; null if none was chosen (`defaultLine`). */
+  default_overhead_line: string | null;
+  /** The electrification system a new project starts with; null if none was chosen (`defaultClearance`). */
+  default_system: ElectrificationSystem | null;
 }
 
 /** The file: the countries, each once. */
@@ -82,4 +86,19 @@ export function halfWidth(width: number): number {
 
 export function countryData(c: OverheadCollection, country: string): CountryData | undefined {
   return c.countries.find((d) => d.country === country);
+}
+
+/** The type a new project starts with: the chosen one or, without it, the first. */
+export function defaultLine(d: CountryData): OverheadLine | null {
+  return d.overhead_lines.find((line) => line.name === d.default_overhead_line) ?? d.overhead_lines[0] ?? null;
+}
+
+/** The electrification system a new project starts with, with its clearances: the chosen one or, without it, the first. */
+export function defaultClearance(d: CountryData): ElectricalClearance | null {
+  return d.electrical_clearances.find((x) => x.system === d.default_system) ?? d.electrical_clearances[0] ?? null;
+}
+
+/** The pantograph head a new project starts with: the widest one. */
+export function widestHead(d: CountryData): PantographHead | null {
+  return d.pantograph_heads.reduce<PantographHead | null>((widest, head) => (head.width !== null && head.width > (widest?.width ?? 0) ? head : widest), null);
 }

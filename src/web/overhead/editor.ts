@@ -5,7 +5,7 @@ import { readNumber } from '../../core/format';
 import { History } from '../../core/history';
 import { COUNTRIES } from '../../core/overhead/countries';
 import {
-  addClearance, addCountry, addHead, addLine, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
+  addClearance, addCountry, addHead, addLine, availableSystems, chooseDefaultLine, chooseDefaultSystem, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
   writeClearance, writeHeadWidth, writeHornWidth, writeValue,
 } from '../../core/overhead/edit';
 import { OVERHEAD_EXTENSION, readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../../core/overhead/file';
@@ -44,7 +44,7 @@ export function initialOverheadState(collection: OverheadCollection, defaultName
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
 /** The notes below each table. Their symbols are plain text: at this size, subscripts are hard to read. */
-const NOTES = { lines: ['fs', 'speeds', 'fwsFwa'], heads: ['interoperable', 'halfWidth', 'horns'], clearances: ['clearance', 'systems'] } as const;
+const NOTES = { lines: ['default', 'fs', 'speeds', 'fwsFwa'], heads: ['interoperable', 'halfWidth', 'horns'], clearances: ['clearance', 'systems'] } as const;
 const notes = (block: keyof typeof NOTES) => el('ul', { class: 'help' }, ...NOTES[block].map((note) => el('li', {}, t(`overhead.notes.${note}`))));
 
 export class OverheadEditor implements Section {
@@ -326,7 +326,8 @@ export class OverheadEditor implements Section {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
     const [table, position, which] = (target.dataset.focus ?? '').split(':');
     const i = Number(position);
-    if (table === 'line' && which === 'name') this.applyHere((c, country) => renameLine(c, country, i, target.value));
+    if (which === 'default') this.applyHere((c, country) => (table === 'line' ? chooseDefaultLine : chooseDefaultSystem)(c, country, i));
+    else if (table === 'line' && which === 'name') this.applyHere((c, country) => renameLine(c, country, i, target.value));
     else if (table === 'line') this.writeNumber(target.value, (c, country, value) => writeValue(c, country, i, which as ValueId, value));
     else if (table === 'head' && which === 'horn' && target.value.trim() === '') this.applyHere((c, country) => writeHornWidth(c, country, i, null)); // it may not be known
     else if (table === 'head') this.writeNumber(target.value, (c, country, value) => (which === 'horn' ? writeHornWidth : writeHeadWidth)(c, country, i, value));

@@ -27,7 +27,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const metres = (value: number) => numberWithMinDecimals(value, 3, decimalSeparator());
 
 /** The data a list starts with if its country is not in the library. */
-const NOTHING: Omit<CountryData, 'country'> = { overhead_lines: [], pantograph_heads: [], electrical_clearances: [] };
+const NOTHING: Pick<CountryData, 'overhead_lines' | 'pantograph_heads' | 'electrical_clearances'> = { overhead_lines: [], pantograph_heads: [], electrical_clearances: [] };
 
 export class PantographControls {
   private readonly country = this.selector('country');

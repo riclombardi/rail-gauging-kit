@@ -65,7 +65,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
     mode,
   };
   const newProjectOptions = () => settings.value.new_project;
-  const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), defaults.trackParameters.groups[0]!, newProjectOptions());
+  const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), defaults.trackParameters.groups[0]!, newProjectOptions(), defaults.overhead);
 
   const workingFolder = new WorkingFolder(platform, () => settings.value.last_folder, (folder) => settings.change({ last_folder: folder }));
 

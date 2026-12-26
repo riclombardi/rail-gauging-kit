@@ -39,23 +39,29 @@ export function readHead(l: Reader, x: unknown, jsonPath: string): PantographHea
   return o && { width: readValue(l, o.width, `${jsonPath}.width`), insulated_horn_width: readValue(l, o.insulated_horn_width, `${jsonPath}.insulated_horn_width`) };
 }
 
+function readSystem(l: Reader, x: unknown, jsonPath: string): ElectrificationSystem | null {
+  return ELECTRIFICATION_SYSTEMS.find((s) => s === x) ?? l.shape(jsonPath, ELECTRIFICATION_SYSTEMS.map((s) => `"${s}"`).join(', '));
+}
+
 export function readClearance(l: Reader, x: unknown, jsonPath: string): ElectricalClearance | null {
   const o = l.object(x, jsonPath, ['system', ...CLEARANCE_SITUATIONS]);
   if (!o) return null;
-  const system = ELECTRIFICATION_SYSTEMS.find((s): s is ElectrificationSystem => s === o.system) ?? l.shape(`${jsonPath}.system`, ELECTRIFICATION_SYSTEMS.map((s) => `"${s}"`).join(', '));
+  const system = readSystem(l, o.system, `${jsonPath}.system`);
   const v0 = readValue(l, o.v0, `${jsonPath}.v0`);
   const running = readValue(l, o.running, `${jsonPath}.running`);
   return system && { system, v0, running };
 }
 
 function readCountry(l: Reader, x: unknown, jsonPath: string): CountryData | null {
-  const o = l.object(x, jsonPath, ['country', 'overhead_lines', 'pantograph_heads', 'electrical_clearances']);
+  const o = l.object(x, jsonPath, ['country', 'overhead_lines', 'pantograph_heads', 'electrical_clearances', 'default_overhead_line', 'default_system']);
   if (!o) return null;
   const country = typeof o.country === 'string' && isCountry(o.country) ? o.country : l.shape(`${jsonPath}.country`, 'country');
   const lines = l.list(o.overhead_lines, `${jsonPath}.overhead_lines`, (e, r) => readLine(l, e, r));
   const heads = l.list(o.pantograph_heads, `${jsonPath}.pantograph_heads`, (e, r) => readHead(l, e, r));
   const clearances = l.list(o.electrical_clearances, `${jsonPath}.electrical_clearances`, (e, r) => readClearance(l, e, r));
-  return country !== null && lines && heads && clearances ? { country, overhead_lines: lines, pantograph_heads: heads, electrical_clearances: clearances } : null;
+  const line = o.default_overhead_line === null ? null : l.text(o.default_overhead_line, `${jsonPath}.default_overhead_line`);
+  const system = o.default_system === null ? null : readSystem(l, o.default_system, `${jsonPath}.default_system`);
+  return country !== null && lines && heads && clearances ? { country, overhead_lines: lines, pantograph_heads: heads, electrical_clearances: clearances, default_overhead_line: line, default_system: system } : null;
 }
 
 /** Each country goes once: the interface only shows one with each code. */

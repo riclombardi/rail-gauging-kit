@@ -44,7 +44,7 @@ function phenomenaRows({ k, random: { method } }: PantographInput, steps: Steps,
   return [
     ...(method === 'nominal' ? [] : textRow(4, 'k′', inSteps(steps, () => num(k)), { help: text('safety') })),
     ...of(steps[0]!.at).flatMap((x, i) => textRow(4, x.phenomenon, inSteps(steps, (w) => metres(of(w)[i]!.value)), {
-      help: `${t(`infrastructure.detail.phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${t('infrastructure.detail.notCounted')}`}`, ...(x.counts ? {} : { styleClass: 'not-counted' }),
+      help: `${x.phenomenon === 'T_susp' ? text('suspension') : t(`infrastructure.detail.phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${t('infrastructure.detail.notCounted')}`}`, ...(x.counts ? {} : { styleClass: 'not-counted' }),
     })),
   ];
 }

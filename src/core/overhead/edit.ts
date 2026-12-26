@@ -56,7 +56,7 @@ function changeCountry(c: OverheadCollection, country: string, change: (d: Count
 export function addCountry(c: OverheadCollection, country: string): OverheadCollection {
   if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
   if (countryData(c, country)) throw new OverheadEditError('country_repeated', country);
-  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_heads: [], electrical_clearances: [] }] };
+  return { ...c, countries: [...c.countries, { country, overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null }] };
 }
 
 /** Removes a country with all its data. */
@@ -96,20 +96,28 @@ export function duplicateLine(c: OverheadCollection, country: string, i: number)
   });
 }
 
+/** Removes a line. If it was the default one, none is chosen. */
 export function removeLine(c: OverheadCollection, country: string, i: number): OverheadCollection {
-  return changeLines(c, country, (lines) => {
-    elementAt(lines, i, 'line_missing');
-    return without(lines, i);
+  return changeCountry(c, country, (d) => {
+    const { name } = elementAt(d.overhead_lines, i, 'line_missing');
+    return { ...d, overhead_lines: without(d.overhead_lines, i), default_overhead_line: d.default_overhead_line === name ? null : d.default_overhead_line };
   });
 }
 
+/** Renames a line; if it is the default one, it still is. */
 export function renameLine(c: OverheadCollection, country: string, i: number, name: string): OverheadCollection {
   const clean = name.trim();
   if (clean === '') throw new OverheadEditError('line_without_name');
-  return changeLines(c, country, (lines) => {
-    if (busy(lines, clean, i)) throw new OverheadEditError('line_repeated', clean);
-    return replacedAt(lines, i, { ...elementAt(lines, i, 'line_missing'), name: clean });
+  return changeCountry(c, country, (d) => {
+    const old = elementAt(d.overhead_lines, i, 'line_missing');
+    if (busy(d.overhead_lines, clean, i)) throw new OverheadEditError('line_repeated', clean);
+    return { ...d, overhead_lines: replacedAt(d.overhead_lines, i, { ...old, name: clean }), default_overhead_line: d.default_overhead_line === old.name ? clean : d.default_overhead_line };
   });
+}
+
+/** New projects start with this line. */
+export function chooseDefaultLine(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeCountry(c, country, (d) => ({ ...d, default_overhead_line: elementAt(d.overhead_lines, i, 'line_missing').name }));
 }
 
 function requireNotNegative(value: number): void {
@@ -183,18 +191,26 @@ export function addClearance(c: OverheadCollection, country: string): OverheadCo
   });
 }
 
+/** Removes a system. If it was the default one, none is chosen. */
 export function removeClearance(c: OverheadCollection, country: string, i: number): OverheadCollection {
-  return changeClearances(c, country, (list) => {
-    elementAt(list, i, 'clearance_missing');
-    return without(list, i);
+  return changeCountry(c, country, (d) => {
+    const { system } = elementAt(d.electrical_clearances, i, 'clearance_missing');
+    return { ...d, electrical_clearances: without(d.electrical_clearances, i), default_system: d.default_system === system ? null : d.default_system };
   });
 }
 
+/** Changes the system of a row; if it is the default one, it still is. */
 export function chooseSystem(c: OverheadCollection, country: string, i: number, system: ElectrificationSystem): OverheadCollection {
-  return changeClearances(c, country, (list) => {
-    if (!availableSystems(list, i).includes(system)) throw new OverheadEditError('system_repeated');
-    return replacedAt(list, i, { ...elementAt(list, i, 'clearance_missing'), system });
+  return changeCountry(c, country, (d) => {
+    if (!availableSystems(d.electrical_clearances, i).includes(system)) throw new OverheadEditError('system_repeated');
+    const old = elementAt(d.electrical_clearances, i, 'clearance_missing');
+    return { ...d, electrical_clearances: replacedAt(d.electrical_clearances, i, { ...old, system }), default_system: d.default_system === old.system ? system : d.default_system };
   });
+}
+
+/** New projects start with this system. */
+export function chooseDefaultSystem(c: OverheadCollection, country: string, i: number): OverheadCollection {
+  return changeCountry(c, country, (d) => ({ ...d, default_system: elementAt(d.electrical_clearances, i, 'clearance_missing').system }));
 }
 
 /** Writes M_elec with the vehicle stopped or running, in metres: zero or positive. */

@@ -27,6 +27,7 @@ import {
   writeRadius,
   writeTrackType,
   newProject,
+  pantographDefaults,
   removeSection,
   renameSection,
   replacedGauges,
@@ -101,13 +102,14 @@ export interface InfrastructureSources {
 }
 
 /** Starting state: a new project with one section, on the given libraries. */
-export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions): InfrastructureState {
-  const project = blankProject(gauges, trackParameters, options);
+export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions, overhead: OverheadCollection): InfrastructureState {
+  const project = blankProject(gauges, trackParameters, options, overhead);
   return { project, section: 0, collapsed: true, filePath: null, saved: serializeProject(project), closedNotice: null };
 }
 
-function blankProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions): InfrastructureProject {
-  return newProject(gauges, trackParameters, t('infrastructure.defaultSectionName', { n: '1' }), options);
+/** The data of the pantograph gauge are those of the first country of the overhead library. */
+function blankProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions, overhead: OverheadCollection): InfrastructureProject {
+  return newProject(gauges, trackParameters, t('infrastructure.defaultSectionName', { n: '1' }), options, overhead.countries[0]);
 }
 
 /** Value, in the dropdown of groups, of that of the project when the collection does not have it. */
@@ -263,8 +265,8 @@ export class InfrastructureEditor implements Section {
       this.row('infra-cant', t('infrastructure.cant'), this.fields.cant, 'mm'),
       this.row('infra-deficiency', t('infrastructure.cantDeficiency'), this.fields.cant_deficiency, 'mm'),
       this.row('infra-vertical-radius', t('infrastructure.verticalRadius'), this.fields.vertical_radius, 'm'),
+      el('p', { class: 'help convention' }, t('infrastructure.signsHelp')),
       ...this.pantographControls.sectionRows,
-      el('p', { class: 'help' }, t('infrastructure.radiiHelp')),
       this.warning,
       this.problems,
       this.warnings,
@@ -612,7 +614,7 @@ export class InfrastructureEditor implements Section {
     if (!(await this.proceedIfChanges())) return;
     // a collection without groups can only come from a hand-written file: then those of the current project are used
     const trackParameters = this.sources.trackParameters().groups[0] ?? this.e.project.track_parameters;
-    this.reset(blankProject(this.sources.gauges(), trackParameters, this.newProjectOptions()), null);
+    this.reset(blankProject(this.sources.gauges(), trackParameters, this.newProjectOptions(), this.sources.overhead()), null);
   }
 
   private async open(): Promise<void> {
@@ -865,7 +867,9 @@ export class InfrastructureEditor implements Section {
       link = { kind: 'same', group: link.group };
     }
     const untouched = this.e.filePath === null && !this.modified;
-    const project = correctGauges(this.e.project, gauges);
+    // a new project nobody has written in follows the libraries, also the defaults of the overhead one
+    const current = untouched ? { ...this.e.project, pantograph_data: pantographDefaults(this.sources.overhead().countries[0]) } : this.e.project;
+    const project = correctGauges(current, gauges);
     this.e.project = project;
     // a new project nobody has written in has nothing to save, although the libraries have changed under it
     if (untouched) this.e.saved = serializeProject(project);

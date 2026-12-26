@@ -3,10 +3,10 @@ import { CLEARANCE_SITUATIONS, VALUE_IDS, valueOf, type ClearanceSituation, type
 
 export type ProblemCode = 'line_without_name' | 'line_repeated' | 'width_repeated' | 'system_repeated' | 'value_unwritten' | 'negative_value' | 'non_positive_value';
 
-/** The identifier of each cell of a country: of a line, of a pantograph head or of an electrical clearance, by its position in its list. */
-export const lineCell = (i: number, which: 'name' | ValueId) => `line:${i}:${which}`;
+/** The identifier of each cell of a country: of a line, of a pantograph head or of an electrical clearance, by its position in its list. The `default` cells only choose the row. */
+export const lineCell = (i: number, which: 'default' | 'name' | ValueId) => `line:${i}:${which}`;
 export const headCell = (i: number, which: 'width' | 'horn') => `head:${i}:${which}`;
-export const clearanceCell = (i: number, which: 'system' | ClearanceSituation) => `clearance:${i}:${which}`;
+export const clearanceCell = (i: number, which: 'default' | 'system' | ClearanceSituation) => `clearance:${i}:${which}`;
 
 export interface Problem {
   code: ProblemCode;

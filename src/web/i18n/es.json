@@ -26,7 +26,8 @@
     "newProject": {
       "title": "Configuración de nuevos proyectos por defecto",
       "help": "Las opciones con las que empieza cada proyecto de infraestructura nuevo. Se aplican al crear un proyecto, no a los que ya están abiertos. Los parámetros de vía son siempre los de la colección por defecto.",
-      "methodHelp": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación."
+      "methodHelp": "El sobreancho de vía de partida depende del método: l_max − l_nom en el nominal y el límite, y 0 en la verificación.",
+      "pantographHelp": "La catenaria y el sistema de partida son los marcados por defecto en el primer país de la sección Catenaria, y la mesilla, la más ancha."
     },
     "updates": {
       "title": "Actualizaciones",
@@ -523,7 +524,8 @@
       "halfWidth": "bw es la mitad de la anchura.",
       "clearance": "Melec es la distancia de aislamiento eléctrico calculada según la EN 50119:2020, con el vehículo parado (V = 0) y en movimiento (V ≠ 0).",
       "systems": "Los sistemas de electrificación son los de la ETI de energía, Reglamento (UE) 1301/2014.",
-      "horns": "cw es la anchura de los trocadores aislados, si los tiene: reduce el gálibo eléctrico."
+      "horns": "cw es la anchura de los trocadores aislados, si los tiene: reduce el gálibo eléctrico.",
+      "default": "La catenaria marcada es la de los proyectos nuevos."
     },
     "removeCountry": "Quitar este país",
     "removeCountryQuestion": "¿Quitar {country} con todos sus datos?",
@@ -545,7 +547,9 @@
       "running": "con el vehículo en movimiento"
     },
     "headWidth": "Anchura",
-    "hornHelp": "Anchura de los trocadores aislados. En blanco si no los tiene o no se conoce"
+    "hornHelp": "Anchura de los trocadores aislados. En blanco si no los tiene o no se conoce",
+    "default": "Por defecto",
+    "defaultHelp": "Es con la que empiezan los proyectos nuevos"
   },
   "overheadEdit": {
     "line_missing": "Esa catenaria no existe.",
@@ -604,7 +608,6 @@
     "cant": "Peralte",
     "cantDeficiency": "Insuficiencia de peralte",
     "verticalRadius": "Radio vertical",
-    "radiiHelp": "Radio horizontal positivo: curva a la derecha (el interior queda a la derecha); negativo: a la izquierda. En blanco o ∞: recta. El peralte es positivo si el carril exterior está elevado.",
     "drawing": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
     "inside": "Interior",
     "outside": "Exterior",
@@ -799,8 +802,10 @@
         "I0": "Valor de referencia de la insuficiencia de peralte",
         "D": "Exceso de peralte: solo cuenta con el vehículo parado",
         "I": "Insuficiencia de peralte: solo cuenta con el vehículo en marcha"
-      }
-    }
+      },
+      "suspension": "Disimetría por el reglaje de las suspensiones: es cero, porque ya está incluida en e_po y e_pu"
+    },
+    "signsHelp": "R > 0: curva a derechas. R < 0: curva a izquierdas.\nCon D > 0, el carril exterior está elevado."
   },
   "infrastructureEdit": {
     "unknown_method": "Ese método de cálculo no existe.",

@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from '../src/core/overhead/countries';
 import {
-  addClearance, addCountry, addHead, addLine, availableSystems, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
+  addClearance, addCountry, addHead, addLine, availableSystems, chooseDefaultLine, chooseDefaultSystem, chooseSystem, duplicateLine, OverheadEditError, removeClearance, removeCountry, removeHead, removeLine, renameLine,
   writeClearance, writeHeadWidth, writeHornWidth, writeValue,
 } from '../src/core/overhead/edit';
 import { readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../src/core/overhead/file';
-import { countryData, ELECTRIFICATION_SYSTEMS, halfWidth, VALUE_IDS, valueOf, type OverheadCollection, type OverheadLine } from '../src/core/overhead/model';
+import { countryData, defaultClearance, defaultLine, ELECTRIFICATION_SYSTEMS, halfWidth, VALUE_IDS, valueOf, widestHead, type OverheadCollection, type OverheadLine } from '../src/core/overhead/model';
 import { clearanceCell, collectionProblems, headCell, lineCell } from '../src/core/overhead/validation';
 import { TRANSLATIONS } from '../src/web/i18n/i18n';
 
@@ -20,8 +20,8 @@ const line = (name: string, base: number): OverheadLine => ({ name, fs: { midspa
 const C: OverheadCollection = {
   schema_version: DEFAULT.schema_version,
   countries: [
-    { country: 'ES', overhead_lines: [line('A', 10), line('B', 20)], pantograph_heads: [{ width: 1.6, insulated_horn_width: 0.2 }, { width: 1.95, insulated_horn_width: null }], electrical_clearances: [{ system: 'dc_3kv', v0: 0.15, running: 0.05 }, { system: 'ac_25kv_50hz', v0: 0.27, running: 0.15 }] },
-    { country: 'FR', overhead_lines: [line('A', 30)], pantograph_heads: [], electrical_clearances: [] },
+    { country: 'ES', overhead_lines: [line('A', 10), line('B', 20)], pantograph_heads: [{ width: 1.6, insulated_horn_width: 0.2 }, { width: 1.95, insulated_horn_width: null }], electrical_clearances: [{ system: 'dc_3kv', v0: 0.15, running: 0.05 }, { system: 'ac_25kv_50hz', v0: 0.27, running: 0.15 }], default_overhead_line: 'B', default_system: 'ac_25kv_50hz' },
+    { country: 'FR', overhead_lines: [line('A', 30)], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null },
   ],
 };
 
@@ -78,7 +78,7 @@ describe('countries', () => {
 
   it('one is added without data, once, and removed with all it has', () => {
     const c = addCountry(C, 'PT');
-    expect(of(c, 'PT')).toEqual({ country: 'PT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [] });
+    expect(of(c, 'PT')).toEqual({ country: 'PT', overhead_lines: [], pantograph_heads: [], electrical_clearances: [], default_overhead_line: null, default_system: null });
     expect(collectionProblems(c)).toEqual([]);
     expect(codeOf(() => addCountry(C, 'ES'))).toBe('country_repeated');
     expect(codeOf(() => addCountry(C, 'XX'))).toBe('unknown_country');
@@ -183,6 +183,38 @@ describe('electrical clearances', () => {
   });
 });
 
+describe('what new projects start with', () => {
+  const line = (c: OverheadCollection, country = 'ES') => defaultLine(of(c, country))?.name;
+  const system = (c: OverheadCollection, country = 'ES') => defaultClearance(of(c, country))?.system;
+
+  it('the default collection starts with 25 kV 50 Hz and the head of 1,95 m', () => {
+    expect(system(DEFAULT)).toBe('ac_25kv_50hz');
+    expect(line(DEFAULT)).toBe('CA-160');
+    expect(widestHead(of(DEFAULT))?.width).toBe(1.95);
+  });
+
+  it('it is the chosen one or, if none is, the first; nothing if there are none', () => {
+    expect([line(C), system(C)]).toEqual(['B', 'ac_25kv_50hz']);
+    expect([line(chooseDefaultLine(C, 'ES', 0)), system(chooseDefaultSystem(C, 'ES', 0))]).toEqual(['A', 'dc_3kv']);
+    expect([line(C, 'FR'), system(C, 'FR'), widestHead(of(C, 'FR'))]).toEqual(['A', undefined, null]);
+    expect(codeOf(() => chooseDefaultLine(C, 'ES', 2))).toBe('line_missing');
+    expect(codeOf(() => chooseDefaultSystem(C, 'ES', 2))).toBe('clearance_missing');
+  });
+
+  it('it is still the default one after renaming it or changing its system, and none is after removing it', () => {
+    expect(line(renameLine(C, 'ES', 1, 'Z'))).toBe('Z');
+    expect(of(renameLine(C, 'ES', 0, 'Z')).default_overhead_line).toBe('B');
+    expect(system(chooseSystem(C, 'ES', 1, 'dc_1_5kv'))).toBe('dc_1_5kv');
+    expect(of(removeLine(C, 'ES', 1)).default_overhead_line).toBeNull();
+    expect(of(removeClearance(C, 'ES', 1)).default_system).toBeNull();
+    expect(of(removeLine(C, 'ES', 0)).default_overhead_line).toBe('B');
+  });
+
+  it('the widest head does not depend on the order, and one not written yet does not count', () => {
+    expect(widestHead(of(addHead(writeHeadWidth(C, 'ES', 0, 2.1), 'ES')))?.width).toBe(2.1);
+  });
+});
+
 describe('file of overhead contact line data', () => {
   const changed = (change: (j: any) => void) => {
     const j = JSON.parse(serializeOverheadCollection(C));
@@ -203,6 +235,8 @@ describe('file of overhead contact line data', () => {
     expect(changed((j) => delete j.countries[0].pantograph_heads[0].insulated_horn_width)).toMatchObject(shape('$.countries[0].pantograph_heads[0].insulated_horn_width'));
     expect(changed((j) => (j.countries[0].electrical_clearances[1].system = 'dc_750v'))).toMatchObject(shape('$.countries[0].electrical_clearances[1].system'));
     expect(changed((j) => delete j.countries[0].electrical_clearances[1].running)).toMatchObject(shape('$.countries[0].electrical_clearances[1].running'));
+    expect(changed((j) => delete j.countries[0].default_overhead_line)).toMatchObject(shape('$.countries[0].default_overhead_line'));
+    expect(changed((j) => (j.countries[0].default_system = 'dc_750v'))).toMatchObject(shape('$.countries[0].default_system'));
     expect(readOverheadCollection('{"schema_version":3,"gauges":[]}')).toEqual({ ok: false, errors: [{ code: 'not_recognised' }] });
   });
 

@@ -119,7 +119,9 @@
           "v0": 0.27,
           "running": 0.15
         }
-      ]
+      ],
+      "default_overhead_line": "CA-160",
+      "default_system": "ac_25kv_50hz"
     }
   ]
 }

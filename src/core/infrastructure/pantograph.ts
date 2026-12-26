@@ -148,7 +148,7 @@ const INTERPOLATED = ['bw', 'horns', 'clearance', 'ep', 'projection', 'trackGaug
 
 /**
  * The random phenomena at a height: those of the infrastructure gauge with the flexibility s'₀ and the roll centre h'_c0 of the pantograph gauge (the
- * angles, scaled with s'₀ / 0,4 like in all the gauges), except T_susp, which is already in e_po and e_pu.
+ * angles, scaled with s'₀ / 0,4 like in all the gauges). T_susp is zero, because it is already in e_po and e_pu.
  */
 function phenomenaAt(e: PantographInput, h: number, side: Side): CountedTerm[] {
   const { random: c, gauge: { data } } = e;
@@ -156,9 +156,9 @@ function phenomenaAt(e: PantographInput, h: number, side: Side): CountedTerm[] {
   const terms = lateralPhenomena({
     h, side, carbody: { L: e.L, s0: data.s0, hc0: data.hc0 },
     oscillationExpression: c.oscillationExpression, oscillation: { a: c.via.outside[parameter]!, i: c.via.inside[parameter]! },
-    ...lateralTrackValues(c, side), Tcharge: c.via[side].T_charge!, Tsusp: c.via[side].T_susp!,
+    ...lateralTrackValues(c, side), Tcharge: c.via[side].T_charge!, Tsusp: 0,
   });
-  return countedTerms(terms.filter((t) => t.phenomenon !== 'T_susp'), c.method);
+  return countedTerms(terms, c.method);
 }
 
 /** D − D'₀ and I − I'₀ that act on one side of the curve in one situation, with their sign: stopped there is no deficiency, and running, no excess. */

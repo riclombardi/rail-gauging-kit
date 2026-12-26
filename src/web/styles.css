@@ -352,7 +352,7 @@ select[hidden] { display: none; }
 .overhead-data h2 { margin: 0; }
 .overhead-block { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; }
 .overhead-body .table-frame { width: 100%; box-sizing: border-box; overflow-x: hidden; }
-.overhead-body .clearances-frame { width: 482px; justify-self: start; }
+.overhead-body .clearances-frame { width: 540px; justify-self: start; }
 .lines-table thead tr + tr th { height: 36px; box-sizing: border-box; }
 /* The pantograph heads: a column each, which scroll if they do not fit, between the names of their two rows and the button that adds one. */
 .heads-row { display: flex; align-items: flex-start; gap: 8px; }
@@ -372,8 +372,10 @@ select[hidden] { display: none; }
 .overhead-table { width: 100%; }
 .overhead-table thead th { padding: 4px; }
 .overhead-table td.value select { width: 100%; border: 0; border-radius: 0; background: transparent; }
+.overhead-table td.default-cell { text-align: center; padding: 0; }
+.overhead-table td.default-cell input { width: 16px; height: 16px; margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
 .overhead-table td.text-cell input { font-family: var(--font); text-align: left; padding: 5px 8px; }
-.overhead-body { display: grid; gap: 12px; justify-items: start; width: 792px; max-width: 100%; }
+.overhead-body { display: grid; gap: 12px; justify-items: start; width: 850px; max-width: 100%; }
 .overhead-body [hidden], .overhead-body .warning:empty { display: none; }
 .overhead-body ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 .span-sketch { flex: none; width: 72px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
@@ -417,6 +419,7 @@ select[hidden] { display: none; }
 .infra-project select { min-width: 0; padding-left: 10px; padding-right: 8px; }
 #infra-method { width: 118px; }
 #infra-upper-gauge, #infra-lower-gauge { width: 84px; }
+.infra-panel .convention { white-space: pre-line; }
 /* The box of the pantograph gauge, under that of the project, only when it is calculated. */
 .pantograph-box .box-title { margin: 0; padding: 8px 14px; border-radius: 5px 5px 0 0; background: var(--header); color: var(--header-text); font-size: 14px; font-weight: 600; }
 .pantograph-box .project-row { gap: 8px 18px; }

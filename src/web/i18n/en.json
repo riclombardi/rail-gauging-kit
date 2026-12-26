@@ -26,7 +26,8 @@
     "newProject": {
       "title": "Default settings for new projects",
       "help": "The options each new infrastructure project starts with. They apply when a project is created, not to the ones already open. The track parameters are always those of the default collection.",
-      "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification."
+      "methodHelp": "The starting track gauge widening depends on the method: l_max − l_nom in the nominal and limit methods, and 0 in verification.",
+      "pantographHelp": "The starting overhead contact line and system are the default ones of the first country of the Overhead section, and the pantograph head, the widest one."
     },
     "updates": {
       "title": "Updates",
@@ -523,7 +524,8 @@
       "halfWidth": "bw is half of the width.",
       "clearance": "Melec is the electrical clearance calculated according to EN 50119:2020, with the vehicle stopped (V = 0) and running (V ≠ 0).",
       "systems": "The electrification systems are those of the energy TSI, Regulation (EU) 1301/2014.",
-      "horns": "cw is the width of the insulated horns, if it has them: it reduces the electrical gauge."
+      "horns": "cw is the width of the insulated horns, if it has them: it reduces the electrical gauge.",
+      "default": "The marked overhead contact line is that of new projects."
     },
     "removeCountry": "Remove this country",
     "removeCountryQuestion": "Remove {country} with all its data?",
@@ -545,7 +547,9 @@
       "running": "with the vehicle running"
     },
     "headWidth": "Width",
-    "hornHelp": "Width of the insulated horns. Blank if it has none or it is not known"
+    "hornHelp": "Width of the insulated horns. Blank if it has none or it is not known",
+    "default": "Default",
+    "defaultHelp": "The one new projects start with"
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
@@ -604,7 +608,6 @@
     "cant": "Cant",
     "cantDeficiency": "Cant deficiency",
     "verticalRadius": "Vertical radius",
-    "radiiHelp": "Positive horizontal radius: curve to the right (the inside is on the right); negative: to the left. Blank or ∞: straight track. Cant is positive if the outer rail is raised.",
     "drawing": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
     "inside": "Inside",
     "outside": "Outside",
@@ -799,8 +802,10 @@
         "I0": "Reference value of the cant deficiency",
         "D": "Cant excess: it only counts with the vehicle stopped",
         "I": "Cant deficiency: it only counts with the vehicle running"
-      }
-    }
+      },
+      "suspension": "Dissymmetry due to the suspension adjustment: it is zero, because it is already included in e_po and e_pu"
+    },
+    "signsHelp": "R > 0: curve to the right. R < 0: curve to the left.\nWith D > 0, the outer rail is raised."
   },
   "infrastructureEdit": {
     "unknown_method": "That calculation method does not exist.",

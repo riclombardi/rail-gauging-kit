@@ -50,7 +50,7 @@ describe('a new project with the settings options', () => {
 
 describe('reading of the stored options', () => {
   it('what is stored is read the same', () => {
-    const o: NewProjectOptions = { method: 'verification', effects_combination: 'en_15273_3_2014', oscillations_expression: 'angle', attached_obstacles: true };
+    const o: NewProjectOptions = { method: 'verification', effects_combination: 'en_15273_3_2014', oscillations_expression: 'angle', attached_obstacles: true, pantograph: false };
     expect(newProjectChoices(JSON.parse(JSON.stringify(o)))).toEqual(o);
   });
 
@@ -61,7 +61,7 @@ describe('reading of the stored options', () => {
   });
 
   it('an invalid value is left out and does not spoil the others', () => {
-    const parsed = newProjectChoices({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes' });
+    const parsed = newProjectChoices({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes', pantograph: 'no' });
     expect(parsed).toEqual({ oscillations_expression: 'angle' });
   });
 
