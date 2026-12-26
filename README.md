@@ -8,7 +8,11 @@ Free and open-source desktop application to calculate railway gauges with the ki
 ## What it does today
 
 - **Gauging method.** Only the kinematic method is currently supported.
-- **Infrastructure gauge.** Projects with several track sections, calculated with the nominal, limit or verification method. You describe the track alignment (speed, horizontal and vertical radii, cant, cant deficiency), choose a reference gauge, the track allowances, and the application calculates the installation gauge and draws it at once over the reference profile. Projects and libraries are saved as JSON files wherever you want.
+- **Infrastructure gauge.**
+  - Nominal, Limit and Verification Installation Gauge.
+  - Projects with several track sections. You describe the track alignment (speed, horizontal and vertical radii, cant, cant deficiency), choose a reference gauge, the track allowances, and the application calculates the installation gauge and draws it at once over the reference profile.
+  - Projects and libraries are saved as JSON files wherever you want.
+  - Combination of quasi-static and random effects (aka recovery of the quasi-static effect) is supported.
 - **Gauge library.** Reference profiles and associated rules for the interoperable gauges and others (such as G1, GA, GB, GC). You can view them, edit or even create new ones for your own rail system or investigation.
 - **Track allowances library.** Values for the calculation of the allowances due to random phenomena according to EN 15273-3:2025 Annex A. You can also edit or create new sets.
 - **Languages.** English and Spanish supported. Open to collaborations for new translations.
@@ -17,7 +21,6 @@ Free and open-source desktop application to calculate railway gauges with the ki
 ## What is still missing
 
 **To be implemented in the short term**
-- The remaining installation gauge formulas, including two of the three ways of combining quasi-static and random effects
 - The pantograph gauge
 - Export to DXF and to the clipboard for AutoCAD
 
