@@ -283,7 +283,7 @@ The interface starts in Spanish, but it is already multilingual (`src/web/i18n/`
 - **Error and problem codes** of the core and of the desktop side are translated in the interface.
 - **`tests/translations.test.ts`** requires all the languages to have the same keys, the same placeholders between braces and no empty text, and every parameter of the catalogue and every core code to have a text. A new untranslated text makes the tests fail.
 - **Chosen language**: it is changed in the settings section and remembered in the settings file. When it is changed, the application rebuilds all the sections in the new language without reloading the page and goes back to the one that was in view; what a section cannot lose (in the editor, the collection, its history and its file) lives outside it and passes to the new section, so nothing unsaved is lost.
-- **Code and documentation in English.** Identifiers, comments, tests, file formats (keys and values of the JSON files), CSS classes, i18n keys, `CLAUDE.md` and this specification are in English, so that contributors from anywhere can follow them. Only the Spanish translation file and the text shown to the user are in Spanish. Files saved by versions that still used Spanish keys are converted with `scripts/migrate-files.mjs`.
+- **Code and documentation in English.** Identifiers, comments, tests, file formats (keys and values of the JSON files), CSS classes, i18n keys, `CLAUDE.md` and this specification are in English, so that contributors from anywhere can follow them. Only the Spanish translation file and the text shown to the user are in Spanish.
 
 ## 12. License
 

@@ -50,8 +50,8 @@ tests/
 9. Writes are atomic (temporary file and rename) and retry if OneDrive or the antivirus lock the file for a moment.
 10. A function does one thing. If a rule depends on a type, it is solved with one function per type and not with a long chain of conditions.
 11. When a feature is removed or replaced, everything left unused is deleted, including its texts in `SPEC.md` and in this file.
-12. **Clean code before backward compatibility**, while nobody but the maintainer uses the application: neither the application nor the installer carries code for earlier versions (moving folders, reading old options or formats). Files saved by earlier versions are only converted with `scripts/migrate-files.mjs`. The user is told what is left behind and has to be deleted by hand.
-13. **Everything is in English except what the user reads.** Identifiers (variables, functions, types, files, CSS classes, i18n keys, JSON keys and enumerated values of the file formats), comments, tests, commit messages, `SPEC.md` and this file are in English, so that contributors from anywhere can follow the code. Names follow the vocabulary of EN 15273 in English (see «Vocabulary»). When a file format changes, `schema_version` is raised and `scripts/migrate-files.mjs` is extended so that files saved by earlier versions can be converted.
+12. **Clean code before backward compatibility**, while nobody but the maintainer uses the application: there is no code for earlier versions (moving folders, reading or converting old options or formats). When a file format changes, `schema_version` is raised and files with the previous one are no longer read. The user is told what is left behind and has to be deleted by hand.
+13. **Everything is in English except what the user reads.** Identifiers (variables, functions, types, files, CSS classes, i18n keys, JSON keys and enumerated values of the file formats), comments, tests, commit messages, `SPEC.md` and this file are in English, so that contributors from anywhere can follow the code. Names follow the vocabulary of EN 15273 in English (see «Vocabulary»).
 
 ## Vocabulary
 
