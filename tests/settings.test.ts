@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ProgramFile } from '../src/platform/platform';
-import { DEFAULT_GAUGES, DEFAULT_SETTINGS, DEFAULT_TRACK, readDefaultCollections, readDefaultSettings } from '../src/web/defaults';
+import { DEFAULT_GAUGES, DEFAULT_OVERHEAD, DEFAULT_SETTINGS, DEFAULT_TRACK, readDefaultCollections, readDefaultSettings } from '../src/web/defaults';
 import { SettingsStore, readChoices, readStartingSettings, serializeChoices, type Choices, type SettingsFailure } from '../src/web/settings/store';
 import { STARTING_SETTINGS } from './defaultFiles';
 
@@ -94,7 +94,7 @@ describe('options chosen by the person', () => {
 describe('default files', () => {
   const text = (name: string) => readFileSync(new URL(`../DefaultData/${name}`, import.meta.url), 'utf8');
   const having = (change: Partial<Record<ProgramFile, string | null>>) => {
-    const files: Record<ProgramFile, string | null> = { settings: null, default_settings: text(DEFAULT_SETTINGS), default_gauges: text(DEFAULT_GAUGES), default_track: text(DEFAULT_TRACK), ...change };
+    const files: Record<ProgramFile, string | null> = { settings: null, default_settings: text(DEFAULT_SETTINGS), default_gauges: text(DEFAULT_GAUGES), default_track: text(DEFAULT_TRACK), default_overhead: text(DEFAULT_OVERHEAD), ...change };
     return { readProgramFile: async (file: ProgramFile) => files[file] };
   };
 
@@ -107,6 +107,7 @@ describe('default files', () => {
     expect(await readDefaultCollections(having({ default_gauges: null }))).toMatchObject({ ok: false, file: DEFAULT_GAUGES });
     expect(await readDefaultCollections(having({ default_track: '{' }))).toMatchObject({ ok: false, file: DEFAULT_TRACK });
     expect(await readDefaultCollections(having({ default_track: '{"schema_version":5,"groups":[]}' }))).toMatchObject({ ok: false, file: DEFAULT_TRACK });
+    expect(await readDefaultCollections(having({ default_overhead: null }))).toMatchObject({ ok: false, file: DEFAULT_OVERHEAD });
     expect(await readDefaultSettings(having({ default_settings: null }))).toMatchObject({ ok: false, file: DEFAULT_SETTINGS });
   });
 
@@ -119,7 +120,7 @@ describe('default files', () => {
   it('the installer carries all of them, and nothing else, in the folder DefaultData', () => {
     const { bundle } = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')) as { bundle: { resources: Record<string, string> } };
     const names = readdirSync(new URL('../DefaultData', import.meta.url)).sort();
-    expect(names).toEqual([DEFAULT_GAUGES, DEFAULT_SETTINGS, DEFAULT_TRACK]);
+    expect(names).toEqual([DEFAULT_GAUGES, DEFAULT_OVERHEAD, DEFAULT_SETTINGS, DEFAULT_TRACK]);
     expect(bundle.resources).toEqual(Object.fromEntries(names.map((name) => [`../DefaultData/${name}`, `DefaultData/${name}`])));
   });
 });

@@ -26,7 +26,7 @@ export interface AvailableUpdate {
 }
 
 /** The files the application keeps in its folder: the options the person has chosen and the default files (starting options and collections). */
-export type ProgramFile = 'settings' | 'default_settings' | 'default_gauges' | 'default_track';
+export type ProgramFile = 'settings' | 'default_settings' | 'default_gauges' | 'default_track' | 'default_overhead';
 
 export interface Platform {
   /** Windows dialog to open, which starts in `folder` (null, in the one Windows chooses); null if cancelled. */

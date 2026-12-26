@@ -15,8 +15,9 @@ Free and open-source desktop application to calculate railway gauges with the ki
   - Combination of quasi-static and random effects (aka recovery of the quasi-static effect) is supported.
 - **Gauge library.** Reference profiles and associated rules for the interoperable gauges and others (such as G1, GA, GB, GC). You can view them, edit or even create new ones for your own rail system or investigation.
 - **Track allowances library.** Values for the calculation of the allowances due to random phenomena according to EN 15273-3:2025 Annex A. You can also edit or create new sets.
+- **Overhead contact line library.** Uplift of the contact wire and encroachment of the pantograph head by type of overhead contact line and country, for the future pantograph gauge. You can also edit or create new sets.
 - **Languages.** English and Spanish supported. Open to collaborations for new translations.
-- **Modes.** Gauges and track allowances are read-only until you switch on *Experimental mode* in the settings.
+- **Modes.** Gauges, track allowances and overhead contact lines are read-only until you switch on *Experimental mode* in the settings.
 
 ## What is still missing
 

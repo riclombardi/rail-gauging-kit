@@ -1,6 +1,6 @@
 # Rail Gauging Kit
 
-Desktop application to calculate railway gauges according to the EN 15273 standard. It has two calculation environments of the kinematic method, rolling stock and infrastructure, and in the future it will have other methods (absolute gauging, comparative gauging). It also has editable libraries of reference contours with their rules and of track parameters, and a settings section. Contours are calculated and drawn interactively, with hover, overlay and switching between the horizontal plane and the running table, and are exported to DXF or to the clipboard for AutoCAD.
+Desktop application to calculate railway gauges according to the EN 15273 standard. It has two calculation environments of the kinematic method, rolling stock and infrastructure, and in the future it will have other methods (absolute gauging, comparative gauging). It also has editable libraries of reference contours with their rules, of track parameters and of overhead contact lines, and a settings section. Contours are calculated and drawn interactively, with hover, overlay and switching between the horizontal plane and the running table, and are exported to DXF or to the clipboard for AutoCAD.
 
 The architecture and the decisions are in `SPEC.md`. Read it before proposing structural changes.
 
@@ -8,7 +8,7 @@ License: AGPL-3.0. The repository is public, with its whole history.
 
 ## Status
 
-The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). Test version of the application: a sections menu on the left, with the editor of track parameter collections (on top of the core in `src/core/trackParameters/`), the editor of gauge collections with their drawing and their associated rules (`src/core/gauges/`: basic data, k_h tables, lateral projections and vertical projections; and the pantograph gauges, without points, that the upper parts refer to), the skeleton of the infrastructure environment, the installation gauge (`src/core/infrastructure/`: projects with sections, reference gauges and drawing, and the first calculations, the horizontal and vertical projections with the track gauge widening, the random phenomena of `src/core/randomPhenomena/` and the quasi-static effects of `src/core/quasiStaticEffects/`, with their combination in the limit method) and the settings, which for the moment have the language, the colour theme, the mode, the updates (`src/web/updates/`) and the default options of new projects. Still missing are the rest of the installation gauge formulas, the rolling stock environment and the rest of the options.
+The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). Test version of the application: a sections menu on the left, with the editor of track parameter collections (on top of the core in `src/core/trackParameters/`), the editor of gauge collections with their drawing and their associated rules (`src/core/gauges/`: basic data, k_h tables, lateral projections and vertical projections; and the pantograph gauges, without points, that the upper parts refer to), the editor of collections of overhead contact lines (`src/core/overhead/`), the skeleton of the infrastructure environment, the installation gauge (`src/core/infrastructure/`: projects with sections, reference gauges and drawing, and the first calculations, the horizontal and vertical projections with the track gauge widening, the random phenomena of `src/core/randomPhenomena/` and the quasi-static effects of `src/core/quasiStaticEffects/`, with their combination in the limit method) and the settings, which for the moment have the language, the colour theme, the mode, the updates (`src/web/updates/`) and the default options of new projects. Still missing are the rest of the installation gauge formulas, the rolling stock environment and the rest of the options.
 
 ## Deployment constraints
 
@@ -27,7 +27,7 @@ src/export/       DXF, clipboard text and report: pure functions
 src/web/          interface: sections, forms, SVG drawing, translations
 src/platform/     access of the interface to the desktop side (Tauri commands)
 src-tauri/        desktop side in Rust: dialogs, files, settings, single instance, updates
-DefaultData/      default files (collections of gauges and of track parameters, and starting options), installed next to the program, not embedded in it; the gauge tests use their fixed copy in tests/data/
+DefaultData/      default files (collections of gauges, of track parameters and of overhead contact lines, and starting options), installed next to the program, not embedded in it; the gauge tests use their fixed copy in tests/data/
 tests/
 ```
 
@@ -65,6 +65,7 @@ The same English word is used for the same concept in the code, the tests, the f
 | lateral / vertical projection (saliente) | `projections`, `vertical_projections` |
 | track gauge widening (sobreancho de vía), not to be confused with a widening of the gauge | `track_gauge_widening` |
 | cant, cant deficiency, cant excess | `cant`, `cant_deficiency`, `cant_excess` |
+| overhead contact line (catenaria), uplift of the contact wire at midspan (centro de vano) / support (apoyo) | `overhead`, `fs`, `midspan`, `support` |
 | random phenomena, quasi-static effects | `random_phenomena` (`randomPhenomena`), `quasi_static_effects` |
 | installation gauge (gálibo de implantación) | `installation` |
 | track parameters, group, collection | `track_parameters`, `group`, `collection` |

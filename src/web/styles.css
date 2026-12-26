@@ -346,6 +346,11 @@ select[hidden] { display: none; }
 .kh-limit input { width: 66px; text-align: center; font-family: var(--mono); font-size: 13px; padding: 2px 4px; }
 .kh-limit.invalid input { background: var(--error-background); color: var(--danger); font-weight: 600; }
 
+/* Overhead contact lines: the country and the name are text cells, aligned to the left. */
+.overhead-table td.text-cell input { font-family: var(--font); text-align: left; padding: 5px 8px; }
+.overhead-table td.text-cell select { width: 100%; border: 0; border-radius: 0; background: transparent; }
+.overhead-help { width: 0; min-width: 100%; }
+
 /* Without gauges of the chosen type: a warning and the button to create the first one. */
 .empty-gauges { display: grid; justify-items: start; gap: 8px; width: 856px; max-width: 100%; padding: 24px 4px; color: var(--muted); }
 .empty-gauges[hidden] { display: none; }

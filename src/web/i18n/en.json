@@ -7,7 +7,8 @@
     "trackParameters": "Track parameters",
     "settings": "Settings",
     "gauges": "Gauges",
-    "infrastructure": "Infrastructure gauge"
+    "infrastructure": "Infrastructure gauge",
+    "overhead": "Overhead contact line"
   },
   "settings": {
     "language": "Language",
@@ -20,7 +21,7 @@
       "dark": "Dark"
     },
     "mode": "Experimental mode",
-    "modeHelp": "Off, the track parameters, the reference gauges and their associated rules are read-only. On, they can be edited.",
+    "modeHelp": "Off, the track parameters, the reference gauges with their associated rules and the overhead contact lines are read-only. On, they can be edited.",
     "general": "General",
     "newProject": {
       "title": "Default settings for new projects",
@@ -59,7 +60,8 @@
     "files": {
       "infrastructure": "infrastructure projects",
       "gauges": "gauge collections",
-      "track_parameters": "track parameter collections"
+      "track_parameters": "track parameter collections",
+      "overhead": "collections of overhead contact lines"
     }
   },
   "bar": {
@@ -469,6 +471,51 @@
     "data": "Basic data",
     "projection": "Projection by the curve"
   },
+  "overhead": {
+    "table": "Types of overhead contact line",
+    "country": "Country",
+    "name": "Overhead contact line",
+    "fresh": "Overhead line",
+    "add": "Add an overhead contact line",
+    "addBelow": "Add an overhead contact line below",
+    "duplicate": "Duplicate this overhead contact line",
+    "remove": "Remove this overhead contact line",
+    "positions": {
+      "midspan": "Midspan",
+      "support": "Support"
+    },
+    "positionHelp": {
+      "midspan": "Halfway between two consecutive cantilevers or masts",
+      "support": "At the cantilever or mast"
+    },
+    "speedHelp": {
+      "vmax": "at the maximum speed, for the calculation with the cant deficiency",
+      "v0": "with the vehicle stopped, for the calculation with the cant"
+    },
+    "fwsFwaHelp": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips",
+    "help": "fs is the uplift of the contact wire by the pantograph. The value at Vmax is used in the calculation with the cant deficiency, and that at V = 0, with the vehicle stopped, in the calculation with the cant.",
+    "file": {
+      "filter": "Collection of overhead contact lines",
+      "openTitle": "Open a collection of overhead contact lines",
+      "saveTitle": "Save the collection of overhead contact lines",
+      "suggested": "overhead"
+    }
+  },
+  "overheadEdit": {
+    "line_missing": "That overhead contact line does not exist.",
+    "line_without_name": "The overhead contact line needs a name.",
+    "line_repeated": "There is already an overhead contact line called “{detail}” in that country.",
+    "unknown_country": "The country “{detail}” does not exist.",
+    "invalid_value": "The value must be a number.",
+    "negative_value": "The value cannot be negative."
+  },
+  "overheadProblems": {
+    "line_without_name": "The name is missing.",
+    "line_repeated": "There is another overhead contact line with this name in the same country.",
+    "unknown_country": "The country does not exist.",
+    "value_unwritten": "The value has not been written.",
+    "negative_value": "The value is negative."
+  },
   "formulas": {
     "unexpected_end": "The formula is incomplete.",
     "unclosed_parenthesis": "A parenthesis is not closed.",
@@ -672,7 +719,7 @@
     "track_parameter_without_value": "The track parameter group gives no value for {detail} with the track type and speed of the section: it is not calculated."
   },
   "mode": {
-    "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
+    "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, and the overhead contact lines, switch on experimental mode in Settings."
   },
   "infrastructureWarnings": {
     "straight_without_equilibrium": "On a straight track, the cant deficiency and the cant normally add up to zero."

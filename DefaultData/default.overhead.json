@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "overhead_lines": [
+    {
+      "country": "ES",
+      "name": "CA-160",
+      "fs": {
+        "midspan": {
+          "vmax": 195,
+          "v0": 78
+        },
+        "support": {
+          "vmax": 96,
+          "v0": 39
+        }
+      },
+      "fws_fwa": 70
+    },
+    {
+      "country": "ES",
+      "name": "CAU-220",
+      "fs": {
+        "midspan": {
+          "vmax": 152,
+          "v0": 46
+        },
+        "support": {
+          "vmax": 76,
+          "v0": 23
+        }
+      },
+      "fws_fwa": 70
+    },
+    {
+      "country": "ES",
+      "name": "CA-220",
+      "fs": {
+        "midspan": {
+          "vmax": 148,
+          "v0": 45
+        },
+        "support": {
+          "vmax": 100,
+          "v0": 30
+        }
+      },
+      "fws_fwa": 70
+    },
+    {
+      "country": "ES",
+      "name": "SICAT 1.0",
+      "fs": {
+        "midspan": {
+          "vmax": 154,
+          "v0": 40
+        },
+        "support": {
+          "vmax": 140,
+          "v0": 36
+        }
+      },
+      "fws_fwa": 70
+    },
+    {
+      "country": "ES",
+      "name": "C-350",
+      "fs": {
+        "midspan": {
+          "vmax": 162,
+          "v0": 41
+        },
+        "support": {
+          "vmax": 133,
+          "v0": 35
+        }
+      },
+      "fws_fwa": 70
+    },
+    {
+      "country": "ES",
+      "name": "Rígida",
+      "fs": {
+        "midspan": {
+          "vmax": 15,
+          "v0": 15
+        },
+        "support": {
+          "vmax": 15,
+          "v0": 15
+        }
+      },
+      "fws_fwa": 70
+    }
+  ]
+}
