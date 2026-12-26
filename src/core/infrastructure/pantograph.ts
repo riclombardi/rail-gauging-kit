@@ -129,20 +129,18 @@ export interface WidthAt {
 const INTERPOLATED = ['bw', 'horns', 'clearance', 'ep', 'projection', 'trackGaugeWidening', 'quasiStatic', 'random'] as const satisfies readonly (keyof WidthAddends)[];
 
 /**
- * The random phenomena at a height, like those of the infrastructure gauge with the flexibility s'₀ and the roll centre h'_c0 of the pantograph gauge,
- * except for two. T_susp is not there, because it is already in e_po and e_pu. And T_charge is not scaled with s'₀ / 0,4 (formula 6 as it is written, as
- * in the solved example of CEN/TR 15273-5, 8.2.4). T_osc as an angle is, because it is the same phenomenon as a cant deficiency.
+ * The random phenomena at a height: those of the infrastructure gauge with the flexibility s'₀ and the roll centre h'_c0 of the pantograph gauge (the
+ * angles, scaled with s'₀ / 0,4 like in all the gauges), except T_susp, which is already in e_po and e_pu.
  */
 function phenomenaAt(e: PantographInput, h: number, side: Side): CountedTerm[] {
   const { random: c, gauge: { data } } = e;
   const parameter = c.oscillationExpression === 'cant' ? 'T_osc' : 'T_osc_alfa';
-  const input = {
-    h, side, oscillationExpression: c.oscillationExpression, oscillation: { a: c.via.outside[parameter]!, i: c.via.inside[parameter]! },
+  const terms = lateralPhenomena({
+    h, side, carbody: { L: e.L, s0: data.s0, hc0: data.hc0 },
+    oscillationExpression: c.oscillationExpression, oscillation: { a: c.via.outside[parameter]!, i: c.via.inside[parameter]! },
     ...lateralTrackValues(c, side), Tcharge: c.via[side].T_charge!, Tsusp: c.via[side].T_susp!,
-  };
-  const terms = lateralPhenomena({ ...input, carbody: { L: e.L, s0: data.s0, hc0: data.hc0 } }).filter((t) => t.phenomenon !== 'T_susp');
-  const unscaled = lateralPhenomena({ ...input, carbody: { L: e.L, s0: 0.4, hc0: data.hc0 } }).find((t) => t.phenomenon === 'T_charge')!;
-  return countedTerms(terms.map((t) => (t.phenomenon === 'T_charge' ? unscaled : t)), c.method);
+  });
+  return countedTerms(terms.filter((t) => t.phenomenon !== 'T_susp'), c.method);
 }
 
 /** D − D'₀ and I − I'₀ that act on one side of the curve in one situation, with their sign: stopped there is no deficiency, and running, no excess. */

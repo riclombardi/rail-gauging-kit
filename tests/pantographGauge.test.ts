@@ -60,33 +60,33 @@ function input(p: InfrastructureProject): PantographInput {
 const addends = (e: PantographInput, kind: PantographKind, h: number, side: 'left' | 'right' = 'right') => pantographWidth(e, kind, h, side).result.addends;
 const width = (e: PantographInput, kind: PantographKind, h: number, side: 'left' | 'right' = 'right') => totalWidth(addends(e, kind, h, side));
 
-/** Σ of the example without T_susp, by hand: √(T_osc² + T_voie² + T_D² + T_charge²), with L = 1,5, s'₀ = 0,225 and h'_c0 = 0,5. */
-const sigma = (h: number, Tosc: number) => Math.hypot(0.15 * Tosc * (h - 0.5), 0.025, (0.02 / 1.5) * h + 0.15 * 0.02 * (h - 0.5), Math.tan((0.77 * Math.PI) / 180) * (h - 0.5));
-const TSUSP = (h: number) => Math.tan((0.23 * Math.PI) / 180) * (h - 0.5);
+const tangent = (degrees: number) => Math.tan((degrees * Math.PI) / 180);
+/** s'₀ / 0,4, by which the angles are multiplied. */
+const FLEXIBILITY = 0.225 / 0.4;
+/** Σ by hand: √(T_osc² + T_voie² + T_D² + T_charge² + T_susp²), with L = 1,5, s'₀ = 0,225 and h'_c0 = 0,5, and the two dissymmetries as given. */
+const quadratic = (h: number, Tosc: number, Tcharge: number, Tsusp: number) => Math.hypot(0.15 * Tosc * (h - 0.5), 0.025, (0.02 / 1.5) * h + 0.15 * 0.02 * (h - 0.5), Tcharge, Tsusp);
+/** That of the application: T_charge scaled with s'₀ / 0,4 and without T_susp. */
+const sigma = (h: number, Tosc: number) => quadratic(h, Tosc, FLEXIBILITY * tangent(0.77) * (h - 0.5), 0);
+/** That of the example: the two dissymmetries, without scaling. */
+const sigmaOfExample = (h: number, Tosc: number) => quadratic(h, Tosc, tangent(0.77) * (h - 0.5), tangent(0.23) * (h - 0.5));
 
 describe('solved example of CEN/TR 15273-5, 8.2.4', () => {
   const combined = changeCombination(example(), 'en_15273_3_2025');
 
-  it("Σ′₂,i and Σ′₂,a at h'_o and h'_u are those of table 108, which also counts T_susp", () => {
-    expect(Math.hypot(sigma(6.5, 0.007), TSUSP(6.5))).toBeCloseTo(0.137, 3);
-    expect(Math.hypot(sigma(6.5, 0.039), TSUSP(6.5))).toBeCloseTo(0.141, 3);
-    expect(Math.hypot(sigma(5, 0.007), TSUSP(5))).toBeCloseTo(0.105, 3);
-    expect(Math.hypot(sigma(5, 0.039), TSUSP(5))).toBeCloseTo(0.108, 3);
+  it("Σ′₂,i and Σ′₂,a at h'_o and h'_u are those of table 108 if the dissymmetries are counted like in it", () => {
+    for (const [h, Tosc, expected] of [[6.5, 0.007, 0.137], [6.5, 0.039, 0.141], [5, 0.007, 0.105], [5, 0.039, 0.108]] as const) expect(sigmaOfExample(h, Tosc)).toBeCloseTo(expected, 3);
   });
 
-  it('Σ₂ on a straight is Σ′₂,i, as in table 111, without T_susp, which the standard already includes in e_p', () => {
+  it('Σ₂ on a straight is Σ′₂,i, as in table 111, without T_susp, which is already in e_p, and with T_charge scaled with s′₀ / 0,4', () => {
     const e = input(combined);
     expect(addends(e, 'mechanical', 6.5).random).toBeCloseTo(sigma(6.5, 0.007), 12);
     expect(addends(e, 'mechanical', 5).random).toBeCloseTo(sigma(5, 0.007), 12);
   });
 
-  it("b'_o and b'_u, mechanical and electrical, are those of the example within the 2 mm of T_susp", () => {
+  it("b'_o and b'_u, mechanical and electrical, are those of the example except for its dissymmetries", () => {
     const e = input(combined);
     for (const [kind, h, expected] of [['mechanical', 6.5, 1.112], ['mechanical', 5, 1.02], ['electrical', 6.5, 1.182], ['electrical', 5, 1.09]] as const) {
-      const w = width(e, kind, h);
-      expect(w, `${kind} ${h}`).toBeLessThan(expected + 0.0005);
-      expect(w, `${kind} ${h}`).toBeGreaterThan(expected - 0.0025);
-      expect(Math.abs(w + Math.hypot(sigma(h, 0.007), TSUSP(h)) - sigma(h, 0.007) - expected), `${kind} ${h} with T_susp`).toBeLessThan(0.001);
+      expect(Math.abs(width(e, kind, h) - sigma(h, 0.007) + sigmaOfExample(h, 0.007) - expected), `${kind} ${h}`).toBeLessThan(0.001);
     }
   });
 
@@ -102,9 +102,9 @@ describe('width of the pantograph gauge', () => {
   it('without combination, Σ is that of the method, with k′: the outside of the curve governs on a straight', () => {
     expect(addends(input(example()), 'mechanical', 5).random).toBeCloseTo(sigma(5, 0.039), 12);
     const nominal = addends(input(changeMethod(example(), 'nominal')), 'mechanical', 5).random;
-    expect(nominal).toBeCloseTo(0.15 * 0.039 * 4.5 + 0.025 + (0.02 / 1.5) * 5 + 0.15 * 0.02 * 4.5 + Math.tan((0.77 * Math.PI) / 180) * 4.5, 12);
+    expect(nominal).toBeCloseTo(0.15 * 0.039 * 4.5 + 0.025 + (0.02 / 1.5) * 5 + 0.15 * 0.02 * 4.5 + FLEXIBILITY * tangent(0.77) * 4.5, 12);
     const verification = addends(input(changeMethod(example(), 'verification')), 'mechanical', 5).random;
-    expect(verification).toBeCloseTo(Math.hypot(0.15 * 0.039 * 4.5, Math.tan((0.77 * Math.PI) / 180) * 4.5), 12);
+    expect(verification).toBeCloseTo(Math.hypot(0.15 * 0.039 * 4.5, FLEXIBILITY * tangent(0.77) * 4.5), 12);
   });
 
   it('k′ multiplies the quadratic sum in the limit and verification methods, and does not enter the nominal one', () => {
@@ -114,12 +114,12 @@ describe('width of the pantograph gauge', () => {
     expect(addends(input(doubled(nominal)), 'mechanical', 5).random).toBe(addends(input(nominal), 'mechanical', 5).random);
   });
 
-  it('T_osc as an angle is scaled with s′₀ / 0,4, and T_charge is not', () => {
+  it('all the angles are scaled with s′₀ / 0,4: T_osc_alfa and T_charge', () => {
     const e = input(changeOscillationExpression(example(), 'angle'));
     const { phenomena } = pantographWidth(e, 'mechanical', 5, 'right').result;
     expect(phenomena.map((x) => x.phenomenon)).toEqual(['T_osc', 'T_voie', 'T_D', 'T_charge']);
-    expect(phenomena[0]!.value).toBeCloseTo((0.225 / 0.4) * Math.tan((e.random.via.outside.T_osc_alfa! * Math.PI) / 180) * 4.5, 12);
-    expect(phenomena[3]!.value).toBeCloseTo(Math.tan((0.77 * Math.PI) / 180) * 4.5, 12);
+    expect(phenomena[0]!.value).toBeCloseTo(FLEXIBILITY * tangent(e.random.via.outside.T_osc_alfa!) * 4.5, 12);
+    expect(phenomena[3]!.value).toBeCloseTo(FLEXIBILITY * tangent(0.77) * 4.5, 12);
   });
 
   // a curve to the right of 500 m with D = 0,15 and I = 0,1: K = 0,15 · 4,5 = 0,675 at 5 m
