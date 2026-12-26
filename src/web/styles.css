@@ -64,13 +64,13 @@ body { margin: 0; background: var(--background); color: var(--text); font: 14px/
 .section { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
 .section[hidden] { display: none; }
 
-.options { display: grid; gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 560px; max-width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
 .option { display: grid; gap: 6px; }
 .option .row { display: flex; align-items: center; gap: 12px; }
 .option label, .option-label { font-weight: 600; min-width: 80px; }
 .options .help { margin: 0; }
-.new-options .option label { min-width: 290px; }
-.new-options .option select { min-width: 240px; }
+.new-options .option label:not(.toggle) { width: 278px; flex: none; }
+.new-options .option select { width: 240px; flex: none; }
 h1 { font-size: 18px; font-weight: 600; margin: 0; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 .section-header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
