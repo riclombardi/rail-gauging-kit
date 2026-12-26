@@ -80,7 +80,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
     { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources, newProjectOptions, workingFolder) },
     { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, mode) },
     { id: 'gauges', text: 'sections.gauges', icon: gaugesIcon, create: (c) => new GaugeEditor(c, platform, gaugeState, mode) },
-    { id: 'overhead', text: 'sections.overhead', icon: overheadIcon, create: (c) => new OverheadEditor(c, platform, overheadState, mode) },
+    { id: 'overhead', text: 'sections.overhead', icon: overheadIcon, create: (c) => new OverheadEditor(c, platform, overheadState) },
     { id: 'settings', text: 'sections.settings', icon: settingsIcon, create: (c) => new SettingsSection(c, {
       onLanguageChange: (i) => application.changeLanguage(i),
       theme: () => settings.value.theme,

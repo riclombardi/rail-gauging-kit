@@ -62,13 +62,6 @@ export function renameLine(c: OverheadCollection, i: number, name: string): Over
   return changeLine(c, i, (line) => ({ ...line, name: clean }));
 }
 
-export function changeCountry(c: OverheadCollection, i: number, country: string): OverheadCollection {
-  if (!isCountry(country)) throw new OverheadEditError('unknown_country', country);
-  const name = lineAt(c, i).name.trim();
-  if (busy(c, country, name, i)) throw new OverheadEditError('line_repeated', name);
-  return changeLine(c, i, (line) => ({ ...line, country }));
-}
-
 /** Writes a value, in millimetres: zero or positive. */
 export function writeValue(c: OverheadCollection, i: number, id: ValueId, value: number): OverheadCollection {
   if (!Number.isFinite(value)) throw new OverheadEditError('invalid_value');

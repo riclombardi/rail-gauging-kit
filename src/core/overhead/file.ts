@@ -1,6 +1,7 @@
 // File of a collection of overhead contact lines: JSON with `schema_version` and its lines. Like the other libraries, reading checks the shape, rejects
 // unknown keys and gives each error with its path; the content problems are given by `validation.ts`, so that a half-finished collection can be opened.
 import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
+import { isCountry } from './countries';
 import { POSITIONS, SCHEMA_VERSION, SPEEDS, type Millimetres, type OverheadCollection, type OverheadLine, type Uplift } from './model';
 
 export type OverheadReading = { ok: true; collection: OverheadCollection } | { ok: false; errors: FileError[] };
@@ -23,7 +24,7 @@ function readUplift(l: Reader, x: unknown, jsonPath: string): Uplift | null {
 function readLine(l: Reader, x: unknown, jsonPath: string): OverheadLine | null {
   const o = l.object(x, jsonPath, ['country', 'name', 'fs', 'fws_fwa']);
   if (!o) return null;
-  const country = l.text(o.country, `${jsonPath}.country`);
+  const country = typeof o.country === 'string' && isCountry(o.country) ? o.country : l.shape(`${jsonPath}.country`, 'country');
   const name = l.text(o.name, `${jsonPath}.name`);
   const fs = readUplift(l, o.fs, `${jsonPath}.fs`);
   const fws_fwa = readValue(l, o.fws_fwa, `${jsonPath}.fws_fwa`);

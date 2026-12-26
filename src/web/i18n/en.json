@@ -8,7 +8,7 @@
     "settings": "Settings",
     "gauges": "Gauges",
     "infrastructure": "Infrastructure gauge",
-    "overhead": "Overhead contact line"
+    "overhead": "Overhead"
   },
   "settings": {
     "language": "Language",
@@ -21,7 +21,7 @@
       "dark": "Dark"
     },
     "mode": "Experimental mode",
-    "modeHelp": "Off, the track parameters, the reference gauges with their associated rules and the overhead contact lines are read-only. On, they can be edited.",
+    "modeHelp": "Off, the track parameters, the reference gauges and their associated rules are read-only. On, they can be edited.",
     "general": "General",
     "newProject": {
       "title": "Default settings for new projects",
@@ -104,7 +104,8 @@
       "number": "a number",
       "boolean": "true or false",
       "list": "a list",
-      "value_or_branches": "a value, some branches or some segments"
+      "value_or_branches": "a value, some branches or some segments",
+      "country": "a two-letter ISO 3166-1 country code"
     },
     "newCollectionTitle": "Create a track parameter collection",
     "suggestedCollection": "parameters",
@@ -493,13 +494,25 @@
       "v0": "with the vehicle stopped, for the calculation with the cant"
     },
     "fwsFwaHelp": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips",
-    "help": "fs is the uplift of the contact wire by the pantograph. The value at Vmax is used in the calculation with the cant deficiency, and that at V = 0, with the vehicle stopped, in the calculation with the cant.",
+    "help": "fs is the uplift of the contact wire by the pantograph. The value at Vmax is used in the calculation with the cant deficiency I, and that at V = 0, with the vehicle stopped, in the calculation with the cant D.",
     "file": {
       "filter": "Collection of overhead contact lines",
       "openTitle": "Open a collection of overhead contact lines",
       "saveTitle": "Save the collection of overhead contact lines",
       "suggested": "overhead"
-    }
+    },
+    "title": "Overhead contact line",
+    "uplift": {
+      "midspan": "at midspan",
+      "support": "at support"
+    },
+    "with": "with",
+    "countries": {
+      "with": "With overhead contact lines",
+      "without": "Other countries"
+    },
+    "empty": "There are no overhead contact lines of this country.",
+    "problemsElsewhere": "There are unwritten or invalid values in other countries: {countries}."
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
@@ -512,7 +525,6 @@
   "overheadProblems": {
     "line_without_name": "The name is missing.",
     "line_repeated": "There is another overhead contact line with this name in the same country.",
-    "unknown_country": "The country does not exist.",
     "value_unwritten": "The value has not been written.",
     "negative_value": "The value is negative."
   },
@@ -719,7 +731,7 @@
     "track_parameter_without_value": "The track parameter group gives no value for {detail} with the track type and speed of the section: it is not calculated."
   },
   "mode": {
-    "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, and the overhead contact lines, switch on experimental mode in Settings."
+    "readOnlyNotice": "Read-only. To edit the track parameters, the reference profiles and their rules, switch on experimental mode in Settings."
   },
   "infrastructureWarnings": {
     "straight_without_equilibrium": "On a straight track, the cant deficiency and the cant normally add up to zero."

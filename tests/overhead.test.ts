@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COUNTRIES } from '../src/core/overhead/countries';
-import { addLine, changeCountry, duplicateLine, OverheadEditError, removeLine, renameLine, writeValue } from '../src/core/overhead/edit';
+import { addLine, duplicateLine, OverheadEditError, removeLine, renameLine, writeValue } from '../src/core/overhead/edit';
 import { readOverheadCollection, serializeOverheadCollection, withOverheadExtension } from '../src/core/overhead/file';
 import { VALUE_IDS, valueOf, type OverheadCollection } from '../src/core/overhead/model';
 import { collectionProblems } from '../src/core/overhead/validation';
@@ -79,14 +79,11 @@ describe('edits of the overhead contact lines', () => {
     expect(codeOf(() => removeLine(C, 3))).toBe('line_missing');
   });
 
-  it('a name is not empty nor repeated within its country, also when changing the country', () => {
+  it('a name is not empty nor repeated within its country', () => {
     expect(names(renameLine(C, 1, ' C '))).toEqual(['ES A', 'ES C', 'FR A']);
     expect(codeOf(() => renameLine(C, 1, ' '))).toBe('line_without_name');
     expect(codeOf(() => renameLine(C, 1, 'A'))).toBe('line_repeated');
     expect(names(renameLine(C, 2, 'B'))).toEqual(['ES A', 'ES B', 'FR B']);
-    expect(names(changeCountry(C, 1, 'FR'))).toEqual(['ES A', 'FR B', 'FR A']);
-    expect(codeOf(() => changeCountry(C, 0, 'FR'))).toBe('line_repeated');
-    expect(codeOf(() => changeCountry(C, 0, 'es'))).toBe('unknown_country');
   });
 
   it('each value is written on its own: zero or positive', () => {
@@ -116,6 +113,7 @@ describe('file of overhead contact lines', () => {
     expect(changed((j) => delete j.overhead_lines[0].fs.support.v0)).toMatchObject({ ok: false, errors: [{ code: 'invalid_shape', jsonPath: '$.overhead_lines[0].fs.support.v0' }] });
     expect(changed((j) => (j.overhead_lines[1].vmax = 160))).toEqual({ ok: false, errors: [{ code: 'unknown_key', jsonPath: '$.overhead_lines[1].vmax' }] });
     expect(changed((j) => (j.overhead_lines[1].fws_fwa = '70'))).toMatchObject({ ok: false, errors: [{ code: 'invalid_shape', jsonPath: '$.overhead_lines[1].fws_fwa' }] });
+    for (const country of ['Spain', 'es', 3]) expect(changed((j) => (j.overhead_lines[1].country = country))).toEqual({ ok: false, errors: [{ code: 'invalid_shape', jsonPath: '$.overhead_lines[1].country', expected: 'country' }] });
     expect(readOverheadCollection('{"schema_version":3,"gauges":[]}')).toEqual({ ok: false, errors: [{ code: 'not_recognised' }] });
   });
 
@@ -126,7 +124,6 @@ describe('file of overhead contact lines', () => {
     };
     expect(problems((j) => (j.overhead_lines[1].name = 'A'))).toEqual([{ code: 'line_repeated', line: 0, cell: 'name' }, { code: 'line_repeated', line: 1, cell: 'name' }]);
     expect(problems((j) => (j.overhead_lines[1].name = ' '))).toEqual([{ code: 'line_without_name', line: 1, cell: 'name' }]);
-    expect(problems((j) => (j.overhead_lines[1].country = 'Spain'))).toEqual([{ code: 'unknown_country', line: 1, cell: 'country' }]);
     expect(problems((j) => (j.overhead_lines[1].fws_fwa = -1))).toEqual([{ code: 'negative_value', line: 1, cell: 'fws_fwa' }]);
   });
 

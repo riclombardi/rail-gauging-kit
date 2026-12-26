@@ -21,7 +21,7 @@
       "dark": "Oscuro"
     },
     "mode": "Modo experimental",
-    "modeHelp": "Desactivado, los parámetros de vía, los contornos de referencia con sus reglas asociadas y las catenarias son de solo lectura. Activado, se pueden editar.",
+    "modeHelp": "Desactivado, los parámetros de vía, los contornos de referencia y sus reglas asociadas son de solo lectura. Activado, se pueden editar.",
     "general": "General",
     "newProject": {
       "title": "Configuración de nuevos proyectos por defecto",
@@ -104,7 +104,8 @@
       "number": "un número",
       "boolean": "verdadero o falso",
       "list": "una lista",
-      "value_or_branches": "un valor, unas ramas o unos tramos"
+      "value_or_branches": "un valor, unas ramas o unos tramos",
+      "country": "un código de país ISO 3166-1 de dos letras"
     },
     "newCollectionTitle": "Crear una colección de parámetros de vía",
     "suggestedCollection": "parámetros",
@@ -493,13 +494,25 @@
       "v0": "con el vehículo parado, para el cálculo con el peralte"
     },
     "fwsFwaHelp": "Rebase de la mesilla del pantógrafo por el punto de contacto descentrado y el desgaste de los frotadores",
-    "help": "fs es la elevación del hilo de contacto por el empuje del pantógrafo. El valor a Vmax se usa en el cálculo con la insuficiencia de peralte, y el de V = 0, con el vehículo parado, en el cálculo con el peralte.",
+    "help": "fs es la elevación del hilo de contacto por el empuje del pantógrafo. El valor a Vmax se usa en el cálculo con la insuficiencia de peralte I, y el de V = 0, con el vehículo parado, en el cálculo con el peralte D.",
     "file": {
       "filter": "Colección de catenarias",
       "openTitle": "Abrir una colección de catenarias",
       "saveTitle": "Guardar la colección de catenarias",
       "suggested": "catenarias"
-    }
+    },
+    "title": "Catenaria",
+    "uplift": {
+      "midspan": "en centro de vano",
+      "support": "en apoyo"
+    },
+    "with": "con",
+    "countries": {
+      "with": "Con catenarias",
+      "without": "Otros países"
+    },
+    "empty": "No hay catenarias de este país.",
+    "problemsElsewhere": "Hay valores sin escribir o no válidos en otros países: {countries}."
   },
   "overheadEdit": {
     "line_missing": "Esa catenaria no existe.",
@@ -512,7 +525,6 @@
   "overheadProblems": {
     "line_without_name": "Falta el nombre.",
     "line_repeated": "Hay otra catenaria con este nombre en el mismo país.",
-    "unknown_country": "El país no existe.",
     "value_unwritten": "Falta escribir el valor.",
     "negative_value": "El valor es negativo."
   },
@@ -719,7 +731,7 @@
     "track_parameter_without_value": "El grupo de parámetros de vía no da un valor para {detail} con el tipo de vía y la velocidad de la sección: no se calcula."
   },
   "mode": {
-    "readOnlyNotice": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, y las catenarias, activa el modo experimental en Configuración."
+    "readOnlyNotice": "Solo lectura. Para editar los parámetros de vía, los contornos de referencia y sus reglas, activa el modo experimental en Configuración."
   },
   "infrastructureWarnings": {
     "straight_without_equilibrium": "En una recta, normalmente la insuficiencia de peralte y el peralte suman cero."
