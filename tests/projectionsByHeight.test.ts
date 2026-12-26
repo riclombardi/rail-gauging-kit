@@ -30,7 +30,7 @@ function read(filePath: string): GaugeCollection {
   if (!l.ok) throw new Error(JSON.stringify(l.errors));
   return l.collection;
 }
-const byDefault = () => read('../data/default.gauge.json');
+const byDefault = () => read('../defaultdata/default.gauge.json');
 const test = () => read('./data/test-gauges.gauge.json');
 const indexOf = (c: GaugeCollection, name: string, type = 'upper_parts') => c.gauges.findIndex((g) => g.name === name && g.type === type);
 const own = (c: GaugeCollection, name: string) => {
@@ -244,7 +244,7 @@ describe('file with height brackets', () => {
   });
 
   it('rejects the keys it does not know and the shapes that are not valid', () => {
-    const base = JSON.parse(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
+    const base = JSON.parse(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
     const i = base.gauges.findIndex((g: { name: string }) => g.name === 'BE1');
     const odd = structuredClone(base);
     odd.gauges[i].rules.projections.other = 1;

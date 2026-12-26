@@ -8,7 +8,7 @@ import type { GaugeCollection, VerticalProjectionTable } from '../src/core/gauge
 import { isVerticalReference, verticalProjectionsOf, hasVerticalProjections, VERTICAL_VARIABLES, initialVerticals } from '../src/core/gauges/verticalProjections';
 import { RULES_PROBLEMS, collectionProblems } from '../src/core/gauges/validation';
 
-const TEXT = readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8');
+const TEXT = readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8');
 
 function collection(): GaugeCollection {
   const l = readGaugeCollection(TEXT);

@@ -2,8 +2,9 @@
 // preview. It does not open or save files, nor can it prevent the tab from closing. Questions are asked with a window of the page itself, because
 // where the preview is published the browser dialog boxes do not work. The search for updates is simulated: it always finds a later version, whose
 // download advances and installs nothing.
-import gauges from '../../data/default.gauge.json';
-import trackParameters from '../../data/default.track.json';
+import gauges from '../../defaultdata/default.gauge.json';
+import startingSettings from '../../defaultdata/default.settings.json';
+import trackParameters from '../../defaultdata/default.track.json';
 import { version as packageVersion } from '../../package.json';
 import type { AvailableUpdate, Platform, ProgramFile } from './platform';
 
@@ -77,6 +78,7 @@ function storeSettings(content: string): void {
 
 const PROGRAM_FILES: Record<ProgramFile, () => string | null> = {
   settings: storedSettings,
+  default_settings: () => JSON.stringify(startingSettings),
   default_gauges: () => JSON.stringify(gauges),
   default_track: () => JSON.stringify(trackParameters),
 };

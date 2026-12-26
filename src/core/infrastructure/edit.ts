@@ -5,7 +5,7 @@ import type { ResolvedGauge } from '../gauges/resolved';
 import type { TrackParameterGroup } from '../trackParameters/model';
 import { findGauge, correctGauges, compatibleLowerPartsGauges, upperPartsGauges } from './gauges';
 import { maxTrackGaugeWidening } from './installation';
-import { NEW_PROJECT_OPTIONS, type NewProjectOptions } from './newProjectOptions';
+import type { NewProjectOptions } from './newProjectOptions';
 import {
   NUMERIC_FIELDS,
   RADIUS_FIELDS,
@@ -58,7 +58,7 @@ export function blankSection(name: string): InfrastructureSection {
  * parameters. The track gauge widening is the starting one
  * of the method (`defaultTrackGaugeWidening`).
  */
-export function newProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, sectionName: string, options: NewProjectOptions = NEW_PROJECT_OPTIONS): InfrastructureProject {
+export function newProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, sectionName: string, options: NewProjectOptions): InfrastructureProject {
   const p = correctGauges(
     {
       schema_version: SCHEMA_VERSION, method: options.method, upper_parts_gauge: '', lower_parts_gauge: '', track_parameters: trackParameters, track_gauge_widening: 0, pantograph: false,

@@ -5,9 +5,11 @@ import { REPOSITORY, updateManifest } from '../scripts/update-manifest.mjs';
 import { isSignedWith } from '../scripts/verify-signature.mjs';
 import type { AvailableUpdate } from '../src/platform/platform';
 import {
-  INITIAL_PREFERENCES, isAnnounced, isCheckDue, isLater, localDay, postpone, readPreferences, recordCheck, type Reminder, type UpdatePreferences,
+  NO_HISTORY, isAnnounced, isCheckDue, isLater, localDay, postpone, preferenceChoices, recordCheck, type Reminder, type UpdatePreferences,
 } from '../src/web/updates/schedule';
 import { Updates } from '../src/web/updates/updates';
+
+const INITIAL_PREFERENCES: UpdatePreferences = { automatic: true, ...NO_HISTORY };
 
 /** Local time: month from 1 to 12. */
 const at = (year: number, month: number, day: number, hour = 10, minute = 0) => new Date(year, month - 1, day, hour, minute);
@@ -69,13 +71,13 @@ describe('which versions are announced', () => {
 describe('stored preferences', () => {
   it('are read as they were written', () => {
     const p: UpdatePreferences = { automatic: false, last_check: '2026-03-09', remind_on: '2026-03-10', skipped_version: '0.2.12' };
-    expect(readPreferences(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(preferenceChoices(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
-  it('whatever is missing or not valid takes its starting value', () => {
-    for (const data of [undefined, null, 'x', [], 3]) expect(readPreferences(data)).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences({ automatic: 'no', last_check: 5, remind_on: 'soon', skipped_version: 'latest' })).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences({ automatic: false })).toEqual({ ...INITIAL_PREFERENCES, automatic: false });
+  it('whatever is missing or not valid is left out', () => {
+    for (const data of [undefined, null, 'x', [], 3]) expect(preferenceChoices(data)).toEqual({});
+    expect(preferenceChoices({ automatic: 'no', last_check: 5, remind_on: 'soon', skipped_version: 'latest' })).toEqual({});
+    expect(preferenceChoices({ automatic: false, remind_on: null })).toEqual({ automatic: false, remind_on: null });
   });
 });
 

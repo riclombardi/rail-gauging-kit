@@ -66,8 +66,8 @@ fn write_file(file_path: String, content: String) -> Result<(), FileError> {
     write_atomic(&PathBuf::from(file_path), &content)
 }
 
-/// The folder of the application, the only one it uses: the program, its options, the default collections (`data`) and the internal files of the
-/// window (`webview`).
+/// The folder of the application, the only one it uses: the program, the options, the default files (`defaultdata`) and the internal files of
+/// the window (`EBWebView`).
 fn program_folder() -> io::Result<PathBuf> {
     let program = std::env::current_exe()?;
     program.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::NotFound.into())
@@ -78,6 +78,7 @@ fn program_folder() -> io::Result<PathBuf> {
 #[serde(rename_all = "snake_case")]
 enum ProgramFile {
     Settings,
+    DefaultSettings,
     DefaultGauges,
     DefaultTrack,
 }
@@ -87,8 +88,9 @@ impl ProgramFile {
         let folder = program_folder()?;
         Ok(match self {
             Self::Settings => folder.join("settings.json"),
-            Self::DefaultGauges => folder.join("data").join("default.gauge.json"),
-            Self::DefaultTrack => folder.join("data").join("default.track.json"),
+            Self::DefaultSettings => folder.join("defaultdata").join("default.settings.json"),
+            Self::DefaultGauges => folder.join("defaultdata").join("default.gauge.json"),
+            Self::DefaultTrack => folder.join("defaultdata").join("default.track.json"),
         })
     }
 }
@@ -116,21 +118,21 @@ fn open_program_folder() -> Result<(), FileError> {
     Command::new(explorer).arg(folder).spawn().map(|_| ()).map_err(|e| error("read", &e))
 }
 
-/// Folder where WebView2 keeps its files, inside whichever it is given.
+/// Folder WebView2 creates for its files inside the one it is given. The name is its own and cannot be chosen.
 const WEBVIEW_FILES: &str = "EBWebView";
 
-/// Moves the files of the window from the folder of earlier versions (up to 0.2.12), named after the identifier of the application, because the
-/// options are in them. After an update, the processes of the previous window may take a moment to release them.
+/// Moves the files of the window from the folder where an earlier version had them, if they are there and `fresh` has none. After an update, the
+/// processes of the previous window may take a moment to release them.
 fn move_old_webview(old: &Path, fresh: &Path) -> io::Result<()> {
+    let (from, to) = (old.join(WEBVIEW_FILES), fresh.join(WEBVIEW_FILES));
     let mut attempt = 0;
-    loop {
-        match fs::rename(old.join(WEBVIEW_FILES), fresh.join(WEBVIEW_FILES)) {
-            Ok(()) => break,
+    while from.is_dir() && !to.exists() {
+        match fs::rename(&from, &to) {
             Err(e) if is_lock(&e) && attempt < 12 => {
                 attempt += 1;
                 thread::sleep(Duration::from_millis(250));
             }
-            Err(e) => return Err(e),
+            result => result?,
         }
     }
     // only if nothing else is left in it
@@ -138,17 +140,16 @@ fn move_old_webview(old: &Path, fresh: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// The folder of the window files. None, the one Tauri would use, if that of the application cannot be written in or while the old one cannot be
-/// moved: it is tried again at the next startup.
-fn webview_folder(old: Option<PathBuf>) -> Option<PathBuf> {
-    let folder = program_folder().ok()?.join("webview");
-    fs::create_dir_all(&folder).ok()?;
+/// The folder that is given to the window for its files: that of the application. None, the one Tauri would use, if it cannot be written in or while
+/// the files of an earlier version cannot be moved: it is tried again at the next startup. They were in `webview` (0.2.13) or, up to 0.2.12, in a
+/// folder named after the identifier of the application, with the options in them.
+fn webview_folder(identifier_folder: Option<PathBuf>) -> Option<PathBuf> {
+    let folder = program_folder().ok()?;
     let probe = folder.join(".probe");
     fs::write(&probe, "").ok()?;
     let _ = fs::remove_file(&probe);
-    match old {
-        Some(old) if old.join(WEBVIEW_FILES).is_dir() && !folder.join(WEBVIEW_FILES).exists() => move_old_webview(&old, &folder).ok()?,
-        _ => {}
+    for old in [Some(folder.join("webview")), identifier_folder].into_iter().flatten() {
+        move_old_webview(&old, &folder).ok()?;
     }
     Some(folder)
 }

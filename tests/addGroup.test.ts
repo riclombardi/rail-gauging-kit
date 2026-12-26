@@ -4,7 +4,7 @@ import { addGroup } from '../src/core/trackParameters/groups';
 import type { Platform } from '../src/platform/platform';
 import { addToCollection } from '../src/web/trackParameters/addGroup';
 import { initialEditorState } from '../src/web/trackParameters/editor';
-import { DEFAULT_COLLECTION, STANDARD } from './defaultGroup';
+import { DEFAULT_COLLECTION, STANDARD } from './defaultFiles';
 
 const MINE = { ...STANDARD, name: 'mine' };
 

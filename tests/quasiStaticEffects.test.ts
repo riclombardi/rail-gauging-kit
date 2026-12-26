@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STANDARD } from './defaultGroup';
+import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { lateralEffect, verticalEffect, tilts, lateralOfOneCause, verticalOfOneCause } from '../src/core/quasiStaticEffects/effects';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { rulesAtPoints } from '../src/core/gauges/rulesAtPoints';
@@ -85,7 +85,7 @@ describe('which side the body tilts towards', () => {
   });
 });
 
-const l = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../defaultdata/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 const G1: ResolvedGauge = gauges.find((g) => g.type === 'upper_parts' && g.name === 'G1')!;
@@ -122,7 +122,7 @@ describe('quasi-static effects of a section', () => {
 });
 
 describe('cant deficiency on a straight', () => {
-  const fresh = () => newProject(gauges, STANDARD, 'S');
+  const fresh = () => newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS);
 
   it('on a straight, if I + D is not 0 a warning is given but it is not a problem: the project is still valid and is calculated', () => {
     let p = writeRadius(fresh(), 0, 'horizontal_radius', null);

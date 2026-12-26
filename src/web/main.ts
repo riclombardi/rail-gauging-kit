@@ -1,13 +1,13 @@
 // Interface startup. The desktop application uses the Tauri platform; in a browser, a platform without files that serves to develop and test the
-// interface. The build for the desktop application (`__DESKTOP__`) leaves the browser one out, and with it its copy of the default collections.
+// interface. The build for the desktop application (`__DESKTOP__`) leaves the browser one out, and with it its copy of the default files.
 import type { GaugeCollection } from '../core/gauges/model';
 import { resolveGauge, type ResolvedGauge } from '../core/gauges/resolved';
 import { browserPlatform } from '../platform/browser';
 import { inTauri, tauriPlatform } from '../platform/tauri';
 import { Application } from './application';
-import { DEFAULT_GAUGES, DEFAULT_TRACK, paintStartupFailure, readDefaults, type Defaults } from './defaults';
+import { DEFAULT_GAUGES, DEFAULT_TRACK, paintStartupFailure, readDefaultCollections, readDefaultSettings, type DefaultCollections } from './defaults';
 import { SettingsSection } from './settings/settings';
-import { SettingsStore } from './settings/store';
+import { SettingsStore, type Settings } from './settings/store';
 import './styles.css';
 import { setLanguage, t, type Language } from './i18n/i18n';
 import { GaugeEditor, initialGaugeState } from './gauges/editor';
@@ -40,18 +40,13 @@ function windowStorage(): Storage | null {
   }
 }
 
-const settings = await SettingsStore.load(platform, windowStorage(), (failure, detail) => showNotice(t(`settings.${failure}`, { detail })));
-setLanguage(settings.value.language);
-
 function showTheme(theme: Theme): void {
   applyTheme(theme);
   platform.setWindowTheme(windowTheme(theme));
 }
-showTheme(settings.value.theme);
-
 const openFolder = () => void platform.openProgramFolder().catch(() => showNotice(t(desktop ? 'settings.folderNotOpened' : 'file.withoutFiles')));
 
-function start(defaults: Defaults & { ok: true }): void {
+function start(settings: SettingsStore, defaults: DefaultCollections): void {
   const editorState = initialEditorState(defaults.trackParameters, DEFAULT_TRACK);
   const gaugeState = initialGaugeState(defaults.gauges, DEFAULT_GAUGES);
   const mode = () => settings.value.mode;
@@ -116,7 +111,16 @@ function start(defaults: Defaults & { ok: true }): void {
   if (desktop) updates.start();
 }
 
-const defaults = await readDefaults(platform);
-if (defaults.ok) start(defaults);
-else paintStartupFailure(root, defaults, openFolder);
-settings.reportUnreadable();
+async function startWith(starting: Settings): Promise<void> {
+  const settings = await SettingsStore.load(platform, starting, windowStorage(), (failure, detail) => showNotice(t(`settings.${failure}`, { detail })));
+  setLanguage(settings.value.language);
+  showTheme(settings.value.theme);
+  const defaults = await readDefaultCollections(platform);
+  if (defaults.ok) start(settings, defaults);
+  else paintStartupFailure(root, defaults, openFolder);
+  settings.reportUnreadable();
+}
+
+const starting = await readDefaultSettings(platform);
+if (starting.ok) await startWith(starting.content);
+else paintStartupFailure(root, starting, openFolder);

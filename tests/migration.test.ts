@@ -1,7 +1,7 @@
 // Conversion of the files saved by earlier versions (keys and values in Spanish) to the current format (scripts/migrate-files.mjs).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STANDARD } from './defaultGroup';
+import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { kindOf, migrate } from '../scripts/migrate-files.mjs';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { newProject } from '../src/core/infrastructure/edit';
@@ -14,13 +14,13 @@ const json = (path: string) => JSON.parse(read(path)) as Record<string, unknown>
 describe('migration of files from earlier versions', () => {
   it('the old default gauge collection becomes exactly the current one, and the application reads it', () => {
     const migrated = migrate(json('./data/legacy/default.gauge.json'), 'gauge');
-    expect(migrated).toEqual(json('../data/default.gauge.json'));
+    expect(migrated).toEqual(json('../defaultdata/default.gauge.json'));
     expect(readGaugeCollection(JSON.stringify(migrated)).ok).toBe(true);
   });
 
   it('the old default track parameter collection becomes exactly the current one, and the application reads it', () => {
     const migrated = migrate(json('./data/legacy/default.track.json'), 'track');
-    expect(migrated).toEqual(json('../data/default.track.json'));
+    expect(migrated).toEqual(json('../defaultdata/default.track.json'));
     expect(readCollection(JSON.stringify(migrated)).ok).toBe(true);
   });
 
@@ -40,9 +40,9 @@ describe('migration of files from earlier versions', () => {
   });
 
   it('a project that only carried the name of its track parameters receives their copy, if they are in the default collection', () => {
-    const { track_parameters: _, ...rest } = newProject([], STANDARD, 'S');
+    const { track_parameters: _, ...rest } = newProject([], STANDARD, 'S', NEW_PROJECT_OPTIONS);
     const old = (name: string) => ({ ...rest, schema_version: 2, track_parameter_group: name });
-    expect(readProject(JSON.stringify(migrate(old('standard'), 'infrastructure')))).toEqual({ ok: true, project: newProject([], STANDARD, 'S') });
+    expect(readProject(JSON.stringify(migrate(old('standard'), 'infrastructure')))).toEqual({ ok: true, project: newProject([], STANDARD, 'S', NEW_PROJECT_OPTIONS) });
     expect(() => migrate(old('mine'), 'infrastructure')).toThrow('"mine" are not in');
   });
 

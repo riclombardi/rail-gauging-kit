@@ -79,12 +79,12 @@ export interface InfrastructureSources {
 }
 
 /** Starting state: a new project with one section, on the given libraries. */
-export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options?: NewProjectOptions): InfrastructureState {
+export function initialInfrastructureState(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions): InfrastructureState {
   const project = blankProject(gauges, trackParameters, options);
   return { project, section: 0, collapsed: true, filePath: null, saved: serializeProject(project), closedNotice: null };
 }
 
-function blankProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options?: NewProjectOptions): InfrastructureProject {
+function blankProject(gauges: readonly ResolvedGauge[], trackParameters: TrackParameterGroup, options: NewProjectOptions): InfrastructureProject {
   return newProject(gauges, trackParameters, t('infrastructure.defaultSectionName', { n: '1' }), options);
 }
 

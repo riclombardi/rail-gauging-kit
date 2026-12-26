@@ -723,6 +723,11 @@ Section Install
     File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
   {{/each}}
 
+  ; Rail Gauging Kit: version 0.2.13 had the default files in another folder
+  Delete "$INSTDIR\data\default.gauge.json"
+  Delete "$INSTDIR\data\default.track.json"
+  RMDir "$INSTDIR\data"
+
   ; Copy external binaries
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
@@ -885,6 +890,8 @@ Section Uninstall
   ; Rail Gauging Kit: the internal files of the window are always deleted and the options, only if asked for. Nothing else
   ; the person may have saved in the folder is touched.
   ${If} $UpdateMode <> 1
+    RmDir /r "$INSTDIR\EBWebView"
+    ; (where version 0.2.13 had them)
     RmDir /r "$INSTDIR\webview"
     ${If} $DeleteAppDataCheckboxState = 1
       Delete "$INSTDIR\settings.json"

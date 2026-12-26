@@ -23,8 +23,8 @@ export interface AvailableUpdate {
   install(onProgress: (fraction: number | null) => void): Promise<void>;
 }
 
-/** The files the application keeps in its folder: the options and the default collections. */
-export type ProgramFile = 'settings' | 'default_gauges' | 'default_track';
+/** The files the application keeps in its folder: the options the person has chosen and the default files (starting options and collections). */
+export type ProgramFile = 'settings' | 'default_settings' | 'default_gauges' | 'default_track';
 
 export interface Platform {
   /** Windows dialog to open; null if cancelled. */

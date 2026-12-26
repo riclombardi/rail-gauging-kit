@@ -6,7 +6,7 @@ import type { TrackParameterGroup } from '../src/core/trackParameters/model';
 import { layout } from '../src/core/trackParameters/grid';
 
 function standard(): TrackParameterGroup {
-  const l = readCollection(readFileSync(new URL('../data/default.track.json', import.meta.url), 'utf8'));
+  const l = readCollection(readFileSync(new URL('../defaultdata/default.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errors));
   return l.collection.groups[0]!;
 }

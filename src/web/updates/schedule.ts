@@ -12,7 +12,8 @@ export interface UpdatePreferences {
   readonly skipped_version: string | null;
 }
 
-export const INITIAL_PREFERENCES: UpdatePreferences = { automatic: true, last_check: null, remind_on: null, skipped_version: null };
+/** Nothing checked, postponed or skipped yet. */
+export const NO_HISTORY: Omit<UpdatePreferences, 'automatic'> = { last_check: null, remind_on: null, skipped_version: null };
 
 export const REMINDERS = ['tomorrow', 'week', 'skip'] as const;
 export type Reminder = (typeof REMINDERS)[number];
@@ -62,18 +63,18 @@ export function postpone(p: UpdatePreferences, reminder: Reminder, version: stri
   return POSTPONE[reminder](p, version, now);
 }
 
-const matching = (x: unknown, pattern: RegExp) => (typeof x === 'string' && pattern.test(x) ? x : null);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
+const isTextOrNull = (x: unknown, pattern: RegExp): x is string | null => x === null || (typeof x === 'string' && pattern.test(x));
 
-/** The preferences from what the settings file has; whatever is missing or not valid takes its starting value. */
-export function readPreferences(data: unknown): UpdatePreferences {
-  if (typeof data !== 'object' || data === null) return INITIAL_PREFERENCES;
-  const d = data as Record<string, unknown>;
+/** The valid preferences of what a settings file has; those that are missing or not valid are left out. */
+export function preferenceChoices(data: unknown): Partial<UpdatePreferences> {
+  if (typeof data !== 'object' || data === null) return {};
+  const { automatic, last_check, remind_on, skipped_version } = data as Record<string, unknown>;
   return {
-    automatic: typeof d.automatic === 'boolean' ? d.automatic : INITIAL_PREFERENCES.automatic,
-    last_check: matching(d.last_check, DAY),
-    remind_on: matching(d.remind_on, DAY),
-    skipped_version: matching(d.skipped_version, VERSION),
+    ...(typeof automatic === 'boolean' ? { automatic } : {}),
+    ...(isTextOrNull(last_check, DAY) ? { last_check } : {}),
+    ...(isTextOrNull(remind_on, DAY) ? { remind_on } : {}),
+    ...(isTextOrNull(skipped_version, VERSION) ? { skipped_version } : {}),
   };
 }

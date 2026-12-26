@@ -7,7 +7,7 @@ import type { TrackParameterCollection } from '../src/core/trackParameters/model
 import { collectionProblems } from '../src/core/trackParameters/validation';
 
 function standard(): TrackParameterCollection {
-  const l = readCollection(readFileSync(new URL('../data/default.track.json', import.meta.url), 'utf8'));
+  const l = readCollection(readFileSync(new URL('../defaultdata/default.track.json', import.meta.url), 'utf8'));
   if (!l.ok) throw new Error(JSON.stringify(l.errors));
   return l.collection;
 }

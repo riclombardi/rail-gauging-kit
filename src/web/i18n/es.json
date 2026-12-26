@@ -39,7 +39,7 @@
     },
     "folder": "Archivos de la aplicación",
     "openFolder": "Abrir la carpeta",
-    "folderHelp": "Contiene las opciones (settings.json) y las colecciones por defecto (carpeta data), que cada actualización reemplaza. Guarda tus colecciones y proyectos en otra carpeta.",
+    "folderHelp": "Contiene tus opciones (settings.json) y los ficheros por defecto (carpeta defaultdata), que cada actualización reemplaza. Guarda tus colecciones y proyectos en otra carpeta.",
     "folderNotOpened": "No se pudo abrir la carpeta de la aplicación.",
     "not_readable": "El fichero de opciones, settings.json, no se puede leer. Se usan las opciones iniciales y los cambios no se guardarán hasta que lo corrijas o lo borres.",
     "not_written": "No se pudieron guardar las opciones: {detail}"
@@ -660,8 +660,9 @@
   },
   "startup": {
     "title": "No se puede iniciar la aplicación",
-    "file": "Hay un problema con una de las colecciones por defecto, data\\{file}.",
+    "file": "Hay un problema con uno de los ficheros por defecto, defaultdata\\{file}.",
     "missing": "El fichero no existe.",
-    "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones."
+    "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones.",
+    "optionsMissing": "Faltan opciones o no son válidas: {options}."
   }
 }

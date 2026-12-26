@@ -6,7 +6,7 @@ import { withCollectionExtension, readCollection, serializeCollection } from '..
 import type { TrackParameterCollection, TrackParameterGroup, TreeNode, Parameter, Branching } from '../src/core/trackParameters/model';
 import { collectionProblems, groupProblems } from '../src/core/trackParameters/validation';
 
-const STANDARD_TEXT = readFileSync(new URL('../data/default.track.json', import.meta.url), 'utf8');
+const STANDARD_TEXT = readFileSync(new URL('../defaultdata/default.track.json', import.meta.url), 'utf8');
 
 function standardCollection(): TrackParameterCollection {
   const l = readCollection(STANDARD_TEXT);
