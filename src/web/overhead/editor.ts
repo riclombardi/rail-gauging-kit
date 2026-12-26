@@ -18,7 +18,6 @@ import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import { collectionsFolder } from '../folders';
 import { currentLanguage, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
-import { mathSymbol } from '../trackParameters/symbol';
 import { askCountry, type CountryOption } from './countryDialog';
 import { clearancesTable, linesTable, widthsRow } from './tables';
 
@@ -44,21 +43,9 @@ export function initialOverheadState(collection: OverheadCollection, defaultName
 
 const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensions: [OVERHEAD_EXTENSION] }];
 
-/** The notes below each table, whose texts carry the symbols between braces. */
+/** The notes below each table. Their symbols are plain text: at this size, subscripts are hard to read. */
 const NOTES = { lines: ['fs', 'speeds', 'fwsFwa'], widths: ['interoperable', 'halfWidth'], clearances: ['clearance', 'systems'] } as const;
-const SYMBOLS: Readonly<Record<string, () => (Node | string)[]>> = {
-  '{fs}': () => [mathSymbol('f', 's', 'f_s')],
-  '{vmax}': () => [mathSymbol('V', 'max', 'V_max')],
-  '{v0}': () => [mathSymbol('V', '', 'V'), ' = 0'],
-  '{notV0}': () => [mathSymbol('V', '', 'V'), ' ≠ 0'],
-  '{bw}': () => [mathSymbol('b', 'w', 'b_w')],
-  '{Melec}': () => [mathSymbol('M', 'elec', 'M_elec')],
-  '{fwsFwa}': () => [mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa')],
-  '{I}': () => [mathSymbol('I', '', 'I')],
-  '{D}': () => [mathSymbol('D', '', 'D')],
-};
-const withSymbols = (text: string) => text.split(/(\{\w+\})/).flatMap((part) => SYMBOLS[part]?.() ?? [part]);
-const notes = (block: keyof typeof NOTES) => el('ul', { class: 'help' }, ...NOTES[block].map((note) => el('li', {}, ...withSymbols(t(`overhead.notes.${note}`)))));
+const notes = (block: keyof typeof NOTES) => el('ul', { class: 'help' }, ...NOTES[block].map((note) => el('li', {}, t(`overhead.notes.${note}`))));
 
 export class OverheadEditor implements Section {
   readonly id = 'overhead';
