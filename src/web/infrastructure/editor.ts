@@ -442,13 +442,13 @@ export class InfrastructureEditor implements Section {
     const symbol = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
     const subscript = (side: Side) => (side === 'inside' ? 'i' : 'a');
     const phenomenonHelp = (x: CountedTerm) => ({ help: `${names(`phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${names('notCounted')}`}`, ...(x.counts ? {} : { styleClass: 'not-counted' }) });
-    /** The random phenomena of a direction: the subtotal, the safety coefficient k, if the method uses it, and each term with the sign of the direction. */
+    /** The random phenomena of a direction: the subtotal, the safety coefficient k, if the method uses it, with the decimals it has in the track parameters, and each term with the sign of the direction. */
     const randomPhenomena = (direction: 'lateral' | 'vertical', label: string, subtotal: number, sign: number) => {
       if (!a) return [...row(1, label, subtotal), ...note(names('withoutRandom'))];
       const k = a.K[direction];
       return [
         ...row(1, label, subtotal),
-        ...(k === null || a[direction].length === 0 ? [] : row(2, 'k', k, { help: names('safety') })),
+        ...(k === null || a[direction].length === 0 ? [] : textRow(2, 'k', { component: num(k) }, { help: names('safety') })),
         ...a[direction].flatMap((x) => row(2, symbol(x.phenomenon), sign * x.value, phenomenonHelp(x))),
       ];
     };
@@ -474,7 +474,7 @@ export class InfrastructureEditor implements Section {
         ...textRow(2, randomLabel, {}),
         ...(sides.length === 1 ? [] : textRow(3, '', ofSides((side) => t(`infrastructure.${side}`)), { styleClass: 'p-heading' })),
         ...textRow(3, sides.map((side) => `Σ′₂,${subscript(side)}`).join(' / '), ofSides((side) => m(lateralSign * (side === 'inside' ? c.primeInside : c.primeOutside)))),
-        ...textRow(4, 'k', ofSides(() => m(r.K.lateral ?? 0)), { help: names('safety') }),
+        ...textRow(4, 'k', ofSides(() => num(r.K.lateral ?? 0)), { help: names('safety') }),
         ...c.phenomena.inside.flatMap((x, i) => textRow(4, symbol(x.phenomenon), ofSides((side) => m(lateralSign * c.phenomena[side][i]!.value)), phenomenonHelp(x))),
         ...step('K', c.K),
         ...c.result.terms.flatMap((x, i) => step(`(${i + 1}) ${MAX_TERM_SYMBOLS[x.kind]}`, lateralSign * x.value, x.value === largest ? { styleClass: 'governs' } : {})),
