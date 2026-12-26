@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "language": "es",
-  "theme": "system",
+  "language": "en",
+  "theme": "dark",
   "mode": "normal",
   "new_project": {
     "method": "limit",

@@ -55,8 +55,8 @@ describe('options chosen by the person', () => {
     store.change({ updates: { ...store.value.updates, last_check: '2026-03-09' } });
     await settle();
     expect(readChoices(world.file as unknown as string)).toEqual({ new_project: { method: 'nominal' }, updates: { last_check: '2026-03-09' } });
-    const later = { ...STARTING_SETTINGS, theme: 'dark' as const, new_project: { ...STARTING_SETTINGS.new_project, method: 'verification' as const, attached_obstacles: true } };
-    expect((await setUp(world.file, later).load()).value).toMatchObject({ theme: 'dark', new_project: { method: 'nominal', attached_obstacles: true } });
+    const later = { ...STARTING_SETTINGS, theme: 'light' as const, new_project: { ...STARTING_SETTINGS.new_project, method: 'verification' as const, attached_obstacles: true } };
+    expect((await setUp(world.file, later).load()).value).toMatchObject({ theme: 'light', new_project: { method: 'nominal', attached_obstacles: true } });
   });
 
   it('an option can go back to its starting value', async () => {

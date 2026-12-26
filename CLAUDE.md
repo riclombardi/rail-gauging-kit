@@ -79,7 +79,7 @@ No data of real projects or clients is uploaded, because the history is public.
 
 ## Language
 
-- The interface and the texts for the user are in Spanish (the starting language) and English, in translation files (`src/web/i18n/es.json`, `en.json`), never written directly in the code. Every new text goes in all the languages: `tests/translations.test.ts` fails if a language lacks a key.
+- The interface and the texts for the user are in English (the starting language) and Spanish, in translation files (`src/web/i18n/es.json`, `en.json`), never written directly in the code. Every new text goes in all the languages: `tests/translations.test.ts` fails if a language lacks a key.
 - The desktop side returns error codes, which the interface translates.
 - Numbers are presented with the decimal separator of the language (`format.decimalSeparator`: comma in Spanish, point in English) and are read with either.
 - Technical terms follow the official terminology of EN 15273 in each language: in Spanish, that of the UNE-EN version.
