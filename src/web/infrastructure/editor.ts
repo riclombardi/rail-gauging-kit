@@ -34,6 +34,7 @@ import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastruc
 import { admitsCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
 import { randomConfiguration, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
+import type { Side } from '../../core/randomPhenomena/model';
 import type { MaxTermKind } from '../../core/quasiStaticEffects/combination';
 import { installationContour, type InstallationVertex, type VertexRandomDetail } from '../../core/infrastructure/installation';
 import type { NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
@@ -398,8 +399,8 @@ export class InfrastructureEditor implements Section {
 
   /**
    * The detail of a vertex: its coordinates, the basic values the formulas come from (b, k_h, s₀, L, h_c0, D₀, I₀, D and I) and the breakdown of each
-   * direction as a budget: the components, indented, in the left column; the subtotals of each group in the middle one and the total of the direction
-   * in the right one. The random phenomena carry each term, with its combination; combined with the quasi-static effects, on both sides of the curve.
+   * direction as a budget: the total of the direction in the last column, the subtotals that add up to it in the one before and, inwards, the
+   * components. The random phenomena carry each term, on both sides of the curve, with its combination.
    */
   private paintDetail(v: InstallationVertex, gauge: string): void {
     const sep = decimalSeparator();
@@ -418,79 +419,78 @@ export class InfrastructureEditor implements Section {
     ];
     const a = d.randomPhenomena;
     const combination = a?.combination ?? null;
-    // a row of the budget: the label, with its indentation level, and its value in the column of a component, a subtotal or the total. With the
-    // combination of effects there is one more column at the start, because the lateral random phenomena are given on the inside and on the outside
-    type Column = 'inside' | 'component' | 'subtotal' | 'total';
-    const columns: readonly Column[] = combination ? ['inside', 'component', 'subtotal', 'total'] : ['component', 'subtotal', 'total'];
-    interface RowOptions { readonly help?: string; readonly styleClass?: string }
-    const textRow = (level: 0 | 1 | 2, label: string, values: Partial<Record<Column, string>>, options: RowOptions = {}) => {
+    // A row of the budget: the label, with its indentation level, and its values. The column goes with the level, as in a budget: the values of a level
+    // add up to the one above, so that the subtotals give the total. The steps of a calculation go in the deepest columns: those with a value on each
+    // side of the curve, in two, inside and outside.
+    type Column = 'inside' | 'outside' | 'component' | 'subtotal' | 'total';
+    type Level = 0 | 1 | 2 | 3 | 4;
+    const columns: readonly Column[] = ['inside', 'outside', 'component', 'subtotal', 'total'];
+    interface RowOptions { readonly help?: string; readonly styleClass?: string; readonly own?: Side | null }
+    const textRow = (level: Level, label: string, values: Partial<Record<Column, string>>, options: RowOptions = {}) => {
       const styleClass = `p-level-${level} ${options.styleClass ?? ''}`.trim();
       // the label also takes the empty columns before the first value
       const first = columns.findIndex((c) => values[c] !== undefined);
+      const taken = first < 0 ? columns.length : first;
       return [
-        el('span', { class: `p-label p-span-${first + 1} ${styleClass}`, title: options.help ?? label }, label),
-        ...columns.slice(first).map((c) => el('span', { class: values[c] === undefined ? 'p-value' : `p-value ${styleClass}` }, values[c] ?? '')),
+        el('span', { class: `p-label p-span-${taken + 1} ${styleClass}`, title: options.help ?? label }, label),
+        ...columns.slice(taken).map((c) => el('span', { class: values[c] === undefined ? 'p-value' : `p-value ${styleClass}${c === options.own ? ' own' : ''}` }, values[c] ?? '')),
       ];
     };
-    const row = (level: 0 | 1 | 2, label: string, column: Column, value: number, options: RowOptions = {}) => textRow(level, label, { [column]: m(value) }, options);
+    const COLUMN_OF_LEVEL = ['total', 'subtotal', 'component', 'outside'] as const satisfies readonly Column[];
+    const row = (level: 0 | 1 | 2 | 3, label: string, value: number, options: RowOptions = {}) => textRow(level, label, { [COLUMN_OF_LEVEL[level]]: m(value) }, options);
     const note = (text: string) => [el('span', { class: 'p-note' }, text)];
     const symbol = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
-    const methodNote = (r: VertexRandomDetail, direction: 'lateral' | 'vertical') => note(names(`combination.${r.method}`).replace('{K}', num(r.K[direction] ?? 0)));
-    /** The random phenomena of a direction: the subtotal, each term with the sign of the direction and how they are combined. */
+    const subscript = (side: Side) => (side === 'inside' ? 'i' : 'a');
+    const pair = (sign: number, inside: number, outside: number) => ({ inside: m(sign * inside), outside: m(sign * outside) });
+    const sideHeading = (level: Level) => textRow(level, '', { inside: t('infrastructure.inside'), outside: t('infrastructure.outside') }, { styleClass: 'p-heading' });
+    /** Each random phenomenon of a direction, inside and outside, with the sign of the direction and those of the side used highlighted, and how they are combined. */
+    const phenomena = (r: VertexRandomDetail, direction: 'lateral' | 'vertical', level: Level, sign: number, own: Side) => [
+      ...r.sides.inside[direction].flatMap((x, i) => textRow(level, symbol(x.phenomenon), pair(sign, x.value, r.sides.outside[direction][i]!.value), {
+        help: `${names(`phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${names('notCounted')}`}`, own, ...(x.counts ? {} : { styleClass: 'not-counted' }),
+      })),
+      ...note(names(`combination.${r.method}`).replace('{K}', num(r.K[direction] ?? 0))),
+    ];
     const randomPhenomena = (direction: 'lateral' | 'vertical', label: string, subtotal: number, sign: number) => {
-      if (!a) return [...row(1, label, 'subtotal', subtotal), ...note(names('withoutRandom'))];
-      return [
-        ...row(1, label, 'subtotal', subtotal),
-        ...a[direction].flatMap((x) => row(2, `${symbol(x.phenomenon)}${x.counts ? '' : ` ${names('notCounted')}`}`, 'component', sign * x.value, { help: names(`phenomena.${x.phenomenon}`), ...(x.counts ? {} : { styleClass: 'not-counted' }) })),
-        ...methodNote(a, direction),
-      ];
+      if (!a) return [...row(1, label, subtotal), ...note(names('withoutRandom'))];
+      if (a[direction].length === 0) return row(1, label, subtotal);
+      return [...row(1, label, subtotal), ...sideHeading(2), ...phenomena(a, direction, 2, sign, a.side ?? 'outside')];
     };
     const lateral = d.lateral;
     const lateralSign = Math.sign(v.reference.x) || 1;
     const sense = a?.sense ?? null;
     const randomLabel = t('infrastructure.breakdown.randomPhenomena');
     // in the limit method, the lateral random phenomena are Σ′₂ of the side of the point; on a straight without combination, that of the outside
-    const primeLabel = a?.method === 'limit' && a.lateral.length > 0 ? `${randomLabel} (${a.side === 'inside' ? 'Σ′₂,i' : 'Σ′₂,a'})` : randomLabel;
-    /**
-     * The quasi-static effect and the random phenomena combined: qs, Σ′₂ and its terms on both sides of the curve, K, the terms of the Max of each side
-     * that applies, with the largest one marked, Σ₂ and, as the only subtotal that counts in the total, qs + Σ₂.
-     */
+    const primeLabel = a?.method === 'limit' && a.lateral.length > 0 ? `${randomLabel} (Σ′₂,${subscript(a.side ?? 'outside')})` : randomLabel;
+    /** The quasi-static effect and the random phenomena combined: qs + Σ₂ as the subtotal, its two addends and, inside Σ₂, Σ′₂, K and the terms of the Max, with the largest one marked. */
     const combined = (c: CombinationDetail, r: VertexRandomDetail) => {
-      const step = (label: string, value: number, governs = false) => row(1, label, 'subtotal', value, { styleClass: governs ? 'intermediate governs' : 'intermediate' });
-      const pair = (inside: number, outside: number) => ({ inside: m(lateralSign * inside), component: m(lateralSign * outside) });
-      const sides = [{ subscript: 'i', result: c.inside }, { subscript: 'a', result: c.outside }].flatMap(({ subscript, result }) => (result ? [{ subscript, result }] : []));
-      const suffix = sides.length === 1 ? sides[0]!.subscript : null; // on a straight both sides apply
-      const qs = suffix ? `qs_${suffix}` : 'qs';
+      const s = subscript(c.side);
+      const qs = r.side === null ? 'qs' : `qs_${s}`; // on a straight, the effect is not that of a side of the curve
+      const largest = Math.max(...c.result.terms.map((x) => x.value));
       return [
-        ...step(qs, lateral.quasiStatic),
-        ...textRow(1, randomLabel, { inside: t('infrastructure.inside'), component: t('infrastructure.outside') }, { styleClass: 'p-heading' }),
-        ...textRow(1, sides.map((s) => `Σ′₂,${s.subscript}`).join(' / '), pair(c.primeInside, c.primeOutside)),
-        ...c.phenomena.inside.flatMap((x, i) => textRow(2, symbol(x.phenomenon), pair(x.value, c.phenomena.outside[i]!.value), { help: names(`phenomena.${x.phenomenon}`) })),
-        ...methodNote(r, 'lateral'),
-        ...step('K', c.K),
-        ...sides.flatMap(({ subscript, result }) => {
-          const largest = Math.max(...result.terms.map((x) => x.value));
-          return [
-            ...result.terms.flatMap((x) => step(MAX_TERM_SYMBOLS[x.kind], lateralSign * x.value, x.value === largest)),
-            ...step(`Σ₂,${subscript} = Max − qs_${subscript}`, lateralSign * result.sigma),
-          ];
-        }),
-        ...row(1, suffix ? `${qs} + Σ₂,${suffix}` : 'qs + Σ₂', 'subtotal', lateral.quasiStatic + lateral.random),
+        ...row(1, `${qs} + Σ₂,${s}`, lateral.quasiStatic + lateral.random),
+        ...row(2, qs, lateral.quasiStatic),
+        ...row(2, `Σ₂,${s} = Max − qs_${s}`, lateral.random),
+        ...textRow(3, randomLabel, {}),
+        ...sideHeading(3),
+        ...textRow(3, `Σ′₂,${s}`, pair(lateralSign, c.primeInside, c.primeOutside), { own: c.side }),
+        ...phenomena(r, 'lateral', 4, lateralSign, c.side),
+        ...row(3, 'K', c.K),
+        ...c.result.terms.flatMap((x) => row(3, MAX_TERM_SYMBOLS[x.kind], lateralSign * x.value, x.value === largest ? { styleClass: 'governs' } : {})),
         ...note(names('maximum')),
       ];
     };
     const budget = [
-      ...row(0, t('infrastructure.breakdown.lateral'), 'total', lateral.trackGaugeWidening + lateral.projection + lateral.quasiStatic + lateral.random),
-      ...row(1, t('infrastructure.breakdown.projection'), 'subtotal', lateral.projection + lateral.trackGaugeWidening),
-      ...row(2, names('projection.geometric'), 'component', lateral.projection, { help: names('projection.geometricHelp') }),
-      ...row(2, names('projection.trackGaugeWidening'), 'component', lateral.trackGaugeWidening, { help: t('infrastructure.breakdown.trackGaugeWideningHelp') }),
+      ...row(0, t('infrastructure.breakdown.lateral'), lateral.trackGaugeWidening + lateral.projection + lateral.quasiStatic + lateral.random),
+      ...row(1, t('infrastructure.breakdown.projection'), lateral.projection + lateral.trackGaugeWidening),
+      ...row(2, names('projection.geometric'), lateral.projection, { help: names('projection.geometricHelp') }),
+      ...row(2, names('projection.trackGaugeWidening'), lateral.trackGaugeWidening, { help: t('infrastructure.breakdown.trackGaugeWideningHelp') }),
       ...(a && combination ? combined(combination, a) : [
-        ...row(1, t('infrastructure.breakdown.qs'), 'subtotal', lateral.quasiStatic),
+        ...row(1, t('infrastructure.breakdown.qs'), lateral.quasiStatic),
         ...randomPhenomena('lateral', primeLabel, lateral.random, lateralSign),
       ]),
-      ...row(0, `${t('infrastructure.breakdown.vertical')}${sense === null ? '' : ` · ${names(`sense.${sense}`)}`}`, 'total', d.vertical.projection + d.vertical.quasiStatic + d.vertical.random),
-      ...row(1, t('infrastructure.breakdown.projection'), 'subtotal', d.vertical.projection),
-      ...row(1, t('infrastructure.breakdown.qs'), 'subtotal', d.vertical.quasiStatic),
+      ...row(0, `${t('infrastructure.breakdown.vertical')}${sense === null ? '' : ` · ${names(`sense.${sense}`)}`}`, d.vertical.projection + d.vertical.quasiStatic + d.vertical.random),
+      ...row(1, t('infrastructure.breakdown.projection'), d.vertical.projection),
+      ...row(1, t('infrastructure.breakdown.qs'), d.vertical.quasiStatic),
       ...randomPhenomena('vertical', randomLabel, d.vertical.random, sense === 'down' ? -1 : 1),
     ];
     clear(this.detail);
@@ -507,16 +507,20 @@ export class InfrastructureEditor implements Section {
       el('div', { class: 'detail-basics' }, ...basic.map(([sym, value, key]) => el('span', { class: 'basic', title: names(`data.${key}`) },
         el('span', { class: 'term' }, sym), el('span', { class: 'term-value' }, value === null ? '—' : m(value))))),
       el('h3', {}, names('budget')),
-      el('div', { class: `detail-budget${combination ? ' paired' : ''}` }, ...budget),
+      el('div', { class: 'detail-budget' }, ...budget),
     );
     this.detail.querySelector('.close-detail')?.addEventListener('click', () => this.pin(null));
     this.detail.hidden = false;
   }
 
-  /** The calculated terms of the combination of effects, for the hover reading: Σ₂ of the side of the point (both on a straight), K and Σ″₂. */
+  /** The calculated terms of the combination of effects for the hover reading: Σ₂ of the side of the point, K and, if it is in the Max of that side, Σ″₂. */
   private combinationRows(c: CombinationDetail): (readonly [string, string])[] {
-    const rows: readonly (readonly [string, number | null])[] = [['Σ₂,i', c.inside?.sigma ?? null], ['Σ₂,a', c.outside?.sigma ?? null], ['K', c.K], ['Σ″₂', c.second]];
-    return rows.flatMap(([label, value]) => (value === null ? [] : [[label, formatNumber(value, 4, decimalSeparator())] as const]));
+    const m = (value: number) => formatNumber(value, 4, decimalSeparator());
+    return [
+      [c.side === 'inside' ? 'Σ₂,i' : 'Σ₂,a', m(c.result.sigma)],
+      ['K', m(c.K)],
+      ...c.result.terms.filter((x) => x.kind === 'second').map((x) => [MAX_TERM_SYMBOLS[x.kind], m(x.value)] as const),
+    ];
   }
 
   private showVertex(v: SVGGElement): void {

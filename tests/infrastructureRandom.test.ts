@@ -305,6 +305,17 @@ describe('detail of the random phenomena of a point', () => {
     expect(c(P3(), G1, 'inside').detail!.down.map((t) => [t.phenomenon, t.value])).toEqual([['T_Nu', T.Nu_na]]);
   });
 
+  it('it gives the terms of both sides of the curve; on a straight, the vertical ones are the same on both', () => {
+    const c = calculation(project());
+    const own = c(PT(), G1, 'inside').detail!;
+    expect(own.sides.inside).toEqual({ lateral: own.lateral, up: own.up, down: own.down });
+    expect(own.sides.outside.lateral).toEqual(c(PT(), G1, 'outside').detail!.lateral);
+    expect(own.sides.outside.up).toEqual(c(PT(), G1, 'outside').detail!.up);
+    const straight = c(PT(), G1, null).detail!;
+    expect(straight.sides.inside.up).toEqual(straight.up);
+    expect(straight.sides.outside.up).toEqual(straight.up);
+  });
+
   it('an axis point has no lateral terms', () => {
     expect(calculation(project())(points(G1)[7]!, G1, 'inside').detail!.lateral).toEqual([]);
   });

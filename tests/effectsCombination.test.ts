@@ -93,8 +93,8 @@ describe('combination in a project', () => {
     expect(c.primeOutside).toBeCloseTo(prime('outside'), 12);
     expect(c.second).toBeCloseTo(second, 12);
     expect(c.K).toBeCloseTo(K, 12);
-    expect(c.outside).toBeNull();
-    expect(c.inside!.sigma).toBe(inside.lateral);
+    expect(c.side).toBe('inside');
+    expect(c.result.sigma).toBe(inside.lateral);
     expect(inside.lateral).toBeCloseTo(Math.max(prime('inside') - K * D0, second, prime('outside') - K * I0), 12);
   });
 
@@ -106,13 +106,14 @@ describe('combination in a project', () => {
   });
 
   it('it gives the terms of the Max of its side and the random phenomena of both sides', () => {
-    const inside = calculation(project('en_15273_3_2025', 100, 80))(P4, G1, 'inside').detail!.combination!;
-    expect(inside.inside!.terms.map((x) => x.kind)).toEqual(['inside_excess', 'second', 'outside_reference']);
-    expect(inside.inside!.quasiStatic).toBeCloseTo(K * 0.05, 12);
+    const detail = calculation(project('en_15273_3_2025', 100, 80))(P4, G1, 'inside').detail!;
+    const inside = detail.combination!;
+    expect(inside.result.terms.map((x) => x.kind)).toEqual(['inside_excess', 'second', 'outside_reference']);
+    expect(inside.result.quasiStatic).toBeCloseTo(K * 0.05, 12);
     for (const side of ['inside', 'outside'] as const) {
-      expect(1.2 * Math.hypot(...inside.phenomena[side].map((x) => x.value))).toBeCloseTo(prime(side), 12);
+      expect(1.2 * Math.hypot(...detail.sides[side].lateral.map((x) => x.value))).toBeCloseTo(prime(side), 12);
     }
-    const kinds = (combination: Combination, cant: number) => calculation(project(combination, cant, 80))(P4, G1, 'outside').detail!.combination!.outside!.terms.map((x) => x.kind);
+    const kinds = (combination: Combination, cant: number) => calculation(project(combination, cant, 80))(P4, G1, 'outside').detail!.combination!.result.terms.map((x) => x.kind);
     expect(kinds('en_15273_3_2025', 100)).toEqual(['outside_deficiency', 'inside']);
     expect(kinds('en_15273_3_2014', 100)).toEqual(['outside_deficiency', 'second']);
     expect(kinds('en_15273_3_2025', -100)).toEqual(['outside_deficiency', 'outside_excess', 'inside']);
@@ -120,8 +121,9 @@ describe('combination in a project', () => {
 
   it('on a straight, the larger of Σ₂,i and Σ₂,a', () => {
     const r = calculation(project('en_15273_3_2014', 0, 0, null))(P4, G1, null);
-    const { inside, outside } = r.detail!.combination!;
-    expect(r.lateral).toBe(Math.max(inside!.sigma, outside!.sigma));
+    const c = calculation(project('en_15273_3_2014', 0, 0));
+    expect(r.lateral).toBe(Math.max(c(P4, G1, 'inside').lateral, c(P4, G1, 'outside').lateral));
+    expect(r.detail!.combination!.result.sigma).toBe(r.lateral);
   });
 
   it('with negative cant, the excess acts on the outside and not on the inside', () => {
@@ -151,6 +153,6 @@ describe('combination in a project', () => {
     const vertex = installationContour(G1, input, 0, calculation(p), quasiStaticCalculation(input)).find((v) => v.reference.x === 1.645 && v.reference.h === 3.25)!;
     const { quasiStatic, random } = vertex.breakdown.lateral;
     expect(quasiStatic + random).toBeCloseTo(Math.max(prime('inside') + K * (0.1 - D0), second, prime('outside') - K * I0), 12);
-    expect(vertex.breakdown.randomPhenomena!.combination!.inside!.sigma).toBe(random);
+    expect(vertex.breakdown.randomPhenomena!.combination!.result.sigma).toBe(random);
   });
 });

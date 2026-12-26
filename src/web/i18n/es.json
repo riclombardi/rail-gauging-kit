@@ -578,7 +578,7 @@
         "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
       },
       "switch-track": "Clic para ver el detalle",
-      "maximum": "El término mayor de cada Max va en negrita.",
+      "maximum": "El término mayor del Max va en negrita.",
       "budget": "Desglose",
       "projection": {
         "geometric": "Geométrico",

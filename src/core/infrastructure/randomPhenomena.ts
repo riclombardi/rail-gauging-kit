@@ -92,15 +92,21 @@ export interface CountedTerm extends Term {
   readonly counts: boolean;
 }
 
+/** The terms of a point in each direction. */
+export interface DirectionTerms {
+  readonly lateral: readonly CountedTerm[];
+  readonly up: readonly CountedTerm[];
+  readonly down: readonly CountedTerm[];
+}
+
 /** What the random increment of a point comes from: the method, K in each direction (null in the nominal one, which does not use it) and the terms of each direction. */
-export interface RandomDetail {
+export interface RandomDetail extends DirectionTerms {
   readonly method: Method;
   /** The side of the curve whose values were used; null on a straight, which uses those of the outside. */
   readonly side: Side | null;
   readonly K: { readonly lateral: number | null; readonly vertical: number | null };
-  readonly lateral: readonly CountedTerm[];
-  readonly up: readonly CountedTerm[];
-  readonly down: readonly CountedTerm[];
+  /** The terms the point would have on each side of the curve, to compare them. On a straight, the vertical ones are the same on both. */
+  readonly sides: Readonly<Record<Side, DirectionTerms>>;
   /** The terms of the combination with the quasi-static effects, if the lateral increment comes from it. */
   readonly combination?: CombinationDetail;
 }
@@ -134,17 +140,15 @@ export function randomCalculation(c: RandomConfiguration): RandomCalculation {
   const oscillationParameter = c.oscillationExpression === 'cant' ? 'T_osc' : 'T_osc_alfa';
   const oscillation = { a: c.via.outside[oscillationParameter]!, i: c.via.inside[oscillationParameter]! };
 
-  return (point, gauge, side) => {
+  const counted = (terms: readonly Term[]): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[c.method](t) }));
+
+  const termsOf = (point: RulesAtPoint, gauge: ResolvedGauge, side: Side | null): DirectionTerms => {
     const carbody = { L: gauge.data.L, s0: point.s0, hc0: gauge.data.hc0 };
     const via = c.via[side ?? 'outside'];
-    const styleClass = kPointClass(point, carbody.hc0);
-    const K = (direction: KDirection) => c.K[direction][styleClass];
-    const counted = (terms: readonly Term[]): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[c.method](t) }));
-    const combine = (direction: KDirection, terms: readonly CountedTerm[]) => COMBINATION[c.method](terms.filter((t) => t.counts), K(direction));
-    const lateralTerms = point.b === 0 ? [] : counted(lateralPhenomena({
+    const lateral = point.b === 0 ? [] : lateralPhenomena({
       h: point.elevation, carbody, side, oscillationExpression: c.oscillationExpression, oscillation,
       ...lateralTrackValues(c, side), Tcharge: via.T_charge!, Tsusp: via.T_susp!,
-    }));
+    });
     const vertical = verticalPhenomena({
       carbody, side, exposedUp: point.exposedUp, exposedDown: point.exposedDown, isPT: point.isPT, b: Math.abs(point.b),
       negativeCant: c.negativeCant, oscillationExpression: c.oscillationExpression, oscillation,
@@ -152,13 +156,27 @@ export function randomCalculation(c: RandomConfiguration): RandomCalculation {
       // obstacles attached to the track only exist in the lower parts
       TNu: gauge.type === 'lower_parts' && c.attachedObstacles ? via.T_Nu_a! : via.T_Nu_na!,
     });
-    const up = counted(vertical.up);
-    const down = counted(vertical.down);
+    return { lateral: counted(lateral), up: counted(vertical.up), down: counted(vertical.down) };
+  };
+
+  return (point, gauge, side) => {
+    const styleClass = kPointClass(point, gauge.data.hc0);
+    const K = (direction: KDirection) => c.K[direction][styleClass];
+    const combine = (direction: KDirection, terms: readonly CountedTerm[]) => COMBINATION[c.method](terms.filter((t) => t.counts), K(direction));
+    const own = termsOf(point, gauge, side);
+    const ofSide = (s: Side): DirectionTerms => {
+      if (s === side) return own;
+      const terms = termsOf(point, gauge, s);
+      return side === null ? { ...terms, up: own.up, down: own.down } : terms;
+    };
     return {
-      lateral: combine('lateral', lateralTerms),
-      up: combine('vertical', up),
-      down: combine('vertical', down),
-      detail: { method: c.method, side, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: lateralTerms, up, down },
+      lateral: combine('lateral', own.lateral),
+      up: combine('vertical', own.up),
+      down: combine('vertical', own.down),
+      detail: {
+        method: c.method, side, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') },
+        ...own, sides: { inside: ofSide('inside'), outside: ofSide('outside') },
+      },
     };
   };
 }
