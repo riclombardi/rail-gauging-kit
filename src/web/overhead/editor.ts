@@ -14,6 +14,8 @@ import { ContextMenu } from '../components/contextMenu';
 import { clear, el } from '../dom';
 import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import { collectionsFolder } from '../folders';
+import { askCountry, type CountryOption } from './countryDialog';
+import { spanSketch } from './sketch';
 import { currentLanguage, decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { mathSymbol } from '../trackParameters/symbol';
@@ -21,7 +23,7 @@ import { mathSymbol } from '../trackParameters/symbol';
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface OverheadEditorState {
   history: History<OverheadCollection>;
-  /** The chosen country, the only one whose lines are seen. It belongs to the interface, not to the file. */
+  /** The country chosen by the person, the only one whose lines are seen; if it no longer has any, the first of the collection is. It belongs to the interface, not to the file. */
   country: string;
   filePath: string | null;
   /** The name of the default collection the application starts with, which is shown while there is no file; null as soon as another one is created or opened. */
@@ -30,9 +32,8 @@ export interface OverheadEditorState {
   saved: string;
 }
 
-/** The country chosen in an empty collection. */
-const STARTING_COUNTRY = 'ES';
-const firstCountry = (c: OverheadCollection) => c.overhead_lines[0]?.country ?? STARTING_COUNTRY;
+/** The country of the first line; '' if the collection is empty. */
+const firstCountry = (c: OverheadCollection) => c.overhead_lines[0]?.country ?? '';
 
 /** Starting state: the default collection, without a file and without changes, at its first country. */
 export function initialOverheadState(collection: OverheadCollection, defaultName: string): OverheadEditorState {
@@ -47,6 +48,18 @@ const filters = (): FileFilter[] => [{ name: t('overhead.file.filter'), extensio
 const valueKey = (id: ValueId) => String(VALUE_IDS.indexOf(id));
 const sameCell = (a: Problem['cell'], b: Problem['cell']) => (typeof a === 'object' && typeof b === 'object' ? a.position === b.position && a.speed === b.speed : a === b);
 
+/** The notes below the table, whose texts carry the symbols between braces. */
+const NOTES = ['fs', 'speeds', 'fwsFwa'] as const;
+const SYMBOLS: Readonly<Record<string, () => (Node | string)[]>> = {
+  '{fs}': () => [mathSymbol('f', 's', 'f_s')],
+  '{vmax}': () => [mathSymbol('V', 'max', 'V_max')],
+  '{v0}': () => [mathSymbol('V', '', 'V'), ' = 0'],
+  '{fwsFwa}': () => [mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa')],
+  '{I}': () => [mathSymbol('I', '', 'I')],
+  '{D}': () => [mathSymbol('D', '', 'D')],
+};
+const withSymbols = (text: string) => text.split(/(\{\w+\})/).flatMap((part) => SYMBOLS[part]?.() ?? [part]);
+
 export class OverheadEditor implements Section {
   readonly id = 'overhead';
   private readonly listeners = new AbortController();
@@ -60,13 +73,14 @@ export class OverheadEditor implements Section {
   private readonly redoButton = el('button', { type: 'button', 'data-action': 'redo', title: t('bar.redoShortcut') }, t('bar.redo'));
   private readonly warning = el('p', { class: 'warning', role: 'alert' });
   private readonly country = el('select', { id: 'overhead-country', class: 'origin-selector' });
+  private readonly addCountryButton = el('button', { type: 'button' }, t('overhead.addCountry.open'));
   private readonly empty = el('p', { class: 'help' }, t('overhead.empty'));
   /** The countries out of view with problems, which are only flagged on their cells. */
   private readonly elsewhere = el('p', { class: 'help help-error' });
   private readonly table = el('div', { class: 'table-frame' });
   private readonly addButton = el('button', { type: 'button' }, t('overhead.add'));
   /** The countries with their names in the current language, in its alphabetical order. */
-  private readonly countries: readonly { code: string; name: string }[];
+  private readonly countries: readonly CountryOption[];
 
   constructor(
     private readonly root: HTMLElement,
@@ -120,16 +134,19 @@ export class OverheadEditor implements Section {
       this.state);
     this.root.append(
       el('header', { class: 'section-header' }, el('h1', {}, t('overhead.title')), this.openFile),
-      el('div', { class: 'bar' }, buttons, el('div', { class: 'bar-row' }, el('label', { for: 'overhead-country' }, t('overhead.country')), this.country)),
-      this.warning,
-      this.table,
-      this.empty,
-      el('div', {}, this.addButton),
-      this.elsewhere,
-      el('p', { class: 'help overhead-help' }, t('overhead.help')),
+      el('div', { class: 'bar' }, buttons, el('div', { class: 'bar-row' }, el('label', { for: 'overhead-country' }, t('overhead.country')), this.country, this.addCountryButton)),
+      // The width of the section is that of this block, which does not depend on what there is in the table.
+      el('div', { class: 'overhead-body' },
+        this.warning,
+        this.table,
+        this.empty,
+        this.addButton,
+        this.elsewhere,
+        el('ul', { class: 'help' }, ...NOTES.map((note) => el('li', {}, ...withSymbols(t(`overhead.notes.${note}`)))))),
     );
     buttons.addEventListener('click', (ev) => this.onBarPress(ev.target as HTMLElement));
-    this.addButton.addEventListener('click', () => this.addAt((this.ofCountry.at(-1) ?? this.collection.overhead_lines.length - 1) + 1));
+    this.addButton.addEventListener('click', () => this.addAt(this.ofCountry.at(-1)! + 1));
+    this.addCountryButton.addEventListener('click', () => void this.addCountry());
     this.country.addEventListener('change', () => this.chooseCountry(this.country.value));
     this.table.addEventListener('change', (ev) => this.onFieldChange(ev.target as HTMLElement));
     this.table.addEventListener('contextmenu', (ev) => this.onContextMenu(ev));
@@ -153,9 +170,20 @@ export class OverheadEditor implements Section {
     return done;
   }
 
+  /** The countries with lines in the collection. */
+  private get used(): Set<string> {
+    return new Set(this.collection.overhead_lines.map((line) => line.country));
+  }
+
+  /** The country in view: the one the person chose or, if it no longer has lines (also by undoing), the first one. '' if there is none. */
+  private get chosen(): string {
+    return this.used.has(this.e.country) ? this.e.country : firstCountry(this.collection);
+  }
+
   /** Positions, in the collection, of the lines of the chosen country. */
   private get ofCountry(): number[] {
-    return this.collection.overhead_lines.flatMap((line, i) => (line.country === this.e.country ? [i] : []));
+    const { chosen } = this;
+    return this.collection.overhead_lines.flatMap((line, i) => (line.country === chosen ? [i] : []));
   }
 
   private chooseCountry(country: string): void {
@@ -163,9 +191,18 @@ export class OverheadEditor implements Section {
     this.paint();
   }
 
-  /** Adds a line of the chosen country at position `i` of the collection and leaves its name ready to be changed. */
-  private addAt(i: number): void {
-    if (this.apply((c) => addLine(c, i, this.e.country, t('overhead.fresh')))) this.editName(i);
+  /** Adds a line at position `i` of the collection, of the country in view, and leaves its name ready to be changed. */
+  private addAt(i: number, country = this.chosen): void {
+    if (!this.apply((c) => addLine(c, i, country, t('overhead.fresh')))) return;
+    this.e.country = country;
+    this.editName(i);
+  }
+
+  /** A country is in the collection if it has lines, so adding one adds its first line. */
+  private async addCountry(): Promise<void> {
+    const { used } = this;
+    const country = await askCountry(this.countries.filter(({ code }) => !used.has(code)));
+    if (country !== null) this.addAt(this.collection.overhead_lines.length, country);
   }
 
   private duplicate(i: number): void {
@@ -323,6 +360,7 @@ export class OverheadEditor implements Section {
     this.table.append(this.linesTable(lines, problems));
     this.table.hidden = lines.length === 0;
     this.empty.hidden = lines.length > 0;
+    this.addButton.hidden = lines.length === 0;
     this.undoButton.disabled = !this.e.history.canUndo;
     this.redoButton.disabled = !this.e.history.canRedo;
     this.paintCountries();
@@ -330,21 +368,18 @@ export class OverheadEditor implements Section {
     if (focus) this.table.querySelector<HTMLElement>(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
   }
 
-  /** The dropdown of countries: first those with lines in the collection and then the rest. */
+  /** The dropdown of countries, only with those of the collection. */
   private paintCountries(): void {
-    const used = new Set(this.collection.overhead_lines.map((line) => line.country));
-    const group = (label: string, withLines: boolean) => {
-      const countries = this.countries.filter(({ code }) => used.has(code) === withLines);
-      return countries.length > 0 && el('optgroup', { label }, ...countries.map(({ code, name }) => el('option', { value: code }, name)));
-    };
+    const { used } = this;
     clear(this.country);
-    this.country.append(...[group(t('overhead.countries.with'), true), group(t('overhead.countries.without'), false)].filter((x) => x !== false));
-    this.country.value = this.e.country;
+    this.country.append(...this.countries.filter(({ code }) => used.has(code)).map(({ code, name }) => el('option', { value: code }, name)));
+    this.country.value = this.chosen;
+    this.country.disabled = used.size === 0;
   }
 
   private paintElsewhere(problems: readonly Problem[]): void {
     const codes = new Set(problems.map((p) => this.collection.overhead_lines[p.line]!.country));
-    codes.delete(this.e.country);
+    codes.delete(this.chosen);
     this.elsewhere.hidden = codes.size === 0;
     this.elsewhere.textContent = t('overhead.problemsElsewhere', { countries: this.countries.filter(({ code }) => codes.has(code)).map(({ name }) => name).join(', ') });
   }
@@ -359,7 +394,7 @@ export class OverheadEditor implements Section {
       el('thead', {},
         el('tr', {},
           el('th', { rowspan: 2 }, t('overhead.name')),
-          ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) }, fs(), ` ${t(`overhead.uplift.${position}`)} [mm]`)),
+          ...POSITIONS.map((position) => el('th', { colspan: 2, title: t(`overhead.positionHelp.${position}`) }, fs(), ` ${t(`overhead.uplift.${position}`)} [mm]`, spanSketch(position))),
           el('th', { rowspan: 2, title: t('overhead.fwsFwaHelp') }, mathSymbol('f', 'ws', 'f_ws'), ' + ', mathSymbol('f', 'wa', 'f_wa'), el('div', {}, '[mm]'))),
         el('tr', {}, ...POSITIONS.flatMap(() => SPEEDS.map(speed)))),
       el('tbody', {}, ...lines.map((i) => this.lineRow(this.collection.overhead_lines[i]!, i, problems.filter((p) => p.line === i)))));

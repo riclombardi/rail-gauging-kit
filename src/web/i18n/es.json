@@ -475,7 +475,7 @@
   "overhead": {
     "table": "Tipos de catenaria",
     "country": "País",
-    "name": "Tipo de catenaria",
+    "name": "Nombre",
     "fresh": "Catenaria",
     "add": "Añadir una catenaria",
     "addBelow": "Añadir una catenaria debajo",
@@ -494,7 +494,6 @@
       "v0": "con el vehículo parado, para el cálculo con el peralte"
     },
     "fwsFwaHelp": "Rebase de la mesilla del pantógrafo por el punto de contacto descentrado y el desgaste de los frotadores",
-    "help": "fs es la elevación del hilo de contacto por el empuje del pantógrafo. El valor a Vmax se usa en el cálculo con la insuficiencia de peralte I, y el de V = 0, con el vehículo parado, en el cálculo con el peralte D.",
     "file": {
       "filter": "Colección de catenarias",
       "openTitle": "Abrir una colección de catenarias",
@@ -507,12 +506,19 @@
       "support": "en apoyo"
     },
     "with": "con",
-    "countries": {
-      "with": "Con catenarias",
-      "without": "Otros países"
+    "empty": "La colección no tiene catenarias. Añade un país para empezar.",
+    "problemsElsewhere": "Hay valores sin escribir o no válidos en otros países: {countries}.",
+    "addCountry": {
+      "open": "Añadir un país…",
+      "title": "Añadir un país",
+      "add": "Añadir",
+      "cancel": "Cancelar"
     },
-    "empty": "No hay catenarias de este país.",
-    "problemsElsewhere": "Hay valores sin escribir o no válidos en otros países: {countries}."
+    "notes": {
+      "fs": "{fs} es la elevación del hilo de contacto por el empuje del pantógrafo.",
+      "speeds": "El valor a {vmax} se usa en el cálculo con la insuficiencia de peralte {I}, y el de {v0}, con el vehículo parado, en el cálculo con el peralte {D}.",
+      "fwsFwa": "{fwsFwa} no debe superar 60 mm según la EN 50367:2020."
+    }
   },
   "overheadEdit": {
     "line_missing": "Esa catenaria no existe.",

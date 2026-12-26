@@ -475,7 +475,7 @@
   "overhead": {
     "table": "Types of overhead contact line",
     "country": "Country",
-    "name": "Overhead contact line",
+    "name": "Name",
     "fresh": "Overhead line",
     "add": "Add an overhead contact line",
     "addBelow": "Add an overhead contact line below",
@@ -494,7 +494,6 @@
       "v0": "with the vehicle stopped, for the calculation with the cant"
     },
     "fwsFwaHelp": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips",
-    "help": "fs is the uplift of the contact wire by the pantograph. The value at Vmax is used in the calculation with the cant deficiency I, and that at V = 0, with the vehicle stopped, in the calculation with the cant D.",
     "file": {
       "filter": "Collection of overhead contact lines",
       "openTitle": "Open a collection of overhead contact lines",
@@ -507,12 +506,19 @@
       "support": "at support"
     },
     "with": "with",
-    "countries": {
-      "with": "With overhead contact lines",
-      "without": "Other countries"
+    "empty": "The collection has no overhead contact lines. Add a country to start.",
+    "problemsElsewhere": "There are unwritten or invalid values in other countries: {countries}.",
+    "addCountry": {
+      "open": "Add a country…",
+      "title": "Add a country",
+      "add": "Add",
+      "cancel": "Cancel"
     },
-    "empty": "There are no overhead contact lines of this country.",
-    "problemsElsewhere": "There are unwritten or invalid values in other countries: {countries}."
+    "notes": {
+      "fs": "{fs} is the uplift of the contact wire by the pantograph.",
+      "speeds": "The value at {vmax} is used in the calculation with the cant deficiency {I}, and that at {v0}, with the vehicle stopped, in the calculation with the cant {D}.",
+      "fwsFwa": "{fwsFwa} should not exceed 60 mm according to EN 50367:2020."
+    }
   },
   "overheadEdit": {
     "line_missing": "That overhead contact line does not exist.",
