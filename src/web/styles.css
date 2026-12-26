@@ -390,7 +390,9 @@ select[hidden] { display: none; }
 .large-checkbox { width: 22px; height: 22px; margin: 0; cursor: pointer; accent-color: var(--header); }
 #infra-track-group { width: 150px; }
 #infra-track-gauge-widening { width: 80px; }
-#infra-combination { width: 170px; }
+#infra-combination { width: 200px; }
+#infra-combination:disabled { font-style: italic; color: var(--muted); opacity: 1; cursor: default; }
+#infra-combination:disabled:hover { border-color: var(--border); border-bottom-color: var(--muted); }
 #infra-osc-expression { width: 235px; }
 #infra-attached { width: 72px; }
 #infra-track-displacement { width: 80px; }
@@ -416,22 +418,32 @@ select[hidden] { display: none; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
-.detail-basics .basic { display: flex; justify-content: space-between; gap: 8px; }
+.detail-basics .basic { display: grid; grid-template-columns: 34px auto; justify-content: start; gap: 6px; } /* the value next to its symbol */
 .detail-basics .term { color: var(--muted); }
 .detail-basics .term-value { font-family: var(--mono); }
 /* the breakdown as a budget: the components indented in the first column of values, the subtotals in the second and the total in the third */
-.detail-budget { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 50px); gap: 1px 8px; }
+/* A budget: five columns of values, from the deepest level to the total. Each level of indentation has its values in its own column. */
+.detail-budget { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 46px); gap: 1px 4px; }
+.detail-budget .p-span-2 { grid-column: span 2; }
+.detail-budget .p-span-3 { grid-column: span 3; }
+.detail-budget .p-span-4 { grid-column: span 4; }
+.detail-budget .p-span-5 { grid-column: span 5; }
+.detail-budget .p-span-6 { grid-column: span 6; }
 .detail-budget .p-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.detail-budget .p-level-0 { font-weight: 700; color: var(--text); }
-.detail-budget .p-label.p-level-0 { margin-top: 8px; }
-.detail-budget .p-value.p-level-0 { margin-top: 8px; }
-.detail-budget .p-label.p-level-1 { padding-left: 12px; color: var(--text); }
-.detail-budget .p-label.p-level-2 { padding-left: 26px; }
-.detail-budget .p-value { font-family: var(--mono); text-align: right; }
-.detail-budget .p-value.p-level-1 { color: var(--text); }
+.detail-budget .p-value { font-family: var(--mono); font-size: 11px; text-align: right; color: var(--muted); align-self: center; }
+.detail-budget .p-level-0 { font-weight: 700; color: var(--text); margin-top: 8px; }
+.detail-budget .p-level-1 { font-weight: 600; color: var(--text); }
+.detail-budget .p-level-2 { color: var(--text); }
+.detail-budget .p-label.p-level-1 { padding-left: 12px; }
+.detail-budget .p-label.p-level-2 { padding-left: 24px; }
+.detail-budget .p-label.p-level-3 { padding-left: 36px; }
+.detail-budget .p-label.p-level-4 { padding-left: 48px; }
 .detail-budget .p-value.p-level-2 { color: var(--muted); }
-.detail-budget .p-note { grid-column: 1 / -1; padding-left: 26px; font-size: 11px; color: var(--muted); }
+.detail-budget .p-note { grid-column: 1 / -1; padding-left: 36px; font-size: 11px; color: var(--muted); }
+.detail-budget .p-value.p-heading { font-family: inherit; color: var(--muted); }
+.detail-budget .p-label.governs, .detail-budget .p-value.governs.p-level-2 { font-weight: 700; color: var(--text); }
 .detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
+.vertex-reading .reading-combination { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); justify-content: start; grid-template-columns: auto auto; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
 .detail-grid .term { color: var(--muted); }
 .detail-grid .term-value { font-family: var(--mono); text-align: right; }

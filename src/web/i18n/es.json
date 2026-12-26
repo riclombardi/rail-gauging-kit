@@ -518,6 +518,7 @@
       "en_15273_3_2025": "EN 15273-3:2025",
       "en_15273_3_2014": "EN 15273-3:2014"
     },
+    "onlyLimit": "Solo para gálibo límite",
     "collapseProject": "Plegar las opciones del proyecto",
     "expandProject": "Desplegar las opciones del proyecto",
     "pantograph": "Gálibo del pantógrafo",
@@ -562,11 +563,8 @@
         "up": "hacia arriba",
         "down": "hacia abajo"
       },
-      "combination": {
-        "nominal": "Combinación nominal: suma aritmética de los términos.",
-        "limit": "Combinación límite: suma cuadrática multiplicada por K = {K}.",
-        "verification": "Combinación de verificación: suma cuadrática por K = {K}, sin los desplazamientos de la vía."
-      },
+      "combined": "Fenómenos cuasiestáticos y aleatorios",
+      "safety": "Coeficiente de seguridad k, que multiplica la suma cuadrática de los términos",
       "phenomena": {
         "T_osc": "Oscilaciones por irregularidades de la vía",
         "T_voie": "Desplazamiento lateral de la vía",
@@ -577,11 +575,12 @@
         "T_Nu": "Desplazamiento vertical de la vía, hacia abajo"
       },
       "switch-track": "Clic para ver el detalle",
+      "maximum": "El término mayor del Max va en negrita.",
       "budget": "Desglose",
       "projection": {
         "geometric": "Geométrico",
         "geometricHelp": "Saliente por el radio horizontal (o vertical)",
-        "trackGaugeWidening": "Por sobreancho"
+        "trackGaugeWidening": "Sobreancho de vía"
       }
     },
     "warnings": "Avisos",

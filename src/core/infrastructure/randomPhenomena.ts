@@ -9,6 +9,7 @@ import type { RulesAtPoint } from '../gauges/rulesAtPoints';
 import type { ResolvedGauge } from '../gauges/resolved';
 import { prepareQuery } from '../trackParameters/query';
 import type { KDirection, TrackParameterGroup, KPoint } from '../trackParameters/model';
+import type { CombinationDetail } from './effectsCombination';
 import type { Method, InfrastructureProject, InfrastructureSection } from './model';
 
 /** The track parameters used by the random phenomena. */
@@ -94,10 +95,14 @@ export interface CountedTerm extends Term {
 /** What the random increment of a point comes from: the method, K in each direction (null in the nominal one, which does not use it) and the terms of each direction. */
 export interface RandomDetail {
   readonly method: Method;
+  /** The side of the curve whose values were used; null on a straight, which uses those of the outside. */
+  readonly side: Side | null;
   readonly K: { readonly lateral: number | null; readonly vertical: number | null };
   readonly lateral: readonly CountedTerm[];
   readonly up: readonly CountedTerm[];
   readonly down: readonly CountedTerm[];
+  /** The terms of the combination with the quasi-static effects, if the lateral increment comes from it. */
+  readonly combination?: CombinationDetail;
 }
 
 /** The random increments of a point: the lateral one (outwards, on each side) and the vertical one upwards and downwards, in metres, with their detail if any. */
@@ -119,21 +124,27 @@ function kPointClass(point: RulesAtPoint, hc0: number): KPoint {
   return point.elevation > hc0 ? 'other_upper' : 'other_lower';
 }
 
+/** T_voie and T_D on one side of the curve, in metres. If the project overrides T_voie, its value takes precedence over that of the track type. */
+export function lateralTrackValues(c: RandomConfiguration, side: Side | null): { readonly Tvoie: number; readonly TD: number } {
+  const via = c.via[side ?? 'outside'];
+  return { Tvoie: c.manualTrackDisplacement ?? via.T_voie!, TD: via.T_D! };
+}
+
 export function randomCalculation(c: RandomConfiguration): RandomCalculation {
   const oscillationParameter = c.oscillationExpression === 'cant' ? 'T_osc' : 'T_osc_alfa';
   const oscillation = { a: c.via.outside[oscillationParameter]!, i: c.via.inside[oscillationParameter]! };
+
+  const counted = (terms: readonly Term[]): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[c.method](t) }));
 
   return (point, gauge, side) => {
     const carbody = { L: gauge.data.L, s0: point.s0, hc0: gauge.data.hc0 };
     const via = c.via[side ?? 'outside'];
     const styleClass = kPointClass(point, carbody.hc0);
     const K = (direction: KDirection) => c.K[direction][styleClass];
-    const counted = (terms: readonly Term[]): CountedTerm[] => terms.map((t) => ({ ...t, counts: COUNTS[c.method](t) }));
     const combine = (direction: KDirection, terms: readonly CountedTerm[]) => COMBINATION[c.method](terms.filter((t) => t.counts), K(direction));
     const lateralTerms = point.b === 0 ? [] : counted(lateralPhenomena({
       h: point.elevation, carbody, side, oscillationExpression: c.oscillationExpression, oscillation,
-      // if the project overrides T_voie, its value takes precedence over that of the track type
-      Tvoie: c.manualTrackDisplacement ?? via.T_voie!, TD: via.T_D!, Tcharge: via.T_charge!, Tsusp: via.T_susp!,
+      ...lateralTrackValues(c, side), Tcharge: via.T_charge!, Tsusp: via.T_susp!,
     }));
     const vertical = verticalPhenomena({
       carbody, side, exposedUp: point.exposedUp, exposedDown: point.exposedDown, isPT: point.isPT, b: Math.abs(point.b),
@@ -148,7 +159,7 @@ export function randomCalculation(c: RandomConfiguration): RandomCalculation {
       lateral: combine('lateral', lateralTerms),
       up: combine('vertical', up),
       down: combine('vertical', down),
-      detail: { method: c.method, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: lateralTerms, up, down },
+      detail: { method: c.method, side, K: c.method === 'nominal' ? { lateral: null, vertical: null } : { lateral: K('lateral'), vertical: K('vertical') }, lateral: lateralTerms, up, down },
     };
   };
 }

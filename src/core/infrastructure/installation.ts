@@ -9,6 +9,7 @@ import type { ResolvedGauge } from '../gauges/resolved';
 import { rulesAtPoints, type RulesAtPoint } from '../gauges/rulesAtPoints';
 import type { Side } from '../randomPhenomena/model';
 import type { CalculationInput, InsideSide } from './input';
+import type { CombinationDetail } from './effectsCombination';
 import { NO_INCREMENTS, type RandomCalculation, type RandomDetail, type RandomIncrements, type CountedTerm } from './randomPhenomena';
 import { NO_QUASI_STATIC, type QuasiStaticCalculation, type QuasiStaticIncrements } from './quasiStaticEffects';
 
@@ -47,11 +48,14 @@ export interface VertexData {
 
 export interface VertexRandomDetail {
   readonly method: RandomDetail['method'];
+  readonly side: RandomDetail['side'];
   readonly K: RandomDetail['K'];
   readonly lateral: readonly CountedTerm[];
   /** The vertical terms of the direction in which this vertex moves (upwards or downwards); empty if it does not move vertically. */
   readonly vertical: readonly CountedTerm[];
   readonly sense: 'up' | 'down' | null;
+  /** The terms of the combination of quasi-static and random effects; null if they are not combined. */
+  readonly combination: CombinationDetail | null;
 }
 
 /** A vertex of the reference contour and that of the installation contour that comes from it (at the same height h), with the breakdown of its displacement. */
@@ -113,7 +117,7 @@ function pointVertices(rules: RulesAtPoint, h: number, signo: 1 | -1, lateral: {
       lateral: lateralBreakdown,
       vertical,
       data,
-      randomPhenomena: detail ? { method: detail.method, K: detail.K, lateral: detail.lateral, vertical: sense === null ? [] : detail[sense], sense } : null,
+      randomPhenomena: detail ? { method: detail.method, side: detail.side, K: detail.K, lateral: detail.lateral, vertical: sense === null ? [] : detail[sense], sense, combination: detail.combination ?? null } : null,
     },
   }));
 }
