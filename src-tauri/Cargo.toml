@@ -1,6 +1,6 @@
 [package]
 name = "rail-gauging-kit"
-version = "0.2.12"
+version = "0.2.13"
 description = "Railway gauge calculation according to EN 15273"
 edition = "2021"
 license = "AGPL-3.0-or-later"
