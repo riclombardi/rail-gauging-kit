@@ -52,7 +52,7 @@ import { layout, type ParameterLayout, type SegmentRow, type Rectangle } from '.
 import { isValidValue, CELL_PROBLEMS, collectionProblems, groupProblems, type Step, type Problem } from '../../core/trackParameters/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { el, clear } from '../dom';
-import { fileErrorText, fileName, withAnyJson } from '../files';
+import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import { collectionsFolder } from '../folders';
 import { decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
@@ -358,7 +358,7 @@ export class TrackParameterEditor implements Section {
       const filePath = chosen ? withCollectionExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeCollection(this.collection);
-      await this.platform.write(filePath, content);
+      await writeFile(this.platform, filePath, content);
       this.e.filePath = filePath;
       this.e.defaultName = null;
       this.e.saved = content;

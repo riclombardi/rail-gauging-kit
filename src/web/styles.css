@@ -208,6 +208,7 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .update-versions dd { margin: 0; font-family: var(--mono); font-weight: 600; }
 .stacked-buttons { display: grid; gap: 8px; }
 .stacked-buttons button { padding: 6px 10px; }
+.question .update-formats { padding: 8px 10px; background: var(--warning-background); border: 1px solid var(--warning); border-radius: 6px; }
 .update-progress { display: grid; gap: 6px; }
 .update-progress progress { width: 100%; accent-color: var(--accent); }
 .stacked-buttons[hidden], .update-progress[hidden] { display: none; }

@@ -16,6 +16,7 @@ function availableUpdate(update: Update): AvailableUpdate {
   return {
     installedVersion: update.currentVersion,
     version: update.version,
+    formats: update.rawJson.formats,
     async install(onProgress) {
       let total: number | undefined;
       let downloaded = 0;

@@ -293,7 +293,7 @@ describe('project file', () => {
   it('only the current version is read, and unknown keys and invalid shapes are rejected', () => {
     const json = JSON.parse(serializeProject(fresh()));
     expect(readProject('{').ok).toBe(false);
-    expect(readProject(JSON.stringify({ ...json, schema_version: 2 }))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: '2' }] });
+    expect(readProject(JSON.stringify({ ...json, schema_version: 2 }))).toEqual({ ok: false, errors: [{ code: 'older_format', savedWith: null }] });
     expect(readProject(JSON.stringify({ ...json, other: 1 }))).toEqual({ ok: false, errors: [{ code: 'unknown_key', jsonPath: '$.other' }] });
     expect(readProject(JSON.stringify({ ...json, method: 'other' })).ok).toBe(false);
     const odd = { ...json, sections: [{ ...json.sections[0], speed: 'rápido' }] };

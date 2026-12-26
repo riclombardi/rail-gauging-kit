@@ -129,7 +129,7 @@ describe('gauge file', () => {
 
   it('rejects badly written JSON and an unknown schema version', () => {
     expect(readGaugeCollection('{')).toEqual({ ok: false, errors: [{ code: 'invalid_json' }] });
-    expect(readGaugeCollection(changed((j) => (j.schema_version = 3)))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: '3' }] });
+    expect(readGaugeCollection(changed((j) => (j.schema_version = 3)))).toEqual({ ok: false, errors: [{ code: 'newer_format', savedWith: null }] });
   });
 
   it('the type of each gauge is one of the three fixed ones', () => {

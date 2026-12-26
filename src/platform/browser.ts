@@ -49,6 +49,7 @@ function simulatedUpdate(): AvailableUpdate {
   return {
     installedVersion: packageVersion,
     version: `${first}.${second}.${third! + 1}`,
+    formats: null,
     async install(onProgress) {
       for (let step = 0; step <= 20; step++) {
         onProgress(step / 20);

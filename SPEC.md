@@ -229,6 +229,14 @@ Two files of the application folder (section 10), read by `src/web/settings/stor
 
 When saving as, the name of the open file is proposed.
 
+### Format of the files
+
+- Projects and collections carry the number of their format, `schema_version`, the current one of each kind being in `src/core/schemaVersions.json`. **It is the only thing that decides whether a file can be read**: if it matches, the file is opened without any notice, whichever version of the application saved it.
+- They also carry `saved_with`, the version of the application that saved them. It only informs: it completes the notice when the format does not match.
+- A file of an earlier format is not opened: it is said that it is no longer compatible and with which version it can be opened, since the published ones remain on GitHub. One of a later format asks to update the application. A file of another kind is told apart from both (`openFormat`, in `src/core/jsonFile.ts`).
+- The number is raised when a file of the previous format cannot be read any more, or when the previous version would misread the new ones. The application does not convert files. If a change were critical, a separate tool would be made for it, outside the application and the installer.
+- **Warning before updating.** Each release says in `latest.json` which formats it reads. If any differs from those of the installed version, the update window names the kinds of files that will stop opening, so that the person can decide.
+
 ### Writes
 
 Autosave is an atomic write (temporary file and rename), with retries if OneDrive or the antivirus lock the file for a moment.
@@ -256,7 +264,7 @@ Autosave is an atomic write (temporary file and rename), with retries if OneDriv
 - **Versions.** Three numbers (`0.2.12`), the third of which goes up with every build (`CLAUDE.md`, «Publishing»). Work is done on branches, one per conversation in the case of the maintainer, and is integrated in `main` with pull requests when it is finished (`CLAUDE.md`, «Git»); versions are only built and published from `main`.
 - **Publishing.** Test versions are built for Windows from Linux in the session itself, with cargo-xwin (`scripts/installer-windows.sh`), without spending GitHub Actions minutes. The versions that are published are built by GitHub Actions on Windows, which creates the Release, only by hand; the version check runs on Linux so as not to start a Windows machine in vain. This session cannot create Releases or push tags.
 - **Updates** with the Tauri updater from the GitHub Releases of the repository, which has to be public for the application to read them. There is a single channel: a new version is the latest published release, and local builds are not announced.
-  - **Manifest.** Each release carries `latest.json` (`scripts/update-manifest.mjs`) with its version, the address of its installer and its signature, and the application reads it from `releases/latest/download/`.
+  - **Manifest.** Each release carries `latest.json` (`scripts/update-manifest.mjs`) with its version, the address of its installer, its signature and the formats of the files it reads, and the application reads it from `releases/latest/download/`.
   - **Signature.** Each installer is signed with a key of the updater, different from the code signing one, and the application rejects those not signed with it. The public key is in `tauri.conf.json` and the private one is a GitHub secret. Before publishing, the workflow checks that both are of the same pair (`scripts/verify-signature.mjs`), so that a version the applications would reject is never offered. If the private one is lost, the installed applications cannot be updated on their own and a version with a new key has to be installed by hand.
   - **Automatic search** (`src/web/updates/`), which can be switched off in the settings: once per calendar day in local time, on startup or, if the application stays open, when the day changes. Without a connection it says nothing and tries again half an hour later. When it is off, the application does not connect to the internet on its own.
   - **Window of a new version.** It shows the installed version and the new one, and offers to update now, to be reminded **tomorrow** (from midnight, not in 24 hours; closing the window is the same), to be reminded **in a week** (from midnight of the same day of the next week; until then no version is announced, and that day the latest one is) or **not to be reminded of that version** (later ones are announced).

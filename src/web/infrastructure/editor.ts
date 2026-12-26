@@ -45,7 +45,7 @@ import { isPlatformError, type FileFilter, type Platform } from '../../platform/
 import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { GroupSelector } from '../components/groupSelector';
 import { el, clear } from '../dom';
-import { fileErrorText, fileName, withAnyJson } from '../files';
+import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import type { WorkingFolder } from '../folders';
 import { decimalSeparator, t } from '../i18n/i18n';
 import { readOnly, type Mode } from '../mode';
@@ -604,7 +604,7 @@ export class InfrastructureEditor implements Section {
       const filePath = chosen ? withInfrastructureExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeProject(this.e.project);
-      await this.platform.write(filePath, content);
+      await writeFile(this.platform, filePath, content);
       this.folder.remember(filePath);
       this.e.filePath = filePath;
       this.e.saved = content;

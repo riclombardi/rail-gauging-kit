@@ -3,6 +3,7 @@
 import { isPlatformError, type AvailableUpdate } from '../../platform/platform';
 import { el } from '../dom';
 import { t } from '../i18n/i18n';
+import { changedFormats } from './formats';
 import { REMINDERS, type Reminder } from './schedule';
 
 const FAILURES = ['simulated'];
@@ -35,11 +36,13 @@ export function announceUpdate(update: AvailableUpdate, withReminders: boolean, 
     const bar = el('progress', { 'aria-label': t('updates.downloading') });
     const progress = el('div', { class: 'update-progress', hidden: true }, el('span', {}, t('updates.downloading')), bar);
     const failure = el('p', { class: 'update-failure', role: 'alert', hidden: true });
+    const changed = changedFormats(update.formats);
     const dialog = el('dialog', { class: 'question update', 'aria-labelledby': 'update-title' },
       el('h2', { id: 'update-title' }, t('updates.title')),
       el('dl', { class: 'update-versions' },
         el('dt', {}, t('updates.installed')), el('dd', {}, update.installedVersion),
         el('dt', {}, t('updates.available')), el('dd', {}, update.version)),
+      changed.length > 0 && el('p', { class: 'update-formats' }, t('updates.formats', { files: changed.map((kind) => t(`updates.files.${kind}`)).join(', ') })),
       el('p', {}, t('updates.question')),
       progress, failure, buttons);
 

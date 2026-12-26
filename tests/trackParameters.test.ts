@@ -297,12 +297,12 @@ describe('file', () => {
 
   it('rejects badly written JSON and an unknown schema version', () => {
     expect(readCollection('{')).toEqual({ ok: false, errors: [{ code: 'invalid_json' }] });
-    expect(readCollection(changedStandard((j) => (j.schema_version = 6)))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: '6' }] });
+    expect(readCollection(changedStandard((j) => (j.schema_version = 6)))).toEqual({ ok: false, errors: [{ code: 'newer_format', savedWith: null }] });
   });
 
   it('only reads the current version: earlier ones stored the criteria', () => {
     for (const version of [1, 2, 3, 4]) {
-      expect(readCollection(changedStandard((j) => (j.schema_version = version)))).toEqual({ ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] });
+      expect(readCollection(changedStandard((j) => (j.schema_version = version)))).toEqual({ ok: false, errors: [{ code: 'older_format', savedWith: null }] });
     }
   });
 

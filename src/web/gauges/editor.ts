@@ -27,7 +27,7 @@ import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { ContextMenu } from '../components/contextMenu';
 import { blockEditing } from '../components/readOnly';
 import { GroupSelector } from '../components/groupSelector';
-import { fileErrorText, fileName, withAnyJson } from '../files';
+import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
 import { collectionsFolder } from '../folders';
 import { readOnly, type Mode } from '../mode';
 import { el, clear } from '../dom';
@@ -364,7 +364,7 @@ export class GaugeEditor implements Section {
       const filePath = chosen ? withGaugeExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeGaugeCollection(this.collection);
-      await this.platform.write(filePath, content);
+      await writeFile(this.platform, filePath, content);
       this.e.filePath = filePath;
       this.e.defaultName = null;
       this.e.saved = content;

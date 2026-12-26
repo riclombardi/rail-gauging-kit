@@ -16,6 +16,8 @@ export interface PlatformError {
 export interface AvailableUpdate {
   installedVersion: string;
   version: string;
+  /** The `schema_version` it reads of each kind of file, as published; it may be missing. */
+  formats: unknown;
   /**
    * Downloads it, checks its signature and installs it, which closes the application and opens the new one. `onProgress` receives the downloaded
    * fraction, or null if the size is not known.

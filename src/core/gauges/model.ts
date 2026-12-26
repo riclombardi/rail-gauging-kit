@@ -5,9 +5,10 @@
 //
 // The name of a point (P or PT) is not stored either: the application gives it every time the gauge changes, with the rules of `rules.ts`.
 
+import schemaVersions from '../schemaVersions.json';
 import type { Value } from '../formula';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = schemaVersions.gauges;
 
 export interface GaugePoint {
   /** Lateral distance to the track axis, in metres. */
@@ -132,6 +133,6 @@ export interface Gauge {
 
 /** The file: one or several gauges, each with a different name. */
 export interface GaugeCollection {
-  schema_version: typeof SCHEMA_VERSION;
+  schema_version: number;
   gauges: Gauge[];
 }

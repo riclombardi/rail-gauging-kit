@@ -1,13 +1,14 @@
 // Model of the infrastructure environment (SPEC.md, section 6): a project of installation gauges. A project has a calculation method, an upper-parts
 // gauge, a lower-parts one and a track parameter group, common to all its sections, and a list of sections (there can be a hundred), each with its
 // track and dynamics data. User data only: never calculated results.
+import schemaVersions from '../schemaVersions.json';
 import { OSCILLATION_EXPRESSIONS, type OscillationExpression } from '../randomPhenomena/model';
 import { criterionOf } from '../trackParameters/catalog';
 import type { TrackParameterGroup } from '../trackParameters/model';
 
 export { OSCILLATION_EXPRESSIONS, type OscillationExpression };
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = schemaVersions.infrastructure;
 
 /** Calculation method: the nominal installation gauge, the limit one (which carries the safety factors K) or verification. */
 export const METHODS = ['nominal', 'limit', 'verification'] as const;
@@ -41,7 +42,7 @@ export interface InfrastructureSection {
 }
 
 export interface InfrastructureProject {
-  schema_version: typeof SCHEMA_VERSION;
+  schema_version: number;
   method: Method;
   /** Name of the upper-parts gauge, from the gauge collection. */
   upper_parts_gauge: string;
