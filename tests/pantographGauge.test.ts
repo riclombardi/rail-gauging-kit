@@ -181,6 +181,41 @@ describe('width of the pantograph gauge', () => {
   });
 });
 
+describe('steps of the calculation, for its breakdown', () => {
+  const inCurve = curve(example(), 500, 150, 100);
+  const combinedInCurve = curve(changeCombination(example(), 'en_15273_3_2025'), 500, 150, 100);
+
+  it('all the cases the governing one was chosen from: the two situations and, on a straight, also the two sides', () => {
+    const w = pantographWidth(input(inCurve), 'electrical', 5.6, 'left');
+    expect(w.candidates.map((x) => [x.side, x.situation])).toEqual([['outside', 'v0'], ['outside', 'vmax']]);
+    expect(totalWidth(w.result.addends)).toBe(Math.max(...w.candidates.map((x) => totalWidth(x.addends))));
+    expect(pantographWidth(input(example()), 'mechanical', 5.6, 'left').candidates).toHaveLength(4);
+  });
+
+  it('what causes the quasi-static effect: the excess stopped and the deficiency running, or nothing on the side the body does not tilt towards', () => {
+    const cause = (p: InfrastructureProject, side: 'left' | 'right') => pantographWidth(input(p), 'mechanical', 5, side).candidates.map((x) => x.cause);
+    expect(cause(inCurve, 'right')).toEqual(['excess', null]);
+    expect(cause(inCurve, 'left')).toEqual([null, 'deficiency']);
+    expect(cause(curve(example(), 500, -150, 100), 'left')).toEqual(['excess', 'deficiency']);
+  });
+
+  it('without combination, k′ and the phenomena give Σ; there are no steps of Σ₂', () => {
+    const { result } = pantographWidth(input(inCurve), 'mechanical', 5, 'left');
+    expect(result.combination).toBeNull();
+    expect(Math.hypot(...result.phenomena.map((x) => x.value))).toBeCloseTo(result.addends.random, 12);
+  });
+
+  it('with combination, Σ₂ is the largest term of the Max minus qs′, and its phenomena give each Σ′₂', () => {
+    const { result } = pantographWidth(input(combinedInCurve), 'mechanical', 5, 'left');
+    const c = result.combination!;
+    expect(c.K).toBeCloseTo(0.675, 12);
+    expect(c.result.terms.map((x) => x.kind)).toEqual(['outside_deficiency', 'inside']);
+    expect(Math.max(...c.result.terms.map((x) => x.value)) - c.result.quasiStatic).toBeCloseTo(result.addends.random, 12);
+    expect(c.result.quasiStatic).toBeCloseTo(result.addends.quasiStatic, 12);
+    for (const side of ['inside', 'outside'] as const) expect(Math.hypot(...c.phenomena[side].map((x) => x.value))).toBeCloseTo(c.primes[side], 12);
+  });
+});
+
 describe('height of the pantograph gauge', () => {
   it('f_s is that of the point of analysis; in the worst case, the larger one at each speed', () => {
     expect((['midspan', 'support', 'worst_case'] as const).map((x) => [upliftAt(LINE, x, 'v0'), upliftAt(LINE, x, 'vmax')])).toEqual([[0.04, 0.1], [0.05, 0.08], [0.05, 0.1]]);
@@ -189,10 +224,10 @@ describe('height of the pantograph gauge', () => {
 
   it('h_eff,mec (95) is with f_s at V_max; h_eff,elec (99), the larger of the two situations', () => {
     const e = input(changeOverheadPosition(example(), 0, 'midspan'));
-    expect(pantographHeight(e, 'mechanical')).toMatchObject({ situation: 'vmax', fs: 0.1 });
+    expect(pantographHeight(e, 'mechanical')).toMatchObject({ situation: 'vmax', situations: { v0: { fs: 0.04 }, vmax: { fs: 0.1 } } });
     expect(pantographHeight(e, 'mechanical').total).toBeCloseTo(5.3 + 0.1 + 0.06, 12);
     // stopped: 0,04 + 0,27 = 0,31; running: 0,1 + 0,15 = 0,25
-    expect(pantographHeight(e, 'electrical')).toMatchObject({ situation: 'v0', clearance: 0.27 });
+    expect(pantographHeight(e, 'electrical')).toMatchObject({ situation: 'v0', situations: { v0: { clearance: 0.27 }, vmax: { clearance: 0.15 } } });
     expect(pantographHeight(e, 'electrical').total).toBeCloseTo(5.3 + 0.04 + 0.06 + 0.27, 12);
   });
 });

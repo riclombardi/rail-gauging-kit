@@ -765,7 +765,6 @@
     "pantographDetail": {
       "width": "Semianchura",
       "height": "Altura",
-      "governs": "Caso determinante:",
       "safety": "Coeficiente de seguridad k′ del gálibo del pantógrafo, que multiplica la suma cuadrática",
       "sides": {
         "inside": "interior de la curva",
@@ -789,6 +788,44 @@
         "hf": "Altura del hilo de contacto sobre el plano de rodadura",
         "fs": "Elevación del hilo de contacto",
         "fwsFwa": "Rebase de la mesilla por el punto de contacto descentrado y el desgaste de los frotadores"
+      },
+      "cases": "Casos estudiados",
+      "head": "Mesilla del pantógrafo",
+      "headWidth": "anchura",
+      "direct": "Por debajo de h′_u se calcula directamente a la altura h, con e_pu.",
+      "interpolation": "Las dos primeras columnas son los valores a h′_u y h′_o, entre los que se interpola a la altura h.",
+      "largestSituation": "h_f + f_s + f_ws + f_wa (+ M_elec), en la situación que da la mayor altura",
+      "largestPosition": "el mayor de los dos puntos",
+      "withoutTrack": "sin T_voie ni T_D",
+      "noTilt": {
+        "inside": "0: con el vehículo en marcha, la caja se inclina hacia el exterior",
+        "outside": "0: con el vehículo parado, la caja se inclina hacia el interior"
+      },
+      "origins": {
+        "hu": "altura inferior de verificación h′_u del perfil de referencia",
+        "ho": "altura superior de verificación h′_o del perfil de referencia",
+        "bottom": "altura del punto PT del gálibo de partes altas, donde empieza el gálibo del pantógrafo"
+      },
+      "data": {
+        "h": "Altura del vértice",
+        "hu": "Altura inferior de verificación",
+        "ho": "Altura superior de verificación",
+        "s0": "Flexibilidad s′₀ del gálibo del pantógrafo",
+        "L": "L, ancho de referencia, del gálibo de partes altas",
+        "hc0": "Altura del centro de balanceo",
+        "D0": "Valor de referencia del exceso de peralte",
+        "I0": "Valor de referencia de la insuficiencia de peralte",
+        "R": "Radio horizontal, en metros",
+        "D": "Exceso de peralte: solo cuenta con el vehículo parado",
+        "I": "Insuficiencia de peralte: solo cuenta con el vehículo en marcha"
+      },
+      "causes": {
+        "v0": "Con el vehículo parado actúa el peralte D, y no hay insuficiencia I.",
+        "vmax": "Con el vehículo en marcha actúa la insuficiencia I, y no el peralte D."
+      },
+      "positions": {
+        "midspan": "Vano",
+        "support": "Apoyo"
       }
     }
   },

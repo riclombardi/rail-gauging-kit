@@ -10,7 +10,7 @@ import { RADIUS_VARIABLE } from '../gauges/projections';
 import type { ResolvedGauge } from '../gauges/resolved';
 import type { OverheadLine, Speed, ElectricalClearance } from '../overhead/model';
 import { halfWidth, POSITIONS } from '../overhead/model';
-import { insideCombination, outsideCombination, tiltFactor, withoutSecondSigma, type CombinationTerms } from '../quasiStaticEffects/combination';
+import { insideCombination, outsideCombination, tiltFactor, withoutSecondSigma, type CombinationEdition, type CombinationTerms, type SideCombination } from '../quasiStaticEffects/combination';
 import { lateralOfOneCause } from '../quasiStaticEffects/effects';
 import { lateralPhenomena } from '../randomPhenomena/horizontals';
 import type { Side } from '../randomPhenomena/model';
@@ -41,6 +41,8 @@ export interface PantographInput {
   readonly hf: number;
   /** f_s in each situation, already at the point of analysis. */
   readonly fs: Readonly<Record<Speed, number>>;
+  /** Where that f_s comes from: the type of overhead contact line and the point of analysis. */
+  readonly uplift: { readonly line: OverheadLine; readonly position: OverheadPosition };
   /** f_ws + f_wa. */
   readonly fwsFwa: number;
   /** M_elec in each situation; null if the electrical gauge is not calculated. */
@@ -91,7 +93,7 @@ export function preparePantograph(p: InfrastructureProject, s: InfrastructureSec
     ok: true,
     missing: ofElectrical,
     input: {
-      gauge: own.gauge, L: upper.data.L, lnom: upper.data.lnom, bw: halfWidth(width), cw: insulated_horns ? insulated_horn_width : 0, hf, fs: { v0, vmax }, fwsFwa, clearance,
+      gauge: own.gauge, L: upper.data.L, lnom: upper.data.lnom, bw: halfWidth(width), cw: insulated_horns ? insulated_horn_width : 0, hf, fs: { v0, vmax }, uplift: { line: line!, position: s.overhead_position }, fwsFwa, clearance,
       trackGaugeWidening: p.track_gauge_widening / 1000, k: p.track_parameters.safety.pantograph_k, combination, random, section,
     },
   };
@@ -117,13 +119,24 @@ export interface WidthAddends {
 
 export const totalWidth = (a: WidthAddends): number => a.bw + a.horns + a.clearance + a.ep + a.projection + a.trackGaugeWidening + a.quasiStatic + a.random;
 
-/** The half width at a height, with where it comes from: the governing side of the curve and situation, and the random phenomena. */
+/** The steps of Σ₂ at a height, if the quasi-static and random effects are combined, with the random phenomena Σ′₂,i and Σ′₂,a come from. */
+export interface PantographCombination {
+  readonly K: number;
+  readonly primes: Readonly<Record<Side, number>>;
+  readonly phenomena: Readonly<Record<Side, readonly CountedTerm[]>>;
+  readonly result: SideCombination;
+}
+
+/** The half width at a height, with where it comes from: the side of the curve, the situation and the steps of the calculation. */
 export interface WidthAt {
   readonly h: number;
   readonly addends: WidthAddends;
   readonly side: Side;
   readonly situation: Speed;
+  /** What causes the quasi-static effect: the cant excess or the cant deficiency; null if in that situation the body does not tilt towards that side. */
+  readonly cause: 'excess' | 'deficiency' | null;
   readonly phenomena: readonly CountedTerm[];
+  readonly combination: PantographCombination | null;
 }
 
 const INTERPOLATED = ['bw', 'horns', 'clearance', 'ep', 'projection', 'trackGaugeWidening', 'quasiStatic', 'random'] as const satisfies readonly (keyof WidthAddends)[];
@@ -153,6 +166,11 @@ function causes(e: PantographInput, side: Side, situation: Speed): { excess: num
   return { excess: tiltsOutwards ? D - D0 : null, deficiency: I - I0 };
 }
 
+function causeOf(e: PantographInput, side: Side, situation: Speed): WidthAt['cause'] {
+  if (situation === 'vmax') return side === 'outside' ? 'deficiency' : null;
+  return side === (e.section.cant < 0 ? 'outside' : 'inside') ? 'excess' : null;
+}
+
 /** qs' of a side of the curve in a situation, formulas (90) and (91). */
 function quasiStaticAt(e: PantographInput, h: number, side: Side, situation: Speed): number {
   const { s0, hc0, D0, I0 } = e.gauge.data;
@@ -160,21 +178,25 @@ function quasiStaticAt(e: PantographInput, h: number, side: Side, situation: Spe
   return lateralOfOneCause(h, { L: e.L, s0, hc0, D0, I0 }, Math.max(excess ?? -D0, deficiency), 0);
 }
 
-/** Σ_j on a side of the curve: that of the method, with k' instead of k, or Σ₂ if the quasi-static and random effects are combined, without Σ″₂ (5.8.2.1.6). */
-function randomAt(e: PantographInput, h: number, side: Side, situation: Speed): number {
-  const of = (x: Side) => combineTerms(phenomenaAt(e, h, x), e.random.method, e.k);
-  if (e.combination === 'no_combination') return of(side);
+/** Σ₂ and its steps on a side of the curve, without Σ″₂ (5.8.2.1.6). */
+function combinationAt(e: PantographInput, edition: CombinationEdition, h: number, side: Side, situation: Speed): PantographCombination {
   const { data } = e.gauge;
-  const terms: CombinationTerms = { primeInside: of('inside'), primeOutside: of('outside'), second: 0, K: tiltFactor(h, { L: e.L, s0: data.s0, hc0: data.hc0 }) };
+  const phenomena = { inside: phenomenaAt(e, h, 'inside'), outside: phenomenaAt(e, h, 'outside') };
+  const prime = (x: Side) => combineTerms(phenomena[x], e.random.method, e.k);
+  const primes = { inside: prime('inside'), outside: prime('outside') };
+  const K = tiltFactor(h, { L: e.L, s0: data.s0, hc0: data.hc0 });
+  const terms: CombinationTerms = { primeInside: primes.inside, primeOutside: primes.outside, second: 0, K };
   const { excess, deficiency } = causes(e, side, situation);
-  return withoutSecondSigma(side === 'inside' ? insideCombination(terms, excess!, data.I0) : outsideCombination(terms, deficiency, excess, e.combination)).sigma;
+  return { K, primes, phenomena, result: withoutSecondSigma(side === 'inside' ? insideCombination(terms, excess!, data.I0) : outsideCombination(terms, deficiency, excess, edition)) };
 }
 
 /** The half width at a height on a side of the curve and in a situation, formulas (92), (93), (96) and (97), with the given e_p. */
 function directWidth(e: PantographInput, kind: PantographKind, h: number, ep: number, side: Side, situation: Speed): WidthAt {
   const electrical = kind === 'electrical';
+  const phenomena = phenomenaAt(e, h, side);
+  const combination = e.combination === 'no_combination' ? null : combinationAt(e, e.combination, h, side, situation);
   return {
-    h, side, situation, phenomena: phenomenaAt(e, h, side),
+    h, side, situation, cause: causeOf(e, side, situation), phenomena, combination,
     addends: {
       bw: e.bw,
       horns: electrical ? -e.cw : 0,
@@ -183,7 +205,8 @@ function directWidth(e: PantographInput, kind: PantographKind, h: number, ep: nu
       projection: evaluateValue(e.gauge.projection, { [RADIUS_VARIABLE]: e.section.horizontalRadius }),
       trackGaugeWidening: trackGaugeWideningProjection(e.lnom + e.trackGaugeWidening, e.lnom),
       quasiStatic: quasiStaticAt(e, h, side, situation),
-      random: randomAt(e, h, side, situation),
+      // Σ_j: that of the method, with k' instead of k, or Σ₂
+      random: combination ? combination.result.sigma : combineTerms(phenomena, e.random.method, e.k),
     },
   };
 }
@@ -195,12 +218,17 @@ function interpolated(low: WidthAt, high: WidthAt, h: number): WidthAt {
 }
 
 /** The half width at a height with the widths at h'_u and h'_o it is interpolated from (94, 98); below h'_u it is calculated directly, with e_pu, and there are none. */
-export interface PantographWidth {
+interface WidthInSituation {
   readonly result: WidthAt;
   readonly verification: { readonly lower: WidthAt; readonly upper: WidthAt } | null;
 }
 
-function widthInSituation(e: PantographInput, kind: PantographKind, h: number, side: Side, situation: Speed): PantographWidth {
+/** The governing half width at a height, with all those it was chosen from. */
+export interface PantographWidth extends WidthInSituation {
+  readonly candidates: readonly WidthAt[];
+}
+
+function widthInSituation(e: PantographInput, kind: PantographKind, h: number, side: Side, situation: Speed): WidthInSituation {
   const { hu, ho, epu, epo } = e.gauge.data;
   if (h < hu) return { result: directWidth(e, kind, h, epu, side, situation), verification: null };
   const lower = directWidth(e, kind, hu, epu, side, situation);
@@ -208,20 +236,20 @@ function widthInSituation(e: PantographInput, kind: PantographKind, h: number, s
   return { result: interpolated(lower, upper, h), verification: { lower, upper } };
 }
 
-const widest = (widths: readonly PantographWidth[]): PantographWidth => widths.reduce((a, b) => (totalWidth(b.result.addends) > totalWidth(a.result.addends) ? b : a));
+const widest = (widths: readonly WidthInSituation[]): WidthInSituation => widths.reduce((a, b) => (totalWidth(b.result.addends) > totalWidth(a.result.addends) ? b : a));
 
 /** The half width at a height on one side of the track axis: the larger of the two situations and, on a straight, of the inside and the outside of the curve. */
 export function pantographWidth(e: PantographInput, kind: PantographKind, h: number, axisSide: InsideSide): PantographWidth {
   const { inside } = e.section;
   const sides: readonly Side[] = inside === null ? ['inside', 'outside'] : [axisSide === inside ? 'inside' : 'outside'];
-  return widest(sides.flatMap((side) => SITUATIONS.map((situation) => widthInSituation(e, kind, h, side, situation))));
+  const widths = sides.flatMap((side) => SITUATIONS.map((situation) => widthInSituation(e, kind, h, side, situation)));
+  return { ...widest(widths), candidates: widths.map((w) => w.result) };
 }
 
 // --- Height ---
 
-/** The addends of h_eff, formulas (95) and (99), in the situation that gives the larger one. */
-export interface PantographHeight {
-  readonly situation: Speed;
+/** The addends of h_eff in a situation, formulas (95) and (99). */
+export interface HeightAddends {
   readonly hf: number;
   readonly fs: number;
   readonly fwsFwa: number;
@@ -229,12 +257,21 @@ export interface PantographHeight {
   readonly total: number;
 }
 
+/** The height of a gauge: that of the situation that gives the larger one, with both. */
+export interface PantographHeight {
+  readonly situation: Speed;
+  readonly total: number;
+  readonly situations: Readonly<Record<Speed, HeightAddends>>;
+}
+
 export function pantographHeight(e: PantographInput, kind: PantographKind): PantographHeight {
-  const heights = SITUATIONS.map((situation): PantographHeight => {
+  const at = (situation: Speed): HeightAddends => {
     const clearance = kind === 'electrical' ? e.clearance![situation] : 0;
-    return { situation, hf: e.hf, fs: e.fs[situation], fwsFwa: e.fwsFwa, clearance, total: e.hf + e.fs[situation] + e.fwsFwa + clearance };
-  });
-  return heights.reduce((a, b) => (b.total > a.total ? b : a));
+    return { hf: e.hf, fs: e.fs[situation], fwsFwa: e.fwsFwa, clearance, total: e.hf + e.fs[situation] + e.fwsFwa + clearance };
+  };
+  const situations = { v0: at('v0'), vmax: at('vmax') };
+  const situation: Speed = situations.vmax.total > situations.v0.total ? 'vmax' : 'v0';
+  return { situation, total: situations[situation].total, situations };
 }
 
 // --- Contour ---

@@ -459,15 +459,16 @@ select[hidden] { display: none; }
 .vertex-detail .close-detail { width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; }
 .vertex-detail h3 { margin: 10px 0 3px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 13px; }
 .vertex-detail h4 { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; }
-/* The detail of a vertex of the pantograph gauge: a column for each height at which the width is calculated. */
-.pantograph-budget { width: 100%; border-collapse: collapse; }
-.pantograph-budget th { font-weight: 400; text-align: left; padding: 1px 4px 1px 12px; }
-.pantograph-budget thead th { color: var(--muted); font-family: var(--mono); font-size: 11px; text-align: right; }
-.pantograph-budget td { font-family: var(--mono); font-size: 11px; text-align: right; padding: 1px 4px; }
-.pantograph-budget .total th, .pantograph-budget .total td { font-weight: 700; padding-left: 0; }
-.pantograph-budget .step th { padding-left: 28px; color: var(--muted); }
-.pantograph-budget .step td { color: var(--muted); }
-.pantograph-budget .not-counted { text-decoration: line-through; opacity: .6; }
+/* The steps a value is calculated from do not add up to anything: they are muted at any level. */
+.detail-budget .p-value.p-step { font-weight: 400; color: var(--muted); }
+.detail-basics + .help + .detail-budget { margin-top: 8px; }
+/* The formula of a row of the breakdown, across the whole width. */
+.detail-budget .p-formula { grid-column: 1 / -1; margin-bottom: 2px; font-size: 11px; color: var(--muted); }
+.detail-budget .p-formula-1 { padding-left: 12px; }
+.detail-budget .p-formula-2 { padding-left: 24px; }
+.detail-budget .p-formula-3 { padding-left: 36px; }
+.detail-budget .p-label.governs, .detail-budget .p-value.governs, .detail-budget .p-value.p-level-2.governs, .detail-budget .p-value.p-step.governs { font-weight: 700; color: var(--text); }
+.detail-budget .p-label.candidate, .detail-budget .p-value.candidate { font-weight: 400; color: var(--muted); }
 .vertex-detail .help { margin: 4px 0 0; font-size: 11px; }
 .detail-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
 .detail-basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; }
@@ -494,7 +495,6 @@ select[hidden] { display: none; }
 .detail-budget .p-value.p-level-2 { color: var(--muted); }
 .detail-budget .p-note { grid-column: 1 / -1; padding-left: 36px; font-size: 11px; color: var(--muted); }
 .detail-budget .p-value.p-heading { font-family: inherit; color: var(--muted); }
-.detail-budget .p-label.governs, .detail-budget .p-value.governs.p-level-2 { font-weight: 700; color: var(--text); }
 .detail-budget .not-counted { text-decoration: line-through; opacity: .6; }
 .vertex-reading .reading-combination { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); justify-content: start; grid-template-columns: auto auto; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
@@ -518,7 +518,7 @@ select[hidden] { display: none; }
 .gauge-drawing .label-pantograph-mechanical { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
 .gauge-drawing .label-pantograph-electrical { fill: var(--electrical); }
 .gauge-drawing .vertex-infra { cursor: pointer; }
-.gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; }
+.gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; pointer-events: none; }
 .gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
 .gauge-drawing .vertex-infra .vertex-installation { stroke: var(--text); }
 .gauge-drawing .vertex-infra.active .displacement, .gauge-drawing .vertex-infra.pinned .displacement { opacity: 1; }

@@ -58,6 +58,7 @@ import { readOnly, type Mode } from '../mode';
 import type { Section } from '../sections/section';
 import type { AddResult } from '../trackParameters/addGroup';
 import { askConflict, type ConflictChoice } from './conflictDialog';
+import { note, row, textRow, type RowOptions } from './budget';
 import { drawInfrastructure, INFRASTRUCTURE_RANGE, rangeUpTo, type DrawnContour } from './drawing';
 import { PantographControls } from './pantographControls';
 import { pantographDetail, type PantographDetailData } from './pantographDetail';
@@ -447,26 +448,6 @@ export class InfrastructureEditor implements Section {
     ];
     const a = d.randomPhenomena;
     const combination = a?.combination ?? null;
-    // A row of the budget: the label, with its indentation level, and its values. The column goes with the level, as in a budget: the values of a level
-    // add up to the one above, so that the subtotals give the total. The steps of the combination of effects go in the deepest columns: the random
-    // phenomena, in one for each side of the curve that takes part in the calculation.
-    type Column = 'inside' | 'outside' | 'component' | 'subtotal' | 'total';
-    type Level = 0 | 1 | 2 | 3 | 4;
-    const columns: readonly Column[] = ['inside', 'outside', 'component', 'subtotal', 'total'];
-    interface RowOptions { readonly help?: string; readonly styleClass?: string }
-    const textRow = (level: Level, label: string, values: Partial<Record<Column, string>>, options: RowOptions = {}) => {
-      const styleClass = `p-level-${level} ${options.styleClass ?? ''}`.trim();
-      // the label also takes the empty columns before the first value
-      const first = columns.findIndex((c) => values[c] !== undefined);
-      const taken = first < 0 ? columns.length : first;
-      return [
-        el('span', { class: `p-label p-span-${taken + 1} ${styleClass}`, title: options.help ?? label }, label),
-        ...columns.slice(taken).map((c) => el('span', { class: values[c] === undefined ? 'p-value' : `p-value ${styleClass}` }, values[c] ?? '')),
-      ];
-    };
-    const COLUMN_OF_LEVEL = ['total', 'subtotal', 'component'] as const satisfies readonly Column[];
-    const row = (level: 0 | 1 | 2, label: string, value: number, options: RowOptions = {}) => textRow(level, label, { [COLUMN_OF_LEVEL[level]]: m(value) }, options);
-    const note = (text: string) => [el('span', { class: 'p-note' }, text)];
     const symbol = (f: string) => ({ T_No: 'T_N,o', T_Nu: 'T_N,u' })[f] ?? f;
     const subscript = (side: Side) => (side === 'inside' ? 'i' : 'a');
     const phenomenonHelp = (x: CountedTerm) => ({ help: `${names(`phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${names('notCounted')}`}`, ...(x.counts ? {} : { styleClass: 'not-counted' }) });
@@ -489,8 +470,8 @@ export class InfrastructureEditor implements Section {
     /** The quasi-static effect and the random phenomena combined: qs + Σ₂ as the subtotal, its two addends and, as the steps of Σ₂, the random phenomena, K and the terms of the Max, with the largest one marked. */
     const combined = (c: CombinationDetail, r: VertexRandomDetail) => {
       const sides = primeSides(c.result); // only the Σ′₂ that take part in the calculation
-      const ofSides = (value: (side: Side) => string) => (sides.length === 1 ? { outside: value(sides[0]!) } : { inside: value('inside'), outside: value('outside') });
-      const step = (label: string, value: number, options: RowOptions = {}) => textRow(2, label, { outside: m(value) }, options);
+      const ofSides = (value: (side: Side) => string) => (sides.length === 1 ? { stepB: value(sides[0]!) } : { stepA: value('inside'), stepB: value('outside') });
+      const step = (label: string, value: number, options: RowOptions = {}) => textRow(2, label, { stepB: m(value) }, options);
       const s = subscript(c.side);
       const qs = r.side === null ? 'qs' : `qs_${s}`; // on a straight, the effect is not that of a side of the curve
       const largest = Math.max(...c.result.terms.map((x) => x.value));
@@ -1077,7 +1058,7 @@ export class InfrastructureEditor implements Section {
         points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
         gauge: input.gauge.name, label: t(`infrastructure.pantographKinds.${kind}`),
       },
-      vertices: vertices.map((vertex) => ({ vertex, gauge: input.gauge.name, k: input.k, method: project.method, insulated: project.pantograph_data.insulated_horns })),
+      vertices: vertices.map((vertex) => ({ vertex, input })),
     }));
   }
 

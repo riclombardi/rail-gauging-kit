@@ -765,7 +765,6 @@
     "pantographDetail": {
       "width": "Half width",
       "height": "Height",
-      "governs": "Governing case:",
       "safety": "Safety coefficient k′ of the pantograph gauge, which multiplies the quadratic sum",
       "sides": {
         "inside": "inside of the curve",
@@ -789,6 +788,44 @@
         "hf": "Height of the contact wire above the running plane",
         "fs": "Uplift of the contact wire",
         "fwsFwa": "Encroachment of the pantograph head due to the offset contact point and the wear of the contact strips"
+      },
+      "cases": "Cases studied",
+      "head": "Pantograph head",
+      "headWidth": "width",
+      "direct": "Below h′_u it is calculated directly at the height h, with e_pu.",
+      "interpolation": "The first two columns are the values at h′_u and h′_o, between which it is interpolated at the height h.",
+      "largestSituation": "h_f + f_s + f_ws + f_wa (+ M_elec), in the situation that gives the larger height",
+      "largestPosition": "the larger of the two points",
+      "withoutTrack": "without T_voie and T_D",
+      "noTilt": {
+        "inside": "0: with the vehicle running, the body tilts towards the outside",
+        "outside": "0: with the vehicle stopped, the body tilts towards the inside"
+      },
+      "origins": {
+        "hu": "lower verification height h′_u of the reference profile",
+        "ho": "upper verification height h′_o of the reference profile",
+        "bottom": "height of the PT point of the upper parts gauge, where the pantograph gauge starts"
+      },
+      "data": {
+        "h": "Height of the vertex",
+        "hu": "Lower verification height",
+        "ho": "Upper verification height",
+        "s0": "Flexibility s′₀ of the pantograph gauge",
+        "L": "L, reference width, of the upper parts gauge",
+        "hc0": "Height of the roll centre",
+        "D0": "Reference value of the cant excess",
+        "I0": "Reference value of the cant deficiency",
+        "R": "Horizontal radius, in metres",
+        "D": "Cant excess: it only counts with the vehicle stopped",
+        "I": "Cant deficiency: it only counts with the vehicle running"
+      },
+      "causes": {
+        "v0": "With the vehicle stopped the cant D acts, and there is no deficiency I.",
+        "vmax": "With the vehicle running the deficiency I acts, and not the cant D."
+      },
+      "positions": {
+        "midspan": "Midspan",
+        "support": "Support"
       }
     }
   },
