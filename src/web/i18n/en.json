@@ -563,11 +563,8 @@
         "up": "upwards",
         "down": "downwards"
       },
-      "combination": {
-        "nominal": "Nominal combination: arithmetic sum of the terms.",
-        "limit": "Limit combination: quadratic sum multiplied by k = {K}.",
-        "verification": "Verification combination: quadratic sum times k = {K}, without the track displacements."
-      },
+      "combined": "Quasi-static and random phenomena",
+      "safety": "Safety coefficient k, which multiplies the quadratic sum of the terms",
       "phenomena": {
         "T_osc": "Vehicle oscillations due to track irregularities",
         "T_voie": "Lateral track displacement",
@@ -583,7 +580,7 @@
       "projection": {
         "geometric": "Geometric",
         "geometricHelp": "Projection due to the horizontal (or vertical) radius",
-        "trackGaugeWidening": "Due to track gauge widening"
+        "trackGaugeWidening": "Track gauge widening"
       }
     },
     "warnings": "Warnings",

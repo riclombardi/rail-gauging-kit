@@ -438,8 +438,7 @@ select[hidden] { display: none; }
 .detail-budget .p-label.p-level-2 { padding-left: 24px; }
 .detail-budget .p-label.p-level-3 { padding-left: 36px; }
 .detail-budget .p-label.p-level-4 { padding-left: 48px; }
-.detail-budget .p-value.p-level-2:not(.own) { color: var(--muted); }
-.detail-budget .p-value.own { color: var(--text); }
+.detail-budget .p-value.p-level-2 { color: var(--muted); }
 .detail-budget .p-note { grid-column: 1 / -1; padding-left: 36px; font-size: 11px; color: var(--muted); }
 .detail-budget .p-value.p-heading { font-family: inherit; color: var(--muted); }
 .detail-budget .governs { font-weight: 700; color: var(--text); }

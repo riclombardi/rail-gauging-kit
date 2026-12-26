@@ -563,11 +563,8 @@
         "up": "hacia arriba",
         "down": "hacia abajo"
       },
-      "combination": {
-        "nominal": "Combinación nominal: suma aritmética de los términos.",
-        "limit": "Combinación límite: suma cuadrática multiplicada por k = {K}.",
-        "verification": "Combinación de verificación: suma cuadrática por k = {K}, sin los desplazamientos de la vía."
-      },
+      "combined": "Fenómenos cuasiestáticos y aleatorios",
+      "safety": "Coeficiente de seguridad k, que multiplica la suma cuadrática de los términos",
       "phenomena": {
         "T_osc": "Oscilaciones por irregularidades de la vía",
         "T_voie": "Desplazamiento lateral de la vía",
@@ -583,7 +580,7 @@
       "projection": {
         "geometric": "Geométrico",
         "geometricHelp": "Saliente por el radio horizontal (o vertical)",
-        "trackGaugeWidening": "Por sobreancho"
+        "trackGaugeWidening": "Sobreancho de vía"
       }
     },
     "warnings": "Avisos",

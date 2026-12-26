@@ -425,7 +425,7 @@ export class InfrastructureEditor implements Section {
     type Column = 'inside' | 'outside' | 'component' | 'subtotal' | 'total';
     type Level = 0 | 1 | 2 | 3 | 4;
     const columns: readonly Column[] = ['inside', 'outside', 'component', 'subtotal', 'total'];
-    interface RowOptions { readonly help?: string; readonly styleClass?: string; readonly own?: Side | null }
+    interface RowOptions { readonly help?: string; readonly styleClass?: string }
     const textRow = (level: Level, label: string, values: Partial<Record<Column, string>>, options: RowOptions = {}) => {
       const styleClass = `p-level-${level} ${options.styleClass ?? ''}`.trim();
       // the label also takes the empty columns before the first value
@@ -433,7 +433,7 @@ export class InfrastructureEditor implements Section {
       const taken = first < 0 ? columns.length : first;
       return [
         el('span', { class: `p-label p-span-${taken + 1} ${styleClass}`, title: options.help ?? label }, label),
-        ...columns.slice(taken).map((c) => el('span', { class: values[c] === undefined ? 'p-value' : `p-value ${styleClass}${c === options.own ? ' own' : ''}` }, values[c] ?? '')),
+        ...columns.slice(taken).map((c) => el('span', { class: values[c] === undefined ? 'p-value' : `p-value ${styleClass}` }, values[c] ?? '')),
       ];
     };
     const COLUMN_OF_LEVEL = ['total', 'subtotal', 'component', 'outside'] as const satisfies readonly Column[];
@@ -443,17 +443,17 @@ export class InfrastructureEditor implements Section {
     const subscript = (side: Side) => (side === 'inside' ? 'i' : 'a');
     const pair = (sign: number, inside: number, outside: number) => ({ inside: m(sign * inside), outside: m(sign * outside) });
     const sideHeading = (level: Level) => textRow(level, '', { inside: t('infrastructure.inside'), outside: t('infrastructure.outside') }, { styleClass: 'p-heading' });
-    /** Each random phenomenon of a direction, inside and outside, with the sign of the direction and those of the side used highlighted, and how they are combined. */
-    const phenomena = (r: VertexRandomDetail, direction: 'lateral' | 'vertical', level: Level, sign: number, own: Side) => [
+    /** The safety coefficient k, if the method uses it, and each random phenomenon of a direction, inside and outside, with the sign of the direction. */
+    const phenomena = (r: VertexRandomDetail, direction: 'lateral' | 'vertical', level: Level, sign: number) => [
+      ...(r.K[direction] === null ? [] : textRow(level, 'k', pair(1, r.K[direction], r.K[direction]), { help: names('safety') })),
       ...r.sides.inside[direction].flatMap((x, i) => textRow(level, symbol(x.phenomenon), pair(sign, x.value, r.sides.outside[direction][i]!.value), {
-        help: `${names(`phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${names('notCounted')}`}`, own, ...(x.counts ? {} : { styleClass: 'not-counted' }),
+        help: `${names(`phenomena.${x.phenomenon}`)}${x.counts ? '' : ` ${names('notCounted')}`}`, ...(x.counts ? {} : { styleClass: 'not-counted' }),
       })),
-      ...note(names(`combination.${r.method}`).replace('{K}', num(r.K[direction] ?? 0))),
     ];
     const randomPhenomena = (direction: 'lateral' | 'vertical', label: string, subtotal: number, sign: number) => {
       if (!a) return [...row(1, label, subtotal), ...note(names('withoutRandom'))];
       if (a[direction].length === 0) return row(1, label, subtotal);
-      return [...row(1, label, subtotal), ...sideHeading(2), ...phenomena(a, direction, 2, sign, a.side ?? 'outside')];
+      return [...row(1, label, subtotal), ...sideHeading(2), ...phenomena(a, direction, 2, sign)];
     };
     const lateral = d.lateral;
     const lateralSign = Math.sign(v.reference.x) || 1;
@@ -466,16 +466,17 @@ export class InfrastructureEditor implements Section {
       const s = subscript(c.side);
       const qs = r.side === null ? 'qs' : `qs_${s}`; // on a straight, the effect is not that of a side of the curve
       const largest = Math.max(...c.result.terms.map((x) => x.value));
+      const references = c.result.terms.map((_, i) => `(${i + 1})`).join(', '); // each term of the Max, with its number in the rows below
       return [
-        ...row(1, `${qs} + Σ₂,${s}`, lateral.quasiStatic + lateral.random),
+        ...row(1, names('combined'), lateral.quasiStatic + lateral.random),
         ...row(2, qs, lateral.quasiStatic),
-        ...row(2, `Σ₂,${s} = Max − qs_${s}`, lateral.random),
+        ...row(2, `Σ₂,${s} = Max[${references}] − qs_${s}`, lateral.random),
         ...textRow(3, randomLabel, {}),
         ...sideHeading(3),
-        ...textRow(3, `Σ′₂,${s}`, pair(lateralSign, c.primeInside, c.primeOutside), { own: c.side }),
-        ...phenomena(r, 'lateral', 4, lateralSign, c.side),
+        ...textRow(3, 'Σ′₂,i / Σ′₂,a', pair(lateralSign, c.primeInside, c.primeOutside)),
+        ...phenomena(r, 'lateral', 4, lateralSign),
         ...row(3, 'K', c.K),
-        ...c.result.terms.flatMap((x) => row(3, MAX_TERM_SYMBOLS[x.kind], lateralSign * x.value, x.value === largest ? { styleClass: 'governs' } : {})),
+        ...c.result.terms.flatMap((x, i) => row(3, `(${i + 1}) ${MAX_TERM_SYMBOLS[x.kind]}`, lateralSign * x.value, x.value === largest ? { styleClass: 'governs' } : {})),
         ...note(names('maximum')),
       ];
     };
