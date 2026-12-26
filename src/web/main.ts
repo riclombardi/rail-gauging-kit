@@ -36,6 +36,7 @@ function showTheme(theme: Theme): void {
   applyTheme(theme);
   platform.setWindowTheme(windowTheme(theme));
 }
+
 function start(settings: SettingsStore, defaults: DefaultCollections): void {
   const editorState = initialEditorState(defaults.trackParameters, DEFAULT_TRACK);
   const gaugeState = initialGaugeState(defaults.gauges, DEFAULT_GAUGES);

@@ -13,7 +13,7 @@ The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). T
 ## Deployment constraints
 
 - It must work on a computer without administrator rights.
-- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer, which asks nothing. The installation folder is the only one the application uses: it also holds the default files (`DefaultData/`), the options and the collections of the person (`UserData/`) and the files of the window (`EBWebView/`); see `SPEC.md`, section 10. Projects are saved wherever the user wants, including OneDrive.
+- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer. The installation folder is the only one the application uses: it also holds the default files (`DefaultData/`), the options and the collections of the person (`UserData/`) and the files of the window (`EBWebView/`); see `SPEC.md`, section 10. Projects are saved wherever the user wants, including OneDrive.
 - Own window with WebView2, the Edge engine that comes with Windows. No browser or local server.
 - No calls to the internet except the update check. No dependency is loaded from a CDN.
 - Any third-party executable that is distributed is built from its source code at a pinned version, or downloaded from its official origin verifying its checksum. No binary is stored in the repository; icons are generated from an SVG.

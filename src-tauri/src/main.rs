@@ -73,11 +73,6 @@ fn program_folder() -> io::Result<PathBuf> {
     program.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::NotFound.into())
 }
 
-/// Folder of what belongs to the person, all of it and nothing else. Updates do not touch it.
-fn user_data() -> io::Result<PathBuf> {
-    Ok(program_folder()?.join("UserData"))
-}
-
 /// The files the interface can ask for by name.
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -90,13 +85,12 @@ enum ProgramFile {
 
 impl ProgramFile {
     fn path(&self) -> io::Result<PathBuf> {
-        let folder = program_folder()?;
-        Ok(match self {
-            Self::Settings => user_data()?.join("settings.json"),
-            Self::DefaultSettings => folder.join("DefaultData").join("default.settings.json"),
-            Self::DefaultGauges => folder.join("DefaultData").join("default.gauge.json"),
-            Self::DefaultTrack => folder.join("DefaultData").join("default.track.json"),
-        })
+        Ok(program_folder()?.join(match self {
+            Self::Settings => "UserData/settings.json",
+            Self::DefaultSettings => "DefaultData/default.settings.json",
+            Self::DefaultGauges => "DefaultData/default.gauge.json",
+            Self::DefaultTrack => "DefaultData/default.track.json",
+        }))
     }
 }
 
@@ -110,29 +104,17 @@ fn read_program_file(file: ProgramFile) -> Result<Option<String>, FileError> {
     }
 }
 
-/// The path of `UserData`, which is created if it does not exist.
+/// The path of `UserData`, which is created if it does not exist. The installer does not create it: it only knows about it to delete it.
 #[tauri::command]
 fn user_data_folder() -> Result<PathBuf, FileError> {
-    let folder = user_data().map_err(|e| error("write", &e))?;
+    let folder = program_folder().map_err(|e| error("write", &e))?.join("UserData");
     fs::create_dir_all(&folder).map_err(|e| error("write", &e))?;
     Ok(folder)
 }
 
 #[tauri::command]
 fn write_settings(content: String) -> Result<(), FileError> {
-    user_data_folder()?;
-    let path = ProgramFile::Settings.path().map_err(|e| error("write", &e))?;
-    write_atomic(&path, &content)
-}
-
-/// The folder that is given to the window, where WebView2 creates `EBWebView` for its files: that of the application. None, the one Tauri would use,
-/// if it cannot be written in.
-fn webview_folder() -> Option<PathBuf> {
-    let folder = program_folder().ok()?;
-    let probe = folder.join(".probe");
-    fs::write(&probe, "").ok()?;
-    let _ = fs::remove_file(&probe);
-    Some(folder)
+    write_atomic(&user_data_folder()?.join("settings.json"), &content)
 }
 
 fn main() {
@@ -156,14 +138,10 @@ fn main() {
             user_data_folder,
             write_settings
         ])
-        // The window is created here, and not by the configuration, to choose where its files go.
+        // The window is created here, and not by the configuration, so that WebView2 puts its files (`EBWebView`) in the folder of the application.
         .setup(|app| {
             let config = app.config().app.windows.first().cloned().ok_or("the configuration has no window")?;
-            let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-            if let Some(folder) = webview_folder() {
-                window = window.data_directory(folder);
-            }
-            window.build()?;
+            WebviewWindowBuilder::from_config(app.handle(), &config)?.data_directory(program_folder()?).build()?;
             Ok(())
         })
         .run(tauri::generate_context!())

@@ -1,7 +1,7 @@
 ; WINDOWS INSTALLER TEMPLATE (SPEC.md, section 10). It is the NSIS template of Tauri (tauri-bundler, the one from version
 ; 2.12.4 of the CLI) with two changes, marked with «Rail Gauging Kit» in the comments. One is that the user data
 ; (UserData) and the internal files of the window are in the program folder, and are deleted from there. The other, that the page shown when a previous
-; installation is found offers, as the preferred option, «Update» (install over it, keeping the settings) and, as the second,
+; installation is found offers, as the preferred option, «Update» (install over it, keeping the user data) and, as the second,
 ; «Clean install» (uninstall and also delete the user data). When the version of the Tauri CLI changes, the work must start again
 ; from its template and the changes must be repeated.
 Unicode true
@@ -388,10 +388,7 @@ Function PageLeaveReinstall
       ${IfThen} $UpdateMode = 1 ${|} StrCpy $R1 "$R1 /UPDATE" ${|} ; append /UPDATE
       ${IfThen} $PassiveMode = 1 ${|} StrCpy $R1 "$R1 /P" ${|} ; append /P
       ; Rail Gauging Kit: the clean install uninstalls without further questions
-      ${If} $CleanInstall = 1
-      ${AndIf} $PassiveMode <> 1
-        StrCpy $R1 "$R1 /P"
-      ${EndIf}
+      ${IfThen} $CleanInstall = 1 ${|} StrCpy $R1 "$R1 /P" ${|}
       StrCpy $R1 "$R1 _?=$4" ; append uninstall directory
       ExecWait '$R1' $0
     ${EndIf}
@@ -888,11 +885,9 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
 
   ; Rail Gauging Kit: the internal files of the window are always deleted and the user data, only if asked for.
-  ${If} $UpdateMode <> 1
-    RmDir /r "$INSTDIR\EBWebView"
-    ${If} $DeleteAppDataCheckboxState = 1
-      RmDir /r "$INSTDIR\UserData"
-    ${EndIf}
+  RmDir /r "$INSTDIR\EBWebView"
+  ${If} $DeleteAppDataCheckboxState = 1
+    RmDir /r "$INSTDIR\UserData"
   ${EndIf}
 
   {{#each resources_ancestors}}
