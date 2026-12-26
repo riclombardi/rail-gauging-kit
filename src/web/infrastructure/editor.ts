@@ -46,6 +46,7 @@ import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { GroupSelector } from '../components/groupSelector';
 import { el, clear } from '../dom';
 import { fileErrorText, fileName, withAnyJson } from '../files';
+import type { WorkingFolder } from '../folders';
 import { decimalSeparator, t } from '../i18n/i18n';
 import { readOnly, type Mode } from '../mode';
 import type { Section } from '../sections/section';
@@ -170,6 +171,8 @@ export class InfrastructureEditor implements Section {
     private readonly sources: InfrastructureSources,
     /** The options a new project starts with, from the settings. */
     private readonly newProjectOptions: () => NewProjectOptions,
+    /** Where the dialogs to open and save projects start. */
+    private readonly folder: WorkingFolder,
   ) {}
 
   // --- Elements ---
@@ -544,7 +547,7 @@ export class InfrastructureEditor implements Section {
   private async open(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
     try {
-      const filePath = await this.platform.chooseToOpen(t('infrastructure.file.openTitle'), withAnyJson(filters()));
+      const filePath = await this.platform.chooseToOpen(t('infrastructure.file.openTitle'), await this.folder.current(), withAnyJson(filters()));
       if (!filePath) return;
       const reading = readProject(await this.platform.read(filePath));
       if (!reading.ok) {
@@ -554,6 +557,7 @@ export class InfrastructureEditor implements Section {
       const choice = await this.solveConflict(reading.project.track_parameters);
       if (choice === 'cancelled') return;
       const project = choice ? changeTrackParameters(reading.project, choice.group) : reading.project;
+      this.folder.remember(filePath);
       this.reset(project, filePath, serializeProject(reading.project));
       if (choice?.notice) this.notifyFile(choice.notice);
       // The project only carries the names of its gauges: if the collection in memory lacks any, painting has changed it.
@@ -595,12 +599,13 @@ export class InfrastructureEditor implements Section {
   private async save(asNew: boolean): Promise<void> {
     this.commitField();
     try {
-      const suggested = this.e.filePath ?? withInfrastructureExtension(t('infrastructure.file.suggestedName'));
-      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('infrastructure.file.saveTitle'), suggested, filters()) : null;
+      const suggested = this.e.filePath ? fileName(this.e.filePath) : withInfrastructureExtension(t('infrastructure.file.suggestedName'));
+      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('infrastructure.file.saveTitle'), await this.folder.current(), suggested, filters()) : null;
       const filePath = chosen ? withInfrastructureExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeProject(this.e.project);
       await this.platform.write(filePath, content);
+      this.folder.remember(filePath);
       this.e.filePath = filePath;
       this.e.saved = content;
       this.notifyFile(t('file.savedTo', { filePath }));

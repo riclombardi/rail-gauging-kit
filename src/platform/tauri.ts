@@ -1,6 +1,7 @@
 // Platform of the desktop application: commands of src-tauri, tauri-plugin-dialog and tauri-plugin-updater.
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
+import { documentDir, join } from '@tauri-apps/api/path';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
 import { check, type Update } from '@tauri-apps/plugin-updater';
@@ -33,15 +34,17 @@ function availableUpdate(update: Update): AvailableUpdate {
 
 export function tauriPlatform(): Platform {
   return {
-    async chooseToOpen(title, filters) {
-      const filePath = await open({ title: title, multiple: false, directory: false, filters: tauriFilters(filters) });
+    async chooseToOpen(title, folder, filters) {
+      const filePath = await open({ title: title, ...(folder === null ? {} : { defaultPath: folder }), multiple: false, directory: false, filters: tauriFilters(filters) });
       return typeof filePath === 'string' ? filePath : null;
     },
-    async chooseToSave(title, suggested, filters) {
-      return (await save({ title: title, defaultPath: suggested, filters: tauriFilters(filters) })) ?? null;
+    async chooseToSave(title, folder, suggested, filters) {
+      return (await save({ title: title, defaultPath: folder === null ? suggested : await join(folder, suggested), filters: tauriFilters(filters) })) ?? null;
     },
     read: (filePath) => invoke<string>('read_file', { filePath }),
     exists: (filePath) => invoke<boolean>('file_exists', { filePath }),
+    documentsFolder: documentDir,
+    userDataFolder: () => invoke<string>('user_data_folder'),
     write: (filePath, content) => invoke<void>('write_file', { filePath, content }),
     readProgramFile: (file) => invoke<string | null>('read_program_file', { file }),
     writeSettings: (content) => invoke<void>('write_settings', { content }),

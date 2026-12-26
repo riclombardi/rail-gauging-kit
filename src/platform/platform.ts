@@ -27,12 +27,17 @@ export interface AvailableUpdate {
 export type ProgramFile = 'settings' | 'default_settings' | 'default_gauges' | 'default_track';
 
 export interface Platform {
-  /** Windows dialog to open; null if cancelled. */
-  chooseToOpen(title: string, filters: FileFilter[]): Promise<string | null>;
-  /** Windows dialog to save; null if cancelled. */
-  chooseToSave(title: string, suggested: string, filters: FileFilter[]): Promise<string | null>;
+  /** Windows dialog to open, which starts in `folder` (null, in the one Windows chooses); null if cancelled. */
+  chooseToOpen(title: string, folder: string | null, filters: FileFilter[]): Promise<string | null>;
+  /** Windows dialog to save, which starts in `folder` with the name `suggested`; null if cancelled. */
+  chooseToSave(title: string, folder: string | null, suggested: string, filters: FileFilter[]): Promise<string | null>;
   read(filePath: string): Promise<string>;
+  /** Does this file or folder exist? */
   exists(filePath: string): Promise<boolean>;
+  /** The documents folder of the person, wherever Windows has it. */
+  documentsFolder(): Promise<string | null>;
+  /** The `UserData` folder of the application, for the options and the collections of the person. It is created if it does not exist. */
+  userDataFolder(): Promise<string | null>;
   /** Atomic write: if it fails, the previous file stays intact. */
   write(filePath: string, content: string): Promise<void>;
   /** A file of the application folder; null if it does not exist. */

@@ -5,6 +5,7 @@ import { withCollectionExtension, COLLECTION_EXTENSION, serializeCollection } fr
 import { addGroup } from '../../core/trackParameters/groups';
 import type { TrackParameterGroup } from '../../core/trackParameters/model';
 import { isPlatformError, type Platform } from '../../platform/platform';
+import { collectionsFolder } from '../folders';
 import { t } from '../i18n/i18n';
 import type { EditorState } from './editor';
 
@@ -21,7 +22,7 @@ export async function addToCollection(e: EditorState, platform: Platform, group:
   }
   try {
     const filters = [{ name: t('file.filter'), extensions: [COLLECTION_EXTENSION] }];
-    const chosen = await platform.chooseToSave(t('file.newCollectionTitle'), withCollectionExtension(t('file.suggestedCollection')), filters);
+    const chosen = await platform.chooseToSave(t('file.newCollectionTitle'), await collectionsFolder(platform), withCollectionExtension(t('file.suggestedCollection')), filters);
     if (!chosen) return { ok: false, message: '' };
     const filePath = withCollectionExtension(chosen);
     // it would lose the groups of that collection

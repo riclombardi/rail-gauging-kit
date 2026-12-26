@@ -6,6 +6,7 @@ import { browserPlatform } from '../platform/browser';
 import { inTauri, tauriPlatform } from '../platform/tauri';
 import { Application } from './application';
 import { DEFAULT_GAUGES, DEFAULT_TRACK, paintStartupFailure, readDefaultCollections, readDefaultSettings, type DefaultCollections } from './defaults';
+import { WorkingFolder } from './folders';
 import { SettingsSection } from './settings/settings';
 import { SettingsStore, type Settings } from './settings/store';
 import './styles.css';
@@ -62,6 +63,8 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
   const newProjectOptions = () => settings.value.new_project;
   const infrastructureState = initialInfrastructureState(infrastructureSources.gauges(), defaults.trackParameters.groups[0]!, newProjectOptions());
 
+  const workingFolder = new WorkingFolder(platform, () => settings.value.last_folder, (folder) => settings.change({ last_folder: folder }));
+
   const updates = new Updates({
     platform,
     preferences: () => settings.value.updates,
@@ -71,7 +74,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
   });
 
   const application: Application = new Application(root, platform, [
-    { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources, newProjectOptions) },
+    { id: 'infrastructure', text: 'sections.infrastructure', icon: infrastructureIcon, separatorAfter: true, create: (c) => new InfrastructureEditor(c, platform, infrastructureState, infrastructureSources, newProjectOptions, workingFolder) },
     { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, mode) },
     { id: 'gauges', text: 'sections.gauges', icon: gaugesIcon, create: (c) => new GaugeEditor(c, platform, gaugeState, mode) },
     { id: 'settings', text: 'sections.settings', icon: settingsIcon, create: (c) => new SettingsSection(c, {

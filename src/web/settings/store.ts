@@ -1,5 +1,5 @@
 // The options of the application. There are two files in its folder: `defaultdata/default.settings.json`, installed with it, has the starting value of
-// every option, and `settings.json` only what the person has chosen, which prevails. So a starting value that changes in a later version reaches
+// every option, and `UserData/settings.json` only what the person has chosen, which prevails. So a starting value that changes in a later version reaches
 // whoever has not chosen another. Both are readable JSON; the second one can be edited by hand, so reading it is tolerant: what is not valid is as if
 // it were not there. In a browser, the window storage takes the place of `settings.json`.
 import { NEW_PROJECT_KEYS, newProjectChoices, type NewProjectOptions } from '../../core/infrastructure/newProjectOptions';
@@ -17,6 +17,8 @@ export interface Settings {
   readonly mode: Mode;
   readonly new_project: NewProjectOptions;
   readonly updates: UpdatePreferences;
+  /** The last folder a project was opened from or saved in; null if none yet. The application remembers it, and it has no starting value. */
+  readonly last_folder: string | null;
 }
 
 /** The options chosen, which may be only some of them. */
@@ -26,10 +28,11 @@ export interface Choices {
   mode?: Mode;
   new_project?: Partial<NewProjectOptions>;
   updates?: Partial<UpdatePreferences>;
+  last_folder?: string | null;
 }
 
 function choicesFrom(o: Record<string, unknown>): Choices {
-  const { language, theme, mode } = o;
+  const { language, theme, mode, last_folder } = o;
   const newProject = newProjectChoices(o.new_project);
   const updates = preferenceChoices(o.updates);
   return {
@@ -38,6 +41,7 @@ function choicesFrom(o: Record<string, unknown>): Choices {
     ...(typeof mode === 'string' && isMode(mode) ? { mode } : {}),
     ...(Object.keys(newProject).length > 0 ? { new_project: newProject } : {}),
     ...(Object.keys(updates).length > 0 ? { updates } : {}),
+    ...(typeof last_folder === 'string' && last_folder !== '' ? { last_folder } : {}),
   };
 }
 
@@ -64,7 +68,7 @@ export function readStartingSettings(text: string): { ok: true; settings: Settin
     ...(updates.automatic === undefined ? ['updates.automatic'] : []),
   ];
   if (!language || !theme || !mode || missing.length > 0) return { ok: false, missing };
-  return { ok: true, settings: { language, theme, mode, new_project: new_project as NewProjectOptions, updates: { ...NO_HISTORY, automatic: updates.automatic! } } };
+  return { ok: true, settings: { language, theme, mode, new_project: new_project as NewProjectOptions, updates: { ...NO_HISTORY, automatic: updates.automatic! }, last_folder: null } };
 }
 
 const merge = (starting: Settings, c: Choices): Settings => ({

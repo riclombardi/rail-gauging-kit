@@ -11,7 +11,11 @@ const MINE = { ...STANDARD, name: 'mine' };
 /** A platform with files in memory, in whose save dialog `chosen` is chosen. */
 function memory(chosen: string | null, files: Record<string, string> = {}) {
   const platform = {
-    chooseToSave: async () => chosen,
+    chooseToSave: async (_title: string, folder: string | null) => {
+      expect(folder).toBe('C:/app/UserData');
+      return chosen;
+    },
+    userDataFolder: async () => 'C:/app/UserData',
     exists: async (filePath: string) => filePath in files,
     write: async (filePath: string, content: string) => { files[filePath] = content; },
   } as unknown as Platform;

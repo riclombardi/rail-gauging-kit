@@ -55,7 +55,8 @@ fn read_file(file_path: String) -> Result<String, FileError> {
     fs::read_to_string(&file_path).map_err(|e| error("read", &e))
 }
 
-#[tauri::command]
+/// Of a file or a folder. Outside the main thread, because a disconnected network drive takes a while to answer.
+#[tauri::command(async)]
 fn file_exists(file_path: String) -> Result<bool, FileError> {
     fs::exists(&file_path).map_err(|e| error("read", &e))
 }
@@ -65,11 +66,16 @@ fn write_file(file_path: String, content: String) -> Result<(), FileError> {
     write_atomic(&PathBuf::from(file_path), &content)
 }
 
-/// The folder of the application, the only one it uses: the program, the options, the default files (`defaultdata`) and the internal files of
-/// the window (`EBWebView`).
+/// The folder of the application, the only one it uses: the program, the default files (`defaultdata`), what belongs to the person
+/// (`UserData`: the options and their collections) and the internal files of the window (`EBWebView`).
 fn program_folder() -> io::Result<PathBuf> {
     let program = std::env::current_exe()?;
     program.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::NotFound.into())
+}
+
+/// Folder of what belongs to the person. The installer and the updates do not touch the collections saved in it.
+fn user_data() -> io::Result<PathBuf> {
+    Ok(program_folder()?.join("UserData"))
 }
 
 /// The files the interface can ask for by name.
@@ -86,7 +92,7 @@ impl ProgramFile {
     fn path(&self) -> io::Result<PathBuf> {
         let folder = program_folder()?;
         Ok(match self {
-            Self::Settings => folder.join("settings.json"),
+            Self::Settings => user_data()?.join("settings.json"),
             Self::DefaultSettings => folder.join("defaultdata").join("default.settings.json"),
             Self::DefaultGauges => folder.join("defaultdata").join("default.gauge.json"),
             Self::DefaultTrack => folder.join("defaultdata").join("default.track.json"),
@@ -104,8 +110,17 @@ fn read_program_file(file: ProgramFile) -> Result<Option<String>, FileError> {
     }
 }
 
+/// The path of `UserData`, which is created if it does not exist.
+#[tauri::command]
+fn user_data_folder() -> Result<PathBuf, FileError> {
+    let folder = user_data().map_err(|e| error("write", &e))?;
+    fs::create_dir_all(&folder).map_err(|e| error("write", &e))?;
+    Ok(folder)
+}
+
 #[tauri::command]
 fn write_settings(content: String) -> Result<(), FileError> {
+    user_data_folder()?;
     let path = ProgramFile::Settings.path().map_err(|e| error("write", &e))?;
     write_atomic(&path, &content)
 }
@@ -138,6 +153,7 @@ fn main() {
             file_exists,
             write_file,
             read_program_file,
+            user_data_folder,
             write_settings
         ])
         // The window is created here, and not by the configuration, to choose where its files go.

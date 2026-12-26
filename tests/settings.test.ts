@@ -7,7 +7,7 @@ import { STARTING_SETTINGS } from './defaultFiles';
 
 const MINE: Choices = {
   language: 'en', theme: 'dark', mode: 'experimental', new_project: { method: 'nominal' },
-  updates: { automatic: false, last_check: '2026-03-09', remind_on: null, skipped_version: '0.2.12' },
+  updates: { automatic: false, last_check: '2026-03-09', remind_on: null, skipped_version: '0.2.12' }, last_folder: 'D:\\jobs',
 };
 
 /** The application folder, with the file of the options chosen. */

@@ -416,9 +416,10 @@ Function PageLeaveReinstall
     ; https://nsis.sourceforge.io/Docs/Chapter3.html#:~:text=path%20contains%20spaces.-,3.2.3%20Examples,-installer.exe%20/NCRC
     ${If} $WixMode = 0
     ${AndIf} $4 != ""
-      ; Rail Gauging Kit: the clean install also deletes the options, which are in the program folder
+      ; Rail Gauging Kit: the clean install also deletes the options, but not the collections of the person
       ${If} $CleanInstall = 1
-        Delete "$4\settings.json"
+        Delete "$4\UserData\settings.json"
+        RMDir "$4\UserData"
       ${EndIf}
       Delete "$4\uninstall.exe"
       RMDir "$4"
@@ -875,13 +876,14 @@ Section Uninstall
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"
 
-  ; Rail Gauging Kit: the internal files of the window are always deleted and the options, only if asked for. Nothing else
-  ; the person may have saved in the folder is touched.
+  ; Rail Gauging Kit: the internal files of the window are always deleted and the options, only if asked for. The collections
+  ; of the person, in UserData, are never deleted.
   ${If} $UpdateMode <> 1
     RmDir /r "$INSTDIR\EBWebView"
     ${If} $DeleteAppDataCheckboxState = 1
-      Delete "$INSTDIR\settings.json"
+      Delete "$INSTDIR\UserData\settings.json"
     ${EndIf}
+    RMDir "$INSTDIR\UserData"
   ${EndIf}
 
   {{#each resources_ancestors}}
