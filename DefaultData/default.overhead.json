@@ -122,7 +122,7 @@
       ],
       "default_overhead_line": "C-350",
       "default_system": "ac_25kv_50hz",
-      "default_contact_wire_height": 5.3
+      "default_contact_wire_height": 5
     }
   ]
 }

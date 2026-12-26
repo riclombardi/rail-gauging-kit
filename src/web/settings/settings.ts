@@ -84,7 +84,7 @@ export class SettingsSection implements Section {
     const method = this.dropdown('new-method', METHODS, current.method, (m) => t(`infrastructure.methods.${m}`), (m: Method) => save({ method: m }));
     const combination = this.dropdown('new-combination', COMBINATIONS, current.effects_combination, (c) => t(`infrastructure.combinations.${c}`), (c: Combination) => save({ effects_combination: c }));
     const expression = this.dropdown('new-expression', OSCILLATION_EXPRESSIONS, current.oscillations_expression, (x) => t(`infrastructure.expressions.${x}`), (x: OscillationExpression) => save({ oscillations_expression: x }));
-    const attached = this.dropdown('new-attached', ['no', 'yes'] as const, current.attached_obstacles ? 'yes' : 'no', (v) => t(`infrastructure.yesNo.${v}`), (v) => save({ attached_obstacles: v === 'yes' }));
+    const attached = this.toggle('new-attached', current.attached_obstacles, (active) => save({ attached_obstacles: active }));
     const pantograph = this.toggle('new-pantograph', current.pantograph, (active) => save({ pantograph: active }));
     return el('section', { class: 'options new-options' },
       el('p', { class: 'help' }, t('settings.newProject.help')),

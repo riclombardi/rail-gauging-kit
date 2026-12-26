@@ -187,10 +187,10 @@ describe('what new projects start with', () => {
   const line = (c: OverheadCollection, country = 'ES') => defaultLine(of(c, country))?.name;
   const system = (c: OverheadCollection, country = 'ES') => defaultClearance(of(c, country))?.system;
 
-  it('the default collection starts with C-350, 25 kV 50 Hz, the head of 1,95 m and the wire at 5,3 m', () => {
+  it('the default collection starts with C-350, 25 kV 50 Hz, the head of 1,95 m and the wire at 5 m', () => {
     expect(system(DEFAULT)).toBe('ac_25kv_50hz');
     expect(line(DEFAULT)).toBe('C-350');
-    expect(of(DEFAULT).default_contact_wire_height).toBe(5.3);
+    expect(of(DEFAULT).default_contact_wire_height).toBe(5);
     expect(widestHead(of(DEFAULT))?.width).toBe(1.95);
   });
 

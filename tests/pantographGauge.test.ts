@@ -244,7 +244,7 @@ describe('data of the pantograph gauge', () => {
     const fresh = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, SPAIN);
     expect(fresh.pantograph).toBe(true);
     expect(fresh.pantograph_data).toMatchObject({ country: 'ES', pantograph_head: { width: 1.95 }, overhead_line: { name: 'C-350' }, electrical_clearance: { system: 'ac_25kv_50hz' }, insulated_horns: false });
-    expect(prepare(fresh)).toMatchObject({ ok: true, missing: [], input: { bw: 0.975, cw: 0, hf: 5.3 } });
+    expect(prepare(fresh)).toMatchObject({ ok: true, missing: [], input: { bw: 0.975, cw: 0, hf: 5 } });
   });
 
   it('the height of the wire is that of the country, also in a new project that follows the library and in a section that is added', () => {
@@ -252,7 +252,7 @@ describe('data of the pantograph gauge', () => {
     const heights = (p: InfrastructureProject) => p.sections.map((x) => x.contact_wire_height);
     const fresh = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, SPAIN);
     expect(withOverheadDefaults(fresh, other)).toEqual(newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS, other));
-    expect(heights(addSection(fresh, 'T', 5.5))).toEqual([5.3, 5.5]);
+    expect(heights(addSection(fresh, 'T', 5.5))).toEqual([5, 5.5]);
     expect(heights(withOverheadDefaults(fresh, undefined))).toEqual([null]);
   });
 
