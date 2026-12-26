@@ -2,34 +2,32 @@
 
 Free and open-source desktop application to calculate railway gauges with the kinematic method of the European standard EN 15273.
 
-You describe the track (type, speed, curve radius, cant, cant deficiency, vertical radius), choose a reference gauge, and the application calculates the installation gauge and draws it at once over the reference profile.
-
 > [!WARNING]
 > **Early development.** The calculation is incomplete and has not been independently validated. Do not use the results for design, approval or any decision that affects safety.
 
 ## What it does today
 
-- **Infrastructure gauge.** Projects with several track sections, calculated with the nominal, limit or verification method. The calculation covers the projections in horizontal and vertical curves, track gauge widening, random phenomena and quasi-static effects.
-- **Gauge library.** Reference profiles for upper and lower parts, such as G1, GA, GB, GC and GI1, each with its associated rules. You can view them, edit them and save your own collections.
-- **Track parameter library.** Groups of tolerances by track type and speed, also editable.
-- **Files you can keep.** Projects and libraries are saved as JSON files wherever you want. A project carries its own copy of the track parameters.
-- **Spanish and English**, with light and dark themes.
-
-Libraries are read-only until you switch on *Experimental mode* in the settings.
+- **Gauging method.** Only the kinematic method is currently supported.
+- **Infrastructure gauge.** Projects with several track sections, calculated with the nominal, limit or verification method. You describe the track alignment (speed, horizontal and vertical radii, cant, cant deficiency), choose a reference gauge, the track allowances, and the application calculates the installation gauge and draws it at once over the reference profile. Projects and libraries are saved as JSON files wherever you want.
+- **Gauge library.** Reference profiles and associated rules for the interoperable gauges and others (such as G1, GA, GB, GC). You can view them, edit or even create new ones for your own rail system or investigation.
+- **Track allowances library.** Values for the calculation of the allowances due to random phenomena according to EN 15273-3:2025 Annex A. You can also edit or create new sets.
+- **Languages.** English and Spanish supported. Open to collaborations for new translations.
+- **Modes.** Gauges and track allowances are read-only until you switch on *Experimental mode* in the settings.
 
 ## What is still missing
 
+**To be implemented in the short term**
 - The remaining installation gauge formulas, including two of the three ways of combining quasi-static and random effects
 - The pantograph gauge
-- The rolling stock gauge
 - Export to DXF and to the clipboard for AutoCAD
-- Switching the drawing between the horizontal plane and the running plane
 
-Other methods, such as absolute and comparative gauging, are planned for later.
+**Later implementation**
+- Rolling stock gauge
+- Absolute gauging
 
 ## Installation
 
-The application runs on Windows 10 and 11, and does not need administrator rights.
+The application runs on Windows 10 and 11, it works in the APPDATA user folder and does not require administrator rights.
 
 1. Download the installer from the [releases page](https://github.com/riclombardi/rail-gauging-kit/releases).
 2. Run it. It installs the application for your user only.
