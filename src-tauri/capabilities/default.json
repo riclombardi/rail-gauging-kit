@@ -8,7 +8,6 @@
     "core:window:allow-set-theme",
     "dialog:allow-open",
     "dialog:allow-save",
-    "dialog:allow-ask",
     "dialog:allow-message",
     "updater:default"
   ]

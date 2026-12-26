@@ -16,6 +16,8 @@ export interface PlatformError {
 export interface AvailableUpdate {
   installedVersion: string;
   version: string;
+  /** The `schema_version` it reads of each kind of file, as published; it may be missing. */
+  formats: unknown;
   /**
    * Downloads it, checks its signature and installs it, which closes the application and opens the new one. `onProgress` receives the downloaded
    * fraction, or null if the size is not known.
@@ -23,24 +25,27 @@ export interface AvailableUpdate {
   install(onProgress: (fraction: number | null) => void): Promise<void>;
 }
 
-/** The files the application keeps in its folder: the options and the default collections. */
-export type ProgramFile = 'settings' | 'default_gauges' | 'default_track';
+/** The files the application keeps in its folder: the options the person has chosen and the default files (starting options and collections). */
+export type ProgramFile = 'settings' | 'default_settings' | 'default_gauges' | 'default_track';
 
 export interface Platform {
-  /** Windows dialog to open; null if cancelled. */
-  chooseToOpen(title: string, filters: FileFilter[]): Promise<string | null>;
-  /** Windows dialog to save; null if cancelled. */
-  chooseToSave(title: string, suggested: string, filters: FileFilter[]): Promise<string | null>;
+  /** Windows dialog to open, which starts in `folder` (null, in the one Windows chooses); null if cancelled. */
+  chooseToOpen(title: string, folder: string | null, filters: FileFilter[]): Promise<string | null>;
+  /** Windows dialog to save, which starts in `folder` with the name `suggested`; null if cancelled. */
+  chooseToSave(title: string, folder: string | null, suggested: string, filters: FileFilter[]): Promise<string | null>;
   read(filePath: string): Promise<string>;
+  /** Does this file or folder exist? */
   exists(filePath: string): Promise<boolean>;
+  /** The documents folder of the person, wherever Windows has it. */
+  documentsFolder(): Promise<string | null>;
+  /** The `UserData` folder of the application, for the options and the collections of the person. It is created if it does not exist. */
+  userDataFolder(): Promise<string | null>;
   /** Atomic write: if it fails, the previous file stays intact. */
   write(filePath: string, content: string): Promise<void>;
   /** A file of the application folder; null if it does not exist. */
   readProgramFile(file: ProgramFile): Promise<string | null>;
   /** Atomic write of the options. */
   writeSettings(content: string): Promise<void>;
-  /** Shows the application folder in the file explorer. */
-  openProgramFolder(): Promise<void>;
   ask(text: string, title: string): Promise<boolean>;
   /** Theme of the window title bar; null, that of Windows. */
   setWindowTheme(theme: 'light' | 'dark' | null): void;

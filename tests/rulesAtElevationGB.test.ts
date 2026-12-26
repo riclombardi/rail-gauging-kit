@@ -9,7 +9,7 @@ import { resolveGauge } from '../src/core/gauges/resolved';
 
 // The associated rules of GB resolved at the heights of the points of its reference contour (one point, one row) and at 3,50 and 3,70 m. GB takes its
 // basic data and lateral projections from GA, its vertical projections from G1, and has its own k_h table.
-const TEXT = readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8');
+const TEXT = readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8');
 const reading = readGaugeCollection(TEXT);
 if (!reading.ok) throw new Error(JSON.stringify(reading.errors));
 const collection = reading.collection;

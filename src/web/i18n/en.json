@@ -37,10 +37,6 @@
       "automatic": "Check online for new versions",
       "automaticHelp": "On, the application checks once a day and tells you if there is a new version. Off, it does not connect to the internet on its own."
     },
-    "folder": "Application files",
-    "openFolder": "Open the folder",
-    "folderHelp": "It contains the settings (settings.json) and the default collections (data folder), which each update replaces. Save your collections and projects in another folder.",
-    "folderNotOpened": "The application folder could not be opened.",
     "not_readable": "The settings file, settings.json, cannot be read. The initial settings are used, and changes will not be saved until you correct or delete it.",
     "not_written": "The settings could not be saved: {detail}"
   },
@@ -58,7 +54,13 @@
     "close": "Close",
     "downloading": "Downloading the new version…",
     "couldNotInstall": "The update failed: {detail}",
-    "simulated": "This is a simulation: nothing is installed in the browser."
+    "simulated": "This is a simulation: nothing is installed in the browser.",
+    "formats": "This version changes the format of the files and does not open those saved with the current one: {files}.",
+    "files": {
+      "infrastructure": "infrastructure projects",
+      "gauges": "gauge collections",
+      "track_parameters": "track parameter collections"
+    }
   },
   "bar": {
     "description": "Description",
@@ -92,7 +94,6 @@
     "savedTo": "Saved to {filePath}",
     "withoutFiles": "Files cannot be opened or saved in the browser: use the desktop application.",
     "invalid_json": "The file is not valid JSON.",
-    "version_unsupported": "The file uses a schema version this application does not know ({detail}).",
     "invalid_shape": "{expected} was expected at {jsonPath}.",
     "unknown_key": "{jsonPath} is not part of this kind of file.",
     "expected": {
@@ -105,7 +106,12 @@
     },
     "newCollectionTitle": "Create a track parameter collection",
     "suggestedCollection": "parameters",
-    "collectionExists": "{filePath} already exists and has not been changed. To add the parameters to that collection, open it first in “Track parameters”, or choose another name."
+    "collectionExists": "{filePath} already exists and has not been changed. To add the parameters to that collection, open it first in “Track parameters”, or choose another name.",
+    "not_recognised": "It is not a file of this kind.",
+    "older_format": "The file was saved with an earlier version of the application and its format is no longer compatible.",
+    "older_format_saved_with": "The file was saved with version {version} of the application and its format is no longer compatible. You can open it with that version, available in the releases of the project on GitHub.",
+    "newer_format": "The file was saved with a later version of the application. Update it to open the file.",
+    "newer_format_saved_with": "The file was saved with version {version} of the application, later than this one. Update it to open the file."
   },
   "table": {
     "parameter": "Parameter",
@@ -660,8 +666,9 @@
   },
   "startup": {
     "title": "The application cannot start",
-    "file": "There is a problem with one of the default collections, data\\{file}.",
+    "file": "There is a problem with one of the default files, DefaultData\\{file}.",
     "missing": "The file does not exist.",
-    "reinstall": "Install the application again over the current one to recover it. Your settings are kept."
+    "reinstall": "Install the application again over the current one to recover it. Your settings are kept.",
+    "optionsMissing": "Some options are missing or not valid: {options}."
   }
 }

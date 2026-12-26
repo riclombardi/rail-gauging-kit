@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STANDARD } from './defaultGroup';
+import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { fullContour } from '../src/core/gauges/geometry';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
@@ -11,7 +11,7 @@ import { installationContour, maxTrackGaugeWidening } from '../src/core/infrastr
 import { projectProblems } from '../src/core/infrastructure/validation';
 import type { InfrastructureSection } from '../src/core/infrastructure/model';
 
-const l = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const collection = l.collection;
 const gauge = (type: 'upper_parts' | 'lower_parts', name: string): ResolvedGauge => resolveGauge(collection, collection.gauges.findIndex((g) => g.type === type && g.name === name))!;
@@ -75,14 +75,14 @@ describe('track gauge widening (l − l_nom) and its projection ((l − l_nom) /
   const withNarrowerGa = all.map((g) => (g.type === 'upper_parts' && g.name === 'GA' ? { ...g, data: { ...g.data, lmax: 1.455 } } : g));
 
   it('a new project starts with the maximum track gauge widening, l_max − l_nom of the upper-parts gauge', () => {
-    expect(newProject(all, STANDARD, 'S').track_gauge_widening).toBe(30);
+    expect(newProject(all, STANDARD, 'S', NEW_PROJECT_OPTIONS).track_gauge_widening).toBe(30);
     expect(maxTrackGaugeWidening(withNarrowerGa.find((g) => g.name === 'GA')!)).toBeCloseTo(20, 9);
   });
 
   it('when choosing another upper-parts gauge, the widening stays at what it was, unless it exceeds the maximum of the new one', () => {
-    const p = { ...newProject(all, STANDARD, 'S'), track_gauge_widening: 12 };
+    const p = { ...newProject(all, STANDARD, 'S', NEW_PROJECT_OPTIONS), track_gauge_widening: 12 };
     expect(chooseUpperPartsGauge(p, withNarrowerGa, 'GA').track_gauge_widening).toBe(12);
-    const atMaximum = newProject(all, STANDARD, 'S'); // 30 mm
+    const atMaximum = newProject(all, STANDARD, 'S', NEW_PROJECT_OPTIONS); // 30 mm
     expect(chooseUpperPartsGauge(atMaximum, withNarrowerGa, 'GA').track_gauge_widening).toBeCloseTo(20, 9);
   });
 
@@ -108,14 +108,14 @@ describe('track gauge widening (l − l_nom) and its projection ((l − l_nom) /
   });
 
   it('it is written from 0 to the maximum; outside that range or without being a number, it fails', () => {
-    const p = newProject(all, STANDARD, 'S');
+    const p = newProject(all, STANDARD, 'S', NEW_PROJECT_OPTIONS);
     expect(changeTrackGaugeWidening(p, all, 12.5).track_gauge_widening).toBe(12.5);
     expect(changeTrackGaugeWidening(p, all, 30).track_gauge_widening).toBe(30);
     for (const value of [-1, 30.001, Number.NaN]) expect(() => changeTrackGaugeWidening(p, all, value)).toThrow(InfrastructureEditError);
   });
 
   it('a project with a track gauge widening out of range (for example, when changing gauge) has a problem', () => {
-    const p = newProject(all, STANDARD, 'S');
+    const p = newProject(all, STANDARD, 'S', NEW_PROJECT_OPTIONS);
     expect(projectProblems({ ...p, track_gauge_widening: 31 }, all).map((q) => [q.code, q.detail])).toEqual([['track_gauge_widening_out_of_range', '30']]);
     expect(projectProblems({ ...p, track_gauge_widening: 30 }, all)).toEqual([]);
   });

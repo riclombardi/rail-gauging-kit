@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupDifferences } from '../src/core/trackParameters/compare';
 import type { Parameter, TrackParameterGroup, TreeNode } from '../src/core/trackParameters/model';
-import { STANDARD } from './defaultGroup';
+import { STANDARD } from './defaultFiles';
 
 /** The standard group with another T_voie. */
 const having = (tree: TreeNode, branchings: Parameter['branchings'] = []): TrackParameterGroup => ({

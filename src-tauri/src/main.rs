@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    process::Command,
     thread,
     time::Duration,
 };
@@ -56,7 +55,8 @@ fn read_file(file_path: String) -> Result<String, FileError> {
     fs::read_to_string(&file_path).map_err(|e| error("read", &e))
 }
 
-#[tauri::command]
+/// Of a file or a folder. Outside the main thread, because a disconnected network drive takes a while to answer.
+#[tauri::command(async)]
 fn file_exists(file_path: String) -> Result<bool, FileError> {
     fs::exists(&file_path).map_err(|e| error("read", &e))
 }
@@ -66,8 +66,8 @@ fn write_file(file_path: String, content: String) -> Result<(), FileError> {
     write_atomic(&PathBuf::from(file_path), &content)
 }
 
-/// The folder of the application, the only one it uses: the program, its options, the default collections (`data`) and the internal files of the
-/// window (`webview`).
+/// The folder of the application, the only one it uses: the program, the default files (`DefaultData`), what belongs to the person
+/// (`UserData`: the options and their collections) and the internal files of the window (`EBWebView`).
 fn program_folder() -> io::Result<PathBuf> {
     let program = std::env::current_exe()?;
     program.parent().map(Path::to_path_buf).ok_or_else(|| io::ErrorKind::NotFound.into())
@@ -78,18 +78,19 @@ fn program_folder() -> io::Result<PathBuf> {
 #[serde(rename_all = "snake_case")]
 enum ProgramFile {
     Settings,
+    DefaultSettings,
     DefaultGauges,
     DefaultTrack,
 }
 
 impl ProgramFile {
     fn path(&self) -> io::Result<PathBuf> {
-        let folder = program_folder()?;
-        Ok(match self {
-            Self::Settings => folder.join("settings.json"),
-            Self::DefaultGauges => folder.join("data").join("default.gauge.json"),
-            Self::DefaultTrack => folder.join("data").join("default.track.json"),
-        })
+        Ok(program_folder()?.join(match self {
+            Self::Settings => "UserData/settings.json",
+            Self::DefaultSettings => "DefaultData/default.settings.json",
+            Self::DefaultGauges => "DefaultData/default.gauge.json",
+            Self::DefaultTrack => "DefaultData/default.track.json",
+        }))
     }
 }
 
@@ -103,54 +104,17 @@ fn read_program_file(file: ProgramFile) -> Result<Option<String>, FileError> {
     }
 }
 
+/// The path of `UserData`, which is created if it does not exist. The installer does not create it: it only knows about it to delete it.
+#[tauri::command]
+fn user_data_folder() -> Result<PathBuf, FileError> {
+    let folder = program_folder().map_err(|e| error("write", &e))?.join("UserData");
+    fs::create_dir_all(&folder).map_err(|e| error("write", &e))?;
+    Ok(folder)
+}
+
 #[tauri::command]
 fn write_settings(content: String) -> Result<(), FileError> {
-    let path = ProgramFile::Settings.path().map_err(|e| error("write", &e))?;
-    write_atomic(&path, &content)
-}
-
-#[tauri::command]
-fn open_program_folder() -> Result<(), FileError> {
-    let explorer = if cfg!(windows) { "explorer.exe" } else { "xdg-open" };
-    let folder = program_folder().map_err(|e| error("read", &e))?;
-    Command::new(explorer).arg(folder).spawn().map(|_| ()).map_err(|e| error("read", &e))
-}
-
-/// Folder where WebView2 keeps its files, inside whichever it is given.
-const WEBVIEW_FILES: &str = "EBWebView";
-
-/// Moves the files of the window from the folder of earlier versions (up to 0.2.12), named after the identifier of the application, because the
-/// options are in them. After an update, the processes of the previous window may take a moment to release them.
-fn move_old_webview(old: &Path, fresh: &Path) -> io::Result<()> {
-    let mut attempt = 0;
-    loop {
-        match fs::rename(old.join(WEBVIEW_FILES), fresh.join(WEBVIEW_FILES)) {
-            Ok(()) => break,
-            Err(e) if is_lock(&e) && attempt < 12 => {
-                attempt += 1;
-                thread::sleep(Duration::from_millis(250));
-            }
-            Err(e) => return Err(e),
-        }
-    }
-    // only if nothing else is left in it
-    let _ = fs::remove_dir(old);
-    Ok(())
-}
-
-/// The folder of the window files. None, the one Tauri would use, if that of the application cannot be written in or while the old one cannot be
-/// moved: it is tried again at the next startup.
-fn webview_folder(old: Option<PathBuf>) -> Option<PathBuf> {
-    let folder = program_folder().ok()?.join("webview");
-    fs::create_dir_all(&folder).ok()?;
-    let probe = folder.join(".probe");
-    fs::write(&probe, "").ok()?;
-    let _ = fs::remove_file(&probe);
-    match old {
-        Some(old) if old.join(WEBVIEW_FILES).is_dir() && !folder.join(WEBVIEW_FILES).exists() => move_old_webview(&old, &folder).ok()?,
-        _ => {}
-    }
-    Some(folder)
+    write_atomic(&user_data_folder()?.join("settings.json"), &content)
 }
 
 fn main() {
@@ -171,17 +135,13 @@ fn main() {
             file_exists,
             write_file,
             read_program_file,
-            write_settings,
-            open_program_folder
+            user_data_folder,
+            write_settings
         ])
-        // The window is created here, and not by the configuration, to choose where its files go.
+        // The window is created here, and not by the configuration, so that WebView2 puts its files (`EBWebView`) in the folder of the application.
         .setup(|app| {
             let config = app.config().app.windows.first().cloned().ok_or("the configuration has no window")?;
-            let mut window = WebviewWindowBuilder::from_config(app.handle(), &config)?;
-            if let Some(folder) = webview_folder(app.path().app_local_data_dir().ok()) {
-                window = window.data_directory(folder);
-            }
-            window.build()?;
+            WebviewWindowBuilder::from_config(app.handle(), &config)?.data_directory(program_folder()?).build()?;
             Ok(())
         })
         .run(tauri::generate_context!())

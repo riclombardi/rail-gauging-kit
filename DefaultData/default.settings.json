@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "language": "en",
+  "theme": "dark",
+  "mode": "normal",
+  "new_project": {
+    "method": "limit",
+    "effects_combination": "no_combination",
+    "oscillations_expression": "cant",
+    "attached_obstacles": false
+  },
+  "updates": {
+    "automatic": true
+  }
+}

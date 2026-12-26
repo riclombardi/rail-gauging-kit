@@ -5,7 +5,7 @@ import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
 import { rulesAtElevation, rulesAtElevations } from '../src/core/gauges/rulesAtElevation';
 
-const TEXT = readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8');
+const TEXT = readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8');
 const l = readGaugeCollection(TEXT);
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const collection = l.collection;

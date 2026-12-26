@@ -1,7 +1,7 @@
 // File of a gauge collection: JSON with `schema_version` and its gauges. Like the track parameters one, reading checks the shape (types and keys),
 // rejects unknown keys and gives each error with its path; content problems are given separately by `validation.ts`, so that a half-finished
 // collection can be opened.
-import { withExtension, Reader, type FileError } from '../jsonFile';
+import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import { BASIC_DATA_CATALOG, isOptionalDatum } from './basicData';
 import { CURVES, DATA_IDS, VERTICAL_PROJECTIONS, GAUGE_TYPES, SCHEMA_VERSION, type GaugeCollection, type BasicData, type Gauge, type GaugePoint, type ProjectionRow, type VerticalReference, type GaugeRules, type ProjectionTable, type VerticalProjectionTable, type KhTable, type GaugeType } from './model';
 import type { Value } from '../formula';
@@ -111,16 +111,10 @@ function readGauge(l: Reader, x: unknown, jsonPath: string): Gauge | null {
 }
 
 export function readGaugeCollection(text: string): GaugeCollectionReading {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, errors: [{ code: 'invalid_json' }] };
-  }
-  const version = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).schema_version : undefined;
-  if (version !== SCHEMA_VERSION) return { ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] };
+  const file = openFormat(text, SCHEMA_VERSION, 'gauges');
+  if (!file.ok) return file;
   const l = new Reader();
-  const o = l.object(raw, '$', ['schema_version', 'gauges']);
+  const o = l.object(file.contents, '$', ['schema_version', 'gauges']);
   const gauges = o && l.list(o.gauges, '$.gauges', (e, r) => readGauge(l, e, r));
   return gauges && l.errors.length === 0 ? { ok: true, collection: { schema_version: SCHEMA_VERSION, gauges } } : { ok: false, errors: l.errors };
 }

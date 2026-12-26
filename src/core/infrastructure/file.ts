@@ -1,7 +1,7 @@
 // File of an infrastructure project: JSON with `schema_version` and the project data, user data only. Like those of the libraries, reading checks
 // the shape (types and keys), rejects unknown keys and gives each error with its path; content problems are given separately by `validation.ts`, so
 // that a half-finished project can be opened.
-import { withExtension, Reader, type FileError } from '../jsonFile';
+import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import { readGroup } from '../trackParameters/file';
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, SCHEMA_VERSION, type Combination, type OscillationExpression, type Method, type InfrastructureProject, type InfrastructureSection } from './model';
 
@@ -29,16 +29,10 @@ function readSection(l: Reader, x: unknown, jsonPath: string): InfrastructureSec
 }
 
 export function readProject(text: string): ProjectReading {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, errors: [{ code: 'invalid_json' }] };
-  }
-  const version = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).schema_version : undefined;
-  if (version !== SCHEMA_VERSION) return { ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] };
+  const file = openFormat(text, SCHEMA_VERSION, 'sections');
+  if (!file.ok) return file;
   const l = new Reader();
-  const o = l.object(raw, '$', ['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameters', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
+  const o = l.object(file.contents, '$', ['schema_version', 'method', 'upper_parts_gauge', 'lower_parts_gauge', 'track_parameters', 'track_gauge_widening', 'pantograph', 'oscillations_expression', 'manual_track_displacement', 'attached_obstacles', 'effects_combination', 'sections']);
   if (!o) return { ok: false, errors: l.errors };
   const method = METHODS.find((m): m is Method => m === o.method) ?? (l.shape('$.method', METHODS.map((m) => `"${m}"`).join(', ')) as null);
   const upper = l.text(o.upper_parts_gauge, '$.upper_parts_gauge');

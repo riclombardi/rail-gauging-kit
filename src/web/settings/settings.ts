@@ -27,8 +27,6 @@ export interface ApplicationOptions {
   onAutomaticUpdatesChange(automatic: boolean): void;
   /** Looks for a new version now and announces it if there is one; null if another search is under way. */
   searchUpdates(): Promise<SearchResult | null>;
-  /** Shows the application folder, with the options and the default collections. */
-  openFolder(): void;
 }
 
 export class SettingsSection implements Section {
@@ -49,19 +47,12 @@ export class SettingsSection implements Section {
       el('section', { class: 'options' },
         this.option('language-option', t('settings.language'), language, t('settings.languageHelp')),
         this.option('theme-option', t('settings.theme'), theme, t('settings.themeHelp')),
-        this.option('mode-option', t('settings.mode'), mode, t('settings.modeHelp')),
-        this.folder()),
+        this.option('mode-option', t('settings.mode'), mode, t('settings.modeHelp'))),
       el('h2', {}, t('settings.updates.title')),
       this.updateOptions(),
       el('h2', {}, t('settings.newProject.title')),
       this.newProjectOptions(),
     );
-  }
-
-  private folder(): HTMLElement {
-    const button = el('button', { type: 'button', id: 'open-folder' }, t('settings.openFolder'));
-    button.addEventListener('click', () => this.options.openFolder());
-    return el('div', { class: 'option' }, el('div', { class: 'row' }, el('span', { class: 'option-label' }, t('settings.folder')), button), el('p', { class: 'help' }, t('settings.folderHelp')));
   }
 
   /** The installed version, with the search for a later one, and whether the application searches on its own. */

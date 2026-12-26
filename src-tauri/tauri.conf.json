@@ -35,8 +35,9 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../data/default.gauge.json": "data/default.gauge.json",
-      "../data/default.track.json": "data/default.track.json"
+      "../DefaultData/default.gauge.json": "DefaultData/default.gauge.json",
+      "../DefaultData/default.settings.json": "DefaultData/default.settings.json",
+      "../DefaultData/default.track.json": "DefaultData/default.track.json"
     },
     "copyright": "AGPL-3.0",
     "windows": {

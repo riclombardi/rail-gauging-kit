@@ -13,7 +13,7 @@ The architecture is decided: Tauri 2 (the reason is in `SPEC.md`, section 13). T
 ## Deployment constraints
 
 - It must work on a computer without administrator rights.
-- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer, which asks nothing. The installation folder is the only one the application uses: it also holds the options (`settings.json`), the default collections (`data/`) and the files of the window (`webview/`); see `SPEC.md`, section 10. Work files are saved wherever the user wants, including OneDrive.
+- It is installed per user in `%LOCALAPPDATA%`, with the Tauri NSIS installer. The installation folder is the only one the application uses: it also holds the default files (`DefaultData/`), the options and the collections of the person (`UserData/`) and the files of the window (`EBWebView/`); see `SPEC.md`, section 10. Projects are saved wherever the user wants, including OneDrive.
 - Own window with WebView2, the Edge engine that comes with Windows. No browser or local server.
 - No calls to the internet except the update check. No dependency is loaded from a CDN.
 - Any third-party executable that is distributed is built from its source code at a pinned version, or downloaded from its official origin verifying its checksum. No binary is stored in the repository; icons are generated from an SVG.
@@ -27,7 +27,7 @@ src/export/       DXF, clipboard text and report: pure functions
 src/web/          interface: sections, forms, SVG drawing, translations
 src/platform/     access of the interface to the desktop side (Tauri commands)
 src-tauri/        desktop side in Rust: dialogs, files, settings, single instance, updates
-data/             default collections (gauges and track parameters), installed as files next to the program, not embedded in it; the gauge tests use their fixed copy in tests/data/
+DefaultData/      default files (collections of gauges and of track parameters, and starting options), installed next to the program, not embedded in it; the gauge tests use their fixed copy in tests/data/
 tests/
 ```
 
@@ -50,7 +50,8 @@ tests/
 9. Writes are atomic (temporary file and rename) and retry if OneDrive or the antivirus lock the file for a moment.
 10. A function does one thing. If a rule depends on a type, it is solved with one function per type and not with a long chain of conditions.
 11. When a feature is removed or replaced, everything left unused is deleted, including its texts in `SPEC.md` and in this file.
-12. **Everything is in English except what the user reads.** Identifiers (variables, functions, types, files, CSS classes, i18n keys, JSON keys and enumerated values of the file formats), comments, tests, commit messages, `SPEC.md` and this file are in English, so that contributors from anywhere can follow the code. Names follow the vocabulary of EN 15273 in English (see «Vocabulary»). When a file format changes, `schema_version` is raised and `scripts/migrate-files.mjs` is extended so that files saved by earlier versions can be converted.
+12. **Clean code before backward compatibility**, while nobody but the maintainer uses the application: there is no code for earlier versions (moving folders, reading or converting old options or formats). When a file format changes, its number is raised in `src/core/schemaVersions.json` and files with the previous one are no longer read: the application says so, also before updating (`SPEC.md`, section 6, «Format of the files»). The user is told what is left behind and has to be deleted by hand.
+13. **Everything is in English except what the user reads.** Identifiers (variables, functions, types, files, CSS classes, i18n keys, JSON keys and enumerated values of the file formats), comments, tests, commit messages, `SPEC.md` and this file are in English, so that contributors from anywhere can follow the code. Names follow the vocabulary of EN 15273 in English (see «Vocabulary»).
 
 ## Vocabulary
 
@@ -78,11 +79,11 @@ No data of real projects or clients is uploaded, because the history is public.
 
 ## Language
 
-- The interface and the texts for the user are in Spanish (the starting language) and English, in translation files (`src/web/i18n/es.json`, `en.json`), never written directly in the code. Every new text goes in all the languages: `tests/translations.test.ts` fails if a language lacks a key.
+- The interface and the texts for the user are in English (the starting language) and Spanish, in translation files (`src/web/i18n/es.json`, `en.json`), never written directly in the code. Every new text goes in all the languages: `tests/translations.test.ts` fails if a language lacks a key.
 - The desktop side returns error codes, which the interface translates.
 - Numbers are presented with the decimal separator of the language (`format.decimalSeparator`: comma in Spanish, point in English) and are read with either.
 - Technical terms follow the official terminology of EN 15273 in each language: in Spanish, that of the UNE-EN version.
-- Code, comments, tests and documentation are in English (rule 12).
+- Code, comments, tests and documentation are in English (rule 13).
 
 ## Commands
 

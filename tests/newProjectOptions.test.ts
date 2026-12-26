@@ -1,20 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STANDARD } from './defaultGroup';
+import { NEW_PROJECT_OPTIONS, STANDARD } from './defaultFiles';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { resolveGauge } from '../src/core/gauges/resolved';
 import { changeMethodWithTrackGaugeWidening, newProject, defaultTrackGaugeWidening } from '../src/core/infrastructure/edit';
-import { NEW_PROJECT_OPTIONS, readNewProjectOptions, type NewProjectOptions } from '../src/core/infrastructure/newProjectOptions';
+import { newProjectChoices, type NewProjectOptions } from '../src/core/infrastructure/newProjectOptions';
 import { projectProblems } from '../src/core/infrastructure/validation';
 
-const l = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
+const l = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
 if (!l.ok) throw new Error(JSON.stringify(l.errors));
 const gauges = l.collection.gauges.flatMap((_, i) => resolveGauge(l.collection, i) ?? []);
 const having = (change: Partial<NewProjectOptions>) => newProject(gauges, STANDARD, 'S', { ...NEW_PROJECT_OPTIONS, ...change });
 
 describe('a new project with the settings options', () => {
-  it('without options, or with the starting ones: the limit method, the maximum track gauge widening, no combination, T_osc as cant deficiency and unattached obstacles', () => {
-    const p = newProject(gauges, STANDARD, 'S');
+  it('with the starting ones: the limit method, the maximum track gauge widening, no combination, T_osc as cant deficiency and unattached obstacles', () => {
+    const p = newProject(gauges, STANDARD, 'S', NEW_PROJECT_OPTIONS);
     expect(p).toMatchObject({ method: 'limit', track_parameters: STANDARD, track_gauge_widening: 30, effects_combination: 'no_combination', oscillations_expression: 'cant', attached_obstacles: false });
     expect(having({})).toEqual(p);
   });
@@ -51,21 +51,21 @@ describe('a new project with the settings options', () => {
 describe('reading of the stored options', () => {
   it('what is stored is read the same', () => {
     const o: NewProjectOptions = { method: 'verification', effects_combination: 'en_15273_3_2014', oscillations_expression: 'angle', attached_obstacles: true };
-    expect(readNewProjectOptions(JSON.parse(JSON.stringify(o)))).toEqual(o);
+    expect(newProjectChoices(JSON.parse(JSON.stringify(o)))).toEqual(o);
   });
 
-  it('with nothing stored, or with something that is not an object, the starting ones apply', () => {
-    expect(readNewProjectOptions(null)).toEqual(NEW_PROJECT_OPTIONS);
-    expect(readNewProjectOptions('a text')).toEqual(NEW_PROJECT_OPTIONS);
-    expect(readNewProjectOptions([1, 2])).toEqual(NEW_PROJECT_OPTIONS);
+  it('with nothing stored, or with something that is not an object, there is no choice', () => {
+    expect(newProjectChoices(null)).toEqual({});
+    expect(newProjectChoices('a text')).toEqual({});
+    expect(newProjectChoices([1, 2])).toEqual({});
   });
 
-  it('an invalid value keeps the starting one and does not spoil the others', () => {
-    const parsed = readNewProjectOptions({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes' });
-    expect(parsed).toEqual({ method: 'limit', effects_combination: 'no_combination', oscillations_expression: 'angle', attached_obstacles: false });
+  it('an invalid value is left out and does not spoil the others', () => {
+    const parsed = newProjectChoices({ method: 'other', effects_combination: 'other', oscillations_expression: 'angle', attached_obstacles: 'yes' });
+    expect(parsed).toEqual({ oscillations_expression: 'angle' });
   });
 
   it('the old keys, the group and the track gauge widening, are ignored', () => {
-    expect(readNewProjectOptions({ track_parameter_group: 'other', track_gauge_widening: 0, method: 'nominal' })).toEqual({ ...NEW_PROJECT_OPTIONS, method: 'nominal' });
+    expect(newProjectChoices({ track_parameter_group: 'other', track_gauge_widening: 0, method: 'nominal' })).toEqual({ method: 'nominal' });
   });
 });

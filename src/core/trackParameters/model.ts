@@ -7,7 +7,9 @@
 // that criterion has one subtree per segment. So the editor shows one row per segment, common to the whole parameter; where the criterion does not
 // appear, the value covers all the segments.
 
-export const SCHEMA_VERSION = 5;
+import schemaVersions from '../schemaVersions.json';
+
+export const SCHEMA_VERSION = schemaVersions.track_parameters;
 
 /** Criterion with a closed list of values, in the order in which they are seen in the table: track type, side. */
 export interface ListCriterion {
@@ -113,7 +115,7 @@ export interface TrackParameterGroup {
 
 /** The file: one or several groups, each with a different name. */
 export interface TrackParameterCollection {
-  schema_version: typeof SCHEMA_VERSION;
+  schema_version: number;
   groups: TrackParameterGroup[];
 }
 

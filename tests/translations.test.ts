@@ -45,11 +45,14 @@ describe('translations', () => {
       const block = new RegExp(`export type ${type} =([\\s\\S]*?);`).exec(font)?.[1] ?? '';
       return [...block.matchAll(/'(\w+)'/g)].map((m) => m[1]!);
     };
-    const fileCodes = [...readFileSync(new URL('../src/core/trackParameters/file.ts', import.meta.url), 'utf8').matchAll(/code: '(\w+)'/g)].map((m) => m[1]!);
+    const union = /export type FileError =([\s\S]*?);\n\n/.exec(readFileSync(new URL('../src/core/jsonFile.ts', import.meta.url), 'utf8'))![1]!;
+    const fileCodes = [...union.matchAll(/code: ([^;}]+)/g)].flatMap((m) => [...m[1]!.matchAll(/'(\w+)'/g)].map((c) => c[1]!));
+    expect(fileCodes).toContain('newer_format');
     const missingItems = [
       ...codes('validation.ts', 'ProblemCode').map((c) => `problems.${c}`),
       ...codes('edit.ts', 'EditCode').map((c) => `edit.${c}`),
       ...fileCodes.map((c) => `file.${c}`),
+      ...['older_format', 'newer_format'].map((c) => `file.${c}_saved_with`),
     ].filter((key) => !STARTING.has(key));
     expect(missingItems).toEqual([]);
   });

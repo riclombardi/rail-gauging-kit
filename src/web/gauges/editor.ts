@@ -27,7 +27,8 @@ import { ZoomableDrawing } from '../components/zoomableDrawing';
 import { ContextMenu } from '../components/contextMenu';
 import { blockEditing } from '../components/readOnly';
 import { GroupSelector } from '../components/groupSelector';
-import { fileErrorText, fileName, withAnyJson } from '../files';
+import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
+import { collectionsFolder } from '../folders';
 import { readOnly, type Mode } from '../mode';
 import { el, clear } from '../dom';
 import { decimalSeparator, t } from '../i18n/i18n';
@@ -343,7 +344,7 @@ export class GaugeEditor implements Section {
   private async open(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
     try {
-      const filePath = await this.platform.chooseToOpen(t('gauges.file.openTitle'), withAnyJson(filters()));
+      const filePath = await this.platform.chooseToOpen(t('gauges.file.openTitle'), await collectionsFolder(this.platform), withAnyJson(filters()));
       if (!filePath) return;
       const reading = readGaugeCollection(await this.platform.read(filePath));
       if (!reading.ok) {
@@ -358,12 +359,12 @@ export class GaugeEditor implements Section {
 
   private async save(asNew: boolean): Promise<void> {
     try {
-      const suggested = withGaugeExtension(this.collection.gauges[0]?.name.trim() || 'gauges');
-      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('gauges.file.saveTitle'), suggested, filters()) : null;
+      const suggested = this.e.filePath ? fileName(this.e.filePath) : withGaugeExtension(this.collection.gauges[0]?.name.trim() || 'gauges');
+      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('gauges.file.saveTitle'), await collectionsFolder(this.platform), suggested, filters()) : null;
       const filePath = chosen ? withGaugeExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeGaugeCollection(this.collection);
-      await this.platform.write(filePath, content);
+      await writeFile(this.platform, filePath, content);
       this.e.filePath = filePath;
       this.e.defaultName = null;
       this.e.saved = content;

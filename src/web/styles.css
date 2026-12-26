@@ -156,7 +156,6 @@ td.parameter { vertical-align: middle; text-align: center; background: var(--sur
 .symbol { font-size: 17px; line-height: 1.2; }
 .unit { justify-self: end; font-size: 11.5px; color: var(--muted); }
 .symbol math { font-family: "Cambria Math", "STIX Two Math", math; }
-.icon-button { width: 20px; height: 20px; padding: 0; line-height: 1; border-radius: 50%; color: var(--accent); flex: none; }
 
 td.v { background: var(--background); white-space: nowrap; font-family: var(--mono); font-size: 12.5px; padding: 3px 5px; }
 td.v.no-segments { color: var(--muted); text-align: center; font-family: var(--font); }
@@ -209,6 +208,7 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .update-versions dd { margin: 0; font-family: var(--mono); font-weight: 600; }
 .stacked-buttons { display: grid; gap: 8px; }
 .stacked-buttons button { padding: 6px 10px; }
+.question .update-formats { padding: 8px 10px; background: var(--warning-background); border: 1px solid var(--warning); border-radius: 6px; }
 .update-progress { display: grid; gap: 6px; }
 .update-progress progress { width: 100%; accent-color: var(--accent); }
 .stacked-buttons[hidden], .update-progress[hidden] { display: none; }
@@ -329,7 +329,6 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 td.value input[readonly]:focus, td.value input[readonly]:focus-visible, .kh-limit input[readonly]:focus, .kh-limit input[readonly]:focus-visible { outline: none; background: transparent; }
 .help-error { color: var(--warning); }
 .kh-block { display: grid; gap: 6px; width: 380px; max-width: 100%; }
-.activate-kh { display: inline-flex; align-items: center; gap: 4px; }
 .kh-frame, .projections-frame { justify-self: stretch; }
 .kh-table, .projections-table { width: 100%; }
 .projections-table td.height-condition { vertical-align: middle; border-right: 1px solid var(--border); }
@@ -408,7 +407,6 @@ select[hidden] { display: none; }
 .infra-field { font-family: var(--mono); text-align: right; }
 .infra-field::placeholder { color: var(--muted); }
 .infra-unit { color: var(--muted); font-size: 12px; }
-.infra-separation { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
 .infra-column { display: grid; gap: 16px; }
 .vertex-detail { padding: 10px 14px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
 .vertex-detail[hidden] { display: none; }
@@ -437,7 +435,6 @@ select[hidden] { display: none; }
 .vertex-reading .detail-hint { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
 .detail-grid .term { color: var(--muted); }
 .detail-grid .term-value { font-family: var(--mono); text-align: right; }
-.vertex-detail .detail-note { margin: 3px 0 0; color: var(--muted); }
 .infra .drawing-frame { width: 720px; }
 .infra .gauge-drawing { width: 704px; height: 760px; }
 .file-notice:empty, .infra-panel .warning:empty, .infra-panel .help:empty { display: none; }

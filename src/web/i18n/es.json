@@ -37,10 +37,6 @@
       "automatic": "Comprobar si hay nuevas versiones en línea",
       "automaticHelp": "Activado, la aplicación lo comprueba una vez al día y avisa si hay una versión nueva. Desactivado, no se conecta a internet por su cuenta."
     },
-    "folder": "Archivos de la aplicación",
-    "openFolder": "Abrir la carpeta",
-    "folderHelp": "Contiene las opciones (settings.json) y las colecciones por defecto (carpeta data), que cada actualización reemplaza. Guarda tus colecciones y proyectos en otra carpeta.",
-    "folderNotOpened": "No se pudo abrir la carpeta de la aplicación.",
     "not_readable": "El fichero de opciones, settings.json, no se puede leer. Se usan las opciones iniciales y los cambios no se guardarán hasta que lo corrijas o lo borres.",
     "not_written": "No se pudieron guardar las opciones: {detail}"
   },
@@ -58,7 +54,13 @@
     "close": "Cerrar",
     "downloading": "Descargando la nueva versión…",
     "couldNotInstall": "No se pudo actualizar: {detail}",
-    "simulated": "Es una simulación: en el navegador no se instala nada."
+    "simulated": "Es una simulación: en el navegador no se instala nada.",
+    "formats": "Esta versión cambia el formato de los ficheros y no abre los guardados con la actual: {files}.",
+    "files": {
+      "infrastructure": "proyectos de infraestructura",
+      "gauges": "colecciones de gálibos",
+      "track_parameters": "colecciones de parámetros de vía"
+    }
   },
   "bar": {
     "description": "Descripción",
@@ -92,7 +94,6 @@
     "savedTo": "Guardado en {filePath}",
     "withoutFiles": "En el navegador no se pueden abrir ni guardar ficheros: usa la aplicación de escritorio.",
     "invalid_json": "El fichero no es un JSON válido.",
-    "version_unsupported": "El fichero es de una versión de esquema que esta aplicación no conoce ({detail}).",
     "invalid_shape": "En {jsonPath} se esperaba {expected}.",
     "unknown_key": "{jsonPath} no es un dato de este tipo de fichero.",
     "expected": {
@@ -105,7 +106,12 @@
     },
     "newCollectionTitle": "Crear una colección de parámetros de vía",
     "suggestedCollection": "parámetros",
-    "collectionExists": "{filePath} ya existe y no se ha cambiado. Para añadir los parámetros a esa colección, ábrela antes en «Parámetros de vía», o elige otro nombre."
+    "collectionExists": "{filePath} ya existe y no se ha cambiado. Para añadir los parámetros a esa colección, ábrela antes en «Parámetros de vía», o elige otro nombre.",
+    "not_recognised": "No es un fichero de este tipo.",
+    "older_format": "El fichero se guardó con una versión anterior de la aplicación y su formato ya no es compatible.",
+    "older_format_saved_with": "El fichero se guardó con la versión {version} de la aplicación y su formato ya no es compatible. Puedes abrirlo con esa versión, disponible en las publicaciones del proyecto en GitHub.",
+    "newer_format": "El fichero se guardó con una versión posterior de la aplicación. Actualízala para abrirlo.",
+    "newer_format_saved_with": "El fichero se guardó con la versión {version} de la aplicación, posterior a esta. Actualízala para abrirlo."
   },
   "table": {
     "parameter": "Parámetro",
@@ -660,8 +666,9 @@
   },
   "startup": {
     "title": "No se puede iniciar la aplicación",
-    "file": "Hay un problema con una de las colecciones por defecto, data\\{file}.",
+    "file": "Hay un problema con uno de los ficheros por defecto, DefaultData\\{file}.",
     "missing": "El fichero no existe.",
-    "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones."
+    "reinstall": "Vuelve a instalar la aplicación encima de la actual para recuperarlo. Se conservan tus opciones.",
+    "optionsMissing": "Faltan opciones o no son válidas: {options}."
   }
 }

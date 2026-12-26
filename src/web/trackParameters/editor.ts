@@ -52,7 +52,8 @@ import { layout, type ParameterLayout, type SegmentRow, type Rectangle } from '.
 import { isValidValue, CELL_PROBLEMS, collectionProblems, groupProblems, type Step, type Problem } from '../../core/trackParameters/validation';
 import { isPlatformError, type FileFilter, type Platform } from '../../platform/platform';
 import { el, clear } from '../dom';
-import { fileErrorText, fileName, withAnyJson } from '../files';
+import { fileErrorText, fileName, withAnyJson, writeFile } from '../files';
+import { collectionsFolder } from '../folders';
 import { decimalSeparator, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { blockEditing } from '../components/readOnly';
@@ -331,7 +332,7 @@ export class TrackParameterEditor implements Section {
   private async open(): Promise<void> {
     if (!(await this.proceedIfChanges())) return;
     try {
-      const filePath = await this.platform.chooseToOpen(t('file.openTitle'), withAnyJson(filters()));
+      const filePath = await this.platform.chooseToOpen(t('file.openTitle'), await collectionsFolder(this.platform), withAnyJson(filters()));
       if (!filePath) return;
       const reading = readCollection(await this.platform.read(filePath));
       if (!reading.ok) {
@@ -351,13 +352,13 @@ export class TrackParameterEditor implements Section {
 
   private async save(asNew: boolean): Promise<void> {
     try {
-      const suggested = withCollectionExtension(this.collection.groups[0]?.name.trim() || 'collection');
+      const suggested = this.e.filePath ? fileName(this.e.filePath) : withCollectionExtension(this.collection.groups[0]?.name.trim() || 'collection');
       // The double extension is ensured in the name chosen in the dialog; a file that is already open keeps its own.
-      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('file.saveTitle'), suggested, filters()) : null;
+      const chosen = asNew || !this.e.filePath ? await this.platform.chooseToSave(t('file.saveTitle'), await collectionsFolder(this.platform), suggested, filters()) : null;
       const filePath = chosen ? withCollectionExtension(chosen) : asNew ? null : this.e.filePath;
       if (!filePath) return;
       const content = serializeCollection(this.collection);
-      await this.platform.write(filePath, content);
+      await writeFile(this.platform, filePath, content);
       this.e.filePath = filePath;
       this.e.defaultName = null;
       this.e.saved = content;

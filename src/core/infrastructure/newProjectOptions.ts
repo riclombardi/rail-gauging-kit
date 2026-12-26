@@ -1,6 +1,6 @@
 // The options a new infrastructure project starts with (SPEC.md, section 6): what the person decides in the application settings, so as not to have
 // to change it in every project. They are data of the person and not of a project: they do not go in its files. Reading is tolerant: a value that is
-// missing or not valid keeps the starting one, and the rest is not rejected; keys that no longer exist (the track parameter group and the track gauge
+// missing or not valid is left out, and the rest is not rejected; keys that no longer exist (the track parameter group and the track gauge
 // widening, which now come from the method and the library) are ignored. Pure functions.
 import { COMBINATIONS, OSCILLATION_EXPRESSIONS, METHODS, type Combination, type OscillationExpression, type Method } from './model';
 
@@ -11,23 +11,18 @@ export interface NewProjectOptions {
   readonly attached_obstacles: boolean;
 }
 
-export const NEW_PROJECT_OPTIONS: NewProjectOptions = {
-  method: 'limit',
-  effects_combination: 'no_combination',
-  oscillations_expression: 'cant',
-  attached_obstacles: false,
-};
+export const NEW_PROJECT_KEYS = ['method', 'effects_combination', 'oscillations_expression', 'attached_obstacles'] as const satisfies readonly (keyof NewProjectOptions)[];
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const oneOf = <T extends string>(x: unknown, values: readonly T[]): x is T => (values as readonly unknown[]).includes(x);
 
-/** The options from what the settings file has: each one, if valid; otherwise, the starting one. */
-export function readNewProjectOptions(raw: unknown): NewProjectOptions {
-  const o = isObject(raw) ? raw : {};
-  const by = NEW_PROJECT_OPTIONS;
+/** The valid options of what a settings file has; those that are missing or not valid are left out. */
+export function newProjectChoices(raw: unknown): Partial<NewProjectOptions> {
+  const { method, effects_combination, oscillations_expression, attached_obstacles } = isObject(raw) ? raw : {};
   return {
-    method: METHODS.find((m): m is Method => m === o.method) ?? by.method,
-    effects_combination: COMBINATIONS.find((c): c is Combination => c === o.effects_combination) ?? by.effects_combination,
-    oscillations_expression: OSCILLATION_EXPRESSIONS.find((x): x is OscillationExpression => x === o.oscillations_expression) ?? by.oscillations_expression,
-    attached_obstacles: typeof o.attached_obstacles === 'boolean' ? o.attached_obstacles : by.attached_obstacles,
+    ...(oneOf<Method>(method, METHODS) ? { method } : {}),
+    ...(oneOf<Combination>(effects_combination, COMBINATIONS) ? { effects_combination } : {}),
+    ...(oneOf<OscillationExpression>(oscillations_expression, OSCILLATION_EXPRESSIONS) ? { oscillations_expression } : {}),
+    ...(typeof attached_obstacles === 'boolean' ? { attached_obstacles } : {}),
   };
 }

@@ -5,9 +5,13 @@ import { REPOSITORY, updateManifest } from '../scripts/update-manifest.mjs';
 import { isSignedWith } from '../scripts/verify-signature.mjs';
 import type { AvailableUpdate } from '../src/platform/platform';
 import {
-  INITIAL_PREFERENCES, isAnnounced, isCheckDue, isLater, localDay, postpone, readPreferences, recordCheck, type Reminder, type UpdatePreferences,
+  NO_HISTORY, isAnnounced, isCheckDue, isLater, localDay, postpone, preferenceChoices, recordCheck, type Reminder, type UpdatePreferences,
 } from '../src/web/updates/schedule';
+import schemaVersions from '../src/core/schemaVersions.json';
+import { changedFormats } from '../src/web/updates/formats';
 import { Updates } from '../src/web/updates/updates';
+
+const INITIAL_PREFERENCES: UpdatePreferences = { automatic: true, ...NO_HISTORY };
 
 /** Local time: month from 1 to 12. */
 const at = (year: number, month: number, day: number, hour = 10, minute = 0) => new Date(year, month - 1, day, hour, minute);
@@ -69,13 +73,13 @@ describe('which versions are announced', () => {
 describe('stored preferences', () => {
   it('are read as they were written', () => {
     const p: UpdatePreferences = { automatic: false, last_check: '2026-03-09', remind_on: '2026-03-10', skipped_version: '0.2.12' };
-    expect(readPreferences(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    expect(preferenceChoices(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
-  it('whatever is missing or not valid takes its starting value', () => {
-    for (const data of [undefined, null, 'x', [], 3]) expect(readPreferences(data)).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences({ automatic: 'no', last_check: 5, remind_on: 'soon', skipped_version: 'latest' })).toEqual(INITIAL_PREFERENCES);
-    expect(readPreferences({ automatic: false })).toEqual({ ...INITIAL_PREFERENCES, automatic: false });
+  it('whatever is missing or not valid is left out', () => {
+    for (const data of [undefined, null, 'x', [], 3]) expect(preferenceChoices(data)).toEqual({});
+    expect(preferenceChoices({ automatic: 'no', last_check: 5, remind_on: 'soon', skipped_version: 'latest' })).toEqual({});
+    expect(preferenceChoices({ automatic: false, remind_on: null })).toEqual({ automatic: false, remind_on: null });
   });
 });
 
@@ -96,7 +100,7 @@ function setUp(stored: Partial<UpdatePreferences> = {}) {
         world.checks++;
         world.whileChecking();
         if (world.published instanceof Error) throw world.published;
-        return world.published === null ? null : { installedVersion: '0.2.11', version: world.published, install: async () => {} };
+        return world.published === null ? null : { installedVersion: '0.2.11', version: world.published, formats: null, install: async () => {} };
       },
     },
     preferences: () => world.stored,
@@ -189,13 +193,25 @@ describe('search for updates', () => {
   });
 });
 
+describe('files that stop opening with a new version', () => {
+  it('are those of the kinds whose format it changes', () => {
+    expect(changedFormats({ ...schemaVersions })).toEqual([]);
+    expect(changedFormats({ ...schemaVersions, gauges: schemaVersions.gauges + 1 })).toEqual(['gauges']);
+  });
+
+  it('without that information, or for a kind it does not mention, there is nothing to warn about', () => {
+    for (const formats of [undefined, null, 'x', {}]) expect(changedFormats(formats)).toEqual([]);
+  });
+});
+
 describe('publication', () => {
   const read = (filePath: string) => readFileSync(new URL(`../${filePath}`, import.meta.url), 'utf8');
 
   it('the manifest points to the installer of its release, with its signature', () => {
-    expect(updateManifest('0.2.12', 'RailGaugingKit-Setup-0.2.12.exe', 'abc\n', new Date(Date.UTC(2026, 2, 9)))).toEqual({
+    expect(updateManifest('0.2.12', 'RailGaugingKit-Setup-0.2.12.exe', 'abc\n', { gauges: 2 }, new Date(Date.UTC(2026, 2, 9)))).toEqual({
       version: '0.2.12',
       pub_date: '2026-03-09T00:00:00.000Z',
+      formats: { gauges: 2 },
       platforms: { 'windows-x86_64': { signature: 'abc', url: `${REPOSITORY}/releases/download/app-v0.2.12/RailGaugingKit-Setup-0.2.12.exe` } },
     });
   });

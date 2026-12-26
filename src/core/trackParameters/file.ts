@@ -4,7 +4,7 @@
 //
 // Only the current version is read. Earlier ones also stored the criteria (track type, side and speed with their names), which are now fixed and not
 // stored.
-import { withExtension, Reader, type FileError, type JsonObject } from '../jsonFile';
+import { openFormat, withExtension, Reader, type FileError } from '../jsonFile';
 import {
   SCHEMA_VERSION,
   type TrackParameterCollection,
@@ -112,16 +112,10 @@ export function readGroup(l: Reader, x: unknown, jsonPath: string): TrackParamet
 }
 
 export function readCollection(text: string): CollectionReading {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { ok: false, errors: [{ code: 'invalid_json' }] };
-  }
-  const version = typeof raw === 'object' && raw !== null ? (raw as JsonObject).schema_version : undefined;
-  if (version !== SCHEMA_VERSION) return { ok: false, errors: [{ code: 'version_unsupported', detail: String(version) }] };
+  const file = openFormat(text, SCHEMA_VERSION, 'groups');
+  if (!file.ok) return file;
   const l = new Reader();
-  const o = l.object(raw, '$', ['schema_version', 'groups']);
+  const o = l.object(file.contents, '$', ['schema_version', 'groups']);
   const groups = o && l.list(o.groups, '$.groups', (e, r) => readGroup(l, e, r));
   return groups && l.errors.length === 0 ? { ok: true, collection: { schema_version: SCHEMA_VERSION, groups } } : { ok: false, errors: l.errors };
 }

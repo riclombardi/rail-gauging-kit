@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { readCollection } from '../src/core/trackParameters/file';
+import { readCollection, serializeCollection } from '../src/core/trackParameters/file';
 import { addGroup } from '../src/core/trackParameters/groups';
 import type { Platform } from '../src/platform/platform';
 import { addToCollection } from '../src/web/trackParameters/addGroup';
 import { initialEditorState } from '../src/web/trackParameters/editor';
-import { DEFAULT_COLLECTION, STANDARD } from './defaultGroup';
+import { DEFAULT_COLLECTION, STANDARD } from './defaultFiles';
 
 const MINE = { ...STANDARD, name: 'mine' };
 
 /** A platform with files in memory, in whose save dialog `chosen` is chosen. */
 function memory(chosen: string | null, files: Record<string, string> = {}) {
   const platform = {
-    chooseToSave: async () => chosen,
+    chooseToSave: async (_title: string, folder: string | null) => {
+      expect(folder).toBe('C:/app/UserData');
+      return chosen;
+    },
+    version: async () => '0.2.14',
+    userDataFolder: async () => 'C:/app/UserData',
     exists: async (filePath: string) => filePath in files,
     write: async (filePath: string, content: string) => { files[filePath] = content; },
   } as unknown as Platform;
@@ -25,7 +30,8 @@ describe('adding the track parameters of a project to the collection', () => {
     expect(await addToCollection(e, platform, MINE)).toEqual({ ok: true, filePath: 'C:/w/mine.track.json' });
     const written = readCollection(files['C:/w/mine.track.json']!);
     expect(written).toEqual({ ok: true, collection: { ...DEFAULT_COLLECTION, groups: [...DEFAULT_COLLECTION.groups, MINE] } });
-    expect(e).toMatchObject({ filePath: 'C:/w/mine.track.json', defaultName: null, saved: files['C:/w/mine.track.json'] });
+    expect(e).toMatchObject({ filePath: 'C:/w/mine.track.json', defaultName: null, saved: serializeCollection(e.history.value) });
+    expect(JSON.parse(files['C:/w/mine.track.json']!).saved_with).toBe('0.2.14');
   });
 
   it('a file that exists is not overwritten, and cancelling changes nothing', async () => {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { NEW_PROJECT_OPTIONS } from './defaultFiles';
 import { readGaugeCollection } from '../src/core/gauges/file';
 import { rulesAtPoints } from '../src/core/gauges/rulesAtPoints';
 import { resolveGauge, type ResolvedGauge } from '../src/core/gauges/resolved';
@@ -21,8 +22,8 @@ import { installationContour } from '../src/core/infrastructure/installation';
 import { projectProblems } from '../src/core/infrastructure/validation';
 import { readCollection } from '../src/core/trackParameters/file';
 
-const g = readGaugeCollection(readFileSync(new URL('../data/default.gauge.json', import.meta.url), 'utf8'));
-const v = readCollection(readFileSync(new URL('../data/default.track.json', import.meta.url), 'utf8'));
+const g = readGaugeCollection(readFileSync(new URL('../DefaultData/default.gauge.json', import.meta.url), 'utf8'));
+const v = readCollection(readFileSync(new URL('../DefaultData/default.track.json', import.meta.url), 'utf8'));
 if (!g.ok || !v.ok) throw new Error('invalid example libraries');
 const gauges = g.collection.gauges.flatMap((_, i) => resolveGauge(g.collection, i) ?? []);
 const gauge = (type: 'upper_parts' | 'lower_parts', name: string): ResolvedGauge => gauges.find((x) => x.type === type && x.name === name)!;
@@ -33,7 +34,7 @@ const degree = Math.PI / 180;
 
 /** A nominal project of G1 and GI1 with a section of 120 km/h, a curve to the right of 200 m (the inside is on the right) and no cant. */
 const project = (change: (p: ReturnType<typeof newProject>) => ReturnType<typeof newProject> = (p) => p) => {
-  let p = changeMethod(newProject(gauges, group, 'S'), 'nominal'); // the starting method of a new project is the limit one
+  let p = changeMethod(newProject(gauges, group, 'S', NEW_PROJECT_OPTIONS), 'nominal'); // the starting method of a new project is the limit one
   p = writeNumber(writeRadius(p, 0, 'horizontal_radius', 200), 0, 'speed', 120);
   return change(p);
 };
@@ -213,7 +214,7 @@ describe('installation contour with random phenomena', () => {
 });
 
 describe('project options', () => {
-  const fresh = () => newProject(gauges, group, 'S');
+  const fresh = () => newProject(gauges, group, 'S', NEW_PROJECT_OPTIONS);
 
   it('a new project expresses T_osc as cant deficiency, does not override T_voie and has no attached obstacles', () => {
     expect(fresh()).toMatchObject({ oscillations_expression: 'cant', manual_track_displacement: null, attached_obstacles: false });
