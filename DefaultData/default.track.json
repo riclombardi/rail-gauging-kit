@@ -3,7 +3,7 @@
   "groups": [
     {
       "name": "standard",
-      "description": "Starting values to try the application",
+      "description": "Recommended values by EN 15273-3",
       "parameters": [
         {
           "id": "T_voie",

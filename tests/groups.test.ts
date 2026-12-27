@@ -28,7 +28,7 @@ describe('groups of a collection', () => {
     const c = duplicateGroup(duplicateGroup(standard(), 0), 0);
     expect(names(c)).toEqual(['standard', 'standard 3', 'standard 2']);
     const changed = changeGroup(c, 1, (g) => ({ ...g, description: 'other' }));
-    expect(changed.groups.map((g) => g.description)).toEqual(['Starting values to try the application', 'other', 'Starting values to try the application']);
+    expect(changed.groups.map((g) => g.description)).toEqual(['Recommended values by EN 15273-3', 'other', 'Recommended values by EN 15273-3']);
     expect(changed.groups[0]!.parameters).toEqual(standard().groups[0]!.parameters);
     expect(collectionProblems(c)).toEqual([]);
   });
