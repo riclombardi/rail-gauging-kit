@@ -258,16 +258,16 @@ describe('scale of the rotation angles with s₀ at a point', () => {
   // GA: s₀ = 0,4 − 0,1·k_h; at 3,88 m, k_h = 1 and s₀ = 0,3 (the point with coordinates 1,36; 3,88)
   const point = rulesAtPoints(GA).find((r) => r.b === 1.36 && r.elevation === 3.88)!;
 
-  it('the dissymmetries in GA at 3,88 m are worth 75 % of what they give with s₀ = 0,4: tan(T) · (h − h_c0) · 0,3 / 0,4', () => {
+  it('the dissymmetries in GA at 3,88 m, where s₀ = 0,3, are not scaled: tan(T) · (h − h_c0)', () => {
     expect(point.s0).toBeCloseTo(0.3, 12);
     const lateral = calculation(project())(point, GA, 'inside').detail!.lateral;
     const h = 3.88;
     const hc0 = GA.data.hc0;
-    expect(lateral.find((t) => t.phenomenon === 'T_charge')!.value).toBeCloseTo(0.75 * Math.tan(T.charge * degree) * (h - hc0), 12);
-    expect(lateral.find((t) => t.phenomenon === 'T_susp')!.value).toBeCloseTo(0.75 * Math.tan(T.susp * degree) * (h - hc0), 12);
+    expect(lateral.find((t) => t.phenomenon === 'T_charge')!.value).toBeCloseTo(Math.tan(T.charge * degree) * (h - hc0), 12);
+    expect(lateral.find((t) => t.phenomenon === 'T_susp')!.value).toBeCloseTo(Math.tan(T.susp * degree) * (h - hc0), 12);
   });
 
-  it('T_osc as an angle is also scaled; as cant deficiency, it uses its own s₀ / L', () => {
+  it('T_osc as an angle is scaled with s₀ / 0,4; as cant deficiency, it uses its own s₀ / L', () => {
     const h = 3.88;
     const hc0 = GA.data.hc0;
     const angle = calculation(project((p) => changeOscillationExpression(p, 'angle')))(point, GA, 'inside').detail!.lateral.find((t) => t.phenomenon === 'T_osc')!;

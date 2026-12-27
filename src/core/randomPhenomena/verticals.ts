@@ -37,10 +37,10 @@ export function cantDeviationVertical(bPT: number, carbody: CarbodyData, TD: num
 
 /**
  * Δh₃ or Δh₄, vehicle dissymmetry at the PT (formulas 14 and 15): b_PT · tan(T), with T in degrees (T_charge, the load distribution, or T_susp, the
- * suspension adjustment). Like the other body rotation angles, they are given for s₀ = 0,4 and scaled by s₀ / 0,4.
+ * suspension adjustment). Like laterally, they are agreed angles that do not depend on s₀.
  */
-export function verticalDissymmetry(bPT: number, carbody: CarbodyData, degrees: number): number {
-  return bPT * flexibilityFactor(carbody.s0) * Math.tan(inRadians(degrees));
+export function verticalDissymmetry(bPT: number, degrees: number): number {
+  return bPT * Math.tan(inRadians(degrees));
 }
 
 /** What the vertical calculation needs at a point. */
@@ -82,8 +82,8 @@ export function verticalPhenomena(e: VerticalInput): VerticalIncrements {
     if (e.isPT) {
       up.push({ phenomenon: 'T_osc', value: verticalOscillation(e.b, e.carbody, e.oscillationExpression, sideOscillation(e.oscillation, 'vertical', e.side)), isTrackDisplacement: false });
       up.push({ phenomenon: 'T_D', value: cantDeviationVertical(e.b, e.carbody, e.TD, e.side, e.negativeCant), isTrackDisplacement: true });
-      up.push({ phenomenon: 'T_charge', value: verticalDissymmetry(e.b, e.carbody, e.Tcharge), isTrackDisplacement: false });
-      up.push({ phenomenon: 'T_susp', value: verticalDissymmetry(e.b, e.carbody, e.Tsusp), isTrackDisplacement: false });
+      up.push({ phenomenon: 'T_charge', value: verticalDissymmetry(e.b, e.Tcharge), isTrackDisplacement: false });
+      up.push({ phenomenon: 'T_susp', value: verticalDissymmetry(e.b, e.Tsusp), isTrackDisplacement: false });
     }
   }
   const down: Term[] = e.exposedDown ? [{ phenomenon: 'T_Nu', value: e.TNu, isTrackDisplacement: true }] : [];

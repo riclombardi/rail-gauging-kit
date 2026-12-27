@@ -13,7 +13,7 @@ export function sideOscillation(value: OscillationValue, direction: 'lateral' | 
 
 /**
  * Δb₁, vehicle oscillations due to track irregularities (formula 1): (s₀ / L) · T_osc · (h − h_c0)>0 if T_osc is a cant deficiency, and (s₀ / 0,4) ·
- * tan(T_osc_alfa) · (h − h_c0)>0 if it is the rotation angle of the body, like the dissymmetries (see `flexibilityFactor`).
+ * tan(T_osc_alfa) · (h − h_c0)>0 if it is the rotation angle of the body (see `flexibilityFactor`).
  */
 export function lateralOscillation(h: number, carbody: CarbodyData, expression: OscillationExpression, value: number): number {
   const height = upperPart(h - carbody.hc0);
@@ -37,10 +37,10 @@ export function cantDeviationLateral(h: number, carbody: CarbodyData, TD: number
 
 /**
  * Δb₄ or Δb₅, dissymmetry (formulas 5 and 6): tan(T) · (h − h_c0)>0, with T in degrees (T_charge, the load distribution, or T_susp, the suspension
- * adjustment), given for s₀ = 0,4 and scaled by s₀ / 0,4 for a more or less flexible gauge.
+ * adjustment). It is an agreed angle, the same whatever the flexibility of the gauge: unlike T_osc_alfa, it is not scaled with s₀.
  */
-export function lateralDissymmetry(h: number, carbody: CarbodyData, degrees: number): number {
-  return flexibilityFactor(carbody.s0) * Math.tan(inRadians(degrees)) * upperPart(h - carbody.hc0);
+export function lateralDissymmetry(h: number, hc0: number, degrees: number): number {
+  return Math.tan(inRadians(degrees)) * upperPart(h - hc0);
 }
 
 /** What the lateral calculation needs at a point. */
@@ -67,7 +67,7 @@ export function lateralPhenomena(e: LateralInput): Term[] {
     { phenomenon: 'T_osc', value: lateralOscillation(e.h, e.carbody, e.oscillationExpression, sideOscillation(e.oscillation, 'lateral', e.side)), isTrackDisplacement: false },
     { phenomenon: 'T_voie', value: e.Tvoie, isTrackDisplacement: true },
     { phenomenon: 'T_D', value: cantDeviationLateral(e.h, e.carbody, e.TD), isTrackDisplacement: true },
-    { phenomenon: 'T_charge', value: lateralDissymmetry(e.h, e.carbody, e.Tcharge), isTrackDisplacement: false },
-    { phenomenon: 'T_susp', value: lateralDissymmetry(e.h, e.carbody, e.Tsusp), isTrackDisplacement: false },
+    { phenomenon: 'T_charge', value: lateralDissymmetry(e.h, e.carbody.hc0, e.Tcharge), isTrackDisplacement: false },
+    { phenomenon: 'T_susp', value: lateralDissymmetry(e.h, e.carbody.hc0, e.Tsusp), isTrackDisplacement: false },
   ];
 }
