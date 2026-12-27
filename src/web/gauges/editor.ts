@@ -37,6 +37,7 @@ import type { Section } from '../sections/section';
 import { drawGauge } from './drawing';
 import { PantographPanel } from './pantograph';
 import { RulesPanel, type RulesActions } from './rules';
+import { showWindowTitle } from '../windowTitle';
 
 type CollectionChange = (c: GaugeCollection) => GaugeCollection;
 
@@ -524,7 +525,7 @@ export class GaugeEditor implements Section {
     this.state.classList.toggle('with-changes', this.modified);
     this.undoButton.disabled = !this.e.history.canUndo;
     this.redoButton.disabled = !this.e.history.canRedo;
-    if (this.visible) document.title = `${this.windowTitle()} · ${t('app.name')}`;
+    if (this.visible) showWindowTitle(this.platform, this.windowTitle());
     this.type.value = this.e.type;
     const has = this.index >= 0;
     const isPantograph = this.e.type === 'pantograph';

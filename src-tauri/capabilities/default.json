@@ -1,11 +1,12 @@
 {
   "identifier": "default",
-  "description": "The main window: open and save dialogs, questions and notices, title bar theme, closing after confirmation and updates.",
+  "description": "The main window: open and save dialogs, questions and notices, title and theme of its title bar, closing after confirmation and updates.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-destroy",
     "core:window:allow-set-theme",
+    "core:window:allow-set-title",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-message",
