@@ -36,13 +36,13 @@ export interface Term {
   readonly isTrackDisplacement: boolean;
 }
 
-/**
- * The value of s₀ for which the rotation angles of the body (T_osc_alfa, T_charge and T_susp) are given. With another s₀, a more or less flexible
- * gauge, the effect of those angles is proportional: it is multiplied by s₀ / 0,4.
- */
+/** The value of s₀ for which T_osc_alfa, the oscillations given as a rotation angle of the body, is given. */
 export const REFERENCE_S0 = 0.4;
 
-/** The factor by which the effect of a body rotation angle is scaled in a gauge of flexibility s₀: s₀ / 0,4. */
+/**
+ * The factor by which T_osc_alfa is scaled in a gauge of flexibility s₀: s₀ / 0,4. This way both expressions of the oscillations depend on s₀ alike: as
+ * a cant deficiency, T_osc already has it in its formula.
+ */
 export const flexibilityFactor = (s0: number): number => s0 / REFERENCE_S0;
 
 /** The positive part, `( )>0` of the standard. */

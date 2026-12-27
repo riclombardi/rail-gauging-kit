@@ -99,6 +99,9 @@ export function browserPlatform(buttons: () => BrowserTexts): Platform {
     readProgramFile: async (file) => PROGRAM_FILES[file](),
     writeSettings: async (content) => storeSettings(content),
     ask: (text) => askInPage(text, buttons()),
+    setWindowTitle(title) {
+      document.title = title;
+    },
     setWindowTheme() {},
     onClose() {},
     version: async () => packageVersion,

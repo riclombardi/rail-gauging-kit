@@ -63,6 +63,7 @@ import { note, row, textRow, type RowOptions } from './budget';
 import { drawInfrastructure, INFRASTRUCTURE_RANGE, rangeUpTo, type DrawnContour } from './drawing';
 import { PantographControls } from './pantographControls';
 import { pantographDetail, type PantographDetailData } from './pantographDetail';
+import { showWindowTitle } from '../windowTitle';
 
 /** How each term of the Max of the combination of effects is written. They are symbols of the standard, the same in all the languages. */
 const MAX_TERM_SYMBOLS: Readonly<Record<MaxTermKind, string>> = {
@@ -605,7 +606,7 @@ export class InfrastructureEditor implements Section {
 
   /** The title of the window carries the name of the file. */
   private refreshTitle(): void {
-    document.title = `${this.windowTitle()} · ${t('app.name')}`;
+    showWindowTitle(this.platform, this.windowTitle());
   }
 
   private async newProject(): Promise<void> {

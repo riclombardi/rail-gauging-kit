@@ -34,6 +34,7 @@ function availableUpdate(update: Update): AvailableUpdate {
 }
 
 export function tauriPlatform(): Platform {
+  let windowTitle = ''; // the sections give it every time they are painted
   return {
     async chooseToOpen(title, folder, filters) {
       const filePath = await open({ title: title, ...(folder === null ? {} : { defaultPath: folder }), multiple: false, directory: false, filters: tauriFilters(filters) });
@@ -50,6 +51,11 @@ export function tauriPlatform(): Platform {
     readProgramFile: (file) => invoke<string | null>('read_program_file', { file }),
     writeSettings: (content) => invoke<void>('write_settings', { content }),
     ask: (text, title) => ask(text, { title: title, kind: 'warning' }),
+    setWindowTitle(title) {
+      if (title === windowTitle) return;
+      windowTitle = title;
+      void getCurrentWindow().setTitle(title);
+    },
     setWindowTheme(theme) {
       void getCurrentWindow().setTheme(theme);
     },

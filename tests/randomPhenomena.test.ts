@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flexibilityFactor, REFERENCE_S0 } from '../src/core/randomPhenomena/model';
+import { flexibilityFactor, REFERENCE_S0, type Term } from '../src/core/randomPhenomena/model';
 import {
   cantDeviationLateral,
   lateralDissymmetry,
@@ -34,7 +34,7 @@ describe('lateral random phenomena', () => {
   it('below the roll centre, the terms with (h − h_c0)>0 are 0', () => {
     expect(lateralOscillation(0.3, carbody, 'cant', 0.05)).toBe(0);
     expect(suspensionCantLateral(0.5, carbody, 0.02)).toBe(0);
-    expect(lateralDissymmetry(0.2, carbody, 0.5)).toBe(0);
+    expect(lateralDissymmetry(0.2, carbody.hc0, 0.5)).toBe(0);
   });
 
   it('cant deviation with T_D = 0,02 m at h = 3 m: Δb₂ = 0,02/1,5 · 3 = 0,04 and Δb₃ = 0,4/1,5 · 0,02 · 2,5 = 0,01333; together, a single term', () => {
@@ -44,7 +44,7 @@ describe('lateral random phenomena', () => {
   });
 
   it('dissymmetries, formulas (5) and (6): tan(T) · (h − h_c0), with T in degrees', () => {
-    expect(lateralDissymmetry(3.5, carbody, 0.5)).toBeCloseTo(Math.tan(0.5 * degree) * 3, 12);
+    expect(lateralDissymmetry(3.5, carbody.hc0, 0.5)).toBeCloseTo(Math.tan(0.5 * degree) * 3, 12);
   });
 
   it('T_osc: laterally the outside uses T_osc,a and the inside T_osc,i; vertically, the other way round; on a straight, always T_osc,a', () => {
@@ -105,12 +105,8 @@ describe('vertical random phenomena', () => {
   const base = { carbody, side: 'outside' as const, b: bPT, negativeCant: false, oscillationExpression: 'cant' as const, oscillation: { a: 0.05, i: 0.03 }, TD, Tcharge: 0.5, Tsusp: 0.3, TNo: 0.01, TNu: 0.02 };
 
   it('dissymmetries at the PT, formulas (14) and (15): b_PT · tan(T); with T_charge = 0,5° and b_PT = 0,525, 0,525 · tan(0,5°) = 0,004581', () => {
-    expect(verticalDissymmetry(bPT, carbody, 0.5)).toBeCloseTo(bPT * Math.tan(0.5 * degree), 12);
-    expect(verticalDissymmetry(bPT, carbody, 0.3)).toBeCloseTo(bPT * Math.tan(0.3 * degree), 12);
-  });
-
-  it('the vertical dissymmetries are scaled by s₀ / 0,4, like the other body rotation angles: with s₀ = 0,3, 75 %', () => {
-    expect(verticalDissymmetry(bPT, { L: 1.5, s0: 0.3, hc0: 0.5 }, 0.5)).toBeCloseTo(0.75 * bPT * Math.tan(0.5 * degree), 12);
+    expect(verticalDissymmetry(bPT, 0.5)).toBeCloseTo(bPT * Math.tan(0.5 * degree), 12);
+    expect(verticalDissymmetry(bPT, 0.3)).toBeCloseTo(bPT * Math.tan(0.3 * degree), 12);
   });
 
   it('a point exposed upwards carries T_N,o; the PT adds the oscillations, T_D and the two dissymmetries; one exposed downwards carries T_N,u', () => {
@@ -136,7 +132,7 @@ describe('vertical random phenomena', () => {
   });
 });
 
-describe('the body rotation angles are given for s₀ = 0,4 and are scaled by s₀ / 0,4', () => {
+describe('the oscillations depend on the flexibility s₀ in both expressions, and the dissymmetries do not', () => {
   const soft = { L: 1.5, s0: 0.3, hc0: 0.5 }; // a less flexible gauge: factor 0,3 / 0,4 = 0,75
 
   it('the factor is s₀ / 0,4, and it is 1 with s₀ = 0,4', () => {
@@ -145,12 +141,17 @@ describe('the body rotation angles are given for s₀ = 0,4 and are scaled by s�
     expect(flexibilityFactor(0.3)).toBeCloseTo(0.75, 12);
   });
 
-  it('dissymmetries (T_charge, T_susp): with s₀ = 0,3, the effect is 75 % of that of s₀ = 0,4', () => {
-    expect(lateralDissymmetry(3.5, soft, 0.5)).toBeCloseTo(0.75 * lateralDissymmetry(3.5, carbody, 0.5), 12);
-    expect(lateralDissymmetry(3.5, soft, 0.5)).toBeCloseTo(0.75 * Math.tan(0.5 * degree) * 3, 12);
+  it('dissymmetries (T_charge, T_susp): the same with any s₀, laterally and at the PT, formulas (5), (6), (14) and (15)', () => {
+    const dissymmetries = (terms: readonly Term[]) => terms.filter((t) => t.phenomenon === 'T_charge' || t.phenomenon === 'T_susp').map((t) => t.value);
+    const common = { side: 'outside' as const, oscillationExpression: 'cant' as const, oscillation: { a: 0.05, i: 0.03 }, TD: 0.02, Tcharge: 0.77, Tsusp: 0.23 };
+    for (const x of [carbody, soft]) {
+      expect(dissymmetries(lateralPhenomena({ ...common, carbody: x, h: 3.5, Tvoie: 0.025 }))).toEqual([0.77, 0.23].map((a) => Math.tan(a * degree) * 3));
+      const { up } = verticalPhenomena({ ...common, carbody: x, b: 0.525, negativeCant: false, TNo: 0.01, TNu: 0.02, exposedUp: true, exposedDown: false, isPT: true });
+      expect(dissymmetries(up)).toEqual([0.77, 0.23].map((a) => 0.525 * Math.tan(a * degree)));
+    }
   });
 
-  it('oscillations as an angle, lateral and vertical: also 75 %', () => {
+  it('oscillations as an angle, lateral and vertical: with s₀ = 0,3, 75 % of the effect of s₀ = 0,4', () => {
     expect(lateralOscillation(3.5, soft, 'angle', 1)).toBeCloseTo(0.75 * Math.tan(degree) * 3, 12);
     expect(verticalOscillation(0.525, soft, 'angle', 1)).toBeCloseTo(0.75 * 0.525 * Math.tan(degree), 12);
   });

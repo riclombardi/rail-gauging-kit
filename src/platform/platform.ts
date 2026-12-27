@@ -47,6 +47,8 @@ export interface Platform {
   /** Atomic write of the options. */
   writeSettings(content: string): Promise<void>;
   ask(text: string, title: string): Promise<boolean>;
+  /** Title of the window. */
+  setWindowTitle(title: string): void;
   /** Theme of the window title bar; null, that of Windows. */
   setWindowTheme(theme: 'light' | 'dark' | null): void;
   /** Before closing the window: if `canClose` returns false, it is not closed. */

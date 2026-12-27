@@ -20,6 +20,7 @@ import { currentLanguage, t } from '../i18n/i18n';
 import type { Section } from '../sections/section';
 import { askCountry, type CountryOption } from './countryDialog';
 import { clearancesTable, headsTable, linesTable, wireHeightField } from './tables';
+import { showWindowTitle } from '../windowTitle';
 
 /** What the editor cannot lose when the interface is rebuilt (for example, when the language changes). */
 export interface OverheadEditorState {
@@ -378,7 +379,7 @@ export class OverheadEditor implements Section {
     this.openFile.textContent = this.windowTitle();
     this.state.textContent = this.modified ? t('bar.unsavedChanges') : '';
     this.state.classList.toggle('with-changes', this.modified);
-    if (!this.root.hidden) document.title = `${this.windowTitle()} · ${t('app.name')}`;
+    if (!this.root.hidden) showWindowTitle(this.platform, this.windowTitle());
     const problems = collectionProblems(this.collection);
     this.paintData(problems);
     this.undoButton.disabled = !this.e.history.canUndo;

@@ -8,7 +8,8 @@
     "settings": "Settings",
     "gauges": "Gauges",
     "infrastructure": "Infrastructure gauge",
-    "overhead": "Overhead"
+    "overhead": "Overhead",
+    "about": "About"
   },
   "settings": {
     "language": "Language",
@@ -41,6 +42,15 @@
     },
     "not_readable": "The settings file, settings.json, cannot be read. The initial settings are used, and changes will not be saved until you correct or delete it.",
     "not_written": "The settings could not be saved: {detail}"
+  },
+  "about": {
+    "title": "About",
+    "description": "Free and open-source application to calculate railway gauges according to the standard EN 15273.",
+    "version": "Version",
+    "license": "Licence",
+    "licenseHelp": "GNU Affero General Public License, version 3 or later. You can use, study, change and share the application, which comes with no warranty.",
+    "sourceCode": "Source code",
+    "warning": "Early development: the calculation is incomplete and has not been independently validated. Do not use the results for design, approval or any decision that affects safety."
   },
   "updates": {
     "title": "There is a new version of Rail Gauging Kit",

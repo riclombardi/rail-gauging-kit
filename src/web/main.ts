@@ -4,6 +4,7 @@ import type { GaugeCollection } from '../core/gauges/model';
 import { resolveGauge, type ResolvedGauge } from '../core/gauges/resolved';
 import { browserPlatform } from '../platform/browser';
 import { inTauri, tauriPlatform } from '../platform/tauri';
+import { AboutSection } from './about/about';
 import { Application } from './application';
 import { DEFAULT_GAUGES, DEFAULT_OVERHEAD, DEFAULT_TRACK, paintStartupFailure, readDefaultCollections, readDefaultSettings, type DefaultCollections } from './defaults';
 import { WorkingFolder } from './folders';
@@ -17,7 +18,7 @@ import { OverheadEditor, initialOverheadState } from './overhead/editor';
 import { showNotice } from './notice';
 import { addToCollection } from './trackParameters/addGroup';
 import { TrackParameterEditor, initialEditorState } from './trackParameters/editor';
-import { settingsIcon, gaugesIcon, infrastructureIcon, overheadIcon, trackParametersIcon } from './sections/icons';
+import { aboutIcon, settingsIcon, gaugesIcon, infrastructureIcon, overheadIcon, trackParametersIcon } from './sections/icons';
 import type { Mode } from './mode';
 import { announceUpdate } from './updates/dialog';
 import { Updates } from './updates/updates';
@@ -82,7 +83,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
     { id: 'trackParameters', text: 'sections.trackParameters', icon: trackParametersIcon, create: (c) => new TrackParameterEditor(c, platform, editorState, mode) },
     { id: 'gauges', text: 'sections.gauges', icon: gaugesIcon, create: (c) => new GaugeEditor(c, platform, gaugeState, mode) },
     { id: 'overhead', text: 'sections.overhead', icon: overheadIcon, create: (c) => new OverheadEditor(c, platform, overheadState) },
-    { id: 'settings', text: 'sections.settings', icon: settingsIcon, create: (c) => new SettingsSection(c, {
+    { id: 'settings', text: 'sections.settings', icon: settingsIcon, separatorAfter: true, create: (c) => new SettingsSection(c, {
       onLanguageChange: (i) => application.changeLanguage(i),
       theme: () => settings.value.theme,
       mode,
@@ -101,6 +102,7 @@ function start(settings: SettingsStore, defaults: DefaultCollections): void {
       },
       searchUpdates: () => updates.searchNow(),
     }) },
+    { id: 'about', text: 'sections.about', icon: aboutIcon, detail: async () => `v${await platform.version()}`, create: (c) => new AboutSection(c, () => platform.version()) },
   ], (language: Language) => settings.change({ language }));
   application.mount();
   // In a browser there is nothing to update: there the search, simulated, is only made from the settings.

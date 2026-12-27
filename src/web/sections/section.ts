@@ -25,4 +25,6 @@ export interface MenuEntry {
   create: (container: HTMLElement) => Section;
   /** A horizontal line in the menu, below this entry, that separates it from the following ones. */
   separatorAfter?: boolean;
+  /** A smaller line below the text of the entry, such as the version of the application. */
+  detail?: () => Promise<string>;
 }

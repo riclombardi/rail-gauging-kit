@@ -60,6 +60,7 @@ import { blockEditing } from '../components/readOnly';
 import { GroupSelector } from '../components/groupSelector';
 import { readOnly, type Mode } from '../mode';
 import { symbolOf, kSymbol, pantographKSymbol, mathSymbol } from './symbol';
+import { showWindowTitle } from '../windowTitle';
 
 /** A text from the translations with the symbols h_CR and h_c0 (written `hCR` and `hc0`) in mathematical notation, as in the gauges. */
 function withHeightSymbols(text: string): (Node | string)[] {
@@ -548,7 +549,7 @@ export class TrackParameterEditor implements Section {
     this.state.classList.toggle('with-changes', this.modified);
     this.undoButton.disabled = !this.e.history.canUndo;
     this.redoButton.disabled = !this.e.history.canRedo;
-    if (this.visible) document.title = `${this.windowTitle()} · ${t('app.name')}`;
+    if (this.visible) showWindowTitle(this.platform, this.windowTitle());
     clear(this.tableContainer);
     const problems = [...collectionProblems(this.collection), ...groupProblems(c)];
     this.segmentsWithProblems = this.segmentsOf(problems);

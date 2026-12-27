@@ -91,3 +91,11 @@ export function overheadIcon(): SVGSVGElement {
     stroke('M10 5C13 8.5 17 9.5 22 9.5M4.5 13H22M14 8.1V13M18 9.3V13M2 21.5H22', thin),
   );
 }
+
+/** A letter «i» in a circle: about the application. */
+export function aboutIcon(): SVGSVGElement {
+  return svg(
+    stroke('M12 2.5A9.5 9.5 0 1 1 12 21.5A9.5 9.5 0 1 1 12 2.5Z', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8' }),
+    stroke('M12 11V16.5M12 7.5V7.51', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }),
+  );
+}

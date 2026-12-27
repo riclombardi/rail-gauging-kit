@@ -147,8 +147,8 @@ export interface WidthAt {
 const INTERPOLATED = ['bw', 'horns', 'clearance', 'ep', 'projection', 'trackGaugeWidening', 'quasiStatic', 'random'] as const satisfies readonly (keyof WidthAddends)[];
 
 /**
- * The random phenomena at a height: those of the infrastructure gauge with the flexibility s'₀ and the roll centre h'_c0 of the pantograph gauge (the
- * angles, scaled with s'₀ / 0,4 like in all the gauges). T_susp is zero, because it is already in e_po and e_pu.
+ * The random phenomena at a height: those of the infrastructure gauge with the flexibility s'₀ and the roll centre h'_c0 of the pantograph gauge.
+ * T_susp is zero, because it is already in e_po and e_pu.
  */
 function phenomenaAt(e: PantographInput, h: number, side: Side): CountedTerm[] {
   const { random: c, gauge: { data } } = e;

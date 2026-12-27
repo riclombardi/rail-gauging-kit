@@ -8,7 +8,8 @@
     "settings": "Configuración",
     "gauges": "Gálibos",
     "infrastructure": "Gálibo de infraestructura",
-    "overhead": "Catenaria"
+    "overhead": "Catenaria",
+    "about": "Acerca de"
   },
   "settings": {
     "language": "Idioma",
@@ -41,6 +42,15 @@
     },
     "not_readable": "El fichero de opciones, settings.json, no se puede leer. Se usan las opciones iniciales y los cambios no se guardarán hasta que lo corrijas o lo borres.",
     "not_written": "No se pudieron guardar las opciones: {detail}"
+  },
+  "about": {
+    "title": "Acerca de",
+    "description": "Aplicación libre para calcular gálibos ferroviarios según la norma EN 15273.",
+    "version": "Versión",
+    "license": "Licencia",
+    "licenseHelp": "Licencia pública general Affero de GNU, versión 3 o posterior. Puedes usar, estudiar, modificar y compartir la aplicación, que se ofrece sin ninguna garantía.",
+    "sourceCode": "Código fuente",
+    "warning": "Aplicación en desarrollo: el cálculo no está completo ni se ha validado de forma independiente. No uses los resultados para diseñar, aprobar o tomar decisiones que afecten a la seguridad."
   },
   "updates": {
     "title": "Hay una nueva versión de Rail Gauging Kit",

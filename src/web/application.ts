@@ -7,6 +7,7 @@ import type { Platform } from '../platform/platform';
 import { el, clear } from './dom';
 import { setLanguage, t, type Language } from './i18n/i18n';
 import type { MenuEntry, Section } from './sections/section';
+import { showWindowTitle } from './windowTitle';
 
 interface MountedSection {
   input: MenuEntry;
@@ -25,7 +26,7 @@ export class Application {
    */
   constructor(
     private readonly root: HTMLElement,
-    platform: Platform,
+    private readonly platform: Platform,
     private readonly inputs: readonly MenuEntry[],
     private readonly onChooseLanguage: (language: Language) => void,
   ) {
@@ -42,6 +43,11 @@ export class Application {
       const button = el('button', { type: 'button', class: 'section-button', 'aria-controls': container.id, title: t(input.text) },
         input.icon(),
         el('span', { class: 'section-text' }, t(input.text)));
+      if (input.detail) {
+        const detail = el('span', { class: 'section-detail' });
+        void input.detail().then((text) => { detail.textContent = text; });
+        button.append(detail);
+      }
       button.addEventListener('click', () => this.show(input.id));
       menu.append(button);
       if (input.separatorAfter) menu.append(el('hr', { class: 'menu-separator' }));
@@ -62,7 +68,7 @@ export class Application {
     if (!m) return;
     this.active = id;
     this.markActive();
-    document.title = `${m.section.windowTitle()} · ${t('app.name')}`;
+    showWindowTitle(this.platform, m.section.windowTitle());
     m.section.onShow?.();
   }
 
