@@ -42,6 +42,11 @@ export class Application {
       const button = el('button', { type: 'button', class: 'section-button', 'aria-controls': container.id, title: t(input.text) },
         input.icon(),
         el('span', { class: 'section-text' }, t(input.text)));
+      if (input.detail) {
+        const detail = el('span', { class: 'section-detail' });
+        void input.detail().then((text) => { detail.textContent = text; });
+        button.append(detail);
+      }
       button.addEventListener('click', () => this.show(input.id));
       menu.append(button);
       if (input.separatorAfter) menu.append(el('hr', { class: 'menu-separator' }));

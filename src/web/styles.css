@@ -59,6 +59,7 @@ body { margin: 0; background: var(--background); color: var(--text); font: 14px/
 .menu-separator { width: 36px; align-self: center; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
 .section-button[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
 .section-button .icon { width: 24px; height: 24px; }
+.section-detail { color: var(--muted); font-size: 11px; font-weight: 400; }
 .content { overflow: auto; }
 /* Central column with the width of the table: when the window is enlarged, everything stays centred and the table does not change. */
 .section { padding: 16px 20px 32px; display: grid; gap: 12px; align-content: start; width: max-content; max-width: 100%; margin: 0 auto; }
@@ -233,6 +234,11 @@ td.not-drawable { color: var(--warning); background: var(--warning-background); 
 .group-notice button { flex: none; }
 .group-notice .close-notice { border: 0; background: transparent; font-size: 16px; line-height: 1; }
 .installed-version { font-family: var(--mono); }
+.about h2, .about p { margin: 0; }
+.about-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.about-row .help { margin-top: 4px; }
+.source-code { overflow-wrap: anywhere; user-select: all; }
+.about .about-warning { padding-top: 14px; border-top: 1px solid var(--border); }
 .question .main { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
 .parameter-symbol { display: inline-flex; flex-direction: column; align-items: center; }
