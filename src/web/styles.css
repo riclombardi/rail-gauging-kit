@@ -55,7 +55,7 @@ body { margin: 0; background: var(--background); color: var(--text); font: 14px/
   color: var(--muted); font-size: 11px; line-height: 1.2; text-align: center;
 }
 .section-button:hover { background: var(--menu-hover); color: var(--text); }
-.section-button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.section-button[aria-current="page"] { color: var(--accent); background: var(--menu-hover); } /* not in bold, which is wider and could break the text into more lines */
 .menu-separator { width: 36px; align-self: center; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
 .section-button[aria-current="page"]::before { content: ""; position: absolute; left: -4px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
 .section-button .icon { width: 24px; height: 24px; }
