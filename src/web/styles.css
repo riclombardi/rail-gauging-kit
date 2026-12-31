@@ -12,7 +12,7 @@
   --subheader: #dbe6f2;
   --accent: #1f6fb8;
   --accent-text: #ffffff;
-  --combined: #eef4fb; --pantograph: #7a3fb0; --electrical: #c2410c;
+  --combined: #eef4fb; --pantograph: #b5179e; --electrical: #c2410c;
   --danger: #b3261e;
   --error-background: #fde4e1;
   --warning: #8a5300;
@@ -31,14 +31,14 @@
   :root:not([data-theme="light"]) {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #f27adf; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
     --background: #12171d; --surface: #1a2129; --text: #e3e8ee; --muted: #9aa7b5; --border: #2f3a46; --header-border: #62809f;
     --header: #234d7a; --header-text: #f2f6fa; --subheader: #24364b; --accent: #6aa9e6; --accent-text: #0d1620;
-    --combined: #1e2a37; --pantograph: #c39bf0; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
+    --combined: #1e2a37; --pantograph: #f27adf; --electrical: #ff9d5c; --danger: #f2928a; --error-background: #4a1d1a; --warning: #f0c46b; --warning-background: #3a2e14; --ok: #6fd39a; --ok-background: #183324;
     --focus: #6aa9e6; --menu: #161c23; --menu-hover: #222b35; color-scheme: dark;
 }
 
@@ -521,14 +521,13 @@ select[hidden] { display: none; }
 .gauge-drawing .fill-installation-lower { fill: var(--ok); fill-opacity: .2; stroke: none; }
 .gauge-drawing .contour-installation-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
 .gauge-drawing [class^="fill-pantograph-"] { fill: none; stroke: none; }
-/* the colour tells the mechanical gauge from the electrical one, and the dashes, the vehicle running from the stopped one */
-.gauge-drawing [class^="contour-pantograph-"] { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
-.gauge-drawing [class^="contour-pantograph-mechanical-"] { stroke: var(--pantograph); }
+/* as in the other gauges, the reference contour is a continuous line and the calculated ones, dashed */
+.gauge-drawing [class^="contour-pantograph-"] { fill: none; stroke: var(--pantograph); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
+.gauge-drawing .contour-pantograph-reference { stroke-dasharray: none; }
 .gauge-drawing [class^="contour-pantograph-electrical-"] { stroke: var(--electrical); }
-.gauge-drawing .contour-pantograph-mechanical-vmax, .gauge-drawing .contour-pantograph-electrical-vmax { stroke-dasharray: 6 3; }
-.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--u) * 4px); stroke-linejoin: round; transform: translate(0, calc(var(--u) * -6px)); }
-.gauge-drawing [class*="label-pantograph-mechanical-"] { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
-.gauge-drawing [class*="label-pantograph-electrical-"] { fill: var(--electrical); }
+.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--u) * 6px); stroke-linejoin: round; transform: translate(0, calc(var(--u) * 4px)); }
+.gauge-drawing [class*="label-pantograph-mechanical-"] { fill: var(--pantograph); }
+.gauge-drawing [class*="label-pantograph-electrical-"] { fill: var(--electrical); transform: translate(0, calc(var(--u) * -6px)); }
 .gauge-drawing .vertex-infra { cursor: pointer; }
 .gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; pointer-events: none; }
 .gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }

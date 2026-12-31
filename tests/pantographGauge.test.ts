@@ -13,7 +13,7 @@ import { findGauge } from '../src/core/infrastructure/gauges';
 import { sectionInput } from '../src/core/infrastructure/input';
 import type { InfrastructureProject } from '../src/core/infrastructure/model';
 import {
-  pantographContours, pantographHeight, pantographWarnings, pantographWidth, preparePantograph, totalWidth, upliftAt, type PantographInput, type PantographKind,
+  pantographContours, pantographHeight, pantographReference, pantographWarnings, pantographWidth, preparePantograph, totalWidth, upliftAt, type PantographInput, type PantographKind,
 } from '../src/core/infrastructure/pantograph';
 import { lateralPhenomena } from '../src/core/randomPhenomena/horizontals';
 import { randomConfiguration } from '../src/core/infrastructure/randomPhenomena';
@@ -252,7 +252,23 @@ describe('contour of the pantograph gauge', () => {
     const heights = [4.31, 5, 5.46];
     expect(contour.vertices.map((v) => Math.round(v.point.h * 1e6) / 1e6)).toEqual([...heights, ...[...heights].reverse()]);
     expect(contour.vertices[0]!.point.x).toBeCloseTo(-contour.vertices.at(-1)!.point.x, 12);
-    expect(contour.vertices[0]!.reference.x).toBeCloseTo(-0.91, 12);
+  });
+
+  it("the reference contour is b_w + e_p up to the wire: 0,8 + 0,11 up to h'_u = 5 m and 0,8 + 0,11 + (0,3 / 1,5) · 0,06 = 0,922 at 5,3 m", () => {
+    const reference = pantographReference(input(example()), 4.31);
+    const right = [[0.922, 5.3], [0.91, 5], [0.91, 4.31]] as const;
+    const expected = [...[...right].reverse().map(([x, h]) => [-x, h] as const), ...right];
+    expect(reference).toHaveLength(expected.length);
+    expected.forEach(([x, h], i) => {
+      expect(reference[i]!.x).toBeCloseTo(x, 12);
+      expect(reference[i]!.h).toBeCloseTo(h, 12);
+    });
+  });
+
+  it('the vertices of the four contours come from the reference one: those above the wire, from its top', () => {
+    const e = input(example());
+    const reference = pantographReference(e, 4.31);
+    for (const { vertices } of pantographContours(e, 4.31)) expect(vertices.map((v) => v.reference)).toEqual(reference);
   });
 
   it("warns if it goes over h'_o, where it is extrapolated, or if the wire does not clear the upper-parts gauge", () => {

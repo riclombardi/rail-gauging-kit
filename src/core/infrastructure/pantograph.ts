@@ -259,7 +259,7 @@ export function pantographHeight(e: PantographInput, kind: PantographKind, situa
 // --- Contour ---
 
 export interface PantographVertex {
-  /** The point of the reference profile, b_w + e_p, at the same height. */
+  /** The point of the reference profile it comes from: at the same height or, above the wire, at the top. */
   readonly reference: PlanePoint;
   readonly point: PlanePoint;
   readonly kind: PantographKind;
@@ -276,19 +276,37 @@ export interface PantographContour {
   readonly vertices: readonly PantographVertex[];
 }
 
+/** The heights of the vertices of a side, between two: the ends and the verification heights in between, where the slope changes. */
+function vertexHeights({ gauge: { data } }: PantographInput, bottom: number, top: number): number[] {
+  const start = Math.min(bottom, top);
+  return [start, ...[data.hu, data.ho].filter((h) => h > start && h < top), top];
+}
+
+/** The half width of the reference profile, b_w + e_p: e_p is interpolated between e_pu and e_po, and is e_pu below h'_u. */
+function referenceWidth({ bw, gauge: { data: { hu, ho, epu, epo } } }: PantographInput, h: number): number {
+  return bw + epu + (h < hu ? 0 : ((h - hu) / (ho - hu)) * (epo - epu));
+}
+
+/**
+ * The reference profile, from the height `bottom` to that of the contact wire h_f, with the same shape as the contours of the gauge. It is one for all
+ * of them, because it depends neither on the situation nor on the clearances.
+ */
+export function pantographReference(e: PantographInput, bottom: number): PlanePoint[] {
+  const right = vertexHeights(e, bottom, e.hf).map((h) => ({ x: referenceWidth(e, h), h }));
+  return [...right.map(({ x, h }) => ({ x: -x, h })), ...right.reverse()];
+}
+
 /**
  * The contour of a gauge in a situation, from the height `bottom`, over which the pantograph moves (that of the PT of the upper-parts gauge), to h_eff, with a vertex
  * at each verification height in between, where the slope of the sides changes.
  */
 export function pantographContour(e: PantographInput, kind: PantographKind, situation: Speed, bottom: number): PantographContour {
   const height = pantographHeight(e, kind, situation);
-  const { hu, ho } = e.gauge.data;
-  const start = Math.min(bottom, height.total);
-  const heights = [start, ...[hu, ho].filter((h) => h > start && h < height.total), height.total];
+  const heights = vertexHeights(e, bottom, height.total);
   const side = (axisSide: InsideSide, sign: 1 | -1) => heights.map((h): PantographVertex => {
     const width = pantographWidth(e, kind, situation, h, axisSide);
-    const { addends } = width.result;
-    return { kind, situation, height, width, reference: { x: sign * (addends.bw + addends.ep), h }, point: { x: sign * totalWidth(addends), h } };
+    const referenceHeight = Math.min(h, e.hf);
+    return { kind, situation, height, width, reference: { x: sign * referenceWidth(e, referenceHeight), h: referenceHeight }, point: { x: sign * totalWidth(width.result.addends), h } };
   });
   return { kind, situation, height, vertices: [...side('left', -1), ...side('right', 1).reverse()] };
 }

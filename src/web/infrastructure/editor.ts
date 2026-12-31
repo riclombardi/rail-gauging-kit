@@ -35,7 +35,7 @@ import {
 import { INFRASTRUCTURE_EXTENSION, readProject, serializeProject, withInfrastructureExtension } from '../../core/infrastructure/file';
 import { admitsCombination, appliedCombination, projectRandomCalculation, type CombinationDetail } from '../../core/infrastructure/effectsCombination';
 import { randomConfiguration, type CountedTerm, type RandomConfiguration } from '../../core/infrastructure/randomPhenomena';
-import { pantographContours, pantographWarnings, preparePantograph } from '../../core/infrastructure/pantograph';
+import { pantographContours, pantographReference, pantographWarnings, preparePantograph } from '../../core/infrastructure/pantograph';
 import { quasiStaticCalculation } from '../../core/infrastructure/quasiStaticEffects';
 import type { Side } from '../../core/randomPhenomena/model';
 import { primeSides, type MaxTermKind } from '../../core/quasiStaticEffects/combination';
@@ -1047,13 +1047,15 @@ export class InfrastructureEditor implements Section {
     this.pantographControls.notify(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
     if (!prepared.ok) return [];
     const { input } = prepared;
-    return pantographContours(input, bottom).map(({ kind, situation, vertices }) => ({
+    const reference: DrawnContour = { points: pantographReference(input, bottom), styleClass: 'pantograph-reference' };
+    const calculated = pantographContours(input, bottom).map(({ kind, situation, vertices }): { contour: DrawnContour; vertices: PantographDetailData[] } => ({
       contour: {
         points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}-${situation}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
         gauge: input.gauge.name, label: { text: t(`infrastructure.pantographKinds.${kind}.${situation}`), side: situation === 'v0' ? 'left' : 'right' },
       },
       vertices: vertices.map((vertex) => ({ vertex, input })),
     }));
+    return [{ contour: reference, vertices: [] }, ...calculated];
   }
 
   /**

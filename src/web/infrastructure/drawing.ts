@@ -2,7 +2,7 @@
 // high), with the contours of the two chosen reference gauges (upper parts and lower parts) and the sides of the curve. Later it will also carry the
 // installation contours that come out of the calculation. It is not edited: it is redrawn whole on every change. The SVG coordinates are metres, with
 // the vertical axis inverted (y = -h).
-import type { DrawingRange } from '../../core/gauges/geometry';
+import type { DrawingRange, PlanePoint } from '../../core/gauges/geometry';
 import type { View } from '../../core/gauges/view';
 import type { InsideSide } from '../../core/infrastructure/input';
 import type { InstallationVertex } from '../../core/infrastructure/installation';
@@ -26,13 +26,13 @@ export type DrawnVertex = Pick<InstallationVertex, 'reference' | 'installation'>
 /** A contour to draw: its points (the complete contour, with its mirror image) and the style class. */
 export interface DrawnContour {
   points: readonly { x: number; h: number }[];
-  /** `gauge` and `lower`: the reference contours of upper and lower parts; `installation-gauge` and `installation-lower`: the installation ones that come from them. */
-  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower' | `pantograph-${PantographKind}-${Speed}`;
+  /** `gauge` and `lower`: the reference contours of upper and lower parts; `installation-gauge` and `installation-lower`: the installation ones that come from them; and those of the pantograph, the reference one and the calculated ones. */
+  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower' | 'pantograph-reference' | `pantograph-${PantographKind}-${Speed}`;
   /** In an installation contour, its vertices with those of the reference contour: the mouse is moved over them to see their coordinates. */
   vertices?: readonly DrawnVertex[];
   /** The name of the gauge the installation contour comes from. */
   gauge?: string;
-  /** A text at the top of the contour, on one side of the axis, so that those of contours of almost the same height do not overlap. */
+  /** A text on the top line of the contour, on one side of the axis, so that those of contours of almost the same height do not overlap. */
   label?: { text: string; side: InsideSide };
 }
 
@@ -83,12 +83,24 @@ function backgroundRails(inside: InsideSide | null): SVGGElement {
   return group;
 }
 
+/**
+ * The lines a contour is drawn with. Those of the pantograph are drawn in pieces, the sides from the bottom and the top from the axis, so that the
+ * dashes of two contours that coincide also do, and they are not seen as a continuous line.
+ */
+function linesOf({ points, styleClass }: DrawnContour): (readonly PlanePoint[])[] {
+  if (!styleClass.startsWith('pantograph-')) return [points];
+  const left = points.slice(0, points.length / 2);
+  const right = points.slice(points.length / 2).reverse();
+  return [left, right, ...[left, right].map((side) => [{ x: 0, h: side.at(-1)!.h }, side.at(-1)!])];
+}
+
 export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, range: DrawingRange, labels: InfrastructureLabels): SVGSVGElement {
   const svg = canvasWithGrid(view, range, labels);
   svg.append(backgroundRails(inside));
-  for (const { points, styleClass } of contours) {
+  for (const contour of contours) {
+    const { points, styleClass } = contour;
     if (points.length === 0) continue;
-    svg.append(node('polygon', { points: list(points), class: `fill-${styleClass}` }), node('polyline', { points: list(points), class: `contour-${styleClass}` }));
+    svg.append(node('polygon', { points: list(points), class: `fill-${styleClass}` }), ...linesOf(contour).map((x) => node('polyline', { points: list(x), class: `contour-${styleClass}` })));
   }
   // the texts, over all the lines
   for (const { points, styleClass, label } of contours) {
