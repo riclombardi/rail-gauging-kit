@@ -44,7 +44,7 @@ tests/
 3. Normative values are never written in the code: reference contours, rules and track parameters come from the libraries.
 4. A work file copies the library data and other files it uses, with their name, instead of linking to them, and calculates with that copy, so that it can be calculated again in the same way even if the library changes. The gauges are the exception: only their name is stored, because they hardly ever change.
 5. Calculations use double precision without intermediate rounding. Rounding is for presentation only.
-6. Every procedure of `core` has tests with Vitest against solved cases.
+6. Every procedure of `core` has tests with Vitest against solved cases. The expected value of a calculation test comes from the standard or from a solved example, never from the code itself.
 7. A change of behaviour is reflected in `SPEC.md` and in a new test in the same commit.
 8. Work files and libraries only store user data, never calculated results, with `schema_version`. They are validated on loading, and an invalid file never replaces the current state.
 9. Writes are atomic (temporary file and rename) and retry if OneDrive or the antivirus lock the file for a moment.
