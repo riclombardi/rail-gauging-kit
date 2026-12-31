@@ -620,7 +620,7 @@
     "cant": "Cant",
     "cantDeficiency": "Cant deficiency",
     "verticalRadius": "Vertical radius",
-    "drawing": "Reference outlines (solid) and installation outlines (dashed) of the upper-part and lower-part gauges",
+    "drawing": "Reference outlines (dashed) and installation outlines (solid) of the upper-part and lower-part gauges",
     "inside": "Inside",
     "outside": "Outside",
     "fields": {
@@ -769,8 +769,14 @@
       "worst_case": "Worst case"
     },
     "pantographKinds": {
-      "mechanical": "Mechanical pantograph",
-      "electrical": "Electrical pantograph"
+      "mechanical": {
+        "v0": "Mechanical, V = 0",
+        "vmax": "Mechanical, V_max"
+      },
+      "electrical": {
+        "v0": "Electrical, V = 0",
+        "vmax": "Electrical, V_max"
+      }
     },
     "pantographDetail": {
       "width": "Half width",
