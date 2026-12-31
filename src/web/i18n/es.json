@@ -620,7 +620,7 @@
     "cant": "Peralte",
     "cantDeficiency": "Insuficiencia de peralte",
     "verticalRadius": "Radio vertical",
-    "drawing": "Contornos de referencia (línea continua) y de implantación (línea discontinua) de los gálibos de partes altas y de partes bajas",
+    "drawing": "Contornos de referencia (línea discontinua) y de implantación (línea continua) de los gálibos de partes altas y de partes bajas",
     "inside": "Interior",
     "outside": "Exterior",
     "fields": {

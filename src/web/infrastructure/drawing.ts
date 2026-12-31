@@ -83,16 +83,10 @@ function backgroundRails(inside: InsideSide | null): SVGGElement {
   return group;
 }
 
-/**
- * The lines a contour is drawn with. Those of the pantograph are drawn in pieces, the sides from the bottom and the top from the axis, so that the
- * dashes of two contours that coincide also do, and they are not seen as a continuous line.
- */
+/** The lines a contour is drawn with: one, or the two sides of the reference profile of the pantograph, which is open at the top. */
 function linesOf({ points, styleClass }: DrawnContour): (readonly PlanePoint[])[] {
-  if (!styleClass.startsWith('pantograph-')) return [points];
-  const left = points.slice(0, points.length / 2);
-  const right = points.slice(points.length / 2).reverse();
-  if (styleClass === 'pantograph-reference') return [left, right]; // it is open at the top
-  return [left, right, ...[left, right].map((side) => [{ x: 0, h: side.at(-1)!.h }, side.at(-1)!])];
+  if (styleClass !== 'pantograph-reference') return [points];
+  return [points.slice(0, points.length / 2), points.slice(points.length / 2)];
 }
 
 export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, range: DrawingRange, labels: InfrastructureLabels): SVGSVGElement {
