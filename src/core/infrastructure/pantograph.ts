@@ -259,7 +259,7 @@ export function pantographHeight(e: PantographInput, kind: PantographKind, situa
 // --- Contour ---
 
 export interface PantographVertex {
-  /** The point of the reference profile it comes from: at the same height or, above the wire, at the top. */
+  /** The point of the reference profile, at the same height. */
   readonly reference: PlanePoint;
   readonly point: PlanePoint;
   readonly kind: PantographKind;
@@ -282,17 +282,17 @@ function vertexHeights({ gauge: { data } }: PantographInput, bottom: number, top
   return [start, ...[data.hu, data.ho].filter((h) => h > start && h < top), top];
 }
 
-/** The half width of the reference profile, b_w + e_p: e_p is interpolated between e_pu and e_po, and is e_pu below h'_u. */
+/** The half width of the reference profile, b_w + e_p: e_p is interpolated between e_pu and e_po, and is constant below h'_u and above h'_o. */
 function referenceWidth({ bw, gauge: { data: { hu, ho, epu, epo } } }: PantographInput, h: number): number {
-  return bw + epu + (h < hu ? 0 : ((h - hu) / (ho - hu)) * (epo - epu));
+  return bw + epu + ((Math.min(Math.max(h, hu), ho) - hu) / (ho - hu)) * (epo - epu);
 }
 
 /**
- * The reference profile, from the height `bottom` to that of the contact wire h_f, with the same shape as the contours of the gauge. It is one for all
- * of them, because it depends neither on the situation nor on the clearances.
+ * The reference profile between two heights (figure 71 of EN 15273-4): two sides, without a top, the left one from the bottom up and the right one from the
+ * top down. It is one for all the contours of the gauge, because it depends neither on the wire, nor on the situation, nor on the clearances.
  */
-export function pantographReference(e: PantographInput, bottom: number): PlanePoint[] {
-  const right = vertexHeights(e, bottom, e.hf).map((h) => ({ x: referenceWidth(e, h), h }));
+export function pantographReference(e: PantographInput, bottom: number, top: number): PlanePoint[] {
+  const right = vertexHeights(e, bottom, top).map((h) => ({ x: referenceWidth(e, h), h }));
   return [...right.map(({ x, h }) => ({ x: -x, h })), ...right.reverse()];
 }
 
@@ -305,8 +305,7 @@ export function pantographContour(e: PantographInput, kind: PantographKind, situ
   const heights = vertexHeights(e, bottom, height.total);
   const side = (axisSide: InsideSide, sign: 1 | -1) => heights.map((h): PantographVertex => {
     const width = pantographWidth(e, kind, situation, h, axisSide);
-    const referenceHeight = Math.min(h, e.hf);
-    return { kind, situation, height, width, reference: { x: sign * referenceWidth(e, referenceHeight), h: referenceHeight }, point: { x: sign * totalWidth(width.result.addends), h } };
+    return { kind, situation, height, width, reference: { x: sign * referenceWidth(e, h), h }, point: { x: sign * totalWidth(width.result.addends), h } };
   });
   return { kind, situation, height, vertices: [...side('left', -1), ...side('right', 1).reverse()] };
 }

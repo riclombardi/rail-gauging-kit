@@ -6,7 +6,7 @@
 // changes even if they have not been saved.
 import { formatNumber, readNumber, fullNumber } from '../../core/format';
 import { axisPoint } from '../../core/gauges/rules';
-import { fullContour } from '../../core/gauges/geometry';
+import { fullContour, type DrawingRange } from '../../core/gauges/geometry';
 import type { ResolvedGauge } from '../../core/gauges/resolved';
 import { sectionInput } from '../../core/infrastructure/input';
 import {
@@ -1039,23 +1039,25 @@ export class InfrastructureEditor implements Section {
     this.problems.append(el('h2', {}, t('problems.title')), el('ul', {}, ...[...lines, ...extra].map((l) => el('li', {}, l))));
   }
 
-  /** The contours of the pantograph gauge, if the project asks for it and has its data; what is missing or unusual is notified. */
-  private pantographContoursOf(gauges: readonly ResolvedGauge[], project: InfrastructureProject, section: InfrastructureProject['sections'][number], random: RandomConfiguration): { contour: DrawnContour; vertices: PantographDetailData[] }[] {
+  /** The contours of the pantograph gauge, if the project asks for it and has its data, and the range they need; what is missing or unusual is notified. */
+  private pantographContoursOf(gauges: readonly ResolvedGauge[], project: InfrastructureProject, section: InfrastructureProject['sections'][number], random: RandomConfiguration): { drawn: { contour: DrawnContour; vertices: PantographDetailData[] }[]; range: DrawingRange } {
     const upper = findGauge(gauges, 'upper_parts', project.upper_parts_gauge)!;
     const prepared = preparePantograph(project, section, upper, appliedCombination(project), random, sectionInput(section));
     const bottom = axisPoint(upper.points, upper.type)?.h ?? 0;
     this.pantographControls.notify(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
-    if (!prepared.ok) return [];
+    if (!prepared.ok) return { drawn: [], range: INFRASTRUCTURE_RANGE };
     const { input } = prepared;
-    const reference: DrawnContour = { points: pantographReference(input, bottom), styleClass: 'pantograph-reference' };
-    const calculated = pantographContours(input, bottom).map(({ kind, situation, vertices }): { contour: DrawnContour; vertices: PantographDetailData[] } => ({
+    const contours = pantographContours(input, bottom);
+    const range = rangeUpTo(Math.max(...contours.map((c) => c.height.total)));
+    const reference: DrawnContour = { points: pantographReference(input, bottom, range.totalHeight), styleClass: 'pantograph-reference' };
+    const calculated = contours.map(({ kind, situation, vertices }): { contour: DrawnContour; vertices: PantographDetailData[] } => ({
       contour: {
         points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}-${situation}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
         gauge: input.gauge.name, label: { text: t(`infrastructure.pantographKinds.${kind}.${situation}`), side: situation === 'v0' ? 'left' : 'right' },
       },
       vertices: vertices.map((vertex) => ({ vertex, input })),
     }));
-    return [{ contour: reference, vertices: [] }, ...calculated];
+    return { drawn: [{ contour: reference, vertices: [] }, ...calculated], range };
   }
 
   /**
@@ -1077,7 +1079,8 @@ export class InfrastructureEditor implements Section {
       return [reference, calculated];
     };
     const ofGauges = [...contour('upper_parts', project.upper_parts_gauge, 'gauge'), ...contour('lower_parts', project.lower_parts_gauge, 'lower')];
-    const ofPantograph = this.pantographShown && calculable && section && randomPhenomena ? this.pantographContoursOf(gauges, project, section, randomPhenomena) : [];
+    const { drawn: ofPantograph, range } = this.pantographShown && calculable && section && randomPhenomena
+      ? this.pantographContoursOf(gauges, project, section, randomPhenomena) : { drawn: [], range: INFRASTRUCTURE_RANGE };
     if (ofPantograph.length === 0 && !(this.pantographShown && calculable)) this.pantographControls.notify([], []);
     const contours = [...ofGauges, ...ofPantograph.map((x) => x.contour)];
     const inside = input?.inside ?? null;
@@ -1085,7 +1088,6 @@ export class InfrastructureEditor implements Section {
     this.vertices = new Map();
     contours.forEach((c, i) => installation.get(c)?.forEach((v, k) => this.vertices.set(`${i}-${k}`, { vertex: v, gauge: c.gauge ?? '' })));
     this.pantographVertices = new Map(ofPantograph.flatMap(({ vertices }, i) => vertices.map((v, k) => [`${ofGauges.length + i}-${k}`, v] as const)));
-    const range = rangeUpTo(Math.max(0, ...ofPantograph.flatMap(({ contour: c }) => c.points.map((p) => p.h))));
     this.drawing.setRange(range);
     this.drawing.paint((view) => drawInfrastructure(contours, inside, view, range, {
       title: t('infrastructure.drawing'), axisB: t('gauges.table.axisB'), axisH: t('gauges.table.axisH'),

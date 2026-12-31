@@ -91,6 +91,7 @@ function linesOf({ points, styleClass }: DrawnContour): (readonly PlanePoint[])[
   if (!styleClass.startsWith('pantograph-')) return [points];
   const left = points.slice(0, points.length / 2);
   const right = points.slice(points.length / 2).reverse();
+  if (styleClass === 'pantograph-reference') return [left, right]; // it is open at the top
   return [left, right, ...[left, right].map((side) => [{ x: 0, h: side.at(-1)!.h }, side.at(-1)!])];
 }
 

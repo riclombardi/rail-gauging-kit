@@ -254,21 +254,26 @@ describe('contour of the pantograph gauge', () => {
     expect(contour.vertices[0]!.point.x).toBeCloseTo(-contour.vertices.at(-1)!.point.x, 12);
   });
 
-  it("the reference contour is b_w + e_p up to the wire: 0,8 + 0,11 up to h'_u = 5 m and 0,8 + 0,11 + (0,3 / 1,5) · 0,06 = 0,922 at 5,3 m", () => {
-    const reference = pantographReference(input(example()), 4.31);
-    const right = [[0.922, 5.3], [0.91, 5], [0.91, 4.31]] as const;
-    const expected = [...[...right].reverse().map(([x, h]) => [-x, h] as const), ...right];
-    expect(reference).toHaveLength(expected.length);
-    expected.forEach(([x, h], i) => {
-      expect(reference[i]!.x).toBeCloseTo(x, 12);
-      expect(reference[i]!.h).toBeCloseTo(h, 12);
-    });
+  it("the reference contour is two open sides: 0,8 + 0,11 up to h'_u = 5 m, 0,8 + 0,17 from h'_o = 6,5 m, and interpolated in between", () => {
+    const e = input(example());
+    const check = (top: number, right: readonly (readonly [number, number])[]) => {
+      const reference = pantographReference(e, 4.31, top);
+      const expected = [...right.map(([x, h]) => [-x, h] as const), ...[...right].reverse()];
+      expect(reference).toHaveLength(expected.length);
+      expected.forEach(([x, h], i) => {
+        expect(reference[i]!.x).toBeCloseTo(x, 12);
+        expect(reference[i]!.h).toBeCloseTo(h, 12);
+      });
+    };
+    check(6, [[0.91, 4.31], [0.91, 5], [0.95, 6]]); // 0,11 + (1 / 1,5) · 0,06 = 0,15
+    check(7, [[0.91, 4.31], [0.91, 5], [0.97, 6.5], [0.97, 7]]);
   });
 
-  it('the vertices of the four contours come from the reference one: those above the wire, from its top', () => {
-    const e = input(example());
-    const reference = pantographReference(e, 4.31);
-    for (const { vertices } of pantographContours(e, 4.31)) expect(vertices.map((v) => v.reference)).toEqual(reference);
+  it('each vertex is compared with the reference at its height', () => {
+    const [mechanical] = pantographContours(input(example()), 4.31);
+    // the top, at 5,41 m: 0,8 + 0,11 + (0,41 / 1,5) · 0,06 = 0,9264
+    expect(mechanical!.vertices[2]!.reference.h).toBeCloseTo(5.41, 12);
+    expect(mechanical!.vertices[2]!.reference.x).toBeCloseTo(-0.9264, 12);
   });
 
   it("warns if it goes over h'_o, where it is extrapolated, or if the wire does not clear the upper-parts gauge", () => {
