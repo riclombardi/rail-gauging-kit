@@ -6,11 +6,16 @@ import type { DrawingRange } from '../../core/gauges/geometry';
 import type { View } from '../../core/gauges/view';
 import type { InsideSide } from '../../core/infrastructure/input';
 import type { InstallationVertex } from '../../core/infrastructure/installation';
+import type { PantographKind } from '../../core/infrastructure/pantograph';
+import type { Speed } from '../../core/overhead/model';
 import { canvasWithGrid, list, node, type DrawingLabels } from '../gauges/drawing';
 import { helperRails, type Segment } from './rails';
 
 /** What the infrastructure drawing covers: 2,5 m on each side of the track axis and 6 m high. */
 export const INFRASTRUCTURE_RANGE: DrawingRange = { halfWidth: 2.5, totalHeight: 6 };
+
+/** Distance from the axis to the centre of the text of a contour, in metres. */
+const LABEL_OFFSET = 0.6;
 
 /** The range that also covers a contour of that height, in whole metres. */
 export const rangeUpTo = (height: number): DrawingRange => ({ ...INFRASTRUCTURE_RANGE, totalHeight: Math.max(INFRASTRUCTURE_RANGE.totalHeight, Math.ceil(height + 0.1)) });
@@ -22,13 +27,13 @@ export type DrawnVertex = Pick<InstallationVertex, 'reference' | 'installation'>
 export interface DrawnContour {
   points: readonly { x: number; h: number }[];
   /** `gauge` and `lower`: the reference contours of upper and lower parts; `installation-gauge` and `installation-lower`: the installation ones that come from them. */
-  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower' | 'pantograph-mechanical' | 'pantograph-electrical';
+  styleClass: 'gauge' | 'lower' | 'installation-gauge' | 'installation-lower' | `pantograph-${PantographKind}-${Speed}`;
   /** In an installation contour, its vertices with those of the reference contour: the mouse is moved over them to see their coordinates. */
   vertices?: readonly DrawnVertex[];
   /** The name of the gauge the installation contour comes from. */
   gauge?: string;
-  /** A text at the top of the contour. */
-  label?: string;
+  /** A text at the top of the contour, on one side of the axis, so that those of contours of almost the same height do not overlap. */
+  label?: { text: string; side: InsideSide };
 }
 
 export interface InfrastructureLabels extends DrawingLabels {
@@ -81,10 +86,13 @@ function backgroundRails(inside: InsideSide | null): SVGGElement {
 export function drawInfrastructure(contours: readonly DrawnContour[], inside: InsideSide | null, view: View, range: DrawingRange, labels: InfrastructureLabels): SVGSVGElement {
   const svg = canvasWithGrid(view, range, labels);
   svg.append(backgroundRails(inside));
-  for (const { points, styleClass, label } of contours) {
+  for (const { points, styleClass } of contours) {
     if (points.length === 0) continue;
     svg.append(node('polygon', { points: list(points), class: `fill-${styleClass}` }), node('polyline', { points: list(points), class: `contour-${styleClass}` }));
-    if (label) svg.append(node('text', { x: 0, y: -Math.max(...points.map((p) => p.h)), class: `contour-label label-${styleClass}` }, label));
+  }
+  // the texts, over all the lines
+  for (const { points, styleClass, label } of contours) {
+    if (label) svg.append(node('text', { x: label.side === 'left' ? -LABEL_OFFSET : LABEL_OFFSET, y: -Math.max(...points.map((p) => p.h)), class: `contour-label label-${styleClass}` }, label.text));
   }
   contours.forEach(({ styleClass, vertices }, c) => {
     if (vertices) svg.append(activeVertices(vertices, `${c}`, styleClass));

@@ -769,8 +769,14 @@
       "worst_case": "Más desfavorable"
     },
     "pantographKinds": {
-      "mechanical": "Pantógrafo mecánico",
-      "electrical": "Pantógrafo eléctrico"
+      "mechanical": {
+        "v0": "Mecánico, V = 0",
+        "vmax": "Mecánico, V_max"
+      },
+      "electrical": {
+        "v0": "Eléctrico, V = 0",
+        "vmax": "Eléctrico, V_max"
+      }
     },
     "pantographDetail": {
       "width": "Semianchura",

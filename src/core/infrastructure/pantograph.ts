@@ -1,7 +1,7 @@
 // Pantograph gauge in the infrastructure environment (EN 15273-3, 5.8; SPEC.md, section 6): the half width and the height that have to be free for the
 // pantograph, mechanically and electrically. The gauge is studied in the two situations of the vehicle: **stopped**, with the static values (the cant,
 // the raising of the wire at V = 0 and the static electrical clearance), and **running**, with those of the maximum speed (the cant deficiency and the
-// dynamic values). The result covers both. Pure functions: they receive everything in metres.
+// dynamic values). Each one has its own contours, and the space to keep free is that of both. Pure functions: they receive everything in metres.
 import { evaluateValue } from '../formula';
 import { trackGaugeWideningProjection } from '../gauges/kinematics';
 import type { PlanePoint } from '../gauges/geometry';
@@ -22,8 +22,8 @@ import { combineTerms, countedTerms, lateralTrackValues, type CountedTerm, type 
 export const PANTOGRAPH_KINDS = ['mechanical', 'electrical'] as const;
 export type PantographKind = (typeof PANTOGRAPH_KINDS)[number];
 
-/** The situations of the vehicle, by the speed of the values each one uses: running (`vmax`) and stopped (`v0`). */
-const SITUATIONS: readonly Speed[] = ['v0', 'vmax'];
+/** The situations of the vehicle, by the speed of the values each one uses: stopped (`v0`) and running (`vmax`). */
+const PANTOGRAPH_SITUATIONS: readonly Speed[] = ['v0', 'vmax'];
 
 // --- Input ---
 
@@ -223,7 +223,7 @@ export interface PantographWidth {
   readonly verification: { readonly lower: WidthAt; readonly upper: WidthAt } | null;
 }
 
-function widthInSituation(e: PantographInput, kind: PantographKind, h: number, side: Side, situation: Speed): PantographWidth {
+function widthOnSide(e: PantographInput, kind: PantographKind, situation: Speed, h: number, side: Side): PantographWidth {
   const { hu, ho, epu, epo } = e.gauge.data;
   if (h < hu) return { result: directWidth(e, kind, h, epu, side, situation), verification: null };
   const lower = directWidth(e, kind, hu, epu, side, situation);
@@ -233,11 +233,11 @@ function widthInSituation(e: PantographInput, kind: PantographKind, h: number, s
 
 const widest = (widths: readonly PantographWidth[]): PantographWidth => widths.reduce((a, b) => (totalWidth(b.result.addends) > totalWidth(a.result.addends) ? b : a));
 
-/** The half width at a height on one side of the track axis: the larger of the two situations and, on a straight, of the inside and the outside of the curve. */
-export function pantographWidth(e: PantographInput, kind: PantographKind, h: number, axisSide: InsideSide): PantographWidth {
+/** The half width at a height on one side of the track axis, in a situation; on a straight, the larger of the inside and the outside of the curve. */
+export function pantographWidth(e: PantographInput, kind: PantographKind, situation: Speed, h: number, axisSide: InsideSide): PantographWidth {
   const { inside } = e.section;
   const sides: readonly Side[] = inside === null ? ['inside', 'outside'] : [axisSide === inside ? 'inside' : 'outside'];
-  return widest(sides.flatMap((side) => SITUATIONS.map((situation) => widthInSituation(e, kind, h, side, situation))));
+  return widest(sides.map((side) => widthOnSide(e, kind, situation, h, side)));
 }
 
 // --- Height ---
@@ -251,21 +251,9 @@ export interface HeightAddends {
   readonly total: number;
 }
 
-/** The height of a gauge: that of the situation that gives the larger one, with both. */
-export interface PantographHeight {
-  readonly situation: Speed;
-  readonly total: number;
-  readonly situations: Readonly<Record<Speed, HeightAddends>>;
-}
-
-export function pantographHeight(e: PantographInput, kind: PantographKind): PantographHeight {
-  const at = (situation: Speed): HeightAddends => {
-    const clearance = kind === 'electrical' ? e.clearance![situation] : 0;
-    return { hf: e.hf, fs: e.fs[situation], fwsFwa: e.fwsFwa, clearance, total: e.hf + e.fs[situation] + e.fwsFwa + clearance };
-  };
-  const situations = { v0: at('v0'), vmax: at('vmax') };
-  const situation: Speed = situations.vmax.total > situations.v0.total ? 'vmax' : 'v0';
-  return { situation, total: situations[situation].total, situations };
+export function pantographHeight(e: PantographInput, kind: PantographKind, situation: Speed): HeightAddends {
+  const clearance = kind === 'electrical' ? e.clearance![situation] : 0;
+  return { hf: e.hf, fs: e.fs[situation], fwsFwa: e.fwsFwa, clearance, total: e.hf + e.fs[situation] + e.fwsFwa + clearance };
 }
 
 // --- Contour ---
@@ -275,43 +263,48 @@ export interface PantographVertex {
   readonly reference: PlanePoint;
   readonly point: PlanePoint;
   readonly kind: PantographKind;
+  readonly situation: Speed;
   readonly width: PantographWidth;
-  readonly height: PantographHeight;
+  readonly height: HeightAddends;
 }
 
-/** One of the two gauges: its height and its contour, open at the bottom, which goes up the left side and comes down the right one. */
+/** One of the two gauges in a situation: its height and its contour, open at the bottom, which goes up the left side and comes down the right one. */
 export interface PantographContour {
   readonly kind: PantographKind;
-  readonly height: PantographHeight;
+  readonly situation: Speed;
+  readonly height: HeightAddends;
   readonly vertices: readonly PantographVertex[];
 }
 
 /**
- * The contour of a gauge from the height `bottom`, over which the pantograph moves (that of the PT of the upper-parts gauge), to h_eff, with a vertex
+ * The contour of a gauge in a situation, from the height `bottom`, over which the pantograph moves (that of the PT of the upper-parts gauge), to h_eff, with a vertex
  * at each verification height in between, where the slope of the sides changes.
  */
-export function pantographContour(e: PantographInput, kind: PantographKind, bottom: number): PantographContour {
-  const height = pantographHeight(e, kind);
+export function pantographContour(e: PantographInput, kind: PantographKind, situation: Speed, bottom: number): PantographContour {
+  const height = pantographHeight(e, kind, situation);
   const { hu, ho } = e.gauge.data;
   const start = Math.min(bottom, height.total);
   const heights = [start, ...[hu, ho].filter((h) => h > start && h < height.total), height.total];
   const side = (axisSide: InsideSide, sign: 1 | -1) => heights.map((h): PantographVertex => {
-    const width = pantographWidth(e, kind, h, axisSide);
+    const width = pantographWidth(e, kind, situation, h, axisSide);
     const { addends } = width.result;
-    return { kind, height, width, reference: { x: sign * (addends.bw + addends.ep), h }, point: { x: sign * totalWidth(addends), h } };
+    return { kind, situation, height, width, reference: { x: sign * (addends.bw + addends.ep), h }, point: { x: sign * totalWidth(addends), h } };
   });
-  return { kind, height, vertices: [...side('left', -1), ...side('right', 1).reverse()] };
+  return { kind, situation, height, vertices: [...side('left', -1), ...side('right', 1).reverse()] };
 }
 
-/** The contours of the pantograph gauge: the mechanical one and, if there is an electrical clearance, the electrical one. */
+/** The kinds that can be calculated: the electrical one needs the electrical clearance. */
+const kindsOf = (e: PantographInput): readonly PantographKind[] => PANTOGRAPH_KINDS.filter((kind) => kind === 'mechanical' || e.clearance !== null);
+
+/** The contours of the pantograph gauge: the mechanical ones and, if there is an electrical clearance, the electrical ones, each with the vehicle stopped and running. */
 export function pantographContours(e: PantographInput, bottom: number): PantographContour[] {
-  return PANTOGRAPH_KINDS.filter((kind) => kind === 'mechanical' || e.clearance !== null).map((kind) => pantographContour(e, kind, bottom));
+  return kindsOf(e).flatMap((kind) => PANTOGRAPH_SITUATIONS.map((situation) => pantographContour(e, kind, situation, bottom)));
 }
 
 /** What is unusual but does not prevent calculating: a gauge higher than h'_o, beyond which the width is extrapolated, or a wire that does not clear the upper-parts gauge. */
 export type PantographWarning = 'above_upper_height' | 'wire_below_gauge';
 
 export function pantographWarnings(e: PantographInput, bottom: number): PantographWarning[] {
-  const highest = Math.max(...PANTOGRAPH_KINDS.filter((kind) => kind === 'mechanical' || e.clearance).map((kind) => pantographHeight(e, kind).total));
+  const highest = Math.max(...kindsOf(e).flatMap((kind) => PANTOGRAPH_SITUATIONS.map((situation) => pantographHeight(e, kind, situation).total)));
   return [...(highest > e.gauge.data.ho ? ['above_upper_height' as const] : []), ...(e.hf <= bottom ? ['wire_below_gauge' as const] : [])];
 }

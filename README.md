@@ -13,7 +13,7 @@ Free and open-source desktop application to calculate railway gauges with the ki
   - Projects with several track sections. You describe the track alignment (speed, horizontal and vertical radii, cant, cant deficiency), choose a reference gauge, the track allowances, and the application calculates the installation gauge and draws it at once over the reference profile.
   - Projects and libraries are saved as JSON files wherever you want.
   - Combination of quasi-static and random effects (aka recovery of the quasi-static effect) is supported.
-- **Pantograph gauge.** Mechanical and electrical gauge calculation, with the data of the overhead contact line. You can configure your own overhead and pantograph library with the f_s, f_ws and f_wa values, as well as the electrical clearances (M_elec). Data of Spanish overhead lines, which are publicly available, are included as an example.
+- **Pantograph gauge.** Mechanical and electrical gauge calculation, with the vehicle stopped and running, and the data of the overhead contact line. You can configure your own overhead and pantograph library with the f_s, f_ws and f_wa values, as well as the electrical clearances (M_elec). Data of Spanish overhead lines, which are publicly available, are included as an example.
 - **Gauge library.** Reference profiles and associated rules for the interoperable gauges and others (such as G1, GA, GB, GC). You can view them, edit or even create new ones for your own rail system or investigation.
 - **Track allowances library.** Values for the calculation of the allowances due to random phenomena according to EN 15273-3:2025 Annex A. You can also edit or create new sets.
 - **Languages.** English and Spanish supported. Open to collaborations for new translations.

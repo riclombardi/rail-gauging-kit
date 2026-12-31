@@ -1047,10 +1047,10 @@ export class InfrastructureEditor implements Section {
     this.pantographControls.notify(prepared.missing, prepared.ok ? pantographWarnings(prepared.input, bottom) : []);
     if (!prepared.ok) return [];
     const { input } = prepared;
-    return pantographContours(input, bottom).map(({ kind, vertices }) => ({
+    return pantographContours(input, bottom).map(({ kind, situation, vertices }) => ({
       contour: {
-        points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
-        gauge: input.gauge.name, label: t(`infrastructure.pantographKinds.${kind}`),
+        points: vertices.map((v) => v.point), styleClass: `pantograph-${kind}-${situation}`, vertices: vertices.map((v) => ({ reference: v.reference, installation: v.point })),
+        gauge: input.gauge.name, label: { text: t(`infrastructure.pantographKinds.${kind}.${situation}`), side: situation === 'v0' ? 'left' : 'right' },
       },
       vertices: vertices.map((vertex) => ({ vertex, input })),
     }));

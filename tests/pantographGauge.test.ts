@@ -19,7 +19,7 @@ import { lateralPhenomena } from '../src/core/randomPhenomena/horizontals';
 import { randomConfiguration } from '../src/core/infrastructure/randomPhenomena';
 import { projectProblems } from '../src/core/infrastructure/validation';
 import { readOverheadCollection } from '../src/core/overhead/file';
-import { countryData, type OverheadLine } from '../src/core/overhead/model';
+import { countryData, type OverheadLine, type Speed } from '../src/core/overhead/model';
 
 const text = (name: string) => readFileSync(new URL(`../DefaultData/${name}`, import.meta.url), 'utf8');
 const g = readGaugeCollection(text('default.gauge.json'));
@@ -60,8 +60,8 @@ function input(p: InfrastructureProject): PantographInput {
   if (!r.ok) throw new Error(r.missing.join());
   return r.input;
 }
-const addends = (e: PantographInput, kind: PantographKind, h: number, side: 'left' | 'right' = 'right') => pantographWidth(e, kind, h, side).result.addends;
-const width = (e: PantographInput, kind: PantographKind, h: number, side: 'left' | 'right' = 'right') => totalWidth(addends(e, kind, h, side));
+const addends = (e: PantographInput, kind: PantographKind, situation: Speed, h: number, side: 'left' | 'right' = 'right') => pantographWidth(e, kind, situation, h, side).result.addends;
+const width = (e: PantographInput, kind: PantographKind, situation: Speed, h: number, side: 'left' | 'right' = 'right') => totalWidth(addends(e, kind, situation, h, side));
 
 const tangent = (degrees: number) => Math.tan((degrees * Math.PI) / 180);
 /** s'₀ / 0,4, by which T_osc_alfa is multiplied. */
@@ -82,44 +82,44 @@ describe('solved example of CEN/TR 15273-5, 8.2.4', () => {
 
   it('Σ₂ on a straight is Σ′₂,i, as in table 111, without T_susp, which is already in e_p', () => {
     const e = input(combined);
-    expect(addends(e, 'mechanical', 6.5).random).toBeCloseTo(sigma(6.5, 0.007), 12);
-    expect(addends(e, 'mechanical', 5).random).toBeCloseTo(sigma(5, 0.007), 12);
+    expect(addends(e, 'mechanical', 'v0', 6.5).random).toBeCloseTo(sigma(6.5, 0.007), 12);
+    expect(addends(e, 'mechanical', 'v0', 5).random).toBeCloseTo(sigma(5, 0.007), 12);
   });
 
   it("b'_o and b'_u, mechanical and electrical, are those of the example except for its T_susp", () => {
     const e = input(combined);
     for (const [kind, h, expected] of [['mechanical', 6.5, 1.112], ['mechanical', 5, 1.02], ['electrical', 6.5, 1.182], ['electrical', 5, 1.09]] as const) {
-      expect(Math.abs(width(e, kind, h) - sigma(h, 0.007) + sigmaOfExample(h, 0.007) - expected), `${kind} ${h}`).toBeLessThan(0.001);
+      expect(Math.abs(width(e, kind, 'v0', h) - sigma(h, 0.007) + sigmaOfExample(h, 0.007) - expected), `${kind} ${h}`).toBeLessThan(0.001);
     }
   });
 
   it('its addends: b_w, e_p, S′_l, no quasi-static effect and, in the electrical one, −c_w and the static M_elec', () => {
     const e = input(combined);
-    expect(addends(e, 'mechanical', 6.5)).toMatchObject({ bw: 0.8, clearance: 0, ep: 0.17, projection: 0, quasiStatic: 0 });
-    expect(addends(e, 'mechanical', 6.5).trackGaugeWidening).toBeCloseTo(0.005, 12);
-    expect(addends(e, 'electrical', 5)).toMatchObject({ bw: 0.8, horns: -0.2, clearance: 0.27, ep: 0.11 });
+    expect(addends(e, 'mechanical', 'v0', 6.5)).toMatchObject({ bw: 0.8, clearance: 0, ep: 0.17, projection: 0, quasiStatic: 0 });
+    expect(addends(e, 'mechanical', 'v0', 6.5).trackGaugeWidening).toBeCloseTo(0.005, 12);
+    expect(addends(e, 'electrical', 'v0', 5)).toMatchObject({ bw: 0.8, horns: -0.2, clearance: 0.27, ep: 0.11 });
   });
 });
 
 describe('width of the pantograph gauge', () => {
   it('without combination, Σ is that of the method, with k′: the outside of the curve governs on a straight', () => {
-    expect(addends(input(example()), 'mechanical', 5).random).toBeCloseTo(sigma(5, 0.039), 12);
-    const nominal = addends(input(changeMethod(example(), 'nominal')), 'mechanical', 5).random;
+    expect(addends(input(example()), 'mechanical', 'v0', 5).random).toBeCloseTo(sigma(5, 0.039), 12);
+    const nominal = addends(input(changeMethod(example(), 'nominal')), 'mechanical', 'v0', 5).random;
     expect(nominal).toBeCloseTo(0.15 * 0.039 * 4.5 + 0.025 + (0.02 / 1.5) * 5 + 0.15 * 0.02 * 4.5 + tangent(0.77) * 4.5, 12);
-    const verification = addends(input(changeMethod(example(), 'verification')), 'mechanical', 5).random;
+    const verification = addends(input(changeMethod(example(), 'verification')), 'mechanical', 'v0', 5).random;
     expect(verification).toBeCloseTo(Math.hypot(0.15 * 0.039 * 4.5, tangent(0.77) * 4.5), 12);
   });
 
   it('k′ multiplies the quadratic sum in the limit and verification methods, and does not enter the nominal one', () => {
     const doubled = (p: InfrastructureProject) => ({ ...p, track_parameters: { ...p.track_parameters, safety: { ...p.track_parameters.safety, pantograph_k: 2 } } });
-    expect(addends(input(doubled(example())), 'mechanical', 5).random).toBeCloseTo(2 * sigma(5, 0.039), 12);
+    expect(addends(input(doubled(example())), 'mechanical', 'v0', 5).random).toBeCloseTo(2 * sigma(5, 0.039), 12);
     const nominal = changeMethod(example(), 'nominal');
-    expect(addends(input(doubled(nominal)), 'mechanical', 5).random).toBe(addends(input(nominal), 'mechanical', 5).random);
+    expect(addends(input(doubled(nominal)), 'mechanical', 'v0', 5).random).toBe(addends(input(nominal), 'mechanical', 'v0', 5).random);
   });
 
   it('T_osc_alfa is scaled with s′₀ / 0,4, T_charge is not and T_susp is zero', () => {
     const e = input(changeOscillationExpression(example(), 'angle'));
-    const { phenomena } = pantographWidth(e, 'mechanical', 5, 'right').result;
+    const { phenomena } = pantographWidth(e, 'mechanical', 'v0', 5, 'right').result;
     expect(phenomena.map((x) => x.phenomenon)).toEqual(['T_osc', 'T_voie', 'T_D', 'T_charge', 'T_susp']);
     expect(phenomena[0]!.value).toBeCloseTo(FLEXIBILITY * tangent(e.random.via.outside.T_osc_alfa!) * 4.5, 12);
     expect(phenomena[3]!.value).toBeCloseTo(tangent(0.77) * 4.5, 12);
@@ -130,7 +130,7 @@ describe('width of the pantograph gauge', () => {
     const p = example();
     const upper = findGauge(gauges, 'upper_parts', p.upper_parts_gauge)!;
     const e = input(p);
-    const ofPantograph = pantographWidth(e, 'mechanical', 4.31, 'right').result.phenomena.find((x) => x.phenomenon === 'T_charge')!.value;
+    const ofPantograph = pantographWidth(e, 'mechanical', 'v0', 4.31, 'right').result.phenomena.find((x) => x.phenomenon === 'T_charge')!.value;
     const ofGauge = lateralPhenomena({
       h: 4.31, side: 'outside', carbody: { L: upper.data.L, s0: 0.4, hc0: upper.data.hc0 }, oscillationExpression: 'cant', oscillation: { a: 0, i: 0 }, Tvoie: 0, TD: 0, Tcharge: e.random.via.outside.T_charge!, Tsusp: 0,
     }).find((x) => x.phenomenon === 'T_charge')!.value;
@@ -143,8 +143,8 @@ describe('width of the pantograph gauge', () => {
 
   it('in a curve: S′_R = 2,5 / R, qs′_i with the cant stopped (90) and qs′_a with the deficiency at speed (91)', () => {
     const e = input(inCurve);
-    const inner = pantographWidth(e, 'mechanical', 5, 'right').result;
-    const outer = pantographWidth(e, 'mechanical', 5, 'left').result;
+    const inner = pantographWidth(e, 'mechanical', 'v0', 5, 'right').result;
+    const outer = pantographWidth(e, 'mechanical', 'vmax', 5, 'left').result;
     expect(inner).toMatchObject({ side: 'inside', situation: 'v0' });
     expect(outer).toMatchObject({ side: 'outside', situation: 'vmax' });
     expect(inner.addends.projection).toBeCloseTo(0.005, 12);
@@ -154,43 +154,49 @@ describe('width of the pantograph gauge', () => {
     expect(outer.addends.random).toBeCloseTo(sigma(5, 0.039), 12);
   });
 
-  it('the electrical one takes on the outside the larger of stopped with M_elec = 0,27 and running with 0,15 and qs′_a', () => {
-    // running: 0,15 + 0,675 · 0,034 = 0,173 < 0,27
-    expect(pantographWidth(input(inCurve), 'electrical', 5, 'left').result).toMatchObject({ situation: 'v0', addends: { clearance: 0.27, quasiStatic: 0 } });
-    // with I = 0,3: 0,15 + 0,675 · 0,234 = 0,308 > 0,27
-    expect(pantographWidth(input(curve(example(), 500, 150, 300)), 'electrical', 5, 'left').result).toMatchObject({ situation: 'vmax', addends: { clearance: 0.15 } });
+  it('each situation has only its own quasi-static effect: stopped, that of the cant on the inside; running, that of the deficiency on the outside', () => {
+    const e = input(inCurve);
+    expect(addends(e, 'mechanical', 'v0', 5, 'left').quasiStatic).toBe(0);
+    expect(addends(e, 'mechanical', 'vmax', 5, 'right').quasiStatic).toBe(0);
+  });
+
+  it('the electrical one takes on the outside M_elec = 0,27 stopped, and 0,15 and qs′_a = 0,675 · 0,034 running', () => {
+    const e = input(inCurve);
+    expect(addends(e, 'electrical', 'v0', 5, 'left')).toMatchObject({ clearance: 0.27, quasiStatic: 0 });
+    expect(addends(e, 'electrical', 'vmax', 5, 'left').clearance).toBe(0.15);
+    expect(addends(e, 'electrical', 'vmax', 5, 'left').quasiStatic).toBeCloseTo(0.675 * 0.034, 12);
   });
 
   it('with negative cant the excess acts on the outside, and nothing on the inside', () => {
     const e = input(curve(example(), 500, -150, 0));
-    expect(addends(e, 'mechanical', 5, 'left').quasiStatic).toBeCloseTo(0.675 * 0.084, 12);
-    expect(addends(e, 'mechanical', 5, 'right').quasiStatic).toBe(0);
+    expect(addends(e, 'mechanical', 'v0', 5, 'left').quasiStatic).toBeCloseTo(0.675 * 0.084, 12);
+    expect(addends(e, 'mechanical', 'v0', 5, 'right').quasiStatic).toBe(0);
   });
 
   it('on a straight, both sides take the larger of the inside and the outside', () => {
     const e = input(writeNumber(example(), 0, 'cant', 150));
-    expect(width(e, 'mechanical', 5, 'left')).toBe(width(e, 'mechanical', 5, 'right'));
-    expect(addends(e, 'mechanical', 5).quasiStatic).toBeCloseTo(0.675 * 0.084, 12);
+    expect(width(e, 'mechanical', 'v0', 5, 'left')).toBe(width(e, 'mechanical', 'v0', 5, 'right'));
+    expect(addends(e, 'mechanical', 'v0', 5).quasiStatic).toBeCloseTo(0.675 * 0.084, 12);
   });
 
   it('combined in a curve, qs + Σ₂ is the Max of (22) and (23) without Σ″₂', () => {
     const e = input(curve(changeCombination(example(), 'en_15273_3_2025'), 500, 150, 100));
-    const inner = addends(e, 'mechanical', 5, 'right');
-    const outer = addends(e, 'mechanical', 5, 'left');
+    const inner = addends(e, 'mechanical', 'v0', 5, 'right');
+    const outer = addends(e, 'mechanical', 'vmax', 5, 'left');
     expect(inner.quasiStatic + inner.random).toBeCloseTo(Math.max(sigma(5, 0.007) + 0.675 * 0.084, sigma(5, 0.039) - 0.675 * 0.066), 12);
     expect(outer.quasiStatic + outer.random).toBeCloseTo(Math.max(sigma(5, 0.039) + 0.675 * 0.034, sigma(5, 0.007)), 12);
     // without cant, Σ″₂ = √(0,025² + (0,02 / 1,5 · 5)²) = 0,0712 would govern on the inside if it counted
-    const flat = addends(input(curve(changeCombination(example(), 'en_15273_3_2025'), 500, 0, 100)), 'mechanical', 5, 'right');
+    const flat = addends(input(curve(changeCombination(example(), 'en_15273_3_2025'), 500, 0, 100)), 'mechanical', 'v0', 5, 'right');
     expect(flat.random).toBeCloseTo(sigma(5, 0.039) - 0.675 * 0.066, 12);
     expect(flat.random).toBeLessThan(0.0712);
   });
 
   it("between h'_u and h'_o it is interpolated (94), and below h'_u it is calculated at its height with e_pu", () => {
     const e = input(inCurve);
-    const middle = pantographWidth(e, 'mechanical', 5.6, 'right');
-    expect(totalWidth(middle.result.addends)).toBeCloseTo(width(e, 'mechanical', 5) + (0.6 / 1.5) * (width(e, 'mechanical', 6.5) - width(e, 'mechanical', 5)), 12);
+    const middle = pantographWidth(e, 'mechanical', 'v0', 5.6, 'right');
+    expect(totalWidth(middle.result.addends)).toBeCloseTo(width(e, 'mechanical', 'v0', 5) + (0.6 / 1.5) * (width(e, 'mechanical', 'v0', 6.5) - width(e, 'mechanical', 'v0', 5)), 12);
     expect(middle.verification!.lower.h).toBe(5);
-    const low = pantographWidth(e, 'mechanical', 4.7, 'right');
+    const low = pantographWidth(e, 'mechanical', 'v0', 4.7, 'right');
     expect(low.verification).toBeNull();
     expect(low.result.addends.ep).toBe(0.11);
     expect(low.result.addends.quasiStatic).toBeCloseTo(0.15 * 0.084 * 4.2, 12);
@@ -202,13 +208,13 @@ describe('steps of the calculation, for its breakdown', () => {
   const combinedInCurve = curve(changeCombination(example(), 'en_15273_3_2025'), 500, 150, 100);
 
   it('without combination, k′ and the phenomena give Σ; there are no steps of Σ₂', () => {
-    const { result } = pantographWidth(input(inCurve), 'mechanical', 5, 'left');
+    const { result } = pantographWidth(input(inCurve), 'mechanical', 'v0', 5, 'left');
     expect(result.combination).toBeNull();
     expect(Math.hypot(...result.phenomena.map((x) => x.value))).toBeCloseTo(result.addends.random, 12);
   });
 
   it('with combination, Σ₂ is the largest term of the Max minus qs′, and its phenomena give each Σ′₂', () => {
-    const { result } = pantographWidth(input(combinedInCurve), 'mechanical', 5, 'left');
+    const { result } = pantographWidth(input(combinedInCurve), 'mechanical', 'vmax', 5, 'left');
     const c = result.combination!;
     expect(c.K).toBeCloseTo(0.675, 12);
     expect(c.result.terms.map((x) => x.kind)).toEqual(['outside_deficiency', 'inside']);
@@ -224,25 +230,29 @@ describe('height of the pantograph gauge', () => {
     expect(upliftAt({ ...LINE, fs: { ...LINE.fs, support: { vmax: 0.08, v0: null } } }, 'worst_case', 'v0')).toBeNull();
   });
 
-  it('h_eff,mec (95) is with f_s at V_max; h_eff,elec (99), the larger of the two situations', () => {
+  it('h_eff,mec (95) and h_eff,elec (99) take f_s and M_elec of the situation', () => {
     const e = input(changeOverheadPosition(example(), 0, 'midspan'));
-    expect(pantographHeight(e, 'mechanical')).toMatchObject({ situation: 'vmax', situations: { v0: { fs: 0.04 }, vmax: { fs: 0.1 } } });
-    expect(pantographHeight(e, 'mechanical').total).toBeCloseTo(5.3 + 0.1 + 0.06, 12);
-    // stopped: 0,04 + 0,27 = 0,31; running: 0,1 + 0,15 = 0,25
-    expect(pantographHeight(e, 'electrical')).toMatchObject({ situation: 'v0', situations: { v0: { clearance: 0.27 }, vmax: { clearance: 0.15 } } });
-    expect(pantographHeight(e, 'electrical').total).toBeCloseTo(5.3 + 0.04 + 0.06 + 0.27, 12);
+    expect(pantographHeight(e, 'mechanical', 'v0').total).toBeCloseTo(5.3 + 0.04 + 0.06, 12);
+    expect(pantographHeight(e, 'mechanical', 'vmax').total).toBeCloseTo(5.3 + 0.1 + 0.06, 12);
+    expect(pantographHeight(e, 'electrical', 'v0').total).toBeCloseTo(5.3 + 0.04 + 0.06 + 0.27, 12);
+    expect(pantographHeight(e, 'electrical', 'vmax').total).toBeCloseTo(5.3 + 0.1 + 0.06 + 0.15, 12);
   });
 });
 
 describe('contour of the pantograph gauge', () => {
+  it('there are four: the mechanical and the electrical one, each with the vehicle stopped and running, with its own height', () => {
+    const contours = pantographContours(input(example()), 4.31);
+    expect(contours.map((c) => [c.kind, c.situation, Math.round(c.height.total * 1e6) / 1e6])).toEqual([
+      ['mechanical', 'v0', 5.41], ['mechanical', 'vmax', 5.46], ['electrical', 'v0', 5.68], ['electrical', 'vmax', 5.61],
+    ]);
+  });
+
   it("goes from the PT of the upper-parts gauge to h_eff, with a vertex at h'_u, on both sides", () => {
-    const e = input(example());
-    const [mechanical, electrical] = pantographContours(e, 4.31);
+    const contour = pantographContours(input(example()), 4.31)[1]!;
     const heights = [4.31, 5, 5.46];
-    expect(mechanical!.vertices.map((v) => Math.round(v.point.h * 1e6) / 1e6)).toEqual([...heights, ...[...heights].reverse()]);
-    expect(mechanical!.vertices[0]!.point.x).toBeCloseTo(-mechanical!.vertices.at(-1)!.point.x, 12);
-    expect(mechanical!.vertices[0]!.reference.x).toBeCloseTo(-0.91, 12);
-    expect(electrical!.vertices[2]!.point.h).toBeCloseTo(5.68, 12);
+    expect(contour.vertices.map((v) => Math.round(v.point.h * 1e6) / 1e6)).toEqual([...heights, ...[...heights].reverse()]);
+    expect(contour.vertices[0]!.point.x).toBeCloseTo(-contour.vertices.at(-1)!.point.x, 12);
+    expect(contour.vertices[0]!.reference.x).toBeCloseTo(-0.91, 12);
   });
 
   it("warns if it goes over h'_o, where it is extrapolated, or if the wire does not clear the upper-parts gauge", () => {
@@ -275,7 +285,7 @@ describe('data of the pantograph gauge', () => {
     expect(prepare(writeContactWireHeight(example(), 0, null))).toMatchObject({ ok: false, missing: ['contact_wire_height'] });
     const mechanical = prepare(chooseElectricalClearance(example(), 'ES', null));
     expect(mechanical).toMatchObject({ ok: true, missing: ['electrical_clearance'] });
-    expect(mechanical.ok && pantographContours(mechanical.input, 4.31).map((c) => c.kind)).toEqual(['mechanical']);
+    expect(mechanical.ok && pantographContours(mechanical.input, 4.31).map((c) => c.kind)).toEqual(['mechanical', 'mechanical']);
   });
 
   it('half-written library data are missing data', () => {

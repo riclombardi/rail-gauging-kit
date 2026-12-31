@@ -103,11 +103,10 @@ function widthRows({ vertex, input }: PantographDetailData): HTMLElement[] {
 }
 
 /** Only at the top of the gauge: the height of the other vertices is not calculated. */
-function heightRows({ point, height, kind }: PantographVertex): HTMLElement[] {
-  if (point.h !== height.total) return [];
-  const a = height.situations[height.situation];
+function heightRows({ point, height: a, kind, situation }: PantographVertex): HTMLElement[] {
+  if (point.h !== a.total) return [];
   return [
-    ...row(0, `${text('height')} (h_eff) · ${text(`situations.${height.situation}`)}`, height.total),
+    ...row(0, `${text('height')} (h_eff) · ${text(`situations.${situation}`)}`, a.total),
     ...row(1, 'h_f', a.hf, { help: text('heights.hf') }),
     ...row(1, 'f_s', a.fs, { help: text('heights.fs') }),
     ...row(1, 'f_ws + f_wa', a.fwsFwa, { help: text('heights.fwsFwa') }),
@@ -141,7 +140,7 @@ export function pantographDetail(d: PantographDetailData, close: () => void): HT
   const button = el('button', { type: 'button', class: 'close-detail', title: closeText, 'aria-label': closeText }, '×');
   button.addEventListener('click', close);
   return [
-    el('div', { class: 'detail-header' }, el('strong', {}, `${t(`infrastructure.pantographKinds.${vertex.kind}`)} · ${input.gauge.name} (${t(`infrastructure.side.${vertex.point.x > 0 ? 'right' : 'left'}`)})`), button),
+    el('div', { class: 'detail-header' }, el('strong', {}, `${t('infrastructure.pantograph')} · ${t(`infrastructure.pantographKinds.${vertex.kind}.${vertex.situation}`)} · ${input.gauge.name} (${t(`infrastructure.side.${vertex.point.x > 0 ? 'right' : 'left'}`)})`), button),
     coordinates(vertex),
     el('h3', {}, t('infrastructure.detail.data.title')),
     basicValues(input),

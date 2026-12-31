@@ -769,8 +769,14 @@
       "worst_case": "Worst case"
     },
     "pantographKinds": {
-      "mechanical": "Mechanical pantograph",
-      "electrical": "Electrical pantograph"
+      "mechanical": {
+        "v0": "Mechanical, V = 0",
+        "vmax": "Mechanical, V_max"
+      },
+      "electrical": {
+        "v0": "Electrical, V = 0",
+        "vmax": "Electrical, V_max"
+      }
     },
     "pantographDetail": {
       "width": "Half width",

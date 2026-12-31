@@ -520,12 +520,15 @@ select[hidden] { display: none; }
 .gauge-drawing .contour-installation-gauge { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
 .gauge-drawing .fill-installation-lower { fill: var(--ok); fill-opacity: .2; stroke: none; }
 .gauge-drawing .contour-installation-lower { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
-.gauge-drawing .fill-pantograph-mechanical, .gauge-drawing .fill-pantograph-electrical { fill: none; stroke: none; }
-.gauge-drawing .contour-pantograph-mechanical { fill: none; stroke: var(--pantograph); stroke-width: 2.2; stroke-linejoin: round; }
-.gauge-drawing .contour-pantograph-electrical { fill: none; stroke: var(--electrical); stroke-width: 2.2; stroke-dasharray: 6 3; stroke-linejoin: round; }
-.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; transform: translate(0, calc(var(--u) * -6px)); }
-.gauge-drawing .label-pantograph-mechanical { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
-.gauge-drawing .label-pantograph-electrical { fill: var(--electrical); }
+.gauge-drawing [class^="fill-pantograph-"] { fill: none; stroke: none; }
+/* the colour tells the mechanical gauge from the electrical one, and the dashes, the vehicle running from the stopped one */
+.gauge-drawing [class^="contour-pantograph-"] { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.gauge-drawing [class^="contour-pantograph-mechanical-"] { stroke: var(--pantograph); }
+.gauge-drawing [class^="contour-pantograph-electrical-"] { stroke: var(--electrical); }
+.gauge-drawing .contour-pantograph-mechanical-vmax, .gauge-drawing .contour-pantograph-electrical-vmax { stroke-dasharray: 6 3; }
+.gauge-drawing .contour-label { text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: calc(var(--u) * 4px); stroke-linejoin: round; transform: translate(0, calc(var(--u) * -6px)); }
+.gauge-drawing [class*="label-pantograph-mechanical-"] { fill: var(--pantograph); transform: translate(0, calc(var(--u) * 14px)); }
+.gauge-drawing [class*="label-pantograph-electrical-"] { fill: var(--electrical); }
 .gauge-drawing .vertex-infra { cursor: pointer; }
 .gauge-drawing .vertex-infra .displacement { stroke: var(--muted); stroke-width: 1; opacity: 0; pointer-events: none; }
 .gauge-drawing .vertex-infra circle { fill: var(--surface); fill-opacity: 0; stroke: var(--muted); stroke-width: 1.2; stroke-opacity: .6; r: calc(var(--u) * 3px); pointer-events: all; }
