@@ -44,7 +44,7 @@ tests/
 3. Normative values are never written in the code: reference contours, rules and track parameters come from the libraries.
 4. A work file copies the library data and other files it uses, with their name, instead of linking to them, and calculates with that copy, so that it can be calculated again in the same way even if the library changes. The gauges are the exception: only their name is stored, because they hardly ever change.
 5. Calculations use double precision without intermediate rounding. Rounding is for presentation only.
-6. Every procedure of `core` has tests with Vitest against solved cases.
+6. Every procedure of `core` has tests with Vitest against solved cases. The expected value of a calculation test comes from the standard or from a solved example, never from the code itself.
 7. A change of behaviour is reflected in `SPEC.md` and in a new test in the same commit.
 8. Work files and libraries only store user data, never calculated results, with `schema_version`. They are validated on loading, and an invalid file never replaces the current state.
 9. Writes are atomic (temporary file and rename) and retry if OneDrive or the antivirus lock the file for a moment.
@@ -88,6 +88,49 @@ No data of real projects or clients is uploaded, because the history is public.
 - Numbers are presented with the decimal separator of the language (`format.decimalSeparator`: comma in Spanish, point in English) and are read with either.
 - Technical terms follow the official terminology of EN 15273 in each language: in Spanish, that of the UNE-EN version.
 - Code, comments, tests and documentation are in English (rule 13).
+
+## Working instructions
+
+Agreed with the maintainer. «The user» is the person of the session.
+
+### Way of working
+
+- Answer the maintainer in Spanish.
+- Before a new calculation or a change of architecture, summarise the approach and the doubts, and wait for the user's go-ahead.
+- If the approval is conditional («if you think it is the usual pattern, go ahead»), decide and continue without asking again.
+- When a visual change admits several solutions, show alternatives before implementing it.
+- When the user asks for an opinion, give a clear recommendation based on the usual patterns, with its reason.
+- When the user asks whether something is possible, answer according to what is technically possible, even if this file says otherwise. If the user changes their mind, update the written rule.
+- Do what is asked without adding anything else. If the same change fits somewhere else, mention it.
+- When fixing a defect, first ask the user whether to check if it is repeated in other sections.
+- Choose the simple solution. Unlikely cases are solved when they appear.
+- Distinguish what has been checked from what can only be seen on Windows.
+
+### Standard and calculation
+
+- The reference of the application is the European standard, EN 15273. UIC leaflets are only context.
+- EN 15273 prevails over the examples of CEN/TR 15273-5. If they differ, say so and cite the clause or the formula.
+- The citation of the clause or the formula goes in the answers and in the documentation, not in the breakdowns of the application.
+- If an instruction of the user contradicts the standard, warn them before applying it, with the formula, the effect in millimetres and whether it is on the unsafe side.
+- Compare the results between gauges, because passing tests may be checking a wrong criterion.
+- Do not invent data. If a value is missing, leave it blank and say so.
+
+### Interface
+
+- Short texts and compact tables, with indentation that makes the sums clear.
+- Breakdowns work like a budget, with subtotals that add up to the total and the same detail for all the gauges.
+- Show only the terms that take part in the calculation.
+- Coefficients are shown with the decimals they have in the database (1.2 and not 1.2000).
+- Yes or no options are toggles.
+- A disabled control keeps its appearance and explains the reason in italics.
+- Errors are shown next to the value, with the valid range. If the formulas allow it, warn and go on calculating.
+- Default values go in editable files, outside the code.
+- Check every change in English and in Spanish.
+
+### Technical documents
+
+- Improve the wording of the user's paragraphs instead of copying them literally, and do not introduce concepts that the standard does not use.
+- Write brief conclusions, without specific values from the examples, and check the coherence of the whole after reordering.
 
 ## Commands
 
