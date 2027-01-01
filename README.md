@@ -3,7 +3,11 @@
 Free and open-source desktop application to calculate railway gauges with the kinematic method of the European standard EN 15273.
 
 > [!WARNING]
-> **Use at your own risk.** This application is in early development and is intended for educational, research and informational purposes. The calculation is incomplete and has not been independently validated, and no formal validation is planned. See the [disclaimer](#disclaimer).
+> **Use at your own risk.** This application is intended for educational, research and informational purposes. It is not a certified engineering tool, and it is not affiliated with, endorsed or certified by CEN or any national body.
+>
+> The software is provided as is, without warranty of any kind, and its results may contain errors or be out of date. You are responsible for checking them against the current edition of your harmonized standards and the applicable regulations in your country, and for having them reviewed by a qualified professional before any decision that affects design, approval or safety. To the extent permitted by law, the authors and contributors accept no liability for any damage arising from its use.
+>
+> These intended purposes do not restrict the rights granted by the [licence](LICENSE), whose sections 15 to 17 set out the full warranty and liability terms.
 
 ## What it does today
 
@@ -23,6 +27,7 @@ Free and open-source desktop application to calculate railway gauges with the ki
 
 **To be implemented in the short term**
 - Export to DXF and to the clipboard for AutoCAD
+- Import obstacles data (such as DXF or point clouds) to check them against the installation gauge
 
 **Later implementation**
 - Rolling stock gauge
@@ -30,7 +35,7 @@ Free and open-source desktop application to calculate railway gauges with the ki
 
 ## Installation
 
-The application runs on Windows 10 and 11, it works in the APPDATA user folder and does not require administrator rights.
+The application runs on Windows 10 and 11, it works in the %LOCALAPPDATA% user folder and does not require administrator rights.
 
 1. Download the installer from the [releases page](https://github.com/riclombardi/rail-gauging-kit/releases).
 2. Run it. It installs the application for your user only.
@@ -67,23 +72,7 @@ The application is written in TypeScript, with a thin desktop layer in Rust ([Ta
 
 Bug reports, corrections and solved cases to check the calculation against are welcome in the [issues](https://github.com/riclombardi/rail-gauging-kit/issues). To propose a change, open a pull request against `main`. The project rules are in [CLAUDE.md](CLAUDE.md), which also guides the AI coding agents used in the development.
 
-Please do not include text, tables or figures copied from a standard, or data from real projects or clients.
-
-## Disclaimer
-
-This application is not a certified engineering tool. It is provided as is, without warranty of any kind, and its results may contain errors or be out of date with respect to the standard.
-
-If you use the results, you do so at your own risk. You are responsible for checking them against the current edition of the standard and the applicable regulations, and for having them reviewed by a qualified professional before any decision that affects design, approval or safety. To the extent permitted by law, the authors and contributors accept no liability for any damage arising from the use of the application.
-
-The intended purposes stated here describe the aim of the project and do not restrict the rights granted by the licence. The full warranty and liability terms are in sections 15 to 17 of the [licence](LICENSE).
-
-## About the standard
-
-This project is an independent implementation. It is not affiliated with, endorsed or certified by CEN or any national standards body.
-
-The repository does not contain the text or figures of EN 15273. The default libraries do contain numerical values and formulas used by the method: the coordinates of the reference profiles, their associated rules and track parameters. The licence below covers this implementation; any rights in the standard remain with their owners.
-
-This application does not replace the standard. To apply it, obtain the current edition from CEN's national members, and check the values of the libraries against it.
+Do not include text, tables, figures or data covered by copyright.
 
 ## License
 
