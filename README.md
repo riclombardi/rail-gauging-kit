@@ -3,7 +3,7 @@
 Free and open-source desktop application to calculate railway gauges with the kinematic method of the European standard EN 15273.
 
 > [!WARNING]
-> **Early development.** The calculation is incomplete and has not been independently validated. Do not use the results for design, approval or any decision that affects safety.
+> **Use at your own risk.** This application is in early development and is intended for educational, research and informational purposes. The calculation is incomplete and has not been independently validated, and no formal validation is planned. See the [disclaimer](#disclaimer).
 
 ## What it does today
 
@@ -68,6 +68,14 @@ The application is written in TypeScript, with a thin desktop layer in Rust ([Ta
 Bug reports, corrections and solved cases to check the calculation against are welcome in the [issues](https://github.com/riclombardi/rail-gauging-kit/issues). To propose a change, open a pull request against `main`. The project rules are in [CLAUDE.md](CLAUDE.md), which also guides the AI coding agents used in the development.
 
 Please do not include text, tables or figures copied from a standard, or data from real projects or clients.
+
+## Disclaimer
+
+This application is not a certified engineering tool. It is provided as is, without warranty of any kind, and its results may contain errors or be out of date with respect to the standard.
+
+If you use the results, you do so at your own risk. You are responsible for checking them against the current edition of the standard and the applicable regulations, and for having them reviewed by a qualified professional before any decision that affects design, approval or safety. To the extent permitted by law, the authors and contributors accept no liability for any damage arising from the use of the application.
+
+The intended purposes stated here describe the aim of the project and do not restrict the rights granted by the licence. The full warranty and liability terms are in sections 15 to 17 of the [licence](LICENSE).
 
 ## About the standard
 
