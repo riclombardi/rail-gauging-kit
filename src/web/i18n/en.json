@@ -50,7 +50,7 @@
     "license": "Licence",
     "licenseHelp": "GNU Affero General Public License, version 3 or later. You can use, study, change and share the application, which comes with no warranty.",
     "sourceCode": "Source code",
-    "warning": "Use at your own risk: early development, intended for educational, research and informational purposes. The calculation is incomplete and has not been independently validated, and no formal validation is planned. Not affiliated with or endorsed by CEN."
+    "warning": "Use at your own risk. This application is intended for educational, research and informational purposes. It is not a certified engineering tool, and it is not affiliated with, endorsed or certified by CEN or any national body. Check the results against the current edition of your harmonized standards and the applicable regulations, and have them reviewed by a qualified professional before relying on them."
   },
   "updates": {
     "title": "There is a new version of Rail Gauging Kit",

@@ -35,7 +35,7 @@ Free and open-source desktop application to calculate railway gauges with the ki
 
 ## Installation
 
-The application runs on Windows 10 and 11, it works in the %APPDATA% user folder and does not require administrator rights.
+The application runs on Windows 10 and 11, it works in the %LOCALAPPDATA% user folder and does not require administrator rights.
 
 1. Download the installer from the [releases page](https://github.com/riclombardi/rail-gauging-kit/releases).
 2. Run it. It installs the application for your user only.
@@ -71,6 +71,7 @@ The application is written in TypeScript, with a thin desktop layer in Rust ([Ta
 ## Contributing
 
 Bug reports, corrections and solved cases to check the calculation against are welcome in the [issues](https://github.com/riclombardi/rail-gauging-kit/issues). To propose a change, open a pull request against `main`. The project rules are in [CLAUDE.md](CLAUDE.md), which also guides the AI coding agents used in the development.
+
 Do not include text, tables, figures or data covered by copyright.
 
 ## License

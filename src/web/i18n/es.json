@@ -50,7 +50,7 @@
     "license": "Licencia",
     "licenseHelp": "Licencia pública general Affero de GNU, versión 3 o posterior. Puedes usar, estudiar, modificar y compartir la aplicación, que se ofrece sin ninguna garantía.",
     "sourceCode": "Código fuente",
-    "warning": "Uso bajo tu propio riesgo: aplicación en desarrollo, destinada a fines educativos, de investigación e informativos. El cálculo no está completo ni se ha validado de forma independiente, y no está prevista ninguna validación formal. Sin afiliación ni respaldo del CEN."
+    "warning": "Uso bajo tu propio riesgo. Esta aplicación está destinada a fines educativos, de investigación e informativos. No es una herramienta de ingeniería certificada ni está afiliada, respaldada o certificada por el CEN o por ningún organismo nacional. Comprueba los resultados con la edición vigente de tus normas armonizadas y con la normativa aplicable, y haz que los revise un profesional cualificado antes de basarte en ellos."
   },
   "updates": {
     "title": "Hay una nueva versión de Rail Gauging Kit",
